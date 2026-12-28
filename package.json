@@ -1,7 +1,7 @@
 {
   "name": "cerler-terreno",
   "description": "Juego de esquí y explorador 3D de Cerler a escala real en el navegador",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "scripts": {

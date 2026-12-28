@@ -2,6 +2,58 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.3.0
+
+28 de diciembre de 2026
+
+**El cambio se aprecia en la salida y en el coste de dibujar la nieve en Alta.** Con el portátil limitado, los descensos en Auto se mantuvieron cerca de 20 FPS. La diferencia entre las dos tandas de la 1.3 supera la diferencia entre el control y la segunda tanda. Las pruebas no acreditan un aumento estable de FPS durante el descenso.
+
+- En escritorio, la GPU señala qué terreno queda oculto antes de iluminar la nieve a partir de 1,2 millones de píxeles internos. A partir de 2,2 millones incluye también las siluetas de los lotes grandes. El juego sigue resolviendo el antialias una sola vez. Las resoluciones más bajas y la navegación libre conservan el dibujo en una pasada.
+- La nieve y la roca usan una sola copia de sus texturas en WebGL. Al cambiar de perfil se ajusta el filtro sin volver a cargar los mapas. Las fotos y Alta recuperan el filtrado completo.
+- En descenso se reutiliza el mapa de nieve de la pista. La ventana local mantiene las sombras y vuelve a dibujar el pisado al entrar en exploración. El recorte de siluetas mantiene los árboles que proyectan sombra dentro del encuadre.
+- Durante la cuenta atrás, Auto evita un cambio de resolución intermedio si detecta cuatro intervalos seguidos por encima de 100 ms y al menos tres consumen unos ocho intervalos al ritmo objetivo. Se mantienen la resolución mínima, el modo Alta, la simulación a 120 Hz, las cámaras, los récords y la escala del terreno.
+
+### Comprobación visual
+
+El [ensayo a tiempos fijos](datos/equivalencia_13.json) compara 16 escenas de Ampriu, Labert, Cogulla y Marmotas a la misma calidad, con una ventana de 2560 × 1600. Coincidieron los 41.816.824 píxeles de la escena 3D, las posiciones, los bloques del terreno, las copas cercanas y el antialias. En las cuatro vistas del perfil económico de Auto, las siluetas de árboles enviadas bajaron de 25.164 a 22.415. La comparación de imágenes excluye los rótulos del navegador y el marcador.
+
+Al [repetir las mismas 16 escenas a 1280 × 800](datos/equivalencia_1280_13.json) coincidieron los 13.760.520 píxeles comparados. En esa ventana se comprobó también que la GPU omitiera el cálculo previo de profundidad en todas las escenas, incluida la calidad Alta.
+
+El cálculo previo de profundidad añade trabajo de geometría en las resoluciones mayores. En las 16 escenas, la GPU recibió 27.260.985 triángulos en la 1.3 frente a 17.267.677 en la 1.2. De los primeros, 10.062.352 solo escriben profundidad. El tiempo de GPU permite comprobar si compensa evitar el sombreado de las superficies ocultas.
+
+La [prueba de Labert en Alta](datos/coste_alta_13.json) alterna las dos versiones en cuatro pasadas a tiempos fijos, con 192 imágenes cronometradas por versión. A 2560 × 1600, la mediana de tiempo de GPU pasó de 181,67 a 164,44 ms por imagen, un 9,5 % menos. Al fijar [el perfil de Auto a 903 × 564](datos/coste_auto_13.json), la mediana fue de 16,92 y 16,97 ms respectivamente. Estas mediciones no incluyen la entrega final al monitor.
+
+### Descensos con Auto
+
+Se repitió la [versión 1.2 de control](datos/control_12.json). La [primera tanda](datos/descensos_13.json) y la [segunda](datos/repeticion_13.json) usaron la misma compilación final de la 1.3. Chrome 158.0.8127.107 se ejecutó sin ventana visible, con una ventana virtual de 2560 × 1600. La escena 3D de las bajadas se dibujó a 903 × 564 en los tres ensayos. El piloto sin ayudas, sobre nieve pisada, pasó las 49 puertas y llegó sin recolocaciones en cada tanda. Hubo siete saltos en cada tanda. En la segunda de la 1.3, el piloto hizo uno menos en Cogulla y uno más en Marmotas. La trayectoria entre puertas puede variar porque el piloto reacciona a cada imagen. La mayor diferencia entre la distancia recorrida y la obtenida al integrar la velocidad fue de 0,045 m.
+
+| Pista | FPS 1.2 | FPS 1.3 primera | FPS 1.3 segunda | P95 en ms | Máximo en ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ampriu | 19,78 | 19,92 | 19,43 | 66,7 → 66,7 → 66,7 | 83,4 → 83,3 → 83,4 |
+| Labert | 19,95 | 19,73 | 19,73 | 66,7 → 66,7 → 66,7 | 133,4 → 250,0 → 83,4 |
+| Cogulla | 19,76 | 19,15 | 20,19 | 66,7 → 66,7 → 66,7 | 83,4 → 83,4 → 83,3 |
+| Marmotas | 21,20 | 20,64 | 21,19 | 50,1 → 66,6 → 50,1 | 83,4 → 83,4 → 83,3 |
+| **Media por tiempo de descenso** | **20,22** | **19,83** | **20,23** | | |
+
+Cada media divide el número de intervalos entre el tiempo total de las cuatro bajadas. Las flechas siguen el mismo orden que las columnas de FPS. El 95 % de los intervalos entre imágenes duró el tiempo indicado en P95 o menos. La última columna recoge el intervalo más largo por pista. En la primera tanda de la 1.3, a 1.574 m de la salida de Labert, hubo una pausa de 250 ms. En la repetición el mayor intervalo de esa pista fue de 83,4 ms. Los datos no permiten atribuir el primer tirón a una causa concreta.
+
+### Cuenta atrás
+
+| Pista | FPS 1.2 | FPS 1.3 primera | FPS 1.3 segunda | P95 en ms |
+| --- | ---: | ---: | ---: | ---: |
+| Ampriu | 5,88 | 10,18 | 9,96 | 783,3 → 649,9 → 716,6 |
+| Labert | 8,81 | 11,84 | 11,71 | 499,9 → 150,0 → 149,9 |
+| Cogulla | 5,95 | 10,21 | 10,86 | 716,6 → 566,7 → 166,6 |
+| Marmotas | 9,04 | 11,36 | 11,91 | 533,2 → 150,0 → 133,4 |
+
+Las pausas al preparar la salida se cuentan aparte. En el control, Auto eligió un tamaño intermedio de 1166 × 728 en las cuatro salidas. En las ocho de la 1.3 pasó de 2560 × 1600 a 903 × 564 sin ese paso intermedio. En el conjunto de las cuatro cuentas atrás se midieron 7,35, 10,89 y 11,10 FPS respectivamente.
+
+### Condiciones del equipo
+
+El objetivo de 60 FPS sigue pendiente. En las muestras con carga la RTX 4060 se mantuvo a 210 MHz. El controlador indicó `SW Thermal Slowdown` en 367/367, 369/369 y 364/364 muestras respectivamente. La frecuencia más alta de los núcleos osciló entre 400 y 403 MHz. La espera de CPU del equipo (PSI a diez segundos) fue del 0,57 %, 0,75 % y 0,63 % de media en cada tanda. El registro indica que había una limitación activa sin identificar su causa.
+
+En una página de control de la prueba de Alta, el navegador emitió 60,0 avisos de animación por segundo sin dibujar y se midieron 41,44 FPS al rellenar un lienzo WebGL con un color plano cambiante. El resultado depende del tamaño de ventana y del equipo durante el ensayo.
+
 ## v1.2.0 · 28 de diciembre de 2026
 
 - La escena WebGL comparte el antialias y la profundidad entre el terreno, la estación y el esquiador. El sol y la cámara eligen por separado los modelos que necesitan dibujar.
@@ -49,14 +101,14 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.1.0..v1.2.0
+git diff --stat v1.2.0..v1.3.0
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
 
 ```sh
-git clone --no-hardlinks --branch v1.1.0 . ../Cerler-1.1.0
-cd ../Cerler-1.1.0
+git clone --no-hardlinks --branch v1.2.0 . ../Cerler-1.2.0
+cd ../Cerler-1.2.0
 npm ci
 npm run build
 npm test
@@ -66,11 +118,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.2.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.3.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.2.0.bundle.sha256
-git clone Cerler-v1.2.0.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.3.0.bundle.sha256
+git clone Cerler-v1.3.0.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -90,7 +142,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.2.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.3.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 
