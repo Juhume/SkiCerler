@@ -1,4 +1,5 @@
 import { unzlibSync } from 'fflate';
+import { Box3, Frustum, Matrix4 } from 'three';
 import { Model, DistantTrees } from './mallas.js';
 import { smooth } from './dem.js';
 
@@ -93,6 +94,8 @@ function stem() {
 }
 export class Forest {
   constructor(data) {
+    this.frustum = new Frustum();
+    this.vp = new Matrix4();
     const packed = Uint8Array.fromBase64
       ? Uint8Array.fromBase64(data.trees)
       : Uint8Array.from(atob(data.trees), (ch) => ch.charCodeAt(0));
@@ -127,6 +130,9 @@ export class Forest {
       dem = w.dem;
     cell.revision = w.revision;
     const points = (cell.buffer ??= new Float32Array((cell.end - cell.start) * 8));
+    const bounds = (cell.bounds ??= new Box3()).makeEmpty();
+    const { min, max } = bounds;
+    let tallest = 0;
     for (let i = cell.start, j = 0; i < cell.end; i++) {
       const x = cell.x + raw[i],
         z = cell.z + raw[n + i],
@@ -138,11 +144,23 @@ export class Forest {
       points[j++] = z;
       points[j++] = h;
       const width = raw[3 * n + i] || 0.981 + 0.319 * seed;
+      // Envolvente conservadora de ambas láminas de DistantTrees, con
+      // cualquier orientación y sin descontar el desvanecimiento por distancia.
+      const radius = h * width * 0.256;
+      min.x = Math.min(min.x, x - radius);
+      min.z = Math.min(min.z, z - radius);
+      min.y = Math.min(min.y, y - 0.52 - (h + 0.52) * 0.017);
+      max.x = Math.max(max.x, x + radius);
+      max.z = Math.max(max.z, z + radius);
+      max.y = Math.max(max.y, y + h + (h + 0.52) * 0.011);
+      tallest = Math.max(tallest, h);
       points[j++] = Math.cos(seed * 6.28) * width;
       points[j++] = Math.sin(seed * 6.28) * width;
       points[j++] = seed;
       points[j++] = species(y, seed);
     }
+    bounds.expandByScalar(0.25);
+    cell.maxFactor = 0.58 + Math.min(1, tallest * 0.032);
     return points;
   }
   place(w) {
@@ -169,6 +187,11 @@ export class Forest {
       n = this.count;
     const far = cpu ? null : (this.far ??= new DistantTrees(batches, n));
     far?.start(normal, mid, cap, revision);
+    if (far)
+      this.frustum.setFromProjectionMatrix(
+        this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      );
+    let candidates = 0;
     let drawn = 0,
       close = 0;
     let volumetric = 0;
@@ -188,8 +211,16 @@ export class Forest {
       if (d > 500 && w.hidden(cell.x + 64, cell.y + 72, cell.z + 64)) continue;
       const change = cell.revision !== revision;
       if (far) {
-        far.add(this.instances(cell, w));
+        const instances = this.instances(cell, w);
+        candidates += cell.end - cell.start;
+        // Solo se descartan las siluetas de la vista. Las sombras del
+        // bosque y los árboles cercanos también necesitan la parte trasera.
+        if (cell.bounds.distanceToPoint(pos) < cap && this.frustum.intersectsBox(cell.bounds))
+          far.add(instances);
         if (d > normal * 1.58 + 146) continue;
+        const ax = Math.max(0, Math.abs(dx) - 64),
+          az = Math.max(0, Math.abs(dz) - 64);
+        if (ax * ax + az * az > (normal * cell.maxFactor) ** 2) continue;
       }
       cell.revision = revision;
       for (let i = cell.start; i < cell.end; i++) {
@@ -198,9 +229,11 @@ export class Forest {
           h = raw[2 * n + i];
         if (cpu && change) this.ground[i] = dem.get(x, z);
         const y = this.ground[i];
+        const factor = 0.58 + Math.min(1, h * 0.032);
+        if (far && (pos.x - x) ** 2 + (pos.z - z) ** 2 > (normal * factor) ** 2) continue;
         const dist = w.distance(x, y + 0.5 * h, z, 0.69 * h, cap);
         if (dist < 0) continue;
-        const f = dist / (0.58 + Math.min(1, h * 0.032));
+        const f = dist / factor;
         if (far && f >= normal) continue;
         const lod = f < fine ? 0 : f < normal ? 1 : f < mid ? 2 : 3;
         // En vistas generales sin GPU se refuerza el mapa de cobertura con
@@ -252,7 +285,7 @@ export class Forest {
       }
     }
     far?.finish();
-    w.stats.trees = far?.used ?? drawn;
+    w.stats.trees = far ? candidates : drawn;
     w.stats.closeTrees = close;
     w.stats.canopies = volumetric;
     w.stats.forestBatch = far?.used || 0;

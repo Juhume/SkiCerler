@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3, Matrix4, PerspectiveCamera, Frustum } from 'three';
+import { Vector3, Matrix4, PerspectiveCamera, Frustum, Scene } from 'three';
 import { Batches, Model, intersectsInstance } from '../fuentes/mallas.js';
+import { Resort } from '../fuentes/estacion.js';
 import { Forest } from '../fuentes/bosque.js';
 import { Survey } from '../fuentes/dem.js';
 import { ForestShadows } from '../fuentes/sombras_bosque.js';
@@ -84,6 +85,79 @@ console.log(
     count +
     ' árboles, avance, cambio de sol, carga de terreno y salida del bosque'
 );
+
+// El descarte de copas se limita a las siluetas de la vista. La cámara
+// del sol debe seguir leyendo las mismas celdas que quedan a la espalda.
+const deepShadow = shade.stream.array.slice(0, 8 * count);
+const camera = new PerspectiveCamera(65, 1.6, 0.15, 52000);
+const v = new Vector3();
+const draw = {
+  ...resort,
+  near: true,
+  cpu: false,
+  state: { skiing: true },
+  batches: { scene: new Scene(), print: { uniforms: {} }, use: () => ({ add() {} }) },
+  camera,
+  view: camera.matrixWorldInverse.elements,
+  tanX: 1 / camera.projectionMatrix.elements[0],
+  tanY: 1 / camera.projectionMatrix.elements[5],
+  distance: Resort.prototype.distance,
+  hidden: Resort.prototype.hidden,
+  stats: {},
+};
+draw.padX = Math.hypot(1, draw.tanX);
+draw.padY = Math.hypot(1, draw.tanY);
+let saved = 0;
+const visited = new Set();
+for (const quality of [0, 1, 2]) {
+  const cap = [1140, 1750, 2600][quality];
+  draw.quality = quality;
+  for (let k = 0; k < 8; k++) {
+    camera.position.copy(p);
+    camera.lookAt(p.x + Math.sin(k), p.y - 0.15, p.z + Math.cos(k));
+    camera.updateMatrixWorld(true);
+    forest.place(draw);
+    const remaining = new Set(forest.far.buffers);
+    let total = 0;
+    for (const cell of forest.cells) {
+      const x = cell.x + 64,
+        z = cell.z + 64;
+      if ((p.x - x) ** 2 + (p.z - z) ** 2 > (cap + 112) ** 2) continue;
+      const d = draw.distance(x, cell.y + 5, z, 141, cap + 125);
+      if (d < 0 || (d > 500 && draw.hidden(x, cell.y + 72, z))) continue;
+      total += cell.end - cell.start;
+      const { bounds, buffer } = cell;
+      if (!visited.has(cell)) {
+        visited.add(cell);
+        for (let i = 0; i < buffer.length; i += 8) {
+          const h = buffer[i + 3];
+          const radius = h * 0.256 * Math.hypot(buffer[i + 4], buffer[i + 5]);
+          assert.ok(cell.maxFactor >= 0.58 + Math.min(1, h * 0.032));
+          for (const sign of [-1, 1]) {
+            v.fromArray(buffer, i);
+            v.x += sign * radius;
+            v.z += sign * radius;
+            v.y += -0.52 + (h + 0.52) * (sign < 0 ? -0.017 : 1.011);
+            assert.ok(bounds.containsPoint(v));
+          }
+        }
+      }
+      if (!remaining.has(buffer)) {
+        saved += cell.end - cell.start;
+        assert.ok(!forest.frustum.intersectsBox(bounds) || bounds.distanceToPoint(p) >= cap);
+      }
+    }
+    assert.equal(total, draw.stats.trees);
+    assert.equal(forest.far.used, draw.stats.forestBatch);
+    assert.ok(draw.stats.forestBatch <= total);
+  }
+}
+assert.ok(saved > 0);
+resort.revision++;
+shade.draw(cam, false);
+assert.equal(shade.count, count);
+assert.ok(deepShadow.every((value, i) => value === shade.stream.array[i]));
+console.log('Bosque · se omiten', saved, 'siluetas fuera de vista en 24 giros sin alterar las sombras');
 
 // El centro de una pieza puede quedar fuera aunque el extremo de un cable,
 // una silla inclinada o un poste alto sí alcance el mapa de sombras.

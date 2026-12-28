@@ -84,6 +84,9 @@
     level: r.u.detailLevel.value,
     blocks: r.stats.blocks,
     trees: a.resort.stats.trees,
+    treeInstances: a.resort.stats.forestBatch,
+    closeTrees: a.resort.stats.closeTrees,
+    canopies: a.resort.stats.canopies,
     image: r.canvas.toDataURL('image/png').split(',')[1],
   };
 };

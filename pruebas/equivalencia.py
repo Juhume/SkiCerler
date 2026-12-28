@@ -93,6 +93,8 @@ def compare(browser, opts):
             "level",
             "blocks",
             "trees",
+            "closeTrees",
+            "canopies",
         ):
             assert before[field] == after[field], (
                 label,
@@ -152,6 +154,7 @@ def compare(browser, opts):
             1, result["pixels"] * 2 // 1000000
         ), result["before"]["label"]
         a, b = result["before"], result["after"]
+        assert 0 <= b["treeInstances"] <= a["treeInstances"] <= a["trees"]
         assert b["blits"] <= 1
         assert b["tris"] - b["depthTris"] <= a["tris"] - a["depthTris"]
         assert 0 <= b["depthTris"] < b["tris"] / 2
