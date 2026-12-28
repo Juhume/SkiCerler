@@ -19,6 +19,16 @@
   a.setQuality(quality);
   r.tune = () => {};
   a.play(true);
+  // Mantener en las dos versiones el perfil que usó Auto en estas bajadas.
+  // El piloto separado verifica cuándo se selecciona y cuándo se abandona.
+  if (quality === 'auto') {
+    r.budget.level = 6;
+    const profile = r.budget.active;
+    r.quality = profile.quality;
+    r.slow = profile.slow;
+    r.constrained = profile.constrained;
+    r.resize(a.w, a.h);
+  }
   a.count = -1;
   a.resetCamera = true;
   a.lastFrame = 1000;

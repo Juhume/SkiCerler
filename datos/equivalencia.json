@@ -594,6 +594,202 @@
       "pixels": 459352,
       "changed": 0,
       "peak": 0
+    },
+    {
+      "before": {
+        "label": "ampriu-auto",
+        "blits": 0,
+        "calls": 155,
+        "tris": 296736,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -220.85959000972164,
+          1926.7663129480516,
+          608.6299806001642,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 267,
+        "trees": 1416
+      },
+      "after": {
+        "label": "ampriu-auto",
+        "blits": 0,
+        "calls": 111,
+        "tris": 240801,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -220.85959000972164,
+          1926.7663129480516,
+          608.6299806001642,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 267,
+        "trees": 1416
+      },
+      "pixels": 509292,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "labert-auto",
+        "blits": 0,
+        "calls": 188,
+        "tris": 469242,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -2282.692902551405,
+          1849.186331028578,
+          -978.1058630513415,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 269,
+        "trees": 16669
+      },
+      "after": {
+        "label": "labert-auto",
+        "blits": 0,
+        "calls": 149,
+        "tris": 379565,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -2282.692902551405,
+          1849.186331028578,
+          -978.1058630513415,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 269,
+        "trees": 16669
+      },
+      "pixels": 509292,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "cogulla-auto",
+        "blits": 0,
+        "calls": 109,
+        "tris": 354510,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -2235.899623998112,
+          2367.757659832973,
+          852.3358925631002,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 288,
+        "trees": 3945
+      },
+      "after": {
+        "label": "cogulla-auto",
+        "blits": 0,
+        "calls": 88,
+        "tris": 283986,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -2235.899623998112,
+          2367.757659832973,
+          852.3358925631002,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 288,
+        "trees": 3945
+      },
+      "pixels": 509292,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "marmotas-auto",
+        "blits": 0,
+        "calls": 71,
+        "tris": 218812,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -1409.136120905484,
+          2391.479066326607,
+          1492.460258422719,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 280,
+        "trees": 3134
+      },
+      "after": {
+        "label": "marmotas-auto",
+        "blits": 0,
+        "calls": 57,
+        "tris": 209936,
+        "err": 0,
+        "size": [
+          903,
+          564
+        ],
+        "pose": [
+          -1409.136120905484,
+          2391.479066326607,
+          1492.460258422719,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 280,
+        "trees": 3134
+      },
+      "pixels": 509292,
+      "changed": 0,
+      "peak": 0
     }
   ]
 }

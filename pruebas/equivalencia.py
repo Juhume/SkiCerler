@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+from statistics import median
 
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
@@ -27,10 +28,14 @@ SCENES = [
     ["labert-media", 27153891, 980, 1, 1, 0, "media", "pista"],
     ["cogulla-media", 27160513, 867, 0, 2, 1, "media", "dura"],
     ["ampriu-baja", 1290234898, 69, 1, 0, 1, "baja", "pista"],
+    ["ampriu-auto", 1290234898, 85, 0, 0, 0, "auto", "pista"],
+    ["labert-auto", 27153891, 1578, 0, 0, 0, "auto", "pista"],
+    ["cogulla-auto", 27160513, 4, 0, 0, 0, "auto", "pista"],
+    ["marmotas-auto", 27161171, 750, 0, 0, 0, "auto", "pista"],
 ]
 
 
-def capture(browser, directory, viewport):
+def capture(browser, directory, viewport, timing=None):
     page = browser.new_page(viewport=viewport)
     failures = []
     page.on("pageerror", lambda e: failures.append(str(e)))
@@ -45,6 +50,7 @@ def capture(browser, directory, viewport):
             timeout=120000,
         )
         spec = page.evaluate("""()=>{
+          window.originalFrame=window.requestAnimationFrame.bind(window);
           window.requestAnimationFrame=()=>0;
           const gl=cerler.render.gpu?.getContext();
           const ext=gl?.getExtension("WEBGL_debug_renderer_info");
@@ -53,8 +59,16 @@ def capture(browser, directory, viewport):
         assert spec, "La prueba necesita WebGL 2"
         page.wait_for_timeout(200)
         for scene in SCENES:
+            if timing and scene[0] != "labert-bosque":
+                continue
             record = page.evaluate(SCRIPT, scene)
             assert record["err"] == 0 and not failures, (record["err"], failures)
+            if timing:
+                script = (
+                    Path(__file__).with_name("coste.js").read_text(encoding="utf-8")
+                )
+                record = page.evaluate(script, timing)
+                assert not failures, failures
             yield record, spec
     finally:
         page.close()
@@ -150,6 +164,90 @@ def compare(browser, opts):
     )
 
 
+def empty_canvas(browser, viewport, timing):
+    """Separar la entrega del lienzo de la carga de la montaña y del esquiador."""
+    page = browser.new_page(viewport=viewport)
+    try:
+        page.set_content(
+            "<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>"
+        )
+        return page.evaluate(
+            """async ({ warmup, count }) => {
+          const canvas = document.querySelector('canvas');
+          const gl = canvas.getContext('webgl2', {
+            alpha:false, antialias:true, powerPreference:'high-performance'
+          });
+          const ext = gl.getExtension('WEBGL_debug_renderer_info');
+          const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+          const results = [];
+          for (const draw of [false, true, true, false]) {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            let begin, now;
+            for (let frame=0; frame<=warmup+count; frame++) {
+              now = await new Promise(resolve => requestAnimationFrame(resolve));
+              if (frame === warmup) begin = now;
+              if (draw) {
+                gl.clearColor((frame%61)/60, 0.3, 0.57, 1);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+              }
+            }
+            results.push({draw, elapsed: +(now-begin).toFixed(3)});
+          }
+          return {gpu, antialias:gl.getContextAttributes().antialias, results};
+        }""",
+            timing,
+        )
+    finally:
+        page.close()
+
+
+def compare_cost(browser, opts):
+    """Coste de dibujar a calidad fija. El piloto mide aparte la cadencia real."""
+    viewport = dict(zip(["width", "height"], opts.pantalla))
+    timing = {"warmup": 24, "count": 96}
+    report = {
+        "scene": "labert-bosque",
+        "browser": browser.version,
+        "viewport": viewport,
+        **timing,
+        "passes": [],
+    }
+    original = None
+    for key in ("before", "after", "after", "before"):
+        folder = opts.anterior if key == "before" else ROOT
+        ((record, spec),) = capture(browser, folder, viewport, timing)
+        frames = record.pop("frames")
+        assert len(frames) == timing["count"] and all(f["gpuMs"] > 0 for f in frames)
+        samples = {
+            field: [f.pop(field) for f in frames] for field in ("gpuMs", "tickMs")
+        }
+        assert frames[-1]["pose"][3] > frames[0]["pose"][3]
+        assert record["level"] == 2 and record["contact"]
+        if original is None:
+            original = (record, spec, frames)
+            report.update(record, gpu=spec[0], antialias=spec[1])
+        assert (record, spec, frames) == original, (
+            "El recorrido o la escena han cambiado"
+        )
+        report["passes"].append({"version": key, **samples})
+        print(
+            key,
+            "· mediana en Alta ·",
+            round(median(samples["gpuMs"]), 2),
+            "ms de GPU ·",
+            round(median(samples["tickMs"]), 2),
+            "ms en el bucle",
+            flush=True,
+        )
+    empty = empty_canvas(browser, viewport, timing)
+    assert (empty["gpu"], empty["antialias"]) == (report["gpu"], report["antialias"])
+    report["empty"] = empty["results"]
+    opts.coste.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -158,8 +256,15 @@ def main():
     parser.add_argument("--pantalla", type=int, nargs=2, default=(1280, 800))
     parser.add_argument("--medir", type=Path)
     parser.add_argument("--capturas", type=Path)
+    parser.add_argument(
+        "--coste",
+        type=Path,
+        help="Cronometrar la GPU en Labert en vez de comparar los píxeles",
+    )
     parser.add_argument("--nvidia", action="store_true")
     options = parser.parse_args()
+    if options.coste and (options.medir or options.capturas):
+        parser.error("--coste se ejecuta por separado de la prueba de imagen")
     if options.anterior.resolve() == ROOT:
         parser.error("Las dos versiones deben estar en carpetas distintas")
     env = dict(os.environ)
@@ -177,7 +282,10 @@ def main():
             headless=True, env=env, args=args, executable_path=binary
         )
         try:
-            compare(browser, options)
+            if options.coste:
+                compare_cost(browser, options)
+            else:
+                compare(browser, options)
         finally:
             browser.close()
 
