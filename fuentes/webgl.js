@@ -1,4 +1,5 @@
 import { Contact } from './contacto.js';
+import { DepthLayer } from './profundidad.js';
 import { SurfaceFilter } from './filtro.js';
 import { FrameBudget } from './rendimiento.js';
 import {
@@ -141,6 +142,8 @@ export class WebScene {
     this.paths = paths;
     this.scene = new Scene();
     this.objects = new Scene();
+    this.depth = new DepthLayer();
+    this.scene.add(this.depth);
     this.sceneryLayer = new ViewLayer(this.scene, 1);
     this.wakeLayer = new ViewLayer(this.scene, 2);
     this.crossingLayer = new ViewLayer(this.scene, 3);
@@ -449,6 +452,7 @@ export class WebScene {
     try {
       gpu.setRenderTarget(target);
       gpu.compile(this.objects, camera);
+      this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
       gpu.compile(batches.scene, camera);
       gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);
@@ -547,6 +551,8 @@ export class WebScene {
     const station = this.resort.batches;
     try {
       if (this.resort.active) station.viewStats = station.clip(camera);
+      const pixels = live && !this.compact ? this.canvas.width * this.canvas.height : 0;
+      this.depth.update(this.batches.pages, this.resort, pixels);
       this.gpu.render(this.scene, camera);
     } finally {
       station.restore();

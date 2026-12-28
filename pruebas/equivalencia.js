@@ -38,6 +38,20 @@
     blits++;
     return blit(...args);
   };
+  // Medir por separado la geometría que solo escribe profundidad.
+  // g.info sigue incluyendo TODAS las llamadas y los triángulos.
+  let depthTris = 0,
+    depthCalls = 0;
+  const draw = g.renderBufferDirect;
+  g.renderBufferDirect = function (camera, scene, geometry, material, mesh, group) {
+    const depth = r.depth && mesh.parent === r.depth && !material.colorWrite;
+    const { triangles, calls } = g.info.render;
+    draw.call(this, camera, scene, geometry, material, mesh, group);
+    if (depth) {
+      depthTris += g.info.render.triangles - triangles;
+      depthCalls += g.info.render.calls - calls;
+    }
+  };
   g.info.autoReset = false;
   const s = a.run;
   s.place(d, 70 / 3.6);
@@ -48,15 +62,18 @@
   s.next = s.course.gates.filter((b) => b.d < d).length;
   a.input.advance = (s, dt) => s.advance(dt, { steer: 0.21, brake: 0, tuck: 1, jump: false });
   for (let i = 0; i < 5; i++) {
-    blits = 0;
+    blits = depthTris = depthCalls = 0;
     g.info.reset();
     a.tick(1000 + (i * 1000) / 60);
   }
   gl.blitFramebuffer = blit;
+  g.renderBufferDirect = draw;
   const pos = a.sports.run;
   return {
     label,
     blits,
+    depthTris,
+    depthCalls,
     calls: g.info.render.calls,
     tris: g.info.render.triangles,
     err: gl.getError(),

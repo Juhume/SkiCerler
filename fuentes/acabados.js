@@ -219,6 +219,11 @@ export const station = `
  }
 `;
 
+// La profundidad y el color deben conservar exactamente las mismas siluetas.
+export const cutout = `
+    vec4 c=texture2D(designs,coord);
+    if(c.a<.32)discard;`;
+
 // Las láminas de ramas comparten una normal de copa orientada hacia el
 // exterior del árbol. Así no se ven las esquinas de las tarjetas cruzadas.
 export const vegetation = `
@@ -228,8 +233,7 @@ export const vegetation = `
  varying vec3 ink;
  varying vec3 origin;
  void main(){
-    vec4 c=texture2D(designs,coord);
-    if(c.a<.32)discard;
+    ${cutout}
     vec3 p=siteWorld+cameraPosition;
     float d=length(siteWorld);
     vec3 viewDir=siteWorld/max(.01,d);

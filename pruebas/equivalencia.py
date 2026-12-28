@@ -151,10 +151,15 @@ def compare(browser, opts):
         assert result["peak"] <= 1 and result["changed"] <= max(
             1, result["pixels"] * 2 // 1000000
         ), result["before"]["label"]
-        assert (
-            result["after"]["blits"] <= 1
-            and result["after"]["tris"] <= result["before"]["tris"]
-        )
+        a, b = result["before"], result["after"]
+        assert b["blits"] <= 1
+        assert b["tris"] - b["depthTris"] <= a["tris"] - a["depthTris"]
+        assert 0 <= b["depthTris"] < b["tris"] / 2
+        assert 0 <= b["depthCalls"] < b["calls"] / 2
+        if b["size"][0] * b["size"][1] < 1200000:
+            assert b["depthCalls"] == b["depthTris"] == 0
+        else:
+            assert b["depthCalls"] > 0 and b["depthTris"] > 0
     print(
         len(results),
         "escenas verificadas ·",
@@ -251,7 +256,7 @@ def compare_cost(browser, opts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "anterior", type=Path, help="Carpeta de la versión 1.1.0 ya compilada"
+        "anterior", type=Path, help="Carpeta de la versión de referencia ya compilada"
     )
     parser.add_argument("--pantalla", type=int, nargs=2, default=(1280, 800))
     parser.add_argument("--medir", type=Path)

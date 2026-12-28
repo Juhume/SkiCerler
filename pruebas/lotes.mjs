@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { MeshBasicMaterial, Scene } from 'three';
+import { Mesh, MeshBasicMaterial, Scene, ShaderMaterial } from 'three';
 import { TerrainBatches } from '../fuentes/lotes.js';
+import { DepthLayer } from '../fuentes/profundidad.js';
+import { cutout, vegetation } from '../fuentes/acabados.js';
 import { gridIndices } from '../fuentes/relieve.js';
 import { DistantTrees } from '../fuentes/mallas.js';
 
@@ -107,3 +109,49 @@ frame(2, [a, c, b], [0, 128]);
 frame(2, [], null);
 frame(2, [b], [0, 48]);
 console.log('WebGL · sectores estables del bosque, cambios de orden y recarga de las cotas');
+
+const depth = new DepthLayer();
+const ground = new TerrainBatches(new Scene(), new ShaderMaterial());
+ground.update(16, [block(16)]);
+const terrain = ground.pages[0].mesh;
+const station = { scene: new Scene(), print: new ShaderMaterial({ fragmentShader: vegetation }) };
+const far = new DistantTrees(station, 400);
+const resort = { active: true, batches: station, forest: { far } };
+far.start(85, 555, 1200, 1);
+far.add(sector(400, 6));
+far.finish();
+const printed = new Mesh(far.mesh.geometry, station.print);
+station.scene.add(printed, new Mesh(far.mesh.geometry, new ShaderMaterial()));
+const prepare = (pixels) => {
+  depth.update(ground.pages, resort, pixels);
+  assert.equal(depth.visible, depth.children.length > 0);
+  return depth.children.length;
+};
+assert.equal(prepare(903 * 564), 0);
+assert.equal(prepare(1402 * 876), 1);
+const first = depth.children[0];
+assert.equal(prepare(2560 * 1600), 3);
+assert.equal(first, depth.children[0]);
+assert.ok(depth.renderOrder < 0);
+for (const [i, source] of [terrain, far.mesh, printed].entries()) {
+  const { material, geometry } = depth.children[i];
+  assert.equal(geometry, source.geometry);
+  assert.equal(material.uniforms, source.material.uniforms);
+  assert.equal(material.vertexShader, source.material.vertexShader);
+  assert.equal(material.side, source.material.side);
+  assert.equal(material.colorWrite, false);
+  assert.ok(material.depthWrite && source.material.colorWrite);
+  assert.equal(material.fragmentShader.includes(cutout), i !== 0);
+}
+assert.ok(vegetation.includes(cutout));
+far.mesh.visible = false;
+assert.equal(prepare(2560 * 1600), 2);
+printed.geometry.instanceCount = 1;
+assert.equal(prepare(2560 * 1600), 1);
+printed.geometry.instanceCount = 400;
+resort.active = false;
+assert.equal(prepare(2560 * 1600), 1);
+ground.update(16, []);
+assert.equal(prepare(2560 * 1600), 0);
+assert.equal(depth.materials.size, 3);
+console.log('WebGL · profundidad compartida, máscaras y exclusión de lotes pequeños o invisibles');
