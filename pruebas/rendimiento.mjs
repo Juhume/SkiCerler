@@ -90,6 +90,21 @@ assert.deepEqual(play(stalled, 1, 60), []);
 assert.equal(stalled.level, 0, 'Una interrupción aislada no cambia la resolución');
 assert.deepEqual(play(stalled, 4, 2.5), [4, 6]);
 assert.deepEqual(play(stalled, 65, 60), [5, 4, 3, 2, 1, 0]);
+for (const [intervals, level] of [
+  [[0.38, 0.19, 0.2, 0.18], 6],
+  [[0.4, 0.4, 0.4, 0.4], 6],
+  [[0.18, 0.15, 0.22, 0.3], 4],
+  [[0.2, 0.2, 0.016, 0.2], 0],
+]) {
+  const start = new FrameBudget(false);
+  for (const dt of intervals) start.sample(dt, native, true);
+  assert.equal(start.level, level);
+  play(start, 70, 60);
+  assert.equal(start.level, 0, 'Se vuelve a Alta cuando el equipo recupera margen');
+}
+const limited = new FrameBudget(false);
+for (let i = 0; i < 32; i++) limited.idle(1 / 48);
+assert.deepEqual(play(limited, 0.8, 5, native, true), [4]);
 assert.deepEqual(play(phone, 16, 60), []);
 assert.equal(phone.active.quality, 'media');
 const small = new FrameBudget(false);

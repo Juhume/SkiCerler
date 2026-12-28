@@ -29,6 +29,7 @@ export class FrameBudget {
   }
   reset() {
     this.stalled = 0;
+    this.extreme = 0;
     this.seconds = 0;
     this.samples = 0;
     this.missed = 0;
@@ -55,8 +56,11 @@ export class FrameBudget {
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
     const stalled = dt > 0.1 && dt <= 0.4 ? this.stalled + 1 : 0;
+    // Cuatro imágenes de la cuenta atrás que consumen al menos diez
+    // intervalos cada una. Evitar la segunda reserva de lienzo en la salida.
+    const extreme = stalled && countdown && dt * this.target >= 10 ? this.extreme + 1 : 0;
     if (stalled >= 4 && this.level < levels.length - 1) {
-      this.level = this.level < 3 ? 4 : levels.length - 1;
+      this.level = this.level < 3 && extreme < 4 ? 4 : levels.length - 1;
       this.lock = this.retry;
       this.probing = false;
       this.reset();
@@ -65,9 +69,11 @@ export class FrameBudget {
     if (!(dt > 0) || dt > 0.25) {
       this.reset();
       this.stalled = stalled;
+      this.extreme = extreme;
       return false;
     }
     this.stalled = stalled;
+    this.extreme = extreme;
     if (this.warmup > 0) {
       this.warmup--;
       return false;
