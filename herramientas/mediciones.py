@@ -10,6 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "datos"
 MEASUREMENTS = DATA / "rendimiento.json"
 CURRENT = DATA / "prueba_velocidad.json"
+CONTROL = DATA / "control_fluidez.json"
+FLUENCY = DATA / "prueba_fluidez.json"
+FIRST = DATA / "fluidez_carga.json"
+SECOND = DATA / "fluidez_segunda.json"
+IMAGES = DATA / "equivalencia.json"
+COST = DATA / "coste_alta.json"
 COURSES = ("ampriu", "labert", "cogulla", "marmotas")
 
 
@@ -35,15 +41,26 @@ def readings(folder, viewport):
 
 def output(inline=False):
     data = read(MEASUREMENTS)
-    test = read(CURRENT)
-    data["actual"] = test["runs"]
+    hardware = {}
+    for key, path in (
+        ("actual", CURRENT),
+        ("control", CONTROL),
+        ("primera", FIRST),
+        ("segunda", SECOND),
+        ("fluidez", FLUENCY),
+    ):
+        test = read(path)
+        data[key] = test["runs"]
+        hardware[key] = {"gpu": test["gpu"], "cpu": test.get("cpu")}
     slopes = read(DATA / "pendientes.json")
     assert [s["name"].lower() for s in slopes] == list(COURSES)
     page = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     page = page.replace(
         "/*DATA*/",
         json.dumps(
-            [data, slopes, test["gpu"]], separators=(",", ":"), ensure_ascii=False
+            [data, slopes, hardware, read(IMAGES), read(COST)],
+            separators=(",", ":"),
+            ensure_ascii=False,
         ).replace("</", "<\\/"),
     )
     for name in ("antes", "ahora"):
@@ -58,14 +75,86 @@ def output(inline=False):
     return page.replace("{{vista}}", "compact" if inline else "document")
 
 
+def save_test(folder, dest, gpu_log=None, cpu_log=None):
+    runs = readings(folder, [2560, 1600])
+    for r in runs:
+        if r["selected"] != "auto":
+            raise ValueError(f"{r['course']} no se ha medido con calidad automática")
+        trace = r["descent"]["browser"]
+        difference = abs(trace["distance"] - trace["integrated"])
+        if difference >= 0.5:
+            raise ValueError(
+                f"{r['course']} tiene un desfase de {difference:.3f} m en la bajada. "
+                "Se conserva la tanda anterior del informe. Revisa las pausas de la prueba."
+            )
+    gpu = None
+    if gpu_log:
+        with gpu_log.open() as stream:
+            # Registrar sólo la frecuencia durante muestras con trabajo
+            # gráfico. Los intervalos de carga de la página se excluyen.
+            log = [
+                r
+                for r in csv.reader(stream, skipinitialspace=True)
+                if len(r) >= 9
+                and r[2].endswith(" MHz")
+                and r[5].endswith(" %")
+                and int(r[5].split()[0]) >= 40
+            ]
+        if log:
+            clocks = [int(r[2].split()[0]) for r in log]
+            gpu = {
+                "min": min(clocks),
+                "max": max(clocks),
+                "n": len(clocks),
+                "limited": sum(r[8] == "Active" for r in log),
+            }
+    report = {"gpu": gpu, "runs": runs}
+    if cpu_log:
+        with cpu_log.open() as stream:
+            rows = list(csv.DictReader(stream))
+        if not rows or "mhz_max" not in rows[0]:
+            raise ValueError(f"{cpu_log} no contiene muestras de mhz_max")
+        frequencies = [int(r["mhz_max"]) for r in rows]
+        report["cpu"] = {
+            "min": min(frequencies),
+            "max": max(frequencies),
+            "n": len(frequencies),
+        }
+        if all(r.get("cpu_pressure10") for r in rows):
+            pressure = [float(r["cpu_pressure10"]) for r in rows]
+            report["cpu"]["pressure10"] = {
+                "mean": round(sum(pressure) / len(pressure), 2),
+                "max": max(pressure),
+            }
+    dest.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--nativa", type=Path, help="Carpeta de --medir a 2560 × 1600")
     parser.add_argument("--fhd", type=Path, help="Carpeta de --medir a 1920 × 1080")
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
         "--actual",
         type=Path,
         help="Prueba de la versión 1.1 en automático a 2560 × 1600",
+    )
+    group.add_argument(
+        "--fluidez",
+        type=Path,
+        help="Prueba de la versión 1.2 en automático a 2560 × 1600",
+    )
+    group.add_argument(
+        "--control",
+        type=Path,
+        help="Repetición de la versión 1.1 con la prueba de fluidez de la 1.2",
+    )
+    parser.add_argument(
+        "--cpu",
+        type=Path,
+        help="CSV con la frecuencia máxima en MHz de los núcleos en cada muestra (mhz_max)",
     )
     parser.add_argument(
         "--gpu",
@@ -88,33 +177,11 @@ def main():
         MEASUREMENTS.write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-    if args.actual:
-        runs = readings(args.actual, [2560, 1600])
-        assert all(r["selected"] == "auto" for r in runs)
-        gpu = None
-        if args.gpu:
-            with args.gpu.open() as stream:
-                # Registrar sólo la frecuencia durante muestras con trabajo
-                # gráfico. Los intervalos de carga de la página se excluyen.
-                log = [
-                    r
-                    for r in csv.reader(stream, skipinitialspace=True)
-                    if len(r) >= 9
-                    and r[2].endswith(" MHz")
-                    and r[5].endswith(" %")
-                    and int(r[5].split()[0]) >= 40
-                ]
-            if log:
-                clocks = [int(r[2].split()[0]) for r in log]
-                gpu = {
-                    "min": min(clocks),
-                    "max": max(clocks),
-                    "n": len(clocks),
-                    "limited": sum(r[8] == "Active" for r in log),
-                }
-        CURRENT.write_text(
-            json.dumps({"gpu": gpu, "runs": runs}, ensure_ascii=False, indent=2) + "\n"
-        )
+    if args.cpu and not (args.fluidez or args.control):
+        parser.error("--cpu requiere --fluidez o --control")
+    if args.actual or args.fluidez or args.control:
+        dest = CONTROL if args.control else FLUENCY if args.fluidez else CURRENT
+        save_test(args.actual or args.fluidez or args.control, dest, args.gpu, args.cpu)
     (ROOT / "Mediciones-Cerler.html").write_text(output(), encoding="utf-8")
     if args.compacto:
         args.compacto.write_text(output(True), encoding="utf-8")

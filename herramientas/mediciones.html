@@ -372,9 +372,9 @@
     <main>
       <div class="controls" id="menu">
         <nav aria-label="Qué comparar">
-          <button data-panel="speed" aria-pressed="true">Velocidad</button>
+          <button data-panel="speed" aria-pressed="false">Velocidad</button>
           <button data-panel="slope" aria-pressed="false">Pendiente</button>
-          <button data-panel="fps" aria-pressed="false">Fluidez</button>
+          <button data-panel="fps" aria-pressed="true">Fluidez</button>
         </nav>
         <div class="selects">
           <select id="course" aria-label="Pista">
@@ -384,7 +384,11 @@
             <option value="3" selected>Marmotas</option>
           </select>
           <select id="screen" aria-label="Versión y ventana">
-            <option value="actual">1.1 · 2560 × 1600</option>
+            <option value="fluidez">1.2 · Última tanda · 2560 × 1600</option>
+            <option value="segunda">1.2 · Segunda tanda · 2560 × 1600</option>
+            <option value="primera">1.2 · Primera tanda · 2560 × 1600</option>
+            <option value="control">1.1 · Control · 2560 × 1600</option>
+            <option value="actual">1.1 · Inicial · 2560 × 1600</option>
             <option value="native">1.0 · 2560 × 1600</option>
             <option value="fhd">1.0 · 1920 × 1080</option>
           </select>
@@ -414,6 +418,54 @@
         <div id="detail"></div>
         <p id="foot"></p>
         <div id="results" class="table-box" hidden></div>
+        <details id="paired" hidden>
+          <summary>Comparar la fluidez de las versiones 1.1 y 1.2</summary>
+          <p id="overall"></p>
+          <div class="table-box">
+            <table aria-label="Versión 1.1 de control y versión 1.2, por pista">
+              <thead>
+                <tr>
+                  <th>Pista</th>
+                  <th>FPS</th>
+                  <th>P95 en ms</th>
+                  <th>Máximo en ms</th>
+                </tr>
+              </thead>
+              <tbody id="versions"></tbody>
+            </table>
+          </div>
+          <p>
+            La cifra de la izquierda corresponde al control de la 1.1 y la de la derecha a la 1.2. En ambas
+            se usa el mismo piloto sin ayudas con nieve pisada, una ventana de 2560 × 1600 y el ajuste Auto.
+            Cada versión elige su resolución interna. El intervalo máximo recoge un solo tirón y puede
+            variar de una bajada a otra.
+          </p>
+        </details>
+        <details id="comparison" hidden>
+          <summary>¿Qué ha cambiado en la imagen de la versión 1.2?</summary>
+          <p id="visual"></p>
+          <div class="table-box">
+            <table>
+              <thead>
+                <tr>
+                  <th>Trabajo en las escenas de prueba</th>
+                  <th>1.1</th>
+                  <th>1.2</th>
+                  <th>Reducción</th>
+                </tr>
+              </thead>
+              <tbody id="rendering"></tbody>
+            </table>
+          </div>
+          <p id="cost"></p>
+          <p id="empty"></p>
+          <p>
+            Se comparan imágenes de la escena 3D tomadas en el mismo instante, sin los controles del
+            navegador ni el marcador. Se comprueban también la posición del esquiador, los árboles, los
+            bloques de relieve y el antialias. Estas cifras miden el trabajo de dibujo. La cadencia de la
+            tabla superior incluye la simulación y la interfaz en movimiento.
+          </p>
+        </details>
       </section>
       <section id="camera" aria-label="Comparar las dos cámaras en Marmotas">
         <div class="controls">
@@ -454,16 +506,25 @@
         <summary>Cómo se hicieron las mediciones</summary>
         <p id="machine"></p>
         <p>
-          En el ensayo de referencia con la versión anterior, una ventana de 2560 × 1600 en Alta generaba
-          imágenes de 1909 × 1193 y daba 60 FPS. El nuevo límite de Alta permite dibujar 2560 × 1600 dentro
-          del juego, un 79,9 % más de píxeles. La resolución efectiva de cada bajada aparece en Fluidez.
+          En las tres tandas de la 1.2 se utilizó la misma compilación. En cada una se registró la espera de
+          CPU del equipo. Las pruebas se ejecutaron por separado. Para comparar la 1.2 con la 1.1,
+          selecciona «1.1 · Control». Esa tanda repite la versión anterior con el mismo programa de medición
+          que la 1.2. «1.1 · Inicial» conserva los datos de su lanzamiento. El piloto reacciona a cada
+          imagen, así que los giros y los tiempos de llegada pueden variar.
+        </p>
+        <p>
+          Cada prueba usa Chrome sin ventana visible. La resolución de la ventana virtual y la de la escena
+          3D pueden diferir. El modo automático empieza en Alta y ajusta la resolución y el detalle si la
+          cadencia cae. Fluidez muestra las dimensiones reales de la imagen en cada bajada.
         </p>
         <p>
           El piloto prueba los mismos controles de teclado en cada bajada. Frena al superar 73,1 km/h o al
           aproximarse a una curva cerrada. La simulación se resuelve a 120 Hz. El marcador principal
           redondea al km/h más cercano. La prueba lee el número visible y mide la posición tridimensional
           del esquiador con el reloj de animación del navegador. Se suman los segmentos recorridos entre
-          imágenes y se integra la velocidad con el mismo tiempo. Los puntos representan intervalos
+          imágenes y se integra la velocidad con el mismo tiempo. En la 1.2 y en su control la integración
+          separa el instante de despegue y el de contacto con la nieve. Los cálculos de cadencia y las
+          lecturas del marcador son idénticos en las tres versiones. Los puntos representan intervalos
           completos de al menos un segundo. El total incluye el último intervalo parcial. Se excluyen la
           cuenta atrás, el inicio sin dos posiciones y el último fotograma que se detiene justo en meta.
         </p>
@@ -485,7 +546,9 @@
       /*DATA*/
     </script>
     <script>
-      const [measurements, profiles, gpu] = JSON.parse(document.getElementById('evidence').textContent);
+      const [measurements, profiles, hardware, evidence, cost] = JSON.parse(
+        document.getElementById('evidence').textContent
+      );
       const $ = (id) => document.getElementById(id);
       const fmt = (x, n = 1) =>
         x.toLocaleString('es-ES', {
@@ -497,7 +560,7 @@
       const chart = $('chart'),
         ctx = chart.getContext('2d');
       const number = (id) => Number($(id).value);
-      let panel = 'speed',
+      let panel = 'fps',
         rows = [],
         axisMax,
         axisMin,
@@ -521,6 +584,146 @@
       }
       function text(id, v) {
         $(id).textContent = v;
+      }
+      function imageChecks() {
+        const { scenes, viewport } = evidence;
+        const samples = (version) =>
+          cost.passes
+            .filter((p) => p.version === version)
+            .flatMap((p) => p.gpuMs)
+            .sort((a, b) => a - b);
+        const before = samples('before'),
+          after = samples('after');
+        const median = (series) =>
+          (series[Math.floor((series.length - 1) / 2)] + series[Math.floor(series.length / 2)]) / 2;
+        text(
+          'cost',
+          'En el bosque de Labert, con calidad Alta a ' +
+            cost.size.join(' × ') +
+            ', la mediana del tiempo de GPU por imagen fue de ' +
+            fmt(median(before), 2) +
+            ' ms en la 1.1 y de ' +
+            fmt(median(after), 2) +
+            ' ms en la 1.2. Se cronometraron ' +
+            before.length +
+            ' imágenes por versión en el mismo tramo a tiempos fijos. Esta prueba solo mide el dibujo en la GPU. La cadencia del navegador se mide en las bajadas completas.'
+        );
+        const frequency = (draw) => {
+          const trials = cost.empty.filter((trial) => trial.draw === draw);
+          const ms = trials.reduce((total, trial) => total + trial.elapsed, 0);
+          return fmt((1000 * cost.count * trials.length) / ms);
+        };
+        text(
+          'empty',
+          'En una página de control de este navegador, el reloj de animación marcó ' +
+            frequency(false) +
+            ' Hz sin dibujar. Al rellenar el lienzo WebGL a pantalla completa con un color plano cambiante se midieron ' +
+            frequency(true) +
+            ' FPS. La prueba se hizo sin la estación ni la interfaz del juego.'
+        );
+        const sum = (pick) => scenes.reduce((n, r) => n + pick(r), 0);
+        const changed = sum((r) => r.changed);
+        text(
+          'visual',
+          scenes.length +
+            ' escenas de las cuatro pistas con ventana de ' +
+            viewport.width +
+            ' × ' +
+            viewport.height +
+            '. De ' +
+            fmt(
+              sum((r) => r.pixels),
+              0
+            ) +
+            ' píxeles comparados, ' +
+            fmt(changed, 0) +
+            ' cambiaron.'
+        );
+        $('rendering').innerHTML = [
+          ['Copias de color y profundidad', 'blits'],
+          ['Llamadas de dibujo', 'calls'],
+          ['Triángulos enviados a la GPU', 'tris'],
+        ]
+          .map(([label, key]) => {
+            const before = sum((r) => r.before[key]),
+              after = sum((r) => r.after[key]);
+            const pct = before ? fmt(100 * (1 - after / before)) + ' %' : '—';
+            return (
+              '<tr><th>' +
+              label +
+              '</th><td>' +
+              fmt(before, 0) +
+              '</td><td>' +
+              fmt(after, 0) +
+              '</td><td>' +
+              pct +
+              '</td></tr>'
+            );
+          })
+          .join('');
+      }
+      function pairedChecks() {
+        const { control, fluidez } = measurements;
+        const rate = (runs) =>
+          (1000 * runs.reduce((n, r) => n + r.descent.frames - 1, 0)) /
+          runs.reduce((ms, r) => ms + r.descent.elapsed, 0);
+        text(
+          'overall',
+          'En las cuatro bajadas completas, la versión 1.1 registró ' +
+            fmt(rate(control), 2) +
+            ' FPS y la 1.2 registró ' +
+            fmt(rate(fluidez), 2) +
+            ' FPS en la última tanda. Sus dos tandas anteriores dieron ' +
+            fmt(rate(measurements.primera), 2) +
+            ' y ' +
+            fmt(rate(measurements.segunda), 2) +
+            ' FPS. Cada media se calcula sobre el tiempo total de descenso.'
+        );
+        $('versions').innerHTML = profiles
+          .map(({ name }, i) => {
+            const pair = (key, digits) =>
+              [control, fluidez].map((runs) => fmt(runs[i].descent[key], digits)).join(' → ');
+            return (
+              '<tr><th scope="row">' +
+              name +
+              '</th><td>' +
+              pair('fps', 2) +
+              '</td><td>' +
+              pair('p95', 1) +
+              '</td><td>' +
+              pair('max', 1) +
+              '</td></tr>'
+            );
+          })
+          .join('');
+      }
+      function powerInfo(id) {
+        const config = hardware[id];
+        if (!config)
+          return 'Medición histórica de la versión 1.0. Las condiciones del equipo cambiaron entre pruebas.';
+        const { gpu, cpu } = config;
+        const mhz = (d) => (d.min === d.max ? d.min : d.min + '–' + d.max) + ' MHz';
+        const notes = [];
+        if (gpu) {
+          notes.push('La GPU trabajó a ' + mhz(gpu) + ' en ' + gpu.n + ' muestras con carga.');
+          if (gpu.limited)
+            notes.push('El controlador indicó una limitación en ' + gpu.limited + ' de ellas.');
+        }
+        if (cpu)
+          notes.push(
+            'La frecuencia del núcleo más rápido fue de ' +
+              mhz(cpu) +
+              ' en ' +
+              cpu.n +
+              ' muestras durante la prueba.'
+          );
+        if (cpu?.pressure10)
+          notes.push(
+            'Durante el ensayo, el indicador de espera de CPU del equipo (PSI a 10 s) tuvo una media del ' +
+              fmt(cpu.pressure10.mean, 2) +
+              ' %.'
+          );
+        return notes.join(' ');
       }
       function courses() {
         const selected = number('course'),
@@ -561,15 +764,10 @@
         $('span').hidden = !grade;
         $('screen').hidden = grade;
         $('results').hidden = !fps;
-        const latest = $('screen').value === 'actual';
         $('power').hidden = !fps;
-        const mhz = gpu && (gpu.min === gpu.max ? gpu.min : gpu.min + '–' + gpu.max);
-        text('power', latest && gpu
-          ? 'En esta prueba la GPU trabajó a ' + mhz + ' MHz en ' + gpu.n + ' muestras con carga. ' +
-            (gpu.limited ? 'El controlador indicó una limitación en ' + gpu.limited + ' de ellas. ' : '') +
-            'Las condiciones del equipo cambiaron entre versiones.'
-          : latest ? 'Datos de la versión 1.1 en calidad automática.' :
-            'Medición histórica de la versión 1.0. Las condiciones del equipo cambiaron entre versiones.');
+        $('comparison').hidden = !fps || $('screen').value !== 'fluidez';
+        $('paired').hidden = !fps || !['control', 'fluidez'].includes($('screen').value);
+        text('power', powerInfo($('screen').value));
         if (grade) {
           const span = number('span'),
             path = course.profile,
@@ -626,7 +824,14 @@
                 fmt(b.hudSecondP95, 2) +
                 ' km/h o menos. La mayor fue de ' +
                 fmt(b.hudSecondMax, 2) +
-                ' km/h.'
+                ' km/h.' +
+                (b.endpointSecondP95 == null
+                  ? ''
+                  : ' Al estimar la velocidad física solo con los extremos de cada imagen, el error P95 fue de ' +
+                    fmt(b.endpointSecondP95, 3) +
+                    ' km/h. Al separar despegues y contactos fue de ' +
+                    fmt(b.secondP95, 3) +
+                    ' km/h.')
             );
           } else {
             text('heading', course.name + ' · Cadencia de la bajada');
@@ -638,8 +843,19 @@
             text('two', 'Objetivo de 60');
             text('reset', 'Segundo más lento');
             $('results').innerHTML = courses();
-            const sizes = Object.keys(d.settings)
-              .map((k) => k.split('/')[0].replace('x', ' × '))
+            const sizes = Object.entries(d.settings)
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, frames]) => {
+                const [size, quality] = k.split('/');
+                const label = { alta: 'Alta', media: 'Equilibrada', baja: 'Fluida' }[quality];
+                return (
+                  size.replace('x', ' × ') +
+                  (label ? ' en ' + label : '') +
+                  ' (' +
+                  fmt((100 * frames) / d.frames) +
+                  ' %)'
+                );
+              })
               .join(', ');
             text(
               'foot',
@@ -864,6 +1080,8 @@
         };
       for (const el of document.querySelectorAll('[data-cut]')) el.onclick = () => drawCut(el.dataset.cut);
       new ResizeObserver(plot).observe(chart);
+      imageChecks();
+      pairedChecks();
       choose();
     </script>
   </body>
