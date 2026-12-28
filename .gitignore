@@ -18,6 +18,8 @@ datos/aux_sierra.npy
 /Mediciones-Cerler.html
 /SHA256SUMS.txt
 *.zip.sha256
+/Cerler-Historial.bundle
+/Cerler-Historial.bundle.sha256
 *.blend[0-9]*
 *.log
 .env

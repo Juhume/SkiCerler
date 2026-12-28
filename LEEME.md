@@ -16,7 +16,7 @@ El visor arranca con los datos básicos y después incorpora la capa general de 
 
 **Calidad.** En ajustes de bajada o en pausa, **Auto · 60 FPS** intenta mantener una cadencia de 60 imágenes por segundo. En escritorio empieza en Alta, hasta 2560 × 1600 con esa proporción de pantalla. Si los intervalos largos se repiten, primero baja el número de píxeles y puede pasar a Equilibrada. Al recuperar margen vuelve a subir. En pantallas táctiles con puntero grueso parte de Equilibrada. **Alta** fija los ajustes altos. **Equilibrada** adapta la resolución con un tope menor y **Fluida** reduce el coste de la escena. La cadencia depende del equipo, de la frecuencia de la pantalla y de los límites de energía. Ninguna opción cambia los metros del terreno ni el paso de la simulación.
 
-Las [mediciones de las cuatro pistas](Mediciones-Cerler.html) permiten comparar el desnivel, los km/h y el tiempo entre imágenes en las pruebas de esta edición.
+En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada antes y después de los cambios de cámara, nieve y sonido. El [informe de las cuatro pistas](Mediciones-Cerler.html) detalla cómo se midieron el desnivel, la velocidad y la fluidez. En [Versiones](VERSIONES.md) se explica cómo recuperar cada entrega con Git.
 
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
 
@@ -49,13 +49,15 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 
 **Velocidad.** La cuenta atrás empieza en 0 km/h. Unos impulsos de bastones ayudan a salir de la plataforma. El marcador indica la rapidez del esquiador a lo largo de su trayectoria tridimensional, incluido el movimiento vertical en los saltos. El número grande se redondea al km/h más cercano. **I** añade una cifra decimal y la pendiente media de diez metros horizontales en la dirección del movimiento. Una flecha hacia abajo indica descenso y hacia arriba, subida. Durante un salto aparece «En vuelo». Cruza la misma pala en diagonal para ver cómo disminuye la pendiente que recorres.
 
+**Sensación de velocidad.** En Labert, con nieve pisada, activa el sonido con **M** y mantén **↑** en una recta para adoptar la posición baja. Fíjate en las huellas que cruzan tu trayectoria, en el paso de las balizas y en el sonido del viento al salir de la curva. Pulsa **C** para ver al esquiador desde atrás. Si prefieres reducir el movimiento, activa **Cámara estable** en las preferencias. Se conservan el relieve, el reloj y los controles en las dos vistas.
+
 **Modo foto.** Pulsa **V** o elige **Modo foto** en la pausa. El cronómetro y la escena quedan congelados. Arrastra para girar, usa la rueda o dos dedos para acercarte y elige **Frente**, **Perfil** o **Espalda**. También sirven las flechas, las teclas 1, 2 y 3 y los signos + y −. Con **Esc** vuelves a la pausa. En los dos HTML independientes, **Guardar PNG** vuelve a dibujar la escena a unos 2,25 megapíxeles o más, conserva la proporción de la ventana e incluye los créditos al pie. El botón se oculta en la vista incrustada.
 
 **Luz.** El selector del sol o **T** permite alternar mañana (09:40), mediodía (14:00), tarde (17:25) y cielo cubierto (14:00). Las posiciones corresponden al 10 de marzo de 2026, hora peninsular. El cielo y el estado de la nieve son recreaciones. La hora cambia las sombras y el aspecto de las huellas previas. La opción de nieve controla el comportamiento de los esquís.
 
 **Pantalla táctil y ratón.** Arrastra sobre la nieve desde cualquier punto de la vista. Cuanto más te alejes del inicio del gesto, más inclinas los esquís. Arrastra hacia arriba para impulsarte o agacharte y hacia abajo para frenar. Al soltar vuelves al centro. En una pantalla táctil también puedes combinar las flechas, **Impulso**, **Freno** y **Salto** con varios dedos.
 
-**Mando.** Durante la carrera, pulsa un botón del mando para que el navegador lo reconozca. La palanca izquierda regula el giro, el gatillo izquierdo frena y el derecho impulsa o agacha. Mantén y suelta el botón inferior (A) para saltar. El izquierdo (X) cambia la cámara y Menú pone o quita la pausa. El mando necesita la [asignación estándar de la API Gamepad](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Si el navegador expone [vibración](https://developer.mozilla.org/en-US/docs/Web/API/GamepadHapticActuator/playEffect), puedes activarla en la pausa. Al desconectar un mando que estabas usando, el juego se detiene.
+**Mando.** Durante la carrera, pulsa un botón del mando para que el navegador lo reconozca. La palanca izquierda regula el giro, el gatillo izquierdo frena y el derecho impulsa o agacha. Mantén y suelta el botón inferior (A) para saltar. El izquierdo (X) cambia la cámara y Menú pone o quita la pausa. El mando necesita la [asignación estándar de la API Gamepad](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Si el navegador expone [vibración](https://developer.mozilla.org/en-US/docs/Web/API/GamepadHapticActuator/playEffect), puedes activarla en la pausa. Una compresión al bajar rápido se nota como un toque corto, el derrape como un roce más largo y el aterrizaje como un golpe más intenso. Al desconectar un mando que estabas usando, el juego se detiene.
 
 **Nieve.** La pisada sirve de referencia. Con nieve dura aceleras más y necesitas anticipar el giro y la frenada. La suelta opone más resistencia y se levanta más al derrapar. Las tres son condiciones simuladas. El modo con guía ayuda a seguir el eje, modera la velocidad y ayuda a salir de los rellanos con los bastones. La línea azul se puede desactivar en ambos modos.
 
@@ -227,6 +229,8 @@ Para las pruebas de navegador, Playwright usa un perfil temporal. Puede usar un 
 ```sh
 python -m playwright install chromium
 python pruebas/cuaderno.py
+python herramientas/velocidad.py
+python pruebas/velocidad.py
 python herramientas/mediciones.py
 python pruebas/mediciones.py
 python pruebas/navegador.py
@@ -248,7 +252,7 @@ python herramientas/empaquetar.py
 sha256sum -c SHA256SUMS.txt
 ```
 
-Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo de cada fase, las demoras largas y la velocidad leída en el marcador. Para medir otra gráfica omite `--nvidia`. El piloto registra las imágenes que el juego entrega al navegador y mide la posición del cuerpo visible con el reloj de animación. El compositor del sistema y la pantalla física quedan fuera de esta prueba. El comando `npm run pendientes` actualiza los [perfiles de comparación](datos/pendientes.json). Para reconstruir el informe con la [tanda guardada](datos/rendimiento.json), ejecuta `python herramientas/mediciones.py`. Para sustituirla por resultados propios, añade `--nativa /tmp/cerler-nativa --fhd /tmp/cerler-1080`. Las capturas de la cámara conservan el encuadre de referencia del metro 804 de Marmotas.
+Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo de cada fase, las demoras largas y la velocidad leída en el marcador. Para medir otra gráfica omite `--nvidia`. El piloto registra las imágenes que el juego entrega al navegador y mide la posición del cuerpo visible con el reloj de animación. El compositor del sistema y la pantalla física quedan fuera de esta prueba. El comando `npm run pendientes` actualiza los [perfiles de comparación](datos/pendientes.json). Para reconstruir el informe con los [datos de la versión 1.0](datos/rendimiento.json) y la [medición de la versión 1.1](datos/prueba_velocidad.json), ejecuta `python herramientas/mediciones.py`. Para sustituir la tanda de la versión 1.1 por resultados propios en calidad automática, añade `--actual /tmp/cerler-nativa`. Las opciones `--nativa` y `--fhd` se reservan para las dos mediciones históricas de la versión 1.0. Las capturas de la cámara conservan el encuadre de referencia del metro 804 de Marmotas.
 
 Las pruebas largas conducen mediante eventos de teclado, comprueban la llegada, las marcas separadas, la práctica y la recarga. La opción `--sensacion` comprueba el sonido, el control gradual, la cámara, la persistencia y un mando virtual. La prueba `--incrustado` requiere la vista generada por `npm run build` y verifica el teclado y la pausa al salir de un marco sin almacenamiento local. Las pruebas de vibración miden las órdenes enviadas a ese dispositivo simulado. Falta valorar la vibración con mandos físicos y la sensación de esquí con personas en equipos distintos.
 
