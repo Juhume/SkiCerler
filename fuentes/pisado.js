@@ -143,21 +143,27 @@ export class Grooming {
     this.size = 160;
     this.data = new Uint8Array(4 * this.size * this.size);
     this.error = new Float32Array(this.size * this.size);
+    this.complete = false;
     this.version = 0;
   }
-  update(x, z) {
+  update(x, z, contactOnly = false) {
     const n = this.size;
     const ox = Math.round(x / 32) * 32 - n * 0.5,
       oz = Math.round(z / 32) * 32 - n * 0.5;
-    if (ox === this.x && oz === this.z) return;
+    if (ox === this.x && oz === this.z && (contactOnly || this.complete)) return;
     this.x = ox;
     this.z = oz;
+    // En descenso WebGL lee el pisado de la textura de la carrera. Solo
+    // necesita el alfa local. Al salir se repone el RGB incluso sin moverse.
+    this.complete = !contactOnly;
     this.data.fill(0);
-    this.error.fill(Infinity);
-    for (const a of this.tracks) {
-      const d = a.radius;
-      if (a.x0 >= ox + n + d || a.x1 <= ox - d || a.z0 >= oz + n + d || a.z1 <= oz - d) continue;
-      stamp(a.line, ox, oz, n, n, d, this.data, this.error);
+    if (this.complete) {
+      this.error.fill(Infinity);
+      for (const a of this.tracks) {
+        const d = a.radius;
+        if (a.x0 >= ox + n + d || a.x1 <= ox - d || a.z0 >= oz + n + d || a.z1 <= oz - d) continue;
+        stamp(a.line, ox, oz, n, n, d, this.data, this.error);
+      }
     }
     this.feet?.apply(this);
     this.version++;

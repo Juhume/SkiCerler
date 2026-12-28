@@ -93,7 +93,7 @@ export class Resort {
     this.clearance = p.y - dem.get(p.x, p.z);
     this.near = state.skiing || this.clearance < 130;
     this.groomed = this.clearance < 60 && state.style === 1 && (!this.cpu || !state.skiing || state.photo);
-    if (this.groomed) this.grooming.update(p.x, p.z);
+    if (this.groomed) this.grooming.update(p.x, p.z, !this.cpu && state.skiing);
     this.batches.clear();
     this.forest.place(this);
     this.lifts.place(this);

@@ -367,6 +367,20 @@ contacts.update(foot.x, foot.z);
 const tx = Math.floor(2 * (foot.x - contacts.x) - contacts.size / 2);
 const tz = Math.floor(2 * (foot.z - contacts.z) - contacts.size / 2);
 assert.ok(contacts.data[(tx + tz * contacts.size) * 4 + 3] > 90, 'Falta sombra local de la pilona');
+const moving = new Grooming(paths, { data: resort, lifts: network, forest, trails: signs });
+const alpha = (field) => field.data.filter((_, i) => i % 4 === 3);
+for (const { x, z } of [foot, ...courses.flatMap((c) => [c.at(0), c.at(c.length * 0.5), c.at(c.length)])]) {
+  contacts.update(x, z);
+  moving.update(x, z, true);
+  const revision = moving.version;
+  assert.deepEqual(alpha(moving), alpha(contacts), 'Sombras de contacto durante la bajada');
+  moving.update(x, z, true);
+  assert.equal(moving.version, revision);
+  moving.update(x, z);
+  assert.deepEqual(moving.data, contacts.data, 'Pisado y sombras al volver al mapa sin desplazarse');
+  moving.update(x, z, true);
+  assert.equal(moving.version, revision + 1, 'Reutilizar la ventana de exploración al empezar');
+}
 for (const dem of [survey, detailed, ...(tiles ? [tiles] : [])]) {
   const walk = new Walkways({
     dem,
