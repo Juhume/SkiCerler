@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Rig } from '../fuentes/camara.js';
 import { Vector3 } from 'three';
 // Sobre un plano inclinado seguimos 16 puntos fijos de nieve a los lados
 // del esquiador. Un rayo desde cada punto de pantalla encuentra la nieve.
 // Tras avanzar exactamente v/60 metros sobre la ladera proyectamos el
 // mismo punto de mundo. Así el movimiento se mide en píxeles por imagen.
-function medir(chase, grados, v, ancho = 1920, alto = 1080, estable = false, tuck = 1) {
+function medir(chase, grados, v, ancho = 1920, alto = 1080, estable = false, tuck = 1, Camera = Rig) {
   const pitch = (-grados * Math.PI) / 180;
   const g = Math.tan(pitch),
-    rig = new Rig({});
+    rig = new Camera({});
   rig.resize(ancho, alto);
   const s = {
     x: 0,
@@ -74,10 +76,21 @@ const previous = [
   [115.261, 25.033],
   [85.391, 12.534],
 ];
+// El ZIP se puede probar de forma independiente. Con una copia de v1.0.0
+// se puede, además, repetir la proyección original y verificar las cifras.
+const param = process.argv.indexOf('--anterior');
+const Original =
+  param < 0
+    ? null
+    : (await import(pathToFileURL(resolve(process.argv[param + 1], 'fuentes/camara.js')))).Rig;
 const records = [];
 for (const chase of [false, true]) {
   for (const [index, angle] of [10, 20, 35].entries()) {
     const old = previous[index][+chase];
+    if (Original) {
+      const observed = medir(chase, angle, 70, 1920, 1080, false, 1, Original);
+      assert.equal(+observed.flow.toFixed(3), old);
+    }
     const now = medir(chase, angle, 70);
     const ratio = now.flow / old;
     assert.ok(

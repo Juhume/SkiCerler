@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="es" class="{{vista}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cerler · Labert a 70 km/h</title>
+    <style>
+      :root {
+        --ink: var(--foreground, #12293e);
+        --paper: var(--background, #fff);
+        --soft: var(--muted, #edf2f6);
+        --sub: color-mix(in srgb, var(--ink) 74%, var(--paper));
+        --line: var(--border, #d9e3ea);
+        --a: var(--chart-1, #37789f);
+        --b: var(--chart-2, #e04a14);
+        --r: var(--radius, 14px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 14px/1.48 var(--font-sans, system-ui, sans-serif);
+        font-variant-numeric: tabular-nums;
+      }
+      .document main {
+        max-width: 980px;
+        margin: 26px auto 42px;
+        padding: 0 20px;
+      }
+      header,
+      .switches,
+      .rail,
+      .label,
+      .values {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      header {
+        margin-bottom: 20px;
+      }
+      h1 {
+        font-size: clamp(23px, 3.8vw, 33px);
+        letter-spacing: -0.043em;
+        font-weight: 745;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      header a {
+        white-space: nowrap;
+        font-weight: 620;
+        font-size: 13px;
+      }
+      .compact header,
+      .compact .more {
+        display: none;
+      }
+      button,
+      select {
+        cursor: pointer;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        border: 0;
+        border-radius: calc(var(--r) * 0.64);
+        padding: 0;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--ring, var(--a));
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      nav {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        background: var(--soft);
+        border-radius: calc(var(--r) * 0.8);
+      }
+      nav button {
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 610;
+        min-height: 34px;
+        color: var(--sub);
+      }
+      nav button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      nav button:not([aria-pressed='true']):hover,
+      .icon:hover {
+        background: color-mix(in srgb, var(--ink) 8%, transparent);
+      }
+      #player {
+        margin-top: 11px;
+      }
+      #scene {
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--r);
+        aspect-ratio: 8/5;
+        background: var(--soft);
+        isolation: isolate;
+      }
+      video {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+      video[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      #hit {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #hit:focus-visible {
+        outline-offset: -4px;
+      }
+      #cover {
+        display: grid;
+        place-items: center;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--paper);
+        box-shadow: 0 4px 20px #0002;
+      }
+      #cover svg {
+        margin-left: 3px;
+        width: 28px;
+        height: 28px;
+      }
+      #hit:hover #cover {
+        transform: scale(1.05);
+      }
+      .reading {
+        position: absolute;
+        bottom: 15px;
+        left: 16px;
+        pointer-events: none;
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        color: white;
+        text-shadow: 0 2px 6px #0a2338aa;
+      }
+      .reading b {
+        font: italic 900 clamp(34px, 6.6vw, 64px)/0.93 var(--font-sans, system-ui, sans-serif);
+        letter-spacing: -0.05em;
+      }
+      .reading span {
+        font-size: 14px;
+        font-weight: 720;
+      }
+      #stamp {
+        position: absolute;
+        top: 13px;
+        left: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 9px;
+        border-radius: 6px;
+        color: white;
+        background: #0a243fc7;
+        font-size: 12px;
+        font-weight: 600;
+        pointer-events: none;
+      }
+      #stamp:before {
+        content: '';
+        height: 8px;
+        width: 8px;
+        border-radius: 50%;
+        background: #56b2fb;
+      }
+      #status {
+        position: absolute;
+        inset: auto 0 0;
+        background: var(--paper);
+        color: var(--ink);
+        padding: 12px;
+      }
+      .rail {
+        gap: 7px;
+        padding: 6px 0;
+      }
+      .icon {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 6px;
+        font-size: 12px;
+        font-weight: 580;
+      }
+      svg {
+        display: block;
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #timeline {
+        width: 7px;
+        min-width: 40px;
+        flex: 1;
+        accent-color: var(--a);
+        margin: 0 4px;
+        cursor: pointer;
+        height: 26px;
+      }
+      #time {
+        font-size: 12px;
+        font-weight: 550;
+        white-space: nowrap;
+        min-width: 46px;
+        text-align: right;
+      }
+      p {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      #footnote b {
+        font-weight: 655;
+        color: var(--ink);
+      }
+      #player:fullscreen {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+        background: #08121c;
+        color: white;
+      }
+      #player:fullscreen #scene {
+        border-radius: 0;
+        width: 100%;
+        min-height: 0;
+        flex: 1;
+      }
+      #player:fullscreen .rail {
+        width: 100%;
+        padding: 8px 15px;
+      }
+      #player:fullscreen #stamp {
+        left: 16px;
+        top: 12px;
+      }
+      #comparison {
+        margin-top: 17px;
+        border-top: 1px solid var(--line);
+        padding-top: 15px;
+      }
+      h2 {
+        font-size: 16px;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+      }
+      select {
+        appearance: auto;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        font-size: 13px;
+        padding: 6px 9px;
+        font-weight: 580;
+        min-height: 32px;
+      }
+      #columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px;
+        margin: 13px 0;
+      }
+      .graph {
+        height: 94px;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .values {
+        font-size: 13px;
+        font-weight: 630;
+        line-height: 1.15;
+      }
+      .percent {
+        color: var(--ink);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) 62px;
+        align-items: center;
+        gap: 8px;
+        height: 17px;
+        font-size: 12px;
+      }
+      .bar span {
+        color: var(--sub);
+      }
+      .bar b {
+        text-align: right;
+        font-size: 12px;
+        font-weight: 590;
+      }
+      .path {
+        border-radius: 3px;
+        height: 11px;
+        background: var(--soft);
+        overflow: hidden;
+      }
+      .mark {
+        height: 11px;
+        background: var(--a);
+        border-radius: 3px;
+      }
+      .now .mark {
+        background: var(--b);
+      }
+      #method {
+        margin-top: 14px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+      summary {
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #method p {
+        margin-top: 7px;
+      }
+      .more {
+        margin-top: 9px;
+      }
+      @media (max-width: 580px) {
+        .document main {
+          padding: 0 12px;
+          margin: 12px auto 20px;
+        }
+        header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 5px;
+          margin-bottom: 12px;
+        }
+        header a {
+          font-size: 12px;
+        }
+        .switches {
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        nav {
+          gap: 1px;
+          padding: 2px;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 6px 9px;
+        }
+        #columns {
+          grid-template-columns: 1fr;
+          gap: 4px;
+          margin: 6px 0 11px;
+        }
+        .graph {
+          height: 87px;
+        }
+        .rail {
+          gap: 2px;
+        }
+        #stamp {
+          top: 9px;
+          left: 9px;
+          font-size: 11px;
+        }
+        .reading {
+          bottom: 11px;
+          left: 10px;
+        }
+        .reading span {
+          font-size: 12px;
+        }
+        #cover {
+          width: 46px;
+          height: 46px;
+        }
+        #sound span {
+          display: none;
+        }
+        .icon {
+          min-width: 31px;
+          padding: 0 4px;
+        }
+        .bar {
+          grid-template-columns: 41px minmax(0, 1fr) 60px;
+        }
+        #time {
+          min-width: 39px;
+        }
+      }
+      @media (max-width: 406px) {
+        nav button {
+          font-size: 11.5px;
+          padding: 6px 7px;
+        }
+        .label {
+          align-items: flex-start;
+        }
+        .label select {
+          padding: 5px;
+        }
+      }
+      @media (max-width: 338px) {
+        .switches nav {
+          flex: 1;
+        }
+        .switches nav button {
+          flex: 1;
+          white-space: nowrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Cerler · Labert a 70 km/h</h1>
+        <a href="index.html">Abrir el juego ↗</a>
+      </header>
+      <div class="switches">
+        <nav aria-label="Versión del juego">
+          <button data-era="antes" aria-pressed="false">Antes</button>
+          <button data-era="ahora" aria-pressed="true">Ahora</button>
+        </nav>
+        <nav aria-label="Posición de la cámara">
+          <button data-camera="ojos" aria-pressed="true">Primera persona</button>
+          <button data-camera="seguimiento" aria-pressed="false">Seguimiento</button>
+        </nav>
+      </div>
+      <div id="player">
+        <div id="scene">
+          <div id="stamp">Labert · Cerler</div>
+          <div class="reading"><b id="speed">70</b><span>km/h</span></div>
+          <button id="hit" aria-label="Reproducir la bajada"><span id="cover"></span></button>
+          <p id="status" hidden></p>
+        </div>
+        <div class="rail">
+          <button id="play" class="icon" aria-label="Reproducir"></button>
+          <output id="time">0,0 s</output>
+          <input
+            id="timeline"
+            type="range"
+            min="0"
+            max="479"
+            step="1"
+            value="0"
+            aria-label="Recorrer la bajada"
+          />
+          <button id="sound" class="icon" aria-pressed="false" aria-label="Activar el sonido"></button>
+          <button id="full" class="icon" aria-label="Pantalla completa"></button>
+        </div>
+      </div>
+      <p id="footnote">
+        Pulsa <b>Antes</b> o <b>Ahora</b> durante el descenso. Las dos versiones pasan por el mismo punto en
+        el mismo instante.
+      </p>
+      <section id="comparison" aria-label="Movimiento de la nieve">
+        <div class="label">
+          <h2>Movimiento de la nieve en pantalla</h2>
+          <select id="angle" aria-label="Pendiente de la prueba">
+            <option value="10">10°</option>
+            <option value="20" selected>20°</option>
+            <option value="35">35°</option>
+          </select>
+        </div>
+        <div id="columns" aria-live="polite"></div>
+        <p>
+          Píxeles por fotograma a 70 km/h y 60 imágenes por segundo. Cada cámara tiene su propia escala.
+        </p>
+      </section>
+      <details id="method">
+        <summary>Cómo se hizo la prueba</summary>
+        <p>
+          En el reproductor, A alterna entre las versiones, C cambia la cámara y M activa el sonido. Al
+          arrastrar la barra se detiene la toma para comparar un punto concreto.
+        </p>
+        <p id="film"></p>
+        <p>
+          El gráfico usa un plano de pendiente constante en una pantalla de 1920 × 1080. Sigue 16 puntos
+          fijos del suelo a los lados, entre el 66 y el 78 % de la altura de la imagen. Se proyecta cada
+          punto, se avanza 32,4 cm por la ladera y se mide el desplazamiento medio en pantalla con el
+          esquiador recogido.
+        </p>
+        <p>
+          La grabación está calculada fotograma a fotograma a 60 Hz. La fluidez al jugar depende del
+          navegador y del equipo. Activa los instrumentos con la tecla I para medirla.
+        </p>
+        <p class="more">
+          Escena del juego independiente Cerler en pista. Relieve del IGN y el CNIG, datos de OpenStreetMap
+          y materiales de Poly Haven. <a href="LICENCIAS.txt">Fuentes y licencias</a>
+        </p>
+      </details>
+    </main>
+    <script type="application/json" id="media">
+      /*MEDIA*/
+    </script>
+    <script>
+      const flow = /*FLOW*/ [];
+      const $ = (q) => document.querySelector(q);
+      const el = $('#media'),
+        { clips, meters, speed, start, end } = JSON.parse(el.textContent);
+      el.remove();
+      const fmt = (v, n = 1) => v.toFixed(n).replace('.', ',');
+      const ids = ['ojos', 'seguimiento'];
+      const cameras = ['Primera persona', 'Seguimiento'];
+      const icons = {
+        play: '<path d="M6 4l13 8L6 20z" fill="currentColor"/>',
+        pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+        mute: '<path d="M11 5L6 9H3v6h3l5 4zm5 5 5 5m0-5-5 5"/>',
+        sound: '<path d="M11 5L6 9H3v6h3l5 4zm4 4q3 3 0 6m3-9q6 6 0 12"/>',
+        full: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+      };
+      const icon = (name) =>
+        '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">' + icons[name] + '</svg>';
+      const pool = new Map();
+      let era = 'ahora',
+        camera = 'ojos',
+        playing = false,
+        sound = false,
+        active,
+        time = 0;
+      function label(id, text) {
+        const e = $(id);
+        e.setAttribute('aria-label', text);
+        e.title = text;
+      }
+      function buttons() {
+        $('#cover').hidden = playing;
+        $('#play').innerHTML = icon(playing ? 'pause' : 'play');
+        label('#hit', playing ? 'Pausar la bajada' : 'Reproducir la bajada');
+        label('#play', playing ? 'Pausar' : 'Reproducir');
+        $('#sound').innerHTML = icon(sound ? 'sound' : 'mute') + '<span>Sonido</span>';
+        label('#sound', sound ? 'Desactivar el sonido' : 'Activar el sonido');
+        $('#sound').setAttribute('aria-pressed', String(sound));
+        for (const b of document.querySelectorAll('nav button')) {
+          b.setAttribute(
+            'aria-pressed',
+            String((b.dataset.era ?? b.dataset.camera) === (b.dataset.era ? era : camera))
+          );
+        }
+        $('#stamp').textContent = 'Labert · ' + (era === 'ahora' ? 'Ahora' : 'Antes');
+      }
+      function progress() {
+        const index = Math.max(0, Math.min(479, Math.round(time * 60)));
+        $('#timeline').value = index;
+        $('#timeline').setAttribute(
+          'aria-valuetext',
+          fmt(time) + ' segundos, ' + fmt(meters[index]) + ' metros'
+        );
+        $('#time').textContent = fmt(time) + ' s';
+        $('#speed').textContent = Math.round(speed[index]);
+      }
+      function error() {
+        playing = false;
+        buttons();
+        $('#status').textContent =
+          'No se ha podido reproducir el vídeo. Abre el documento en un navegador compatible con MP4 y H.264.';
+        $('#status').hidden = false;
+      }
+      function play() {
+        const current = active;
+        active.muted = !sound;
+        requestAnimationFrame(refresh);
+        active.play().catch((e) => {
+          if (active === current && playing && e.name !== 'AbortError') error();
+        });
+      }
+      function change() {
+        if (active) {
+          if (playing) time = active.currentTime;
+          active.pause();
+          active.hidden = true;
+          active.muted = true;
+        }
+        $('#status').hidden = true;
+        const id = era + '-' + camera;
+        if (!pool.has(id)) {
+          const v = document.createElement('video');
+          v.playsInline = true;
+          v.muted = true;
+          v.loop = true;
+          v.preload = 'auto';
+          v.setAttribute('aria-label', 'Labert en ' + cameras[ids.indexOf(camera)].toLowerCase());
+          v.addEventListener('error', () => {
+            if (v === active) error();
+          });
+          v.src = clips[id];
+          delete clips[id];
+          $('#scene').prepend(v);
+          pool.set(id, v);
+        }
+        active = pool.get(id);
+        active.hidden = false;
+        active.currentTime = time;
+        buttons();
+        progress();
+        if (playing) play();
+      }
+      function toggle() {
+        playing = !playing;
+        if (playing) play();
+        else {
+          time = active.currentTime;
+          active.pause();
+        }
+        buttons();
+        progress();
+      }
+      $('#play').onclick = $('#hit').onclick = toggle;
+      $('#sound').onclick = () => {
+        sound = !sound;
+        active.muted = !sound;
+        buttons();
+      };
+      $('#full').innerHTML = icon('full');
+      if (!document.fullscreenEnabled) $('#full').hidden = true;
+      $('#full').onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await $('#player').requestFullscreen();
+        } catch {
+          $('#full').hidden = true;
+        }
+      };
+      document.addEventListener('fullscreenchange', () =>
+        label('#full', document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa')
+      );
+      for (const b of document.querySelectorAll('nav button'))
+        b.onclick = () => {
+          const next = b.dataset.era || era,
+            view = b.dataset.camera || camera;
+          if (next === era && view === camera) return;
+          era = next;
+          camera = view;
+          change();
+        };
+      $('#timeline').oninput = (e) => {
+        active.pause();
+        playing = false;
+        time = Number(e.target.value) / 60;
+        active.currentTime = time;
+        buttons();
+        progress();
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && playing) toggle();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !e.target.closest('#player')) return;
+        if (e.code === 'KeyA') $('button[data-era][aria-pressed=false]').click();
+        if (e.code === 'KeyC') $('button[data-camera][aria-pressed=false]').click();
+        if (e.code === 'KeyM') $('#sound').click();
+      });
+      let pulse;
+      function refresh() {
+        if (!playing) return;
+        if (!active.seeking) {
+          time = active.currentTime;
+          progress();
+        }
+        cancelAnimationFrame(pulse);
+        pulse = requestAnimationFrame(refresh);
+      }
+      function plot() {
+        const data = flow.filter((p) => p.angle === Number($('#angle').value));
+        $('#columns').innerHTML = data
+          .map((p, i) => {
+            const largest = p.flow * 1.04;
+            const bar = (label, value, cls) =>
+              '<div class="bar ' +
+              cls +
+              '"><span>' +
+              label +
+              '</span><div class="path"><div class="mark" style="width:' +
+              (100 * value) / largest +
+              '%"></div></div><b>' +
+              fmt(value) +
+              ' px</b></div>';
+            return (
+              '<div class="graph"><div class="values"><span>' +
+              cameras[i] +
+              '</span><strong class="percent">+' +
+              Math.round(100 * (p.flow / p.old - 1)) +
+              ' %</strong></div>' +
+              bar('Antes', p.old, '') +
+              bar('Ahora', p.flow, 'now') +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+      $('#film').textContent =
+        'El ensayo empieza en marcha en Labert. Se recorren los metros ' +
+        start +
+        ' a ' +
+        end +
+        ' del eje con el mismo giro, freno y postura en las cuatro tomas. Las 480 posiciones coinciden en tres dimensiones. La rapidez varía entre ' +
+        fmt(Math.min(...speed)) +
+        ' y ' +
+        fmt(Math.max(...speed)) +
+        ' km/h. El marcador del juego redondea a la unidad.';
+      $('#cover').innerHTML = icon('play');
+      $('#angle').onchange = plot;
+      plot();
+      change();
+    </script>
+  </body>
+</html>
