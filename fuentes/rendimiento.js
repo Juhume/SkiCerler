@@ -32,6 +32,7 @@ export class FrameBudget {
     this.seconds = 0;
     this.samples = 0;
     this.missed = 0;
+    this.longest = 0;
     this.low = 0;
     this.recovery = 0;
     this.warmup = 4;
@@ -76,14 +77,19 @@ export class FrameBudget {
     // siempre se calcula con el tiempo total de presentación.
     this.seconds += Math.min(0.08, dt);
     this.samples++;
+    this.longest = Math.max(this.longest, dt);
     if (dt > 1.125 / this.target) this.missed++;
     this.lock = Math.max(0, this.lock - dt);
     if (this.seconds < 1 || this.samples < 12) return false;
     const fps = this.samples / this.seconds,
       misses = this.missed / this.samples;
-    this.seconds = this.samples = this.missed = 0;
+    // A 90 Hz una imagen de dos refrescos dura 22,2 ms. Incluso a 75 FPS
+    // habrá varias por segundo. Permitir recuperar detalle con un margen
+    // sostenido del 10 % y sin tirones de más de 25 ms (objetivo de 60).
+    const spare = fps >= this.target * 1.1 && this.longest <= 1.5 / this.target;
+    this.seconds = this.samples = this.missed = this.longest = 0;
     this.low = fps < this.target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
-    this.recovery = fps > this.target * 0.983 && misses < 0.022 ? this.recovery + 1 : 0;
+    this.recovery = (fps > this.target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
     const current = this.level;
     if (this.low >= 2 || fps < this.target * 0.77) {
       let next = current + 1;

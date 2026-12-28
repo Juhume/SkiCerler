@@ -48,6 +48,21 @@ const small = new FrameBudget(false);
 // generarían el mismo lienzo. Ir directamente al que cambia el coste.
 assert.deepEqual(play(small, 1.3, 42, 1280 * 720), [3]);
 
+// A 90 Hz, cuatro cuadros cortos y otro de dos refrescos dan 75 FPS.
+// La tasa media idéntica con saltos de tres refrescos no acredita margen.
+function panel90(pattern) {
+  const budget = new FrameBudget(false);
+  for (let i = 0; i < 32; i++) budget.idle(1 / 90);
+  assert.deepEqual(play(budget, 1.5, 42), [1]);
+  const switches = [];
+  for (let i = 0; i < 1230; i++)
+    if (budget.sample(pattern[i % pattern.length] / 90, native)) switches.push(budget.level);
+  return switches;
+}
+assert.deepEqual(panel90([1, 1, 1, 1, 2]), [0], 'Recuperar Alta nativa al quedar margen');
+assert.deepEqual(panel90([1, 1, 1, 1, 1, 1, 1, 1, 1, 3]), [], 'Evitar subidas con tirones');
+assert.deepEqual(panel90([1, 2]), [], '60 FPS justos en un panel de 90 Hz');
+
 const panel = {
   hidden: true,
   children: [{}, {}, {}],
