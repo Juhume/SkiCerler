@@ -16,6 +16,12 @@ FIRST = DATA / "fluidez_carga.json"
 SECOND = DATA / "fluidez_segunda.json"
 IMAGES = DATA / "equivalencia.json"
 COST = DATA / "coste_alta.json"
+BASE12 = DATA / "control_12.json"
+FIRST13 = DATA / "descensos_13.json"
+REPEAT13 = DATA / "repeticion_13.json"
+IMAGES13 = DATA / "equivalencia_13.json"
+COST13 = DATA / "coste_alta_13.json"
+AUTO13 = DATA / "coste_auto_13.json"
 COURSES = ("ampriu", "labert", "cogulla", "marmotas")
 
 
@@ -48,6 +54,9 @@ def output(inline=False):
         ("primera", FIRST),
         ("segunda", SECOND),
         ("fluidez", FLUENCY),
+        ("base12", BASE12),
+        ("primera13", FIRST13),
+        ("segunda13", REPEAT13),
     ):
         test = read(path)
         data[key] = test["runs"]
@@ -58,7 +67,13 @@ def output(inline=False):
     page = page.replace(
         "/*DATA*/",
         json.dumps(
-            [data, slopes, hardware, read(IMAGES), read(COST)],
+            [
+                data,
+                slopes,
+                hardware,
+                [read(IMAGES), read(COST)],
+                [read(IMAGES13), read(COST13), read(AUTO13)],
+            ],
             separators=(",", ":"),
             ensure_ascii=False,
         ).replace("</", "<\\/"),
@@ -151,6 +166,11 @@ def main():
         type=Path,
         help="Repetición de la versión 1.1 con la prueba de fluidez de la 1.2",
     )
+    group.add_argument(
+        "--base12", type=Path, help="Control de la 1.2 para comparar con la 1.3"
+    )
+    group.add_argument("--primera13", type=Path, help="Primera tanda de la 1.3")
+    group.add_argument("--segunda13", type=Path, help="Segunda tanda de la 1.3")
     parser.add_argument(
         "--cpu",
         type=Path,
@@ -177,11 +197,20 @@ def main():
         MEASUREMENTS.write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-    if args.cpu and not (args.fluidez or args.control):
-        parser.error("--cpu requiere --fluidez o --control")
-    if args.actual or args.fluidez or args.control:
-        dest = CONTROL if args.control else FLUENCY if args.fluidez else CURRENT
-        save_test(args.actual or args.fluidez or args.control, dest, args.gpu, args.cpu)
+    if args.cpu and not (
+        args.fluidez or args.control or args.base12 or args.primera13 or args.segunda13
+    ):
+        parser.error("--cpu requiere una tanda de fluidez o su control")
+    for folder, dest in (
+        (args.actual, CURRENT),
+        (args.fluidez, FLUENCY),
+        (args.control, CONTROL),
+        (args.base12, BASE12),
+        (args.primera13, FIRST13),
+        (args.segunda13, REPEAT13),
+    ):
+        if folder:
+            save_test(folder, dest, args.gpu, args.cpu)
     (ROOT / "Mediciones-Cerler.html").write_text(output(), encoding="utf-8")
     if args.compacto:
         args.compacto.write_text(output(True), encoding="utf-8")

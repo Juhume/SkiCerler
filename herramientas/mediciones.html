@@ -384,7 +384,10 @@
             <option value="3" selected>Marmotas</option>
           </select>
           <select id="screen" aria-label="Versión y ventana">
-            <option value="fluidez">1.2 · Última tanda · 2560 × 1600</option>
+            <option value="segunda13">1.3 · Segunda tanda · 2560 × 1600</option>
+            <option value="primera13">1.3 · Primera tanda · 2560 × 1600</option>
+            <option value="base12">1.2 · Control · 2560 × 1600</option>
+            <option value="fluidez">1.2 · Tercera tanda · 2560 × 1600</option>
             <option value="segunda">1.2 · Segunda tanda · 2560 × 1600</option>
             <option value="primera">1.2 · Primera tanda · 2560 × 1600</option>
             <option value="control">1.1 · Control · 2560 × 1600</option>
@@ -419,45 +422,54 @@
         <p id="foot"></p>
         <div id="results" class="table-box" hidden></div>
         <details id="paired" hidden>
-          <summary>Comparar la fluidez de las versiones 1.1 y 1.2</summary>
+          <summary id="pairTitle"></summary>
           <p id="overall"></p>
           <div class="table-box">
-            <table aria-label="Versión 1.1 de control y versión 1.2, por pista">
+            <table aria-labelledby="pairTitle">
               <thead>
                 <tr>
                   <th>Pista</th>
                   <th>FPS</th>
                   <th>P95 en ms</th>
                   <th>Máximo en ms</th>
+                  <th>Salida · P95 en ms</th>
                 </tr>
               </thead>
               <tbody id="versions"></tbody>
             </table>
           </div>
           <p>
-            La cifra de la izquierda corresponde al control de la 1.1 y la de la derecha a la 1.2. En ambas
-            se usa el mismo piloto sin ayudas con nieve pisada, una ventana de 2560 × 1600 y el ajuste Auto.
-            Cada versión elige su resolución interna. El intervalo máximo recoge un solo tirón y puede
-            variar de una bajada a otra.
+            La cifra de la izquierda corresponde al control y la de la derecha a la nueva versión. La
+            columna de salida recoge los intervalos durante la cuenta atrás. El resto de columnas
+            corresponde al descenso. El 95 % de los intervalos dura como máximo lo indicado en P95. En ambas
+            versiones se usa el mismo piloto sin ayudas con nieve pisada, una ventana de 2560 × 1600 y el
+            ajuste Auto. Cada versión elige su resolución interna. El intervalo máximo recoge un solo tirón
+            y puede variar de una bajada a otra.
           </p>
         </details>
         <details id="comparison" hidden>
-          <summary>¿Qué ha cambiado en la imagen de la versión 1.2?</summary>
+          <summary id="visualTitle"></summary>
           <p id="visual"></p>
           <div class="table-box">
             <table>
               <thead>
                 <tr>
                   <th>Trabajo en las escenas de prueba</th>
-                  <th>1.1</th>
-                  <th>1.2</th>
-                  <th>Reducción</th>
+                  <th id="oldVersion"></th>
+                  <th id="newVersion"></th>
+                  <th>Cambio</th>
                 </tr>
               </thead>
               <tbody id="rendering"></tbody>
             </table>
           </div>
+          <p id="depthNote">
+            La 1.3 dibuja primero la profundidad del terreno en las resoluciones mayores. Repite vértices
+            para evitar iluminar nieve oculta. La tabla incluye todas las pasadas y desglosa ese trabajo
+            adicional.
+          </p>
           <p id="cost"></p>
+          <p id="costAuto"></p>
           <p id="empty"></p>
           <p>
             Se comparan imágenes de la escena 3D tomadas en el mismo instante, sin los controles del
@@ -506,11 +518,11 @@
         <summary>Cómo se hicieron las mediciones</summary>
         <p id="machine"></p>
         <p>
-          En las tres tandas de la 1.2 se utilizó la misma compilación. En cada una se registró la espera de
-          CPU del equipo. Las pruebas se ejecutaron por separado. Para comparar la 1.2 con la 1.1,
-          selecciona «1.1 · Control». Esa tanda repite la versión anterior con el mismo programa de medición
-          que la 1.2. «1.1 · Inicial» conserva los datos de su lanzamiento. El piloto reacciona a cada
-          imagen, así que los giros y los tiempos de llegada pueden variar.
+          Para comparar las dos tandas de la 1.3 con la 1.2 se repitió la prueba de la 1.2 en el mismo
+          equipo. Ese control figura aparte de las tres tandas de lanzamiento de la 1.2. Al seleccionar la
+          tercera tanda de la 1.2 se recupera la comparación con la 1.1. «1.1 · Inicial» conserva los datos
+          de su lanzamiento. El piloto reacciona a cada imagen, así que los giros y los tiempos de llegada
+          pueden variar.
         </p>
         <p>
           Cada prueba usa Chrome sin ventana visible. La resolución de la ventana virtual y la de la escena
@@ -522,7 +534,7 @@
           aproximarse a una curva cerrada. La simulación se resuelve a 120 Hz. El marcador principal
           redondea al km/h más cercano. La prueba lee el número visible y mide la posición tridimensional
           del esquiador con el reloj de animación del navegador. Se suman los segmentos recorridos entre
-          imágenes y se integra la velocidad con el mismo tiempo. En la 1.2 y en su control la integración
+          imágenes y se integra la velocidad con el mismo tiempo. Desde el control de la 1.1 la integración
           separa el instante de despegue y el de contacto con la nieve. Los cálculos de cadencia y las
           lecturas del marcador son idénticos en las tres versiones. Los puntos representan intervalos
           completos de al menos un segundo. El total incluye el último intervalo parcial. Se excluyen la
@@ -546,7 +558,7 @@
       /*DATA*/
     </script>
     <script>
-      const [measurements, profiles, hardware, evidence, cost] = JSON.parse(
+      const [measurements, profiles, hardware, release12, release13] = JSON.parse(
         document.getElementById('evidence').textContent
       );
       const $ = (id) => document.getElementById(id);
@@ -585,10 +597,15 @@
       function text(id, v) {
         $(id).textContent = v;
       }
-      function imageChecks() {
+      function imageChecks(recent, oldVersion, newVersion) {
+        const [evidence, cost, auto] = recent ? release13 : release12;
         const { scenes, viewport } = evidence;
-        const samples = (version) =>
-          cost.passes
+        text('visualTitle', '¿Qué ha cambiado en la imagen de la versión ' + newVersion + '?');
+        text('oldVersion', oldVersion);
+        text('newVersion', newVersion);
+        $('depthNote').hidden = !recent;
+        const samples = (version, trial = cost) =>
+          trial.passes
             .filter((p) => p.version === version)
             .flatMap((p) => p.gpuMs)
             .sort((a, b) => a - b);
@@ -602,12 +619,29 @@
             cost.size.join(' × ') +
             ', la mediana del tiempo de GPU por imagen fue de ' +
             fmt(median(before), 2) +
-            ' ms en la 1.1 y de ' +
+            ' ms en la ' +
+            oldVersion +
+            ' y de ' +
             fmt(median(after), 2) +
-            ' ms en la 1.2. Se cronometraron ' +
+            ' ms en la ' +
+            newVersion +
+            '. Se cronometraron ' +
             before.length +
             ' imágenes por versión en el mismo tramo a tiempos fijos. Esta prueba solo mide el dibujo en la GPU. La cadencia del navegador se mide en las bajadas completas.'
         );
+        $('costAuto').hidden = !auto;
+        if (auto) {
+          text(
+            'costAuto',
+            'Con el perfil de Auto fijado a ' +
+              auto.size.join(' × ') +
+              ' internos en ese mismo tramo, la mediana de GPU fue de ' +
+              fmt(median(samples('before', auto)), 2) +
+              ' ms en la 1.2 y de ' +
+              fmt(median(samples('after', auto)), 2) +
+              ' ms en la 1.3. La profundidad previa queda desactivada a esta resolución.'
+          );
+        }
         const frequency = (draw) => {
           const trials = cost.empty.filter((trial) => trial.draw === draw);
           const ms = trials.reduce((total, trial) => total + trial.elapsed, 0);
@@ -643,11 +677,18 @@
           ['Copias de color y profundidad', 'blits'],
           ['Llamadas de dibujo', 'calls'],
           ['Triángulos enviados a la GPU', 'tris'],
+          ...(recent
+            ? [
+                ['De ellos, solo profundidad previa', 'depthTris'],
+                ['Llamadas de profundidad previa', 'depthCalls'],
+                ['Siluetas de árboles enviadas', 'treeInstances'],
+              ]
+            : []),
         ]
           .map(([label, key]) => {
             const before = sum((r) => r.before[key]),
               after = sum((r) => r.after[key]);
-            const pct = before ? fmt(100 * (1 - after / before)) + ' %' : '—';
+            const pct = before ? (after > before ? '+' : '') + fmt(100 * (after / before - 1)) + ' %' : '—';
             return (
               '<tr><th>' +
               label +
@@ -662,27 +703,42 @@
           })
           .join('');
       }
-      function pairedChecks() {
-        const { control, fluidez } = measurements;
+      function pairedChecks(version) {
+        const recent = ['base12', 'primera13', 'segunda13'].includes(version);
+        const [oldVersion, newVersion] = recent ? ['1.2', '1.3'] : ['1.1', '1.2'];
+        const control = recent ? measurements.base12 : measurements.control;
+        const first = version === 'primera13';
+        const chosen = recent ? measurements[first ? 'primera13' : 'segunda13'] : measurements.fluidez;
+        text('pairTitle', 'Comparar la fluidez de las versiones ' + oldVersion + ' y ' + newVersion);
+        imageChecks(recent, oldVersion, newVersion);
         const rate = (runs) =>
           (1000 * runs.reduce((n, r) => n + r.descent.frames - 1, 0)) /
           runs.reduce((ms, r) => ms + r.descent.elapsed, 0);
         text(
           'overall',
-          'En las cuatro bajadas completas, la versión 1.1 registró ' +
+          'En las cuatro bajadas, la versión ' +
+            oldVersion +
+            ' registró ' +
             fmt(rate(control), 2) +
-            ' FPS y la 1.2 registró ' +
-            fmt(rate(fluidez), 2) +
-            ' FPS en la última tanda. Sus dos tandas anteriores dieron ' +
-            fmt(rate(measurements.primera), 2) +
-            ' y ' +
-            fmt(rate(measurements.segunda), 2) +
+            ' FPS y la ' +
+            newVersion +
+            ' registró ' +
+            fmt(rate(chosen), 2) +
+            (recent
+              ? ' FPS en la ' +
+                (first ? 'primera' : 'segunda') +
+                ' tanda. La otra tanda de la 1.3 dio ' +
+                fmt(rate(measurements[first ? 'segunda13' : 'primera13']), 2)
+              : ' FPS en la tercera tanda. Las dos anteriores dieron ' +
+                fmt(rate(measurements.primera), 2) +
+                ' y ' +
+                fmt(rate(measurements.segunda), 2)) +
             ' FPS. Cada media se calcula sobre el tiempo total de descenso.'
         );
         $('versions').innerHTML = profiles
           .map(({ name }, i) => {
-            const pair = (key, digits) =>
-              [control, fluidez].map((runs) => fmt(runs[i].descent[key], digits)).join(' → ');
+            const pair = (key, digits, phase = 'descent') =>
+              [control, chosen].map((runs) => fmt(runs[i][phase][key], digits)).join(' → ');
             return (
               '<tr><th scope="row">' +
               name +
@@ -692,6 +748,8 @@
               pair('p95', 1) +
               '</td><td>' +
               pair('max', 1) +
+              '</td><td>' +
+              pair('p95', 1, 'countdown') +
               '</td></tr>'
             );
           })
@@ -765,8 +823,11 @@
         $('screen').hidden = grade;
         $('results').hidden = !fps;
         $('power').hidden = !fps;
-        $('comparison').hidden = !fps || $('screen').value !== 'fluidez';
-        $('paired').hidden = !fps || !['control', 'fluidez'].includes($('screen').value);
+        const version = $('screen').value;
+        $('comparison').hidden = !fps || !['fluidez', 'primera13', 'segunda13'].includes(version);
+        $('paired').hidden =
+          !fps || !['control', 'fluidez', 'base12', 'primera13', 'segunda13'].includes(version);
+        if (!$('paired').hidden) pairedChecks(version);
         text('power', powerInfo($('screen').value));
         if (grade) {
           const span = number('span'),
@@ -1080,8 +1141,6 @@
         };
       for (const el of document.querySelectorAll('[data-cut]')) el.onclick = () => drawCut(el.dataset.cut);
       new ResizeObserver(plot).observe(chart);
-      imageChecks();
-      pairedChecks();
       choose();
     </script>
   </body>
