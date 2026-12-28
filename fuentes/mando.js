@@ -1,4 +1,4 @@
-import { clamp } from './dem.js';
+import { clamp, smooth } from './dem.js';
 
 const idle = { steer: 0, tuck: 0, brake: 0, jump: false };
 function axis(value, dead) {
@@ -109,7 +109,7 @@ export class RideInput {
     this.pause = button(9);
     this.camera = button(2);
   }
-  buzz(amount, impact = false) {
+  buzz(amount, impact = false, brief = false) {
     if (!this.active || !this.app.vibration || !this.actuator?.playEffect || amount < 0.2) return;
     const now = performance.now();
     if (!impact && now < this.nextBuzz) return;
@@ -117,7 +117,7 @@ export class RideInput {
     try {
       const intensity = clamp(amount, 0, 1);
       const pending = this.actuator.playEffect('dual-rumble', {
-        duration: impact ? 115 : 62,
+        duration: impact ? 115 : brief ? 36 : 62,
         strongMagnitude: intensity * (impact ? 0.63 : 0.06),
         weakMagnitude: intensity * (impact ? 0.28 : 0.22),
       });
@@ -148,7 +148,18 @@ export class RideInput {
       this.held = state;
     }
     if (end > cursor) s.advance((end - cursor) / 1000, this.current());
-    if (!s.completed && !s.airborne && s.speed > 4) this.buzz(s.skid * Math.min(s.load, 1.3));
+    if (this.active && this.app.vibration && !s.completed && !s.airborne && s.speed > 4) {
+      // Pulso de presión sobre una compresión de la ladera. La velocidad
+      // escala el golpe, pero por sí sola no produce vibración constante.
+      const skid = s.skid * Math.min(s.load, 1.3);
+      const compression = Math.max(0, s.load - 1.08);
+      const bend = Math.max(Math.abs(s.left.bump), Math.abs(s.right.bump)) - 0.012;
+      const surface = Math.min(
+        0.54,
+        (0.58 * compression + 4 * Math.max(0, bend)) * smooth((s.speed - 8) / 15) * s.condition.tone
+      );
+      this.buzz(Math.max(skid, surface), false, surface > skid);
+    }
   }
   draw(ctx) {
     const d = this.drag;

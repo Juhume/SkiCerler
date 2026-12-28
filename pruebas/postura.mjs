@@ -208,3 +208,47 @@ near(durations.left, 0.02);
 near(durations.jump, 0.03);
 near(durations.idle, 0.05);
 console.log('OK · Gestos de 20 y 30 ms dentro de un cuadro de 100 ms.');
+
+// El ensayo usa un actuador simulado, sin exigir un mando al ejecutar Node.
+const pulses = [];
+reader.active = true;
+reader.actuator = {
+  playEffect(mode, params) {
+    pulses.push([mode, params.duration]);
+    return Promise.resolve('complete');
+  },
+};
+const surface = {
+  speed: 70 / 3.6,
+  load: 1.75,
+  skid: 0,
+  condition: { tone: 1 },
+  left: { bump: 0.01 },
+  right: { bump: 0.01 },
+  advance() {},
+};
+const drive = () => reader.advance(surface, 1 / 60, end);
+drive();
+app.vibration = true;
+surface.load = 1;
+drive();
+surface.load = 1.75;
+surface.airborne = true;
+drive();
+surface.airborne = false;
+surface.speed = 8;
+drive();
+assert.equal(pulses.length, 0);
+surface.speed = 70 / 3.6;
+drive();
+drive();
+assert.deepEqual(pulses, [['dual-rumble', 36]]);
+reader.nextBuzz = 0;
+surface.skid = 0.8;
+drive();
+reader.buzz(0.94, true);
+assert.deepEqual(
+  pulses.map((p) => p[1]),
+  [36, 62, 115]
+);
+console.log('OK · Vibración opcional diferenciada para compresión, derrape y aterrizaje.');
