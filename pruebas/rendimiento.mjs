@@ -93,7 +93,11 @@ assert.deepEqual(play(stalled, 65, 60), [5, 4, 3, 2, 1, 0]);
 for (const [intervals, level] of [
   [[0.38, 0.19, 0.2, 0.18], 6],
   [[0.4, 0.4, 0.4, 0.4], 6],
-  [[0.18, 0.15, 0.22, 0.3], 4],
+  [[0.117, 0.183, 0.2, 0.2], 6],
+  [[0.1333, 0.15, 0.14, 0.1333], 6],
+  [[0.18, 0.11, 0.11, 0.3], 4],
+  [[0.11, 0.11, 0.11, 0.4], 4],
+  [[0.11, 0.11, 0.11, 0.11], 4],
   [[0.2, 0.2, 0.016, 0.2], 0],
 ]) {
   const start = new FrameBudget(false);
@@ -104,7 +108,7 @@ for (const [intervals, level] of [
 }
 const limited = new FrameBudget(false);
 for (let i = 0; i < 32; i++) limited.idle(1 / 48);
-assert.deepEqual(play(limited, 0.8, 5, native, true), [4]);
+assert.deepEqual(play(limited, 0.6, 7, native, true), [4]);
 assert.deepEqual(play(phone, 16, 60), []);
 assert.equal(phone.active.quality, 'media');
 const small = new FrameBudget(false);

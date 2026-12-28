@@ -56,11 +56,12 @@ export class FrameBudget {
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
     const stalled = dt > 0.1 && dt <= 0.4 ? this.stalled + 1 : 0;
-    // Cuatro imágenes de la cuenta atrás que consumen al menos diez
-    // intervalos cada una. Evitar la segunda reserva de lienzo en la salida.
-    const extreme = stalled && countdown && dt * this.target >= 10 ? this.extreme + 1 : 0;
+    // Con cuatro retrasos seguidos, comprobar que al menos tres consuman
+    // ocho intervalos objetivo. El redondeo absorbe la cuantización de rAF.
+    // Incluso a 4,1 Mpx, un octavo ya corresponde al último perfil.
+    const extreme = stalled && countdown ? this.extreme + Number(Math.round(dt * this.target) >= 8) : 0;
     if (stalled >= 4 && this.level < levels.length - 1) {
-      this.level = this.level < 3 && extreme < 4 ? 4 : levels.length - 1;
+      this.level = this.level < 3 && extreme < 3 ? 4 : levels.length - 1;
       this.lock = this.retry;
       this.probing = false;
       this.reset();
