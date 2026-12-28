@@ -307,7 +307,9 @@ void main(){
         float canopy=field*.79;
         // La sombra próxima usa la geometría 3D. A media distancia las
         // siluetas proyectan sobre la ladera. El atlas conserva el fondo.
-        if(canopyPixel>0. && d<735.){
+        // Si esta capa no contribuye, evitar las cuatro consultas de penumbra.
+        float canopyWeight=hasShade?smoothstep(28.,78.,d):1.;
+        if(canopyPixel>0. && d<735. && canopyWeight>0.){
             vec3 q=(canopyVP*vec4(wp,1.)).xyz*.5+.5;
             float radius=max(abs(q.x-.5),abs(q.y-.5));
             if(radius<.498 && q.z>0. && q.z<1.){
@@ -317,7 +319,7 @@ void main(){
                 canopy=mix(canopy,min(.935,s*.89+field*.18),blend);
             }
         }
-        float trees=mix(.17*field,canopy,hasShade?smoothstep(28.,78.,d):1.);
+        float trees=mix(.17*field,canopy,canopyWeight);
         shade=max(stationShade(wp,.000058),trees);
         contact+=.205*max(0.,(cover.g*15.-8.)/7.);
         if(areaUV.w>.5 && d<23.){
