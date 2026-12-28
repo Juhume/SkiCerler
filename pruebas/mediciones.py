@@ -9,6 +9,20 @@ ROOT = Path(__file__).resolve().parents[1]
 report = ROOT / "Mediciones-Cerler.html"
 profiles = json.loads((ROOT / "datos" / "pendientes.json").read_text())
 measures = json.loads((ROOT / "datos" / "rendimiento.json").read_text())
+current = json.loads((ROOT / "datos" / "prueba_velocidad.json").read_text())
+assert sum(r["gates"] for r in current["runs"]) == 49
+for run in current["runs"]:
+    assert run["recoveries"] == 0 and run["selected"] == "auto"
+    sample = run["descent"]
+    timing = sample["browser"]
+    assert sample["speedErrorMax"] <= 0.501 and sample["motionErrorP95"] < 0.08
+    assert timing["seconds"] >= 10 and timing["seconds"] == len(timing["periods"])
+    assert timing["secondP95"] < 0.12 and timing["hudSecondP95"] < 0.52
+    assert abs(timing["distance"] - timing["integrated"]) < 0.5
+    assert sample["frames"] == sum(sample["settings"].values())
+    assert (
+        abs(1000 * (sample["frames"] - 1) / sample["elapsed"] - sample["fps"]) < 0.001
+    )
 for group in measures.values():
     assert sum(r["gates"] for r in group) == 49
     for run in group:
@@ -64,8 +78,9 @@ with sync_playwright() as pw:
                             int(page.locator("#point").input_value()) == peak["start"]
                         )
                 if panel == "fps":
-                    for group in ("fhd", "native"):
+                    for group in ("fhd", "native", "actual"):
                         page.select_option("#screen", group)
+                        assert page.locator("#power").is_visible()
                         assert (
                             page.locator("#results tr[data-match] th").inner_text()
                             == p["name"]
@@ -81,5 +96,5 @@ with sync_playwright() as pw:
     assert not failures, failures
     browser.close()
 print(
-    "Mediciones verificadas en dos resoluciones, cuatro pistas y tres anchos de lectura."
+    "Mediciones verificadas en dos versiones, dos resoluciones, cuatro pistas y tres anchos de lectura."
 )

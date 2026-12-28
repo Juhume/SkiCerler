@@ -120,6 +120,7 @@
       }
       .selects {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
       }
@@ -382,9 +383,10 @@
             <option value="2">Cogulla</option>
             <option value="3" selected>Marmotas</option>
           </select>
-          <select id="screen" aria-label="Tamaño de la ventana">
-            <option value="native">2560 × 1600</option>
-            <option value="fhd">1920 × 1080</option>
+          <select id="screen" aria-label="Versión y ventana">
+            <option value="actual">1.1 · 2560 × 1600</option>
+            <option value="native">1.0 · 2560 × 1600</option>
+            <option value="fhd">1.0 · 1920 × 1080</option>
           </select>
           <select id="span" aria-label="Longitud horizontal del tramo" hidden>
             <option value="10">Tramos de 10 m</option>
@@ -396,6 +398,7 @@
       <section id="panel" aria-labelledby="heading">
         <h2 id="heading"></h2>
         <p id="caption"></p>
+        <p id="power"></p>
         <div id="figures"></div>
         <div class="controls">
           <div class="legend">
@@ -482,7 +485,7 @@
       /*DATA*/
     </script>
     <script>
-      const [measurements, profiles] = JSON.parse(document.getElementById('evidence').textContent);
+      const [measurements, profiles, gpu] = JSON.parse(document.getElementById('evidence').textContent);
       const $ = (id) => document.getElementById(id);
       const fmt = (x, n = 1) =>
         x.toLocaleString('es-ES', {
@@ -558,6 +561,15 @@
         $('span').hidden = !grade;
         $('screen').hidden = grade;
         $('results').hidden = !fps;
+        const latest = $('screen').value === 'actual';
+        $('power').hidden = !fps;
+        const mhz = gpu && (gpu.min === gpu.max ? gpu.min : gpu.min + '–' + gpu.max);
+        text('power', latest && gpu
+          ? 'En esta prueba la GPU trabajó a ' + mhz + ' MHz en ' + gpu.n + ' muestras con carga. ' +
+            (gpu.limited ? 'El controlador indicó una limitación en ' + gpu.limited + ' de ellas. ' : '') +
+            'Las condiciones del equipo cambiaron entre versiones.'
+          : latest ? 'Datos de la versión 1.1 en calidad automática.' :
+            'Medición histórica de la versión 1.0. Las condiciones del equipo cambiaron entre versiones.');
         if (grade) {
           const span = number('span'),
             path = course.profile,
