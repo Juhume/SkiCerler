@@ -439,13 +439,9 @@ export class Batches {
     this.scene.overrideMaterial = null;
     this.gpu.setRenderTarget(last);
   }
-  draw(cam, winter) {
-    if (this.gpu) {
-      this.material.uniforms.snow.value = +winter;
-      this.gpu.render(this.scene, cam);
-      return;
-    }
-    this.paintCPU(winter, false);
+  view(winter) {
+    this.material.uniforms.snow.value = +winter;
+    return this.scene;
   }
   shadeCPU(camera, photo, moving, reuse = false) {
     const api = this.render.api;

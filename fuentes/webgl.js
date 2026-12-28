@@ -3,6 +3,7 @@ import { FrameBudget } from './rendimiento.js';
 import {
   WebGLRenderer,
   WebGLRenderTarget,
+  Group,
   Scene,
   ShaderMaterial,
   Texture,
@@ -105,6 +106,24 @@ function heightTexture(grid) {
   t.needsUpdate = true;
   return t;
 }
+
+// Cada render sobre el destino con MSAA resuelve el color y la profundidad
+// de toda la pantalla. Las capas comparten cámara y profundidad, así que
+// basta resolver una vez al final. El orden de grupo conserva el orden de
+// las transparencias de las estelas y de la nieve que levanta el jugador.
+class ViewLayer extends Group {
+  constructor(parent, order) {
+    super();
+    this.renderOrder = order;
+    this.matrixAutoUpdate = false;
+    parent.add(this);
+  }
+  show(content) {
+    this.visible = !!content;
+    if (content && this.children[0] !== content) this.clear().add(content);
+  }
+}
+
 export class WebScene {
   constructor(canvas, context, dem, light, paths, quality, cover, horizon) {
     this.canvas = canvas;
@@ -121,6 +140,10 @@ export class WebScene {
     this.paths = paths;
     this.scene = new Scene();
     this.objects = new Scene();
+    this.sceneryLayer = new ViewLayer(this.scene, 1);
+    this.wakeLayer = new ViewLayer(this.scene, 2);
+    this.crossingLayer = new ViewLayer(this.scene, 3);
+    this.riderLayer = new ViewLayer(this.scene, 4);
     this.ground = new Ground(dem, 64, 320, 96);
     this.close = new Ground(dem, 32, 158, 42);
     this.fast = new Ground(dem, 16, 92, 18);
@@ -521,13 +544,13 @@ export class WebScene {
       state.photo || this.quality === 'alta',
       !live
     );
+    this.sceneryLayer.show(this.resort.active && this.resort.batches.view(state.style === 1));
+    this.wakeLayer.show(state.wake?.scene);
+    this.crossingLayer.show(state.crossing?.scene);
+    this.riderLayer.show(state.skiing && this.objects);
     this.contact.begin(camera, state);
     this.gpu.clear();
     this.gpu.render(this.scene, camera);
-    this.resort.draw();
-    if (state.wake) this.gpu.render(state.wake.scene, camera);
-    if (state.crossing) this.gpu.render(state.crossing.scene, camera);
-    if (this.objects.children.length && state.skiing) this.gpu.render(this.objects, camera);
     this.contact.end(camera);
     this.stats = { ...g.stats, ...uploaded };
   }

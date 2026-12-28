@@ -119,6 +119,6 @@ export class Resort {
   }
   draw() {
     if (!this.active) return;
-    this.batches.draw(this.camera, this.state.style === 1);
+    this.batches.paintCPU(this.state.style === 1, false);
   }
 }
