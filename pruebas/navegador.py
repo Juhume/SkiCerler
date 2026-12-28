@@ -10,6 +10,11 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .frecuencias import capture
+else:
+    from frecuencias import capture
+
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument(
@@ -30,6 +35,11 @@ parser.add_argument(
     help="En bajadas completas, guarda un JSON por pista con la cadencia real y el coste de JavaScript",
 )
 parser.add_argument("--practica", action="store_true")
+parser.add_argument(
+    "--frecuencias",
+    action="store_true",
+    help="Guardar frecuencias de CPU y, con --nvidia, de la GPU 0 en --medir (Linux)",
+)
 parser.add_argument(
     "--paisaje",
     action="store_true",
@@ -58,6 +68,8 @@ ROUTES = {
 parser.add_argument("--pista", choices=[*ROUTES, "todas"], default="cogulla")
 parser.add_argument("--directorio", type=Path, default=ROOT)
 opt = parser.parse_args()
+if opt.frecuencias and not (opt.completa and opt.medir):
+    parser.error("--frecuencias requiere --completa y --medir")
 
 
 def output(*args):
@@ -918,7 +930,10 @@ def sensation():
     output("Preferencias, sonido, pausa, mando virtual y persistencia correctos.")
 
 
-with sync_playwright() as pw:
+with (
+    capture(opt.medir if opt.frecuencias else None, opt.nvidia),
+    sync_playwright() as pw,
+):
     env = dict(os.environ)
     engine = getattr(pw, opt.motor)
     kwargs = {}
