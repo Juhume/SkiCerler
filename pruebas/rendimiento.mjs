@@ -3,10 +3,10 @@ import { FrameBudget, RideMeter, levels } from '../fuentes/rendimiento.js';
 
 const current = new FrameBudget(false),
   native = 2560 * 1600;
-function play(budget, time, rate, pixels = native) {
+function play(budget, time, rate, pixels = native, countdown = false) {
   const switches = [];
   for (let f = 0; f < Math.round(rate * time); f++) {
-    if (budget.sample(1 / rate, pixels)) switches.push(budget.level);
+    if (budget.sample(1 / rate, pixels, countdown)) switches.push(budget.level);
   }
   return switches;
 }
@@ -62,6 +62,17 @@ function panel90(pattern) {
 assert.deepEqual(panel90([1, 1, 1, 1, 2]), [0], 'Recuperar Alta nativa al quedar margen');
 assert.deepEqual(panel90([1, 1, 1, 1, 1, 1, 1, 1, 1, 3]), [], 'Evitar subidas con tirones');
 assert.deepEqual(panel90([1, 2]), [], '60 FPS justos en un panel de 90 Hz');
+
+for (const [fps, countdown, expected] of [
+  [21, true, 6],
+  [21, false, 5],
+  [31, true, 5],
+]) {
+  const start = new FrameBudget(false);
+  assert.deepEqual(play(start, 0.8, 5), [4]);
+  assert.deepEqual(play(start, 1.4, fps, native, countdown), [expected]);
+  assert.deepEqual(play(start, 65, 60).at(-1), 0);
+}
 
 const panel = {
   hidden: true,

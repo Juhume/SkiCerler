@@ -1091,7 +1091,7 @@ class App {
         );
       } else this.projectPins();
     }
-    if (racing && !this.dialog.opened) this.render.tune?.(dt);
+    if (racing && !this.dialog.opened) this.render.tune?.(dt, this.count > 0);
     this.lastStationFrame = now;
     this.state.seconds = racing ? this.raceSeconds : now * 0.001;
     this.resort.prepare(rig.cam, this.state);

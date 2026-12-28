@@ -390,13 +390,14 @@ export class WebScene {
     }
     this.u.tracks.value.needsUpdate = true;
   }
-  tune(dt) {
+  tune(dt, countdown) {
     if (this.budget) {
       if (
         this.race &&
         this.budget.sample(
           dt,
-          this.w * this.h * Math.min(devicePixelRatio || 1, this.compact ? 1.55 : 1.75) ** 2
+          this.w * this.h * Math.min(devicePixelRatio || 1, this.compact ? 1.55 : 1.75) ** 2,
+          countdown
         )
       ) {
         const { quality, slow, constrained } = this.budget.active;

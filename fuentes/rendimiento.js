@@ -50,7 +50,7 @@ export class FrameBudget {
       this.idleCount = this.idleTime = 0;
     }
   }
-  sample(dt, pixels) {
+  sample(dt, pixels, countdown = false) {
     // Cuatro dibujos consecutivos a menos de 10 FPS son carga sostenida.
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
@@ -102,6 +102,10 @@ export class FrameBudget {
       )
         next++;
       if (fps < 38 && current < 3) next = 3;
+      // Si en la cuenta atrás el primer nivel reducido de Equilibrada
+      // sigue por debajo de 27 FPS, evitar reservar otro lienzo durante
+      // el arranque. Los dos últimos niveles comparten materiales y mallas.
+      if (countdown && current === 4 && fps < this.target * 0.45) next = levels.length - 1;
       if (next < levels.length) this.level = next;
       if (this.probing) this.retry = Math.min(120, this.retry * 2);
       this.probing = false;
