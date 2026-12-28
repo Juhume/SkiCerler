@@ -79,6 +79,13 @@ export function visitor(id, detail = true, seated = false, wedge = false, pack =
   return m;
 }
 
+// El puesto de acceso y la fila pueden mostrar a la vez la misma postura.
+// Cada lote conserva su propia instancia y comparte sólo los datos estáticos.
+export function accessGuest(w, id, detail, seated) {
+  const ready = detail && !seated && w.passengers?.get(id + '/acceso');
+  return ready ? Object.assign(new Model(), ready) : visitor(id, detail, seated);
+}
+
 function reader() {
   const m = new Model();
   m.box(0, 0.353, 0, 0.198, 1.11, 0.705, steel);
@@ -339,7 +346,7 @@ export function amenity(w, kind, x, z, yaw, d, id = 0, h = 1, platform) {
   const make = close
     ? () => guest(role, id)
     : visitorHere
-      ? () => visitor(id, detail, kind === 'sentado')
+      ? () => accessGuest(w, id, detail, kind === 'sentado')
       : kind === 'mesa'
         ? bench
         : () => skiStand(id);

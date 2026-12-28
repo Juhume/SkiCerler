@@ -10,6 +10,7 @@ import { LIGHTS } from '../fuentes/luz.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { SeatedRider, chairGuest, guest, preparePassengers } from '../fuentes/visitantes.js';
 import { jackets, clothes } from '../fuentes/vestuario.js';
+import { accessGuest, visitor } from '../fuentes/accesos.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const packed = {};
@@ -110,22 +111,41 @@ try {
   const localRider = chairGuest(station, 1, 0.5).freeze();
   self.onmessage({ data: request });
   assert.ok(closed);
-  assert.equal(station.passengers.size, 3 * jackets.length);
+  assert.equal(station.passengers.size, 4 * jackets.length);
   assert.equal(station.passengers.get('1/0.5'), null);
-  for (const pose of [1, 0.5, 0])
+  for (const pose of [1, 0.5, 0, 'acceso'])
     for (let id = 0; id < jackets.length; id++) {
       const sent = station.passengers.get(id + '/' + pose);
-      const actual = id === 1 && pose === 0.5 ? localRider : chairGuest(station, id, pose);
+      const access = pose === 'acceso';
+      const actual = access
+        ? accessGuest(station, id, true, false)
+        : id === 1 && pose === 0.5
+          ? localRider
+          : chairGuest(station, id, pose);
       if (sent) {
-        assert.equal(actual, sent);
+        if (access) assert.notEqual(actual, sent);
+        else assert.equal(actual, sent);
         const { v, i } = sent;
         actual.freeze();
         assert.equal(actual.data, v);
         assert.equal(actual.index, i);
       }
-      const expected = guest('silla', id, pose).freeze();
+      const expected = (access ? visitor(id) : guest('silla', id, pose)).freeze();
       assert.deepEqual(actual.data, expected.data);
       assert.deepEqual(actual.index, expected.index);
+      if (access) {
+        const second = accessGuest(station, id, true, false).freeze();
+        assert.equal(actual.data, second.data);
+        assert.equal(actual.index, second.index);
+        for (const [detail, seated] of [
+          [false, false],
+          [true, true],
+        ])
+          assert.deepEqual(
+            accessGuest(station, id, detail, seated).freeze(),
+            visitor(id, detail, seated).freeze()
+          );
+      }
       if (sent) {
         const xyz = new Float32Array(expected.n * 3);
         for (let k = 0; k < expected.n; k++) xyz.set(expected.data.subarray(7 * k, 7 * k + 3), 3 * k);
@@ -139,7 +159,7 @@ try {
         assert.deepEqual(new Vector3().copy(actual.extent), min.clone().negate().max(max));
       }
     }
-  assert.ok([...station.passengers.values()].every((p) => p === null));
+  assert.equal([...station.passengers.values()].filter(Boolean).length, jackets.length);
   globalThis.Worker = class {
     constructor() {
       throw new Error('Worker bloqueado');

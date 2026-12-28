@@ -2,7 +2,7 @@
 // cable gobierna la silla y sus pasajeros, también al mover la barra de
 // tiempo en sentido inverso. La fila es escénica y se renueva por detrás.
 import { clamp, mix, smooth } from './dem.js';
-import { layout, platformSurface, visitor } from './accesos.js';
+import { layout, platformSurface, accessGuest } from './accesos.js';
 import { chairGuest, jackets, SeatedRider } from './visitantes.js';
 
 export const occupied = (load, i, n) =>
@@ -197,18 +197,13 @@ export function transfer(w, pass, phase) {
     } else {
       const detail = !w.cpu && d < 68;
       const seated = seat > 0.6;
-      g.use('torno-persona' + id + detail + seated, () => visitor(id, detail, seated), 6, true, true).add(
-        x,
-        y,
-        z,
-        yaw,
-        0.89,
-        1,
-        0.97,
-        0.97 * grade,
-        1,
-        d
-      );
+      g.use(
+        'torno-persona' + id + detail + seated,
+        () => accessGuest(w, id, detail, seated),
+        6,
+        true,
+        true
+      ).add(x, y, z, yaw, 0.89, 1, 0.97, 0.97 * grade, 1, d);
     }
   });
 }
