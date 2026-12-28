@@ -1,0 +1,599 @@
+{
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "antialias": true,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "browser": "158.0.8127.107",
+  "scenes": [
+    {
+      "before": {
+        "label": "ampriu",
+        "blits": 3,
+        "calls": 190,
+        "tris": 1148890,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -242.28121502082922,
+          1932.079196973433,
+          612.5083836680762,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 461,
+        "trees": 1295
+      },
+      "after": {
+        "label": "ampriu",
+        "blits": 1,
+        "calls": 140,
+        "tris": 1085739,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -242.28121502082922,
+          1932.079196973433,
+          612.5083836680762,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 461,
+        "trees": 1295
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "ampriu-externa",
+        "blits": 4,
+        "calls": 201,
+        "tris": 1128237,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -142.593712507783,
+          1910.357190393992,
+          573.18727167251,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 419,
+        "trees": 1702
+      },
+      "after": {
+        "label": "ampriu-externa",
+        "blits": 1,
+        "calls": 159,
+        "tris": 1063230,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -142.593712507783,
+          1910.357190393992,
+          573.18727167251,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 419,
+        "trees": 1702
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "labert-bosque",
+        "blits": 3,
+        "calls": 192,
+        "tris": 2785816,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2495.2579248412994,
+          2040.8552534533046,
+          -406.47524230821506,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 478,
+        "trees": 47875
+      },
+      "after": {
+        "label": "labert-bosque",
+        "blits": 1,
+        "calls": 174,
+        "tris": 2518212,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2495.2579248412994,
+          2040.8552534533046,
+          -406.47524230821506,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 478,
+        "trees": 47875
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "labert-externa",
+        "blits": 3,
+        "calls": 195,
+        "tris": 2639907,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2481.2001827116233,
+          2030.8965062876844,
+          -440.7016643429197,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 422,
+        "trees": 43326
+      },
+      "after": {
+        "label": "labert-externa",
+        "blits": 1,
+        "calls": 171,
+        "tris": 2309138,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2481.2001827116233,
+          2030.8965062876844,
+          -440.7016643429197,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 422,
+        "trees": 43326
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "labert-llegada",
+        "blits": 4,
+        "calls": 232,
+        "tris": 3149466,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2259.985263558011,
+          1826.910983742616,
+          -1046.0682857248194,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 463,
+        "trees": 27215
+      },
+      "after": {
+        "label": "labert-llegada",
+        "blits": 1,
+        "calls": 209,
+        "tris": 2692918,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2259.985263558011,
+          1826.910983742616,
+          -1046.0682857248194,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 463,
+        "trees": 27215
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "cogulla",
+        "blits": 3,
+        "calls": 224,
+        "tris": 1927611,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2096.815947564786,
+          2095.2854783058992,
+          -2.5877495380804203,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 426,
+        "trees": 48925
+      },
+      "after": {
+        "label": "cogulla",
+        "blits": 1,
+        "calls": 180,
+        "tris": 1739626,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2096.815947564786,
+          2095.2854783058992,
+          -2.5877495380804203,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 426,
+        "trees": 48925
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "cogulla-inicio",
+        "blits": 3,
+        "calls": 59,
+        "tris": 1108628,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2160.4357400357626,
+          2355.0305865846467,
+          857.5247119430627,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 499,
+        "trees": 8410
+      },
+      "after": {
+        "label": "cogulla-inicio",
+        "blits": 1,
+        "calls": 50,
+        "tris": 1093413,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2160.4357400357626,
+          2355.0305865846467,
+          857.5247119430627,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 499,
+        "trees": 8410
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "marmotas",
+        "blits": 3,
+        "calls": 90,
+        "tris": 1130920,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -1381.0266095638938,
+          2365.4200113783104,
+          1446.6885780689752,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 482,
+        "trees": 20212
+      },
+      "after": {
+        "label": "marmotas",
+        "blits": 1,
+        "calls": 73,
+        "tris": 1113983,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -1381.0266095638938,
+          2365.4200113783104,
+          1446.6885780689752,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 482,
+        "trees": 20212
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "marmotas-externa",
+        "blits": 3,
+        "calls": 69,
+        "tris": 960489,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -1274.2340633388862,
+          2266.6507472924454,
+          1297.0915624969227,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 407,
+        "trees": 9887
+      },
+      "after": {
+        "label": "marmotas-externa",
+        "blits": 1,
+        "calls": 58,
+        "tris": 950479,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -1274.2340633388862,
+          2266.6507472924454,
+          1297.0915624969227,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 2,
+        "blocks": 407,
+        "trees": 9887
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "labert-media",
+        "blits": 3,
+        "calls": 186,
+        "tris": 936150,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2490.6943292210085,
+          2037.5647833988498,
+          -417.58628641837754,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 1,
+        "blocks": 360,
+        "trees": 32291
+      },
+      "after": {
+        "label": "labert-media",
+        "blits": 1,
+        "calls": 160,
+        "tris": 789396,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2490.6943292210085,
+          2037.5647833988498,
+          -417.58628641837754,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 1,
+        "blocks": 360,
+        "trees": 32291
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "cogulla-media",
+        "blits": 3,
+        "calls": 166,
+        "tris": 712434,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2095.7546911090567,
+          2139.756848927033,
+          119.30352173142558,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 1,
+        "blocks": 407,
+        "trees": 37761
+      },
+      "after": {
+        "label": "cogulla-media",
+        "blits": 1,
+        "calls": 128,
+        "tris": 589054,
+        "err": 0,
+        "size": [
+          1280,
+          800
+        ],
+        "pose": [
+          -2095.7546911090567,
+          2139.756848927033,
+          119.30352173142558,
+          20.058333333333334
+        ],
+        "contact": true,
+        "samples": 4,
+        "level": 1,
+        "blocks": 407,
+        "trees": 37761
+      },
+      "pixels": 1024000,
+      "changed": 0,
+      "peak": 0
+    },
+    {
+      "before": {
+        "label": "ampriu-baja",
+        "blits": 0,
+        "calls": 88,
+        "tris": 223542,
+        "err": 0,
+        "size": [
+          857,
+          536
+        ],
+        "pose": [
+          -236.33641190348732,
+          1930.0279327219569,
+          611.9859908782012,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 228,
+        "trees": 1204
+      },
+      "after": {
+        "label": "ampriu-baja",
+        "blits": 0,
+        "calls": 87,
+        "tris": 208201,
+        "err": 0,
+        "size": [
+          857,
+          536
+        ],
+        "pose": [
+          -236.33641190348732,
+          1930.0279327219569,
+          611.9859908782012,
+          20.058333333333334
+        ],
+        "contact": false,
+        "samples": 0,
+        "level": 0,
+        "blocks": 228,
+        "trees": 1204
+      },
+      "pixels": 459352,
+      "changed": 0,
+      "peak": 0
+    }
+  ]
+}
