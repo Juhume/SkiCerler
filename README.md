@@ -2,7 +2,7 @@
 
 Juego de esquí y explorador 3D de Cerler para navegador. Incluye Ampriu, Labert, Cogulla y Marmotas, con esquí libre, contrarreloj y práctica de puertas.
 
-[Comparar las dos versiones en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
+[Mediciones de fluidez](Mediciones-Cerler.html) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 
 ## Jugar
 

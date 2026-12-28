@@ -252,9 +252,35 @@ python herramientas/empaquetar.py
 sha256sum -c SHA256SUMS.txt
 ```
 
-Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo de cada fase, las demoras largas y la velocidad leída en el marcador. Para medir otra gráfica omite `--nvidia`. El piloto registra las imágenes que el juego entrega al navegador y mide la posición del cuerpo visible con el reloj de animación. El compositor del sistema y la pantalla física quedan fuera de esta prueba. El comando `npm run pendientes` actualiza los [perfiles de comparación](datos/pendientes.json). Para reconstruir el informe con los [datos de la versión 1.0](datos/rendimiento.json) y la [medición de la versión 1.1](datos/prueba_velocidad.json), ejecuta `python herramientas/mediciones.py`. Para sustituir la tanda de la versión 1.1 por resultados propios en calidad automática, añade `--actual /tmp/cerler-nativa`. Las opciones `--nativa` y `--fhd` se reservan para las dos mediciones históricas de la versión 1.0. Las capturas de la cámara conservan el encuadre de referencia del metro 804 de Marmotas.
+Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo de cada fase, las demoras largas y la velocidad leída en el marcador. Para medir otra gráfica omite `--nvidia`. El piloto registra las imágenes que el juego entrega al navegador y mide la posición del cuerpo visible con el reloj de animación. El compositor del sistema y la pantalla física quedan fuera de esta prueba. El comando `npm run pendientes` actualiza los [perfiles de comparación](datos/pendientes.json). Para reconstruir el [informe de fluidez](Mediciones-Cerler.html) con los datos guardados, ejecuta `python herramientas/mediciones.py`. Incluye los ensayos de las versiones [1.0](datos/rendimiento.json), [1.1](datos/prueba_velocidad.json) y [1.2](datos/prueba_fluidez.json). Para comparar con la 1.2 elige [1.1 · Control](datos/control_fluidez.json), una nueva tanda de la entrega anterior con las mismas pruebas. Puedes consultar también la [primera tanda](datos/fluidez_carga.json) y la [segunda](datos/fluidez_segunda.json) de la misma compilación. Selecciona la pista y la versión en Fluidez. El gráfico permite consultar cada segundo. La línea de 60 FPS indica el objetivo. La nota bajo el gráfico indica cuántas imágenes se dibujaron en cada resolución interna. La comparativa de cámaras sigue en el metro 804 de Marmotas.
+
+En Linux, si hay acceso a las frecuencias en `sysfs`, añade `--frecuencias` al piloto con `--completa` y `--medir`. La prueba guarda cada segundo el máximo de los núcleos en `cpu.csv` y, si está disponible, la espera de CPU del equipo (PSI, media de diez segundos). Con `--nvidia` consulta también la GPU 0 y guarda `gpu.csv`. El resumen de GPU solo incluye las muestras con una utilización de al menos el 40 %. Las frecuencias sirven para comparar las condiciones del ensayo y se registran también durante la carga. El juego no necesita estos permisos para funcionar.
+
+Para repetir la prueba completa con el mismo método se puede usar
+
+```sh
+python pruebas/navegador.py --nvidia --sin-ayudas --completa --pista todas --practica --pantalla 2560 1600 --frecuencias --medir /tmp/cerler-nativa
+```
+
+Para renovar la medición 1.2 con una tanda propia en modo automático usa `python herramientas/mediciones.py --fluidez /tmp/cerler-nativa`. El comando sustituye la tanda guardada de esa versión. Para incluir el registro de frecuencias añade `--gpu /tmp/cerler-nativa/gpu.csv --cpu /tmp/cerler-nativa/cpu.csv`. El informe conserva los datos anteriores si el desfase entre distancia medida e integrada llega a 0,5 m. Para renovar el control, añade `--directorio /ruta/a/cerler-1.1` al piloto de la versión nueva, guarda la tanda en una carpeta distinta y pásala a `herramientas/mediciones.py --control`. Los datos históricos 1.1 y 1.0 se sustituyen únicamente mediante `--actual` y el par `--nativa`, `--fhd`, respectivamente.
+
+Para comparar la escena con una carpeta de la versión 1.1 ya compilada, ejecuta el siguiente comando desde la versión nueva.
+
+```sh
+python pruebas/equivalencia.py /ruta/a/cerler-1.1 --nvidia --pantalla 2560 1600 --medir /tmp/comparacion.json
+```
+
+La prueba lee dieciséis imágenes de cada versión, fija los instantes de la simulación y compara cada píxel. Las cuatro últimas escenas conservan la configuración de Auto que se usó en las bajadas a 903 × 564. También comprueba los datos del terreno, la posición del jugador, el número de árboles y el antialias. Añade `--capturas /tmp/cerler-pares` para guardar las parejas de PNG. El [resultado de la entrega](datos/equivalencia.json) conserva también las llamadas de dibujo y los triángulos enviados a la GPU. Elimina `--nvidia` para usar la GPU que elija el navegador.
 
 Las pruebas largas conducen mediante eventos de teclado, comprueban la llegada, las marcas separadas, la práctica y la recarga. La opción `--sensacion` comprueba el sonido, el control gradual, la cámara, la persistencia y un mando virtual. La prueba `--incrustado` requiere la vista generada por `npm run build` y verifica el teclado y la pausa al salir de un marco sin almacenamiento local. Las pruebas de vibración miden las órdenes enviadas a ese dispositivo simulado. Falta valorar la vibración con mandos físicos y la sensación de esquí con personas en equipos distintos.
+
+Para repetir la [prueba del coste de dibujo en Alta](datos/coste_alta.json) se necesita WebGL 2 con `EXT_disjoint_timer_query_webgl2`.
+
+```sh
+python pruebas/equivalencia.py /ruta/a/cerler-1.1 --nvidia --pantalla 2560 1600 --coste /tmp/coste-alta.json
+```
+
+El ensayo parte del bosque de Labert, a 968 m de la salida. Alterna dos pasadas de cada versión en orden 1.1, 1.2, 1.2, 1.1. Después de preparar la escena y calentarla durante 24 imágenes, en cada pasada cronometra 96 imágenes de la misma trayectoria. La consulta de GPU cubre el dibujo completo de una imagen. Se comprueba que la simulación avance, que coincidan las posiciones, los bloques del terreno y los árboles y que el controlador no invalide los tiempos. El tiempo del bucle de JavaScript puede incluir esperas y solaparse con el trabajo de la GPU. El ensayo registra además el ritmo del navegador en una página vacía, con y sin dibujo de color plano en WebGL. La cadencia del juego se obtiene del piloto de bajadas completas.
 
 ## Créditos
 
