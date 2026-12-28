@@ -753,6 +753,12 @@ def complete(name):
 
 
 def sensation():
+    mix = page.evaluate((ROOT / "pruebas" / "mezcla.js").read_text())
+    assert mix[0]["peak"] == 0 and mix[-1]["peak"] < 1e-5, mix
+    assert all(mix[k]["rms"] > mix[k - 1]["rms"] for k in range(1, 5)), mix
+    assert 0 < mix[5]["rms"] < mix[3]["rms"], mix
+    assert mix[6]["ratio"] < 0.94 and mix[7]["ratio"] > 1.06, mix
+    assert max(step["peak"] for step in mix) < 1, mix
     # Mando virtual inyectado sólo en esta pestaña de prueba. Los botones
     # táctiles del navegador se comprueban por separado en exercise().
     page.evaluate("""() => {
@@ -861,7 +867,7 @@ def sensation():
     wait("cerler.dialog.opened==='pause'")
     page.keyboard.up("Space")
     page.evaluate("testPad.buttons[9].pressed=false")
-    wait("cerler.audio.wind.v.gain.value<.0005")
+    wait("cerler.audio.layers.every(layer=>layer.v.gain.value<.0005)")
     t = state("a.run.clock")
     click('[data-toggle="stable"]')
     click('[data-toggle="technique"]')

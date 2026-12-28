@@ -865,7 +865,7 @@ class App {
       );
     if (this.count <= 0 && !s.completed && dt > 0) {
       this.input.advance(s, Math.min(-this.count, dt), this.lastFrame);
-      this.audio.update(s.completed ? null : s);
+      this.audio.update(s.completed ? null : s, this.resort.trails);
     }
     this.feedbackTime -= dt;
     if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);

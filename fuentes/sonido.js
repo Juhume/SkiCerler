@@ -1,4 +1,24 @@
 import { clamp, smooth } from './dem.js';
+import { snowTextureSampler } from './huellas.js';
+
+// Las lonas de las puertas sólo existen en contrarreloj. En las dos
+// modalidades cuentan las balizas y los carteles situados junto a la nieve.
+function passSources(s, trails) {
+  const points = [];
+  const add = (p, r, gain) => points.push({ x: p.x, z: p.z, r, gain });
+  if (!s.freeSki)
+    for (const g of s.course.gates) {
+      for (const side of [-1, 1]) add(s.course.at(g.d, g.offset + side * (g.r + 0.5)), 5.2, 1);
+    }
+  if (trails) {
+    for (const p of trails.poles) add(p, 2.9, 0.45);
+    for (const p of trails.badges) add(p, 4.2, 0.65);
+    for (const p of trails.boards) add(p, 6.7, 0.96);
+    for (const p of trails.guns) add(p, 4.6, 0.68);
+    for (const net of trails.nets) for (const p of net) add(p, 5.6, 0.54);
+  }
+  return points;
+}
 
 // Ruido filtrado generado localmente. La suela, los dos cantos, el viento y
 // la nieve removida son capas independientes y se mezclan en tiempo real.
@@ -7,12 +27,11 @@ export class MountainAudio {
     this.enabled = false;
     this.ctx = null;
   }
-  init() {
+  init(Audio = window.AudioContext || window.webkitAudioContext) {
     if (this.ctx) {
       this.ctx.resume().catch(() => {});
       return;
     }
-    const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     const c = (this.ctx = new Audio());
     this.master = c.createGain();
@@ -48,7 +67,22 @@ export class MountainAudio {
     this.left = loop('bandpass', 3370, 0.78, -0.68);
     this.right = loop('bandpass', 3370, 0.78, 0.68);
     this.powder = loop('lowpass', 950, 0.82);
-    this.layers = [this.wind, this.glide, this.left, this.right, this.powder];
+    this.airL = loop('bandpass', 890, 0.73, -0.84);
+    this.airR = loop('bandpass', 890, 0.73, 0.84);
+    this.passL = loop('bandpass', 630, 0.82, -0.91);
+    this.passR = loop('bandpass', 630, 0.82, 0.91);
+    this.layers = [
+      this.wind,
+      this.glide,
+      this.left,
+      this.right,
+      this.powder,
+      this.airL,
+      this.airR,
+      this.passL,
+      this.passR,
+    ];
+    this.texture = snowTextureSampler();
   }
   set(on) {
     if (on)
@@ -93,10 +127,11 @@ export class MountainAudio {
       burst(0.123, 1940, 0.22, 'bandpass', 0.52);
     } else burst(0.105, ok ? 2150 : 340, 0.24);
   }
-  update(s) {
+  update(s, trails) {
     if (!this.layers) return;
     const t = this.ctx.currentTime;
     if (!this.enabled || !s) {
+      this.run = null;
       if (this.silent) return;
       for (const l of this.layers) l.v.gain.setTargetAtTime(0, t, 0.029);
       this.silent = true;
@@ -111,12 +146,31 @@ export class MountainAudio {
       tone = s.condition.tone;
     const touch = s.airborne ? 0 : smooth(s.speed / 6);
     const load = touch * clamp(s.load, 0, 1.62);
-    layer(this.wind, 0.53 * flow ** 1.48 * (1 - 0.19 * s.tuck), 178 + flow * 643, 0.105);
-    layer(this.glide, load * (0.049 + 0.051 * flow), tone * (660 + 730 * flow), 0.045);
-    const edge = (channel, k) => {
+    // El aire queda al despegar. El casco protege más al recogerse. Las
+    // ráfagas ocupan metros de pista y llegan antes cuanto más rápido se va.
+    const gust = 0.085 * Math.sin(0.31 * s.x + 0.56 * s.z) + 0.047 * Math.sin(0.78 * s.z - 1.11 * s.x);
+    const exposed = 1 - 0.19 * s.tuck;
+    const air = flow ** 1.48 * exposed;
+    const side = clamp(0.19 * s.turn + 0.38 * s.skiAngle + 0.4 * gust, -0.32, 0.32);
+    const band = (390 + 1410 * flow) * (1 + gust) * (1 - 0.13 * s.tuck);
+    layer(this.wind, 0.61 * air * (1 + gust), 166 + flow * 701, 0.09);
+    layer(this.airL, 0.19 * air * (1 + gust + side), band * (1 + side * 0.21), 0.056);
+    layer(this.airR, 0.19 * air * (1 + gust - side), band * (1 - side * 0.21), 0.056);
+
+    // Cada canto lee las mismas huellas visibles bajo su propio patín.
+    const l = this.texture(s.left.x, s.left.z),
+      r = this.texture(s.right.x, s.right.z);
+    const texture = l * s.left.weight + r * s.right.weight;
+    layer(
+      this.glide,
+      load * (0.048 + 0.067 * flow) * (0.86 + 0.91 * texture),
+      tone * (614 + 826 * flow + 372 * texture),
+      0.032
+    );
+    const edge = (channel, k, rough) => {
       const bite = Math.min(1, Math.abs(k.edge)),
         slip = smooth(Math.abs(k.slip) / 5.5);
-      const pulse = clamp(1 + 7 * k.bump, 0.7, 1.28);
+      const pulse = clamp(0.94 + 7 * k.bump + 0.29 * rough, 0.7, 1.28);
       const hiss = (0.015 + 0.092 * bite + 0.184 * slip + 0.09 * s.brake) * (0.46 + 0.62 * flow);
       layer(
         channel,
@@ -125,8 +179,36 @@ export class MountainAudio {
         0.021
       );
     };
-    edge(this.left, s.left);
-    edge(this.right, s.right);
+    edge(this.left, s.left, l);
+    edge(this.right, s.right, r);
     layer(this.powder, 0.28 * load * s.skid * Math.sqrt(s.condition.spray), 510 + 780 * s.skid, 0.063);
+
+    if (this.run !== s || this.trails !== trails) {
+      this.run = s;
+      this.trails = trails;
+      this.sources = passSources(s, trails);
+    }
+    // Reflejo breve del aire. El radio es fijo, así el paso se acorta
+    // al acelerar. En una red continua los tramos no suman volumen.
+    let left = 0,
+      right = 0;
+    const cs = Math.cos(s.yaw),
+      sn = Math.sin(s.yaw);
+    const lift = Math.max(0, s.height - 0.65);
+    if (s.speed > 4)
+      for (const p of this.sources) {
+        const dx = p.x - s.x,
+          dz = p.z - s.z;
+        if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
+        const distance2 = dx * dx + dz * dz + lift * lift;
+        if (distance2 >= p.r * p.r) continue;
+        const proximity = p.gain * smooth(1 - Math.sqrt(distance2) / p.r);
+        const pan = clamp(0.5 + 0.47 * (cs * dx + sn * dz), 0, 1);
+        left = Math.max(left, (1 - pan) * proximity);
+        right = Math.max(right, pan * proximity);
+      }
+    const pass = 0.26 * smooth((s.speed - 4) / 23);
+    layer(this.passL, pass * left, 510 + 540 * flow + 792 * left, 0.027);
+    layer(this.passR, pass * right, 510 + 540 * flow + 792 * right, 0.027);
   }
 }
