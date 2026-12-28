@@ -1,0 +1,3 @@
+# Python 3.11 en un entorno separado del procesamiento cartográfico.
+bpy==4.5.9
+numpy==1.26.4

@@ -1,0 +1,420 @@
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D coverMap;
+uniform sampler2D horizonMap;
+uniform bool hasResort;
+uniform sampler2D tracks;
+uniform highp sampler2DArray trail;
+uniform highp sampler2DShadow canopyDepth;
+uniform mat4 canopyVP;
+uniform float canopyPixel;
+uniform vec4 trailBounds;
+uniform sampler2D skiArea;
+uniform vec4 areaUV;
+uniform float passages;
+uniform sampler2D silhouette;
+uniform vec4 rider;
+uniform int style;
+uniform bool gridLines;
+uniform bool showLines;
+uniform float guiding;
+uniform bool descent;
+uniform int snowKind;
+varying vec3 wp;
+varying vec3 nv;
+vec3 slopeColor(float steep){
+    vec3 col=mix(vec3(.595,.796,.59),vec3(.158,.619,.636),smoothstep(.04,.18,steep));
+    col=mix(col,vec3(.967,.789,.446),smoothstep(.18,.36,steep));
+    col=mix(col,vec3(.87,.337,.228),smoothstep(.36,.52,steep));
+    return mix(col,vec3(.28,.147,.239),smoothstep(.52,.75,steep));
+}
+
+uniform sampler2D mountainSun,forestSun,snowMap,rockMap;
+uniform vec3 shadowRay;
+uniform vec4 bootA,bootB;
+
+// Los estratos tienen continuidad entre orientaciones. Las tres proyecciones
+// se ponderan por la normal, sin estirar la textura por los escarpes.
+vec4 crag(vec3 n,float broad,float high,float d) {
+    vec3 w=n*n; w*=w; w/=max(.001,w.x+w.y+w.z);
+    vec3 p=wp+vec3(19.,8.,12.)*(broad-.5);
+    float seam=-p.y+dot(p.xz,vec2(.183,.091))+1.35*(high-.5);
+    vec3 a=texture2D(rockMap,vec2(p.z*.84+.23*p.x,seam)/111.).xyz-.5;
+    vec3 b=texture2D(rockMap,(p.xz+wp.y*vec2(.095,-.343))/97.).xyz-.5;
+    vec3 c=texture2D(rockMap,vec2(p.x-.257*p.z,seam)/155.+.37).xyz-.5;
+    vec3 tangent=w.x*vec3(0.,-a.y,a.x)+w.y*vec3(b.x,0.,b.y)+w.z*vec3(c.x,-c.y,0.);
+    float pigment=dot(w,vec3(a.z,b.z,c.z));
+    // Rotura de los estratos a media distancia. Variar la escala con
+    // el relieve conserva el corte fino de las repisas en las crestas.
+    if(detailLevel>.5 && d<3900.){
+        vec2 face=vec2(dot(wp.xz,vec2(.827,-.562))+.372*wp.y,seam);
+        vec3 chips=texture2D(rockMap,face/vec2(27.5,19.1)).xyz-.5;
+        float k=1.-smoothstep(530.,3900.,d);
+        tangent+=k*.938*vec3(chips.x,-chips.y,.41*chips.y-.53*chips.x);
+        pigment+=k*.95*chips.z;
+    }
+    if(d<330. && detailLevel>.5){
+        vec2 face=vec2(dot(wp.xz,vec2(.827,-.562)),-wp.y+.27*wp.z);
+        vec3 rough=texture2D(rockMap,mix(face,wp.xz,smoothstep(.72,.958,n.y))/5.7).xyz-.5;
+        float k=1.-smoothstep(20.,330.,d);
+        tangent+=k*.57*vec3(rough.x,-rough.y,.41*rough.y-.53*rough.x);
+        pigment+=k*.52*rough.z;
+    }
+    return vec4(tangent-n*dot(n,tangent),pigment);
+}
+vec3 geology(vec3 n,vec4 relief,float lit,float ao,float broad,float fine,float rock){
+    vec3 h=normalize(n+relief.xyz*1.12);
+    float face=dot(h,sun);
+    float direct=lit*max(0.,face);
+    float altitude=smoothstep(1440.,2740.,wp.y+260.*(broad-.5));
+    vec3 ground=mix(vec3(.384,.411,.285),vec3(.701,.606,.471),altitude);
+    vec3 granite=mix(vec3(.363,.361,.346),vec3(.544,.508,.465),broad);
+    granite*=mix(1.,.945,winter);
+    vec3 winterGrass=mix(vec3(.268,.244,.191),vec3(.547,.462,.312),broad);
+    ground=mix(ground,winterGrass,winter);
+    vec3 albedo=mix(ground,granite,rock);
+    albedo*=clamp(.936+relief.w*1.164+.49*(fine-.5),.32,1.62);
+    vec3 bounce=vec3(.086,.092,.098)*(.14+.86*winter)*(1.08-h.y);
+    vec3 incident=skylight*(.53+.47*h.y)*ao+bounce*ao+sunlight*direct;
+    return expose(albedo*albedo*incident);
+}
+
+// Las fresadoras dejan un cordón cada 6,67 cm y una unión entre pasadas.
+// La fase vive en la coordenada transversal métrica de cada pista. Se
+// elimina la onda por debajo de un píxel antes de que pueda centellear.
+float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
+    float px=fwidth(across);
+    float lane=abs(fract(across*.2222)-.5);
+    float seam=(1.-smoothstep(.004,.028,lane))*(1.-smoothstep(.018,.09,px));
+    float joints=(.006*cos(across*1.396)-.032*seam)*lines;
+    // A partir de 45 m se ha desvanecido la última marca individual.
+    // Las juntas entre las pasadas de la máquina aún se distinguen.
+    if(d>=45.){ripple=vec2(0.);return joints;}
+    float broken=noise2(p*.39);
+    float churn=noise2(p*.257+across*vec2(.164,.53));
+    float disturbed=smoothstep(.447,.812,.68*churn+.32*broken+.342*(passages-1.));
+    float u=across+.009*(noise2(p*1.85)-.5)+.038*(broken-.5)+.029*disturbed*(broken-.32);
+    float phase=94.24778*u;
+    float teeth=cos(phase);
+    float ribs=teeth*.74+.26*(2.*teeth*teeth-1.);
+    float weight=lines*(.628+.54*broken)*(1.-.94*disturbed)*(1.-smoothstep(.007,.045,px))*(1.-smoothstep(6.,24.,d));
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    vec2 grad=vec2(dFdx(across),dFdy(across));
+    float det=dx.x*dy.y-dx.y*dy.x;
+    vec2 lateral=(grad.x*vec2(dy.y,-dy.x)+grad.y*vec2(-dx.y,dx.x))*sign(det);
+    lateral*=inversesqrt(max(dot(lateral,lateral),1.e-19));
+    ripple=lateral*weight*.191*sin(phase)*(.82+.47*teeth);
+    float g=.041*weight*ribs+joints;
+    // Pequeños montones en los empalmes de la máquina y en zonas pisadas.
+    // Se filtran por área de píxel al alejarse de la superficie.
+    if(d<26. && detailLevel>.5){
+        float spill=1.-smoothstep(.006,.145,lane);
+        float lumps=clamp(disturbed+.79*spill+.074,0.,1.)*(1.-smoothstep(.016,.099,px));
+        vec3 clods=texture2D(snowMap,p*1.316+vec2(.62,.44)).xyz-.5;
+        vec2 rake=vec2(noise2(p*27.4),noise2(p.yx*24.1+32.4))-.5;
+        ripple+=lumps*(.636*clods.xy+.27*rake);
+        g+=lumps*(.192*clods.z+.071*rake.x-.017);
+    }
+    {
+        vec2 q=vec2(dot(p,vec2(.153,.104)),dot(p,vec2(.112,-.124)));
+        vec2 wiggle=sin(q)*vec2(2.093,3.376)+.22*cos(2.7*q.yx)+.092*sin(q.yx*4.77);
+        vec2 a=(across+wiggle)/vec2(6.777,10.48)+vec2(.432,.68);
+        vec2 groove=abs(fract(a)-.5)*vec2(6.777,10.48)-vec2(.159,.216);
+        vec2 width=vec2(.073,.101)+.16*vec2(1.-lines)+min(vec2(.3),.73*fwidth(groove));
+        vec2 shadow=1.-smoothstep(width*.18,width,abs(groove));
+        vec2 lip=1.-smoothstep(width*.15,width,abs(abs(groove)-width*1.03));
+        float worn=dot(.026*lip-.064*shadow,vec2(.88,.7));
+        float traffic=passages*(.32+.98*noise2(p*.101))*(1.-smoothstep(8.,45.,d))*(1.-smoothstep(.049,.27,px));
+        ripple+=.136*traffic*lateral*dot((lip-shadow)*sign(groove),vec2(.8,.691));
+        g+=worn*traffic;
+        // En un giro derrapado el patín barre la nieve y la acumula
+        // sobre el labio exterior. Se interrumpe al enderezar los esquís.
+        if(detailLevel>.5){
+            vec3 phase=vec3(.39*q.y+.84*q.x,-.94*q.y+.34*q.x,.72*q.y-1.633*q.x);
+            vec3 swing=sin(phase)+.162*sin(phase*1.638)+.073*cos(phase.yzx*1.991);
+            vec3 pitch=vec3(5.39,7.127,9.533);
+            vec3 pos=across+swing*vec3(3.486,4.319,2.638);
+            vec3 track=(fract(pos/pitch)-.5)*pitch;
+            vec3 aa=min(vec3(.29),.72*fwidth(pos));
+            vec3 slide=smoothstep(vec3(.317),vec3(.918),abs(swing));
+            vec3 drift=sign(swing);
+            vec3 outside=track*drift-(.187+.636*slide+.177*churn);
+            vec3 bank=1.-smoothstep(vec3(.023),.11+aa,abs(outside));
+            vec3 skid=1.-smoothstep(vec3(.086),.312+.525*slide+aa,abs(track));
+            vec3 cut=1.-smoothstep(vec3(.009),.045+aa,abs(abs(track)-vec3(.196,.158,.121)));
+            vec3 ridges=bank*slide*(.43+.83*broken);
+            vec3 weight=vec3(1.,.823,.624)*(1.-smoothstep(vec3(.051),vec3(.238),aa));
+            weight*=traffic*smoothstep(vec3(.347,.642,.864),vec3(.679,1.091,1.391),vec3(passages));
+            g+=dot(weight,.046*ridges-.023*slide*skid-.036*(1.-.587*slide)*cut);
+            ripple+=lateral*dot(weight*drift,.172*ridges-.087*slide*skid+.096*cut*sign(track));
+            g-=.009*disturbed*traffic;
+        }
+    }
+    return g;
+}
+
+float skiContact(vec4 ends){
+    vec2 edge=ends.zw-ends.xy;
+    vec2 foot=wp.xz-ends.xy;
+    float t=clamp(dot(foot,edge)/max(.001,dot(edge,edge)),0.,1.);
+    vec2 v=foot-t*edge;
+    return exp(-dot(v,v)*85.)*(.44+.56*sin(t*3.14159));
+}
+
+vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit,
+               float piste,vec4 route,vec2 planar){
+    float prepared=piste;
+    float ribs=0.;
+    vec2 cord=vec2(0.);
+    float bank=0.;
+    float path=0.;
+    float loose=0.;
+    float ice=0.;
+    if(descent && d<105.){
+        float across=(dot(route.rg,vec2(65280.,255.))-32768.)/512.;
+        float margin=16.*route.b;
+        float groomed=(1.-smoothstep(margin-5.,margin,abs(across)))*smoothstep(.0,.45,route.b);
+        prepared=max(prepared,groomed);
+        path=smoothstep(.0,.45,route.b)*(1.-smoothstep(66.,105.,d));
+        loose=snowKind==1?path:0.;
+        ice=snowKind<0?path:0.;
+        float lines=snowKind==1?.065:snowKind<0?.36:1.;
+        ribs=grooming(wp.xz,across,d,lines,cord)*groomed;
+        cord*=groomed;
+        float b=abs(across)-margin+.6+.68*(broad-.5)+.24*(grit-.5);
+        bank=(-.063*exp(-b*b*1.62)+.047*exp(-square(b-.68)*2.8))*path;
+    }else if(areaUV.w>.5 && d<54.){
+        vec4 field=texture2D(skiArea,(wp.xz-areaUV.xy)*areaUV.z);
+        float across=(dot(field.rg,vec2(65280.,255.))-32768.)/512.;
+        float band=field.b*(1.-smoothstep(21.,54.,d));
+        ribs=grooming(wp.xz,across,d,1.,cord)*band;
+        cord*=band;
+        prepared=max(prepared,band);
+    }
+    vec2 snowUV=wp.xz+vec2(.062,.119)*wp.y;
+    float sparkle=0.;
+    float grain=0.;
+    vec3 perturbed=n;
+    float specular=0.;
+    float grazing=fifth(1.-clamp(-dot(n,ray),0.,1.));
+    float nearFade=1.-smoothstep(16.,166.,d);
+    if(d<166.){
+        // El segundo relieve es otra orientación y longitud de onda. Atenuar
+        // el grano en la nieve pisada y dejar más volumen en nieve suelta.
+        const mat2 r=mat2(.79864,.60182,-.60182,.79864);
+        vec3 a=texture2D(snowMap,snowUV*.584).rgb-.5;
+        vec3 b=texture2D(snowMap,r*snowUV/7.31).rgb-.5;
+        float structure=1.-.346*prepared+.82*loose-.16*ice;
+        vec2 flow=(.416*a.xy+.615*(b.xy*r))*structure;
+        grain=(.094*a.z+.132*b.z)*structure;
+        float dunes=noise2(planar*vec2(1.31,3.62))-.5;
+        grain+=loose*(.023+.091*dunes);
+        float bumps=1.-smoothstep(7.,60.,d);
+        vec2 h=(flow*bumps+cord)*nearFade;
+        perturbed=normalize(n+vec3(h.x,0.,h.y));
+        vec3 halfVector=normalize(sun-ray);
+        float halfway=max(0.,dot(perturbed,halfVector));
+        float glimmer=pow(halfway,74.);
+        specular=(.025+.021*loose)*glimmer;
+        if(ice>0.){
+            // La luz especular de una placa se desplaza al volver la cabeza.
+            ice*=smoothstep(.242,.642,.56*grit+.44*broad+.13*dunes);
+            specular+=ice*(.66*glimmer+.126*pow(halfway,12.)+.095*grazing);
+        }
+        if(d<16. && detailLevel>.5){
+            float fleck=noise2(snowUV*129.61);
+            float fade=(1.-smoothstep(3.,16.,d));
+            float crystal=smoothstep(.827,.985,fleck);
+            sparkle=crystal*(.081+.223*glimmer)*fade*lit*(1.-cloudiness);
+            grain+=.051*(fleck-.5)*fade;
+        }
+    }
+    float face=dot(perturbed,sun);
+    float scatter=pow(clamp((face+.048)/1.048,0.,1.),.867);
+    float diffuse=mix(scatter,.46+.32*n.y,cloudiness);
+    float solar=lit*diffuse;
+    float open=(.674+.326*perturbed.y)*(.534+.507*ao);
+    vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-n.y)*ao;
+    // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
+    fill+=vec3(.012,.018,.024)*(.5+.5*perturbed.z)+vec3(.013,.025,.041)*grazing;
+    float wind=(broad-.5)*.136+(grit-.5)*.072;
+    float albedo=.952+wind*(1.-.38*prepared)+.018*prepared+grain*nearFade;
+    vec3 snowLight=albedo*(fill+sunlight*(solar+specular*lit));
+    snowLight*=vec3(1.)+ice*vec3(-.174,-.067,.044);
+    vec3 color=expose(snowLight);
+    color+=sparkle+nearFade*(ribs+bank)*vec3(1.,.965,.876);
+    color+=(broad-.5)*.046+(grit-.5)*.032;
+    return color;
+}
+
+void main(){
+    #include <logdepthbuf_fragment>
+    vec3 rel=wp-cameraPosition;
+    float d=max(.001,length(rel));
+    vec3 ray=rel/d;
+    vec2 local=wp.xz-.25;
+    float extent=max(abs(local.x),abs(local.y));
+    float inner=1.-smoothstep(3920.,4096.,extent);
+    float within=1.-smoothstep(15000.,16384.,extent);
+    vec3 baked=normalMap(local);
+    float lit=directAt(local);
+    if(extent>3920.){
+        vec2 uv=local/(16.*2049.)+.5;
+        baked=mix(texture2D(horizonMap,uv).rgb,baked,inner);
+        lit=mix(dot(texture2D(mountainSun,uv).rgb,lightChannel),lit,inner);
+    }
+    lit=mix(1.,lit,within);
+    float ao=mix(1.,baked.b,within);
+    vec2 normalXZ=baked.rg*2.-1.;
+    vec3 fine=normalize(vec3(normalXZ.x,sqrt(max(.002,1.-dot(normalXZ,normalXZ))),normalXZ.y));
+    vec3 n=normalize(mix(nv,fine,within*mix(.81,.939,inner)*smoothstep(44.,292.,d)));
+    float cosine=dot(sun,n);
+    float steep=sqrt(max(0.,1.-n.y*n.y));
+    vec2 planar=wp.xz+wp.y*vec2(.115,.34);
+    float broad=fbm(planar*.0073);
+    float grit=fbm(planar*.204);
+    vec2 tut=(wp.xz-trailBounds.xy)/max(vec2(1.),trailBounds.zw);
+    vec4 route=descent||guiding>0.?texture(trail,vec3(tut,0.)):vec4(0.);
+    // Primera mitad del atlas para las sombras de las copas. Segunda
+    // mitad para las fracciones de bosque, roca y agua de WorldCover.
+    vec3 cover=vec3(0.,8./15.,0.);
+    float edge=max(abs(wp.x)-4000.,abs(wp.z)-3250.);
+    float outer=smoothstep(-480.,-82.,edge);
+    vec3 land=vec3(0.);
+    if(hasResort && within>0.){
+        vec2 uv=clamp(wp.xz/32768.+.5,.001,.999);
+        land=texture2D(forestSun,vec2(uv.x,.5+.5*uv.y)).rgb*within;
+    }
+    float contact=0.;
+    float shade=0.;
+    if(hasResort && inner>0.){
+        vec2 mapUV=wp.xz/8192.+.5;
+        cover=texture2D(coverMap,mapUV).rgb;
+        float field=dot(texture2D(forestSun,vec2(mapUV.x,.5*mapUV.y)).rgb,lightChannel);
+        float canopy=field*.79;
+        // La sombra próxima usa la geometría 3D. A media distancia las
+        // siluetas proyectan sobre la ladera. El atlas conserva el fondo.
+        if(canopyPixel>0. && d<735.){
+            vec3 q=(canopyVP*vec4(wp,1.)).xyz*.5+.5;
+            float radius=max(abs(q.x-.5),abs(q.y-.5));
+            if(radius<.498 && q.z>0. && q.z<1.){
+                q.z-=.000068;
+                float s=penumbra(canopyDepth,q,canopyPixel);
+                float blend=(1.-smoothstep(.388,.498,radius))*(1.-smoothstep(528.,735.,d));
+                canopy=mix(canopy,min(.935,s*.89+field*.18),blend);
+            }
+        }
+        float trees=mix(.17*field,canopy,hasShade?smoothstep(28.,78.,d):1.);
+        shade=max(stationShade(wp,.000058),trees);
+        contact+=.205*max(0.,(cover.g*15.-8.)/7.);
+        if(areaUV.w>.5 && d<23.){
+            vec2 uv=2.*(wp.xz-areaUV.xy)*areaUV.z-.5;
+            contact+=texture2D(skiArea,uv).a*(1.-smoothstep(15.,23.,d));
+        }
+    }
+    if(hasBody||descent){
+        vec2 foot=wp.xz-rider.xy;
+        if(d<120.){
+            float body;
+            if(hasBody) body=bodyShade(wp,.000021);
+            else{
+                vec2 uvShadow=(foot+(wp.y-rider.z-.89)*shadowRay.xy)*shadowRay.z+.5;
+                body=texture2D(silhouette,uvShadow).a;
+            }
+            shade=max(shade,body*rider.w);
+        }
+        if(dot(foot,foot)<6.25){
+            float height=abs(rider.z-wp.y);
+            contact+=.19*exp(-dot(foot,foot)*1.78)*exp(-height*1.53);
+            contact+=.254*max(skiContact(bootA),skiContact(bootB))*exp(-height*1.69);
+        }
+    }
+    // Ningún objeto suma una segunda sombra solar a la de la montaña.
+    lit*=1.-shade;
+    lit=mix(lit,1.-.7*shade,cloudiness);
+    float weather=.111*(broad-.5)+.126*(grit-.5);
+    float abrupt=steep+weather;
+    float mineral=max(0.,1.-cover.g*1.875);
+    float exposed=mix(.81*mineral+.19*land.g,land.g,outer);
+    float rock=smoothstep(.35,.76,abrupt+.21*exposed);
+    float canopyBase=mix(cover.r,land.r,outer);
+    vec3 color=vec3(0.);
+    float pistes=cover.b;
+    if(descent){
+        float margin=16.*route.b;
+        pistes=max(pistes,smoothstep(.0,.45,route.b)*(1.-smoothstep(margin-4.,margin+1.,abs((dot(route.rg,vec2(65280.,255.))-32768.)/512.))));
+    }
+    if(style==2) color=slopeColor(steep)*(.62+.52*lit*max(cosine,0.)+.124*n.y);
+    else if(style==3) color=vec3(.765,.79,.78)*(.52+.70*lit*max(cosine,0.))*(.84+.16*ao);
+    else{
+        float bare=1.;
+        vec4 relief=vec4(0.);
+        if(winter>.5){
+            // Leves acumulaciones a sotavento, rocas en caras muy inclinadas
+            // y nieve en resaltes. El afloramiento se rompe en varias escalas.
+            float wind=.041*n.x-.033*n.z+.033*(ao-.81);
+            // Línea de nieve irregular más baja en las umbrías. La pista
+            // preparada mantiene la base blanca al llegar a la estación.
+            float climate=wp.y+257.*(broad-.5)+95.*(grit-.5)-83.*n.z;
+            float thaw=(1.-smoothstep(1220.,1610.,climate))*(1.-pistes);
+            float eroded=mix(-.037,.214,exposed)*(1.-pistes)*smoothstep(.064,.417,steep);
+            float slope=abrupt+wind-.55*pistes+.132*(.5-broad)+.019+eroded;
+            bare=0.;
+            if(slope>.338 || thaw>.001){
+                relief=crag(n,broad,grit,d);
+                float chips=.109*(noise2(planar*.91)-.5);
+                float ledge=relief.y+.35*relief.w;
+                float material=slope+.183*(grit-.5)-.525*ledge+chips;
+                // La nieve se adhiere incluso a un corredor escarpado si
+                // hay peldaños donde apoyarse.
+                float cornice=smoothstep(.083,.287,ledge+.223*(grit-.5)+chips);
+                material-=.192*cornice;
+                bare=max(thaw,smoothstep(.338,.505,slope)*smoothstep(.552,.649,material));
+            }
+            color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
+        }else relief=crag(n,broad,grit,d);
+        if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
+        if(hasResort && within>0.){
+            float bushes=detailLevel<.5?grit-.5:noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
+            float woods=canopyBase*(.96+.44*bushes);
+            float canopy=woods*mix(.056,.967,max(outer,smoothstep(80.,1780.,d)));
+            vec3 pine=mix(vec3(.104,.201,.137),vec3(.127,.169,.175),winter);
+            float coverage=clamp(canopy,0.,.954);
+            vec3 needles=pine*(.447+1.06*lit*clamp(cosine+.07,0.,1.)+.394*broad+.32*grit-.21*bushes);
+            color=mix(color,needles,coverage);
+            float water=land.b*(1.-smoothstep(.014,.22,steep))*(1.-pistes);
+            float ice=0.94*winter*smoothstep(1390.,2150.,wp.y);
+            color=mix(color,mix(vec3(.09,.256,.32),vec3(.731,.825,.883),ice),water);
+        }
+        color*=1.-contact*vec3(1.,.88,.716)-shade*mix(.045,.147,cloudiness);
+    }
+    float dy=max(fwidth(wp.y),.015);
+
+    if(gridLines){
+        float big=abs(mod(wp.y+50.,100.)-50.);
+        float small=abs(mod(wp.y+10.,20.)-10.);
+        float hair=(1.-smoothstep(.04*dy,1.1*dy,big))*(1.-smoothstep(18.,34.,dy));
+        float line=(1.-smoothstep(.02*dy,.75*dy,small))*(1.-smoothstep(3.,7.,dy));
+        color=mix(color,vec3(.067,.115,.145),.52*hair+.29*line);
+    }
+    color=fogColor(color,ray,d,wp.y);
+    if(showLines && inner>0.){
+        vec4 paths=texture2D(tracks,wp.xz/8192.+.5);
+        color=mix(color,paths.rgb,paths.a*.94);
+    }
+    if(guiding>0.){
+        vec4 field=descent?texture(trail,vec3(tut,1.)):route;
+        float lateral=(dot(field.rg,vec2(65280.,255.))-32768.)/512.;
+        float meters=max(abs(lateral),field.a*63.75);
+        float px=clamp(fwidth(lateral),.045,11.);
+        float width=descent?.245+.0025*min(d,110.):clamp(max(px*1.35,.61+d*.002),.36,20.);
+        float a=1.-smoothstep(width+.20*px,width+1.34*px,meters);
+        float b=1.-smoothstep(max(.001,width-.49*px),width+.5*px,meters);
+        vec3 hue=mix(vec3(1.,.96,.795),vec3(1.,.284,.09),b);
+        if(descent){
+            hue=vec3(.113,.435,.813);
+            a*=.47*smoothstep(3.,16.,d);
+        }
+        color=mix(color,hue,a*guiding*(descent?field.b:smoothstep(.0,.45,field.b)));
+    }
+    gl_FragColor=vec4(clamp(color,0.,1.),1.);
+}

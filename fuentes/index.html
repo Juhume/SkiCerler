@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Cerler · Descenso en los Pirineos</title>
+  <meta name="theme-color" content="#142633">
+  <meta name="description" content="Explora el terreno de Cerler en tres dimensiones y esquía en cuatro circuitos contra el crono.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+<main id="stage" data-view="home" data-mode="orbit" tabindex="0" aria-label="Cerler. Juego de esquí y explorador 3D">
+  <canvas id="vista" aria-label="Relieve navegable de Cerler"></canvas>
+  <canvas id="gateSign" width="176" height="120" aria-hidden="true" hidden></canvas>
+  <canvas id="efectos" aria-hidden="true" hidden></canvas>
+  <div id="fade"></div>
+  <div id="labels"></div>
+  <header id="bar">
+    <button id="brand" data-action="home" aria-label="Inicio, Cerler">
+      <svg viewBox="0 0 65 43" class="mark" aria-hidden="true">
+        <path d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38Z" fill="currentColor"/>
+        <path d="M22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z" fill="currentColor"/>
+      </svg><span>CERLER</span>
+    </button>
+    <nav id="modes" aria-label="Modo">
+      <button data-action="home" id="descentBtn">{{FlagTriangleRight}}Descenso</button>
+      <button data-action="explore" id="exploreBtn">{{Orbit}}Explorar</button>
+    </nav>
+    <div class="tools">
+      <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" aria-keyshortcuts="T"></select></label>
+      <button class="round" data-action="records" title="Mis marcas" aria-label="Mis marcas">{{Trophy}}</button>
+      <button class="round" id="audioBtn" data-action="audio" aria-label="Activar sonido" title="Activar sonido">{{VolumeX}}</button>
+      <button class="round" id="helpBtn" data-action="help" title="Controles y créditos" aria-label="Controles y créditos">{{CircleHelp}}</button>
+      <button class="round fs" data-action="full" title="Pantalla completa" aria-label="Pantalla completa">{{Maximize}}</button>
+    </div>
+  </header>
+  <section id="landing" aria-labelledby="courseTitle">
+    <button class="eyebrow location" id="coursesBtn" data-action="courses" title="Elegir pista">
+      <span class="red"></span><span id="levelLabel">Pista roja</span><i></i>Cambiar pista {{ChevronDown}}
+    </button>
+    <h1 id="courseTitle">Cogulla</h1>
+    <div class="facts">
+      <div><b id="courseDistance">1,34 <small>km</small></b><span>Recorrido</span></div>
+      <div><b id="courseDrop">372 <small>m</small></b><span>Desnivel</span></div>
+      <div><b id="gateCount">14</b><span>Puertas</span></div>
+    </div>
+    <div id="playGroup">
+      <button data-action="play" class="primary" id="playBtn"><span>Esquiar</span>{{ArrowUpRight}}</button>
+      <button data-action="settings" id="tune" title="Configurar bajada">{{Settings2}}<span><span id="modeName">Con guía</span><small id="snowName">Nieve pisada</small></span>{{ChevronDown}}</button>
+    </div>
+    <button id="homeBest" class="smallLink" data-action="records" hidden>{{Timer}}<span></span>{{ChevronRight}}</button>
+  </section>
+  <div id="endpoints">
+    <div id="topPin" class="routepin"><span>{{FlagTriangleRight}}Salida <b>2368 m</b></span><i></i></div>
+    <div id="endPin" class="routepin"><span>{{Flag}}Meta <b>1996 m</b></span><i></i></div>
+  </div>
+  <div id="dragHint">{{Rotate3d}}<span class="mouse-only">Arrastra para girar</span><span class="touch-only">Desliza para girar</span></div>
+  <section id="explore">
+    <div id="places">
+      <button class="glass pill" id="placeBtn" data-action="places">{{MapPin}}<span>Toda la estación</span>{{ChevronDown}}</button>
+      <button id="profBtn" class="glass round" data-action="profiles" aria-expanded="false" title="Perfiles de pistas y remontes" aria-label="Perfiles de pistas y remontes">{{Route}}</button>
+      <div class="sheet popover" id="placeList" hidden></div>
+    </div>
+    <div id="profPin" hidden></div>
+    <div id="profPanel" class="sheet popover" hidden>
+      <header><span id="trackKind"></span><button class="close" data-action="hideProfile" aria-label="Cerrar perfil">{{X}}</button></header>
+      <select id="trackSelect" aria-label="Selecciona un tramo para ver su perfil"></select>
+      <div class="profStats">
+        <div><b id="trackLength"></b><small>Sobre suelo</small></div>
+        <div><b id="trackDrop"></b><small>Desnivel</small></div>
+        <button id="steepest" data-action="peak"><b id="trackMax"></b><small>Máx. 50 m</small></button>
+      </div>
+      <div id="profilePlot">
+        <svg viewBox="0 0 260 68" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="warm" x2="0" y2="1"><stop stop-color="#ff9168" stop-opacity=".48"/><stop offset="1" stop-color="#ff7145" stop-opacity=".04"/></linearGradient></defs>
+          <polygon id="profileFill" fill="url(#warm)"/>
+          <polyline id="profileLine" fill="none" stroke="#ff8059" stroke-width="2.3" stroke-linejoin="round"/>
+          <line id="profileCursor" y1="0" y2="68" stroke="white" opacity=".8"/>
+          <circle id="profileDot" r="3.7" fill="white"/>
+        </svg>
+        <input id="profileRange" type="range" min="0" max="1000" aria-label="Posición sobre el tramo">
+      </div>
+      <div id="profileRead"><span id="profileStation"></span><b id="profileAltitude"></b></div>
+      <button id="skiFromMap" class="primary" data-action="skiFromMap" hidden>Ir a la salida {{ArrowUpRight}}</button>
+    </div>
+    <div id="mapTools">
+      <button class="glass round" data-action="layers" id="layerBtn" aria-label="Capas y representación" title="Capas y representación">{{Layers}}</button>
+      <button class="glass round" data-action="north" id="northBtn" title="Orientar al norte" aria-label="Orientar al norte">
+        <span id="compass"><b>N</b><svg viewBox="0 0 28 28"><path d="M14 1 7 15l7-2 7 2Z" fill="#ff613b"/><path d="m14 27 7-12-7 2-7-2Z" fill="currentColor"/></svg></span>
+      </button>
+      <div class="glass vbuttons">
+        <button data-action="zoomIn" aria-label="Acercar" title="Acercar">{{Plus}}</button>
+        <button data-action="zoomOut" aria-label="Alejar" title="Alejar">{{Minus}}</button>
+      </div>
+      <button class="glass round" data-action="reset" title="Vista general" aria-label="Vista general">{{LocateFixed}}</button>
+    </div>
+    <div id="layers" class="sheet popover" hidden>
+      <header><h2>Relieve</h2><button class="close" aria-label="Cerrar capas" data-action="dismiss">{{X}}</button></header>
+      <div id="surfaces">
+        <button data-style="0"><i class="piece rock"></i>Terreno</button>
+        <button data-style="1"><i class="piece ice"></i>Nieve</button>
+        <button data-style="2"><i class="piece slope"></i>Pendiente</button>
+        <button data-style="3"><i class="piece clay"></i>Arcilla</button>
+      </div>
+      <div id="slopeKey" hidden><div class="ramp"></div><div><span>0°</span><span>10°</span><span>20°</span><span>30°</span><span>50°+</span></div></div>
+      <label>Nombres<input type="checkbox" id="names" checked></label>
+      <label>Pistas y remontes<input type="checkbox" id="paths"></label>
+      <div id="trackKey" hidden><span>Verde</span><span>Azul</span><span>Roja</span><span>Negra</span><span>Remonte</span></div>
+      <label>Estación y arbolado<input type="checkbox" id="resort" checked></label>
+      <label>Curvas de nivel · 20 m<input type="checkbox" id="curves"></label>
+      <label><span id="highlightTrack">Destacar Cogulla</span><input type="checkbox" id="showCircuit"></label>
+      <label>Calidad<select id="quality" data-quality><option value="auto" selected>Auto · 60 FPS</option><option value="alta">Alta</option><option value="media">Equilibrada</option><option value="baja">Fluida</option></select></label>
+    </div>
+    <div id="minimap">
+      <canvas id="mapCanvas" width="492" height="400" aria-label="Mapa de posición. Pulsa para desplazarte"></canvas>
+      <button class="close" data-action="toggleMap" title="Ocultar mapa" aria-label="Ocultar mapa">{{PanelLeft}}</button>
+      <span>N ↑</span>
+    </div>
+    <button class="round glass" data-action="toggleMap" id="mapBtn" aria-label="Mostrar mapa">{{Map}}</button>
+    <div id="dock" class="glass" role="group" aria-label="Movimiento de cámara">
+      <button data-mode="orbit" title="Órbita · 1">{{Orbit}}<span>Órbita</span></button>
+      <button data-mode="fly" title="Vuelo · 2">{{Navigation2}}<span>Vuelo</span></button>
+      <button data-mode="walk" title="A pie · 3">{{Footprints}}<span>A pie</span></button>
+    </div>
+    <section id="observer" role="region" aria-label="Seguir a un esquiador" hidden>
+      <button id="observerExit" data-action="watchBack" class="pill glass">{{ChevronLeft}}Explorar</button>
+      <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" aria-keyshortcuts="T"></select></label>
+      <button id="observerSki" data-action="watchPlay" class="pill">{{Play}}Esquiar</button>
+      <button id="observerArrival" data-action="arrival" class="pill glass" hidden></button>
+      <div id="observerPanel" class="glass">
+        <div id="observerRoute">
+          <button data-action="watchPrev" aria-label="Pista anterior" title="Pista anterior">{{ChevronLeft}}</button>
+          <strong id="observerCourse" aria-live="polite"></strong>
+          <button data-action="watchNext" aria-label="Pista siguiente" title="Pista siguiente">{{ChevronRight}}</button>
+        </div>
+        <div id="observerControls">
+          <button id="observerToggle" data-action="watchToggle" aria-label="Pausar">{{Pause}}</button>
+          <input type="range" min="0" max="200" value="0" step="0.01" id="observerTime" aria-label="Posición en la bajada">
+          <span id="observerClock"></span>
+        </div>
+      </div>
+    </section>
+    <div id="reading" class="glass">
+      <span id="sampleLabel">Terreno</span>
+      <b id="sampleHeight">—</b><i></i><b id="sampleSlope">—</b>
+      <span id="sampleGrid">—</span>
+    </div>
+    <div id="stick" class="touch-only"><span></span></div>
+    <div class="touch-only" id="elevator"><button data-key="KeyE" aria-label="Subir">{{ArrowUp}}</button><button data-key="KeyQ" aria-label="Bajar">{{ArrowDown}}</button></div>
+    <div id="reticle" aria-hidden="true"></div>
+  </section>
+  <section id="ride">
+    <div id="telemetry" aria-label="Rendimiento, velocidad y pendiente" aria-live="off" hidden>
+      <span></span><span></span><span></span>
+    </div>
+    <div id="score" class="glass">
+      <div id="gateScore">{{FlagTriangleRight}}<span id="passed">0</span><small>/ 14</small></div>
+      <div id="timer">00:00.00</div>
+      <div id="splitTag" hidden></div>
+    </div>
+    <div id="meter"><div id="progressBar"><i></i><i></i><b></b><em></em><span id="rivalDot" hidden></span></div></div>
+    <div id="raceActions">
+      <button data-action="camera" class="round" title="Cambiar cámara · C" aria-label="Cambiar cámara">{{Camera}}</button>
+      <button data-action="restart" class="round" title="Reiniciar · R" aria-label="Reiniciar">{{RotateCcw}}</button>
+      <button data-action="pause" id="pauseBtn" class="round" title="Pausa · Esc" aria-label="Pausa">{{Pause}}</button>
+    </div>
+    <div id="raceInfo"><span id="stageName">Primer tramo</span><span id="nextText"></span><span id="comparison" hidden></span></div>
+    <div id="direction" hidden>{{ArrowRight}}</div>
+    <div id="velocity">
+      <div id="pace"><strong>0</strong><small>km/h</small><span id="velocityBar"></span></div>
+      <div id="balance" aria-label="Reparto de carga entre el esquí izquierdo y el derecho">
+        <span id="grip">Paralelo</span>
+        <div class="pressure">I<span><i></i></span><span><i></i></span>D</div>
+      </div>
+    </div>
+    <div id="countdown" hidden></div>
+    <div id="feedback" aria-live="polite" hidden></div>
+    <div id="firstHint" hidden><span></span></div>
+    <div id="rideKeys" class="touch-only">
+      <div><button data-key="ArrowLeft" aria-label="Girar a la izquierda">{{ChevronLeft}}</button><button data-key="ArrowRight" aria-label="Girar a la derecha">{{ChevronRight}}</button></div>
+      <div><button data-key="Space" aria-label="Cargar y saltar">Salto</button><button data-key="ArrowDown" aria-label="Frenar">Freno</button><button data-key="ArrowUp" aria-label="Impulsarse con bastones o agacharse">Impulso</button></div>
+    </div>
+  </section>
+  <section id="photo" role="dialog" aria-modal="true" aria-label="Modo foto" hidden>
+    <div class="photoTools">
+      <button id="photoClose" class="glass" data-action="closePhoto" aria-label="Volver a la pausa">{{ChevronLeft}}<span>Volver<span class="toPause"> a la pausa</span></span></button>
+      <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" aria-keyshortcuts="T"></select></label>
+      <button id="photoSave" data-action="savePhoto">{{Camera}}Guardar PNG</button>
+    </div>
+    <div class="photoLens glass" aria-label="Cámara de foto">
+      <button data-action="photoOut" title="Alejar" aria-label="Alejar">{{Minus}}</button>
+      <button data-action="front">Frente</button>
+      <button data-action="side">Perfil</button>
+      <button data-action="back">Espalda</button>
+      <button data-action="photoIn" title="Acercar" aria-label="Acercar">{{Plus}}</button>
+    </div>
+  </section>
+  <button id="credits" data-action="about">IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA</button>
+  <div id="notice" role="status" hidden></div>
+  <section id="modal" hidden><div id="dialog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></section>
+  <div id="splash"><svg class="mark" viewBox="0 0 65 43"><path fill="currentColor" d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38H.8ZM22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z"/></svg><strong>CERLER</strong><span id="boot">Preparando el relieve</span></div>
+  <noscript>Activa JavaScript para explorar Cerler.</noscript>
+</main>
+<script type="application/json" id="dataset">/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

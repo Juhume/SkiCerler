@@ -1,0 +1,957 @@
+{
+  "nota": "Versión anterior con salida lanzada. Ajuste Alta, nieve pisada, sin ayudas, ventana de 2560 × 1600. La resolución interior figura en los ajustes de cada recorrido.",
+  "control": [
+    {
+      "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "viewport": [
+        2560,
+        1600
+      ],
+      "dpr": 1,
+      "countdown": {
+        "frames": 171,
+        "elapsed": 2983.2,
+        "fps": 56.986,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 149.9,
+        "over25": 2,
+        "over50": 1,
+        "js50": 1.3,
+        "js95": 2.3,
+        "js99": 7.8,
+        "jsMax": 159.6,
+        "settings": {
+          "1909x1193/alta/0": 171
+        },
+        "slowest": [
+          {
+            "interval": 149.9,
+            "d": 0,
+            "js": 159.6,
+            "blocks": 701,
+            "trees": 274
+          },
+          {
+            "interval": 33.4,
+            "d": 0,
+            "js": 7.8,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.5,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.2,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1,
+            "blocks": 0,
+            "trees": 274
+          }
+        ]
+      },
+      "descent": {
+        "frames": 1114,
+        "elapsed": 18549.4,
+        "fps": 60.002,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over25": 0,
+        "over50": 0,
+        "js50": 1.9,
+        "js95": 2.7,
+        "js99": 5.7,
+        "jsMax": 13.1,
+        "settings": {
+          "1909x1193/alta/0": 1114
+        },
+        "slowest": [
+          {
+            "interval": 16.8,
+            "d": 94.742,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 5385
+          },
+          {
+            "interval": 16.8,
+            "d": 105.251,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 5347
+          },
+          {
+            "interval": 16.8,
+            "d": 169.012,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 6136
+          },
+          {
+            "interval": 16.8,
+            "d": 173.578,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 6533
+          },
+          {
+            "interval": 16.8,
+            "d": 225.782,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 1177
+          },
+          {
+            "interval": 16.8,
+            "d": 229.414,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 1157
+          },
+          {
+            "interval": 16.8,
+            "d": 231.568,
+            "js": 1.4,
+            "blocks": 0,
+            "trees": 1157
+          },
+          {
+            "interval": 16.8,
+            "d": 13.183,
+            "js": 1.7,
+            "blocks": 1,
+            "trees": 637
+          }
+        ]
+      },
+      "all": {
+        "frames": 1285,
+        "elapsed": 21549.1,
+        "fps": 59.585,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 149.9,
+        "over25": 2,
+        "over50": 1,
+        "js50": 1.8,
+        "js95": 2.7,
+        "js99": 6.1,
+        "jsMax": 159.6,
+        "settings": {
+          "1909x1193/alta/0": 1285
+        },
+        "slowest": [
+          {
+            "interval": 149.9,
+            "d": 0,
+            "js": 159.6,
+            "blocks": 701,
+            "trees": 274
+          },
+          {
+            "interval": 33.4,
+            "d": 0,
+            "js": 7.8,
+            "blocks": 0,
+            "trees": 274
+          },
+          {
+            "interval": 16.8,
+            "d": 94.742,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 5385
+          },
+          {
+            "interval": 16.8,
+            "d": 105.251,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 5347
+          },
+          {
+            "interval": 16.8,
+            "d": 169.012,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 6136
+          },
+          {
+            "interval": 16.8,
+            "d": 173.578,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 6533
+          },
+          {
+            "interval": 16.8,
+            "d": 225.782,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 1177
+          },
+          {
+            "interval": 16.8,
+            "d": 229.414,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 1157
+          }
+        ]
+      },
+      "browser": "158.0.8127.107",
+      "course": "ampriu"
+    },
+    {
+      "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "viewport": [
+        2560,
+        1600
+      ],
+      "dpr": 1,
+      "countdown": {
+        "frames": 170,
+        "elapsed": 2983,
+        "fps": 56.654,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 166.6,
+        "over25": 2,
+        "over50": 1,
+        "js50": 2.1,
+        "js95": 3,
+        "js99": 6.2,
+        "jsMax": 167.7,
+        "settings": {
+          "1909x1193/alta/0": 170
+        },
+        "slowest": [
+          {
+            "interval": 166.6,
+            "d": 0,
+            "js": 167.7,
+            "blocks": 794,
+            "trees": 57294
+          },
+          {
+            "interval": 33.4,
+            "d": 0,
+            "js": 3.7,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2.6,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 3.2,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 57294
+          }
+        ]
+      },
+      "descent": {
+        "frames": 5928,
+        "elapsed": 98779.6,
+        "fps": 60.002,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over25": 0,
+        "over50": 0,
+        "js50": 2.5,
+        "js95": 3.5,
+        "js99": 4.7,
+        "jsMax": 25.1,
+        "settings": {
+          "1909x1193/alta/0": 5928
+        },
+        "slowest": [
+          {
+            "interval": 16.8,
+            "d": 193.067,
+            "js": 2.4,
+            "blocks": 5,
+            "trees": 57767
+          },
+          {
+            "interval": 16.8,
+            "d": 288.48,
+            "js": 2.6,
+            "blocks": 0,
+            "trees": 57662
+          },
+          {
+            "interval": 16.8,
+            "d": 348.794,
+            "js": 2.2,
+            "blocks": 0,
+            "trees": 55492
+          },
+          {
+            "interval": 16.8,
+            "d": 353.579,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55223
+          },
+          {
+            "interval": 16.8,
+            "d": 360.431,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55630
+          },
+          {
+            "interval": 16.8,
+            "d": 367.309,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55806
+          },
+          {
+            "interval": 16.8,
+            "d": 382.319,
+            "js": 2.4,
+            "blocks": 0,
+            "trees": 55960
+          },
+          {
+            "interval": 16.8,
+            "d": 388.041,
+            "js": 2.3,
+            "blocks": 0,
+            "trees": 55657
+          }
+        ]
+      },
+      "all": {
+        "frames": 6098,
+        "elapsed": 101779.3,
+        "fps": 59.904,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 166.6,
+        "over25": 2,
+        "over50": 1,
+        "js50": 2.5,
+        "js95": 3.5,
+        "js99": 4.8,
+        "jsMax": 167.7,
+        "settings": {
+          "1909x1193/alta/0": 6098
+        },
+        "slowest": [
+          {
+            "interval": 166.6,
+            "d": 0,
+            "js": 167.7,
+            "blocks": 794,
+            "trees": 57294
+          },
+          {
+            "interval": 33.4,
+            "d": 0,
+            "js": 3.7,
+            "blocks": 0,
+            "trees": 57294
+          },
+          {
+            "interval": 16.8,
+            "d": 193.067,
+            "js": 2.4,
+            "blocks": 5,
+            "trees": 57767
+          },
+          {
+            "interval": 16.8,
+            "d": 288.48,
+            "js": 2.6,
+            "blocks": 0,
+            "trees": 57662
+          },
+          {
+            "interval": 16.8,
+            "d": 348.794,
+            "js": 2.2,
+            "blocks": 0,
+            "trees": 55492
+          },
+          {
+            "interval": 16.8,
+            "d": 353.579,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55223
+          },
+          {
+            "interval": 16.8,
+            "d": 360.431,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55630
+          },
+          {
+            "interval": 16.8,
+            "d": 367.309,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 55806
+          }
+        ]
+      },
+      "browser": "158.0.8127.107",
+      "course": "labert"
+    },
+    {
+      "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "viewport": [
+        2560,
+        1600
+      ],
+      "dpr": 1,
+      "countdown": {
+        "frames": 168,
+        "elapsed": 2983.5,
+        "fps": 55.975,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 200,
+        "over25": 2,
+        "over50": 1,
+        "js50": 1.6,
+        "js95": 2.5,
+        "js99": 10,
+        "jsMax": 199,
+        "settings": {
+          "1909x1193/alta/0": 168
+        },
+        "slowest": [
+          {
+            "interval": 200,
+            "d": 0,
+            "js": 199,
+            "blocks": 783,
+            "trees": 6779
+          },
+          {
+            "interval": 33.3,
+            "d": 0,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.6,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.6,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2.4,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 6779
+          }
+        ]
+      },
+      "descent": {
+        "frames": 4447,
+        "elapsed": 74097.2,
+        "fps": 60.002,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over25": 0,
+        "over50": 0,
+        "js50": 2.3,
+        "js95": 3.1,
+        "js99": 4,
+        "jsMax": 10.3,
+        "settings": {
+          "1909x1193/alta/0": 4447
+        },
+        "slowest": [
+          {
+            "interval": 16.8,
+            "d": 156.997,
+            "js": 2.1,
+            "blocks": 3,
+            "trees": 49191
+          },
+          {
+            "interval": 16.8,
+            "d": 160.321,
+            "js": 2.6,
+            "blocks": 5,
+            "trees": 50991
+          },
+          {
+            "interval": 16.8,
+            "d": 238.955,
+            "js": 2,
+            "blocks": 0,
+            "trees": 51823
+          },
+          {
+            "interval": 16.8,
+            "d": 243.787,
+            "js": 2,
+            "blocks": 0,
+            "trees": 51331
+          },
+          {
+            "interval": 16.8,
+            "d": 253.446,
+            "js": 2.2,
+            "blocks": 0,
+            "trees": 52140
+          },
+          {
+            "interval": 16.8,
+            "d": 311.807,
+            "js": 2,
+            "blocks": 0,
+            "trees": 54396
+          },
+          {
+            "interval": 16.8,
+            "d": 326.546,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 53823
+          },
+          {
+            "interval": 16.8,
+            "d": 332.432,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 53567
+          }
+        ]
+      },
+      "all": {
+        "frames": 4615,
+        "elapsed": 77097.2,
+        "fps": 59.847,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 200,
+        "over25": 2,
+        "over50": 1,
+        "js50": 2.3,
+        "js95": 3.1,
+        "js99": 4,
+        "jsMax": 199,
+        "settings": {
+          "1909x1193/alta/0": 4615
+        },
+        "slowest": [
+          {
+            "interval": 200,
+            "d": 0,
+            "js": 199,
+            "blocks": 783,
+            "trees": 6779
+          },
+          {
+            "interval": 33.3,
+            "d": 0,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 6779
+          },
+          {
+            "interval": 16.8,
+            "d": 156.997,
+            "js": 2.1,
+            "blocks": 3,
+            "trees": 49191
+          },
+          {
+            "interval": 16.8,
+            "d": 160.321,
+            "js": 2.6,
+            "blocks": 5,
+            "trees": 50991
+          },
+          {
+            "interval": 16.8,
+            "d": 238.955,
+            "js": 2,
+            "blocks": 0,
+            "trees": 51823
+          },
+          {
+            "interval": 16.8,
+            "d": 243.787,
+            "js": 2,
+            "blocks": 0,
+            "trees": 51331
+          },
+          {
+            "interval": 16.8,
+            "d": 253.446,
+            "js": 2.2,
+            "blocks": 0,
+            "trees": 52140
+          },
+          {
+            "interval": 16.8,
+            "d": 311.807,
+            "js": 2,
+            "blocks": 0,
+            "trees": 54396
+          }
+        ]
+      },
+      "browser": "158.0.8127.107",
+      "course": "cogulla"
+    },
+    {
+      "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "viewport": [
+        2560,
+        1600
+      ],
+      "dpr": 1,
+      "countdown": {
+        "frames": 169,
+        "elapsed": 2983.3,
+        "fps": 56.313,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 183.3,
+        "over25": 2,
+        "over50": 1,
+        "js50": 1.7,
+        "js95": 3.2,
+        "js99": 4.6,
+        "jsMax": 189.3,
+        "settings": {
+          "1909x1193/alta/0": 169
+        },
+        "slowest": [
+          {
+            "interval": 183.3,
+            "d": 0,
+            "js": 189.3,
+            "blocks": 762,
+            "trees": 7113
+          },
+          {
+            "interval": 33.3,
+            "d": 0,
+            "js": 1.6,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.8,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2.1,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 3,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 1.9,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2.2,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 0,
+            "js": 2,
+            "blocks": 0,
+            "trees": 7113
+          }
+        ]
+      },
+      "descent": {
+        "frames": 4307,
+        "elapsed": 71764.1,
+        "fps": 60.002,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over25": 0,
+        "over50": 0,
+        "js50": 1.7,
+        "js95": 2.7,
+        "js99": 3.8,
+        "jsMax": 21.1,
+        "settings": {
+          "1909x1193/alta/0": 4307
+        },
+        "slowest": [
+          {
+            "interval": 16.8,
+            "d": 123.107,
+            "js": 1.5,
+            "blocks": 0,
+            "trees": 16264
+          },
+          {
+            "interval": 16.8,
+            "d": 126.159,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 16264
+          },
+          {
+            "interval": 16.8,
+            "d": 199.208,
+            "js": 1.5,
+            "blocks": 1,
+            "trees": 17619
+          },
+          {
+            "interval": 16.8,
+            "d": 203.913,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 17474
+          },
+          {
+            "interval": 16.8,
+            "d": 206.756,
+            "js": 1.5,
+            "blocks": 0,
+            "trees": 17621
+          },
+          {
+            "interval": 16.8,
+            "d": 212.454,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 17686
+          },
+          {
+            "interval": 16.8,
+            "d": 354.062,
+            "js": 1.1,
+            "blocks": 0,
+            "trees": 10940
+          },
+          {
+            "interval": 16.8,
+            "d": 358.716,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 12762
+          }
+        ]
+      },
+      "all": {
+        "frames": 4476,
+        "elapsed": 74764,
+        "fps": 59.855,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 183.3,
+        "over25": 2,
+        "over50": 1,
+        "js50": 1.7,
+        "js95": 2.8,
+        "js99": 3.8,
+        "jsMax": 189.3,
+        "settings": {
+          "1909x1193/alta/0": 4476
+        },
+        "slowest": [
+          {
+            "interval": 183.3,
+            "d": 0,
+            "js": 189.3,
+            "blocks": 762,
+            "trees": 7113
+          },
+          {
+            "interval": 33.3,
+            "d": 0,
+            "js": 1.6,
+            "blocks": 0,
+            "trees": 7113
+          },
+          {
+            "interval": 16.8,
+            "d": 123.107,
+            "js": 1.5,
+            "blocks": 0,
+            "trees": 16264
+          },
+          {
+            "interval": 16.8,
+            "d": 126.159,
+            "js": 1.7,
+            "blocks": 0,
+            "trees": 16264
+          },
+          {
+            "interval": 16.8,
+            "d": 199.208,
+            "js": 1.5,
+            "blocks": 1,
+            "trees": 17619
+          },
+          {
+            "interval": 16.8,
+            "d": 203.913,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 17474
+          },
+          {
+            "interval": 16.8,
+            "d": 206.756,
+            "js": 1.5,
+            "blocks": 0,
+            "trees": 17621
+          },
+          {
+            "interval": 16.8,
+            "d": 212.454,
+            "js": 1.3,
+            "blocks": 0,
+            "trees": 17686
+          }
+        ]
+      },
+      "browser": "158.0.8127.107",
+      "course": "marmotas"
+    }
+  ]
+}

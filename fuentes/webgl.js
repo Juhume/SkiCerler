@@ -1,0 +1,540 @@
+import { Contact } from './contacto.js';
+import { FrameBudget } from './rendimiento.js';
+import {
+  WebGLRenderer,
+  WebGLRenderTarget,
+  Scene,
+  ShaderMaterial,
+  Texture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  DataTexture,
+  DataArrayTexture,
+  CanvasTexture,
+  RedFormat,
+  RGFormat,
+  RGBAFormat,
+  RepeatWrapping,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+  Vector4,
+  Matrix4,
+  PlaneGeometry,
+  Mesh,
+} from 'three';
+import { ForestShadows } from './sombras_bosque.js';
+import { Ground } from './relieve.js';
+import { TerrainBatches } from './lotes.js';
+import { stamp } from './pisado.js';
+import { sunMap, solar, CharacterShadows } from './sombras.js';
+import { clamp } from './dem.js';
+import vertex from './vert.glsl';
+import atmosphere from './atmosfera.glsl';
+import surface from './suelo.glsl';
+
+function grainTexture() {
+  let seed = 42736;
+  const data = new Uint8Array(256 * 256);
+  for (let i = 0; i < data.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    data[i] = seed >>> 24;
+  }
+  const map = new DataTexture(data, 256, 256, RedFormat, UnsignedByteType);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Campo de distancias de la línea piloto en el suelo. El propio fragmento
+// del terreno se colorea, así la línea no atraviesa ni flota sobre una loma.
+// Eje e ideal ocupan dos capas independientes de la misma textura. Así
+// hay una unidad libre para las sombras sin pasar del mínimo de WebGL 2.
+function trailTexture(course, { x: originX, y: originZ, z: w, w: h }) {
+  const size = 4 * w * h,
+    rgba = new Uint8Array(2 * size);
+  const err = new Float32Array(w * h);
+  stamp(course.line, originX, originZ, w, h, 44, rgba.subarray(0, size), err.fill(44 * 44), true);
+  stamp(course.ideal, originX, originZ, w, h, 10, rgba.subarray(size), err.fill(100), true);
+  const map = new DataArrayTexture(rgba, w, h, 2);
+  map.minFilter = map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+export const palette = { novice: '#32d085', easy: '#398ff7', intermediate: '#ff5441', advanced: '#202836' };
+export function drawPaths(ctx, paths, size, lineSize) {
+  ctx.clearRect(0, 0, size, size);
+  const k = size / 8192;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (let layer = 0; layer < 3; layer++) {
+    for (const t of paths) {
+      if ((layer === 1 && t.lift) || (layer === 2 && !t.lift)) continue;
+      ctx.beginPath();
+      for (const [x, z] of t.line) ctx.lineTo((4096 + x) * k, (4096 + z) * k);
+      ctx.setLineDash(t.lift ? [lineSize * 2.7, lineSize * 1.65] : []);
+      ctx.strokeStyle =
+        layer === 0 ? 'rgba(246,247,234,.9)' : t.lift ? '#253848' : palette[t.level] || '#e3d386';
+      ctx.lineWidth = lineSize * (t.lift ? 0.59 : 1) + (layer === 0 ? Math.max(0.7, lineSize * 0.45) : 0);
+      ctx.stroke();
+    }
+  }
+}
+function imageTexture(img) {
+  const tex = new Texture(img);
+  tex.flipY = false;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.magFilter = LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Dos canales lineales conservan alturas en pasos de 1/16 m sin requerir
+// la extensión de interpolación de texturas de coma flotante.
+function heightTexture(grid) {
+  const stride = grid.n > 1025 ? 2 : 1,
+    size = (grid.n - 1) / stride + 1;
+  const data = new Uint8Array(2 * size * size);
+  for (let j = 0, k = 0; j < grid.n; j += stride) {
+    for (let i = 0; i < grid.n; i += stride) {
+      const height = Math.round(grid.h[j * grid.n + i] * 16);
+      data[k++] = height >>> 8;
+      data[k++] = height & 255;
+    }
+  }
+  const t = new DataTexture(data, size, size, RGFormat, UnsignedByteType);
+  t.minFilter = t.magFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+export class WebScene {
+  constructor(canvas, context, dem, light, paths, quality, cover, horizon) {
+    this.canvas = canvas;
+    this.mode = 'WebGL 2';
+    this.gpu = new WebGLRenderer({
+      canvas,
+      context,
+      antialias: true,
+      alpha: false,
+      logarithmicDepthBuffer: false,
+      powerPreference: 'high-performance',
+    });
+    this.gpu.autoClear = false;
+    this.paths = paths;
+    this.scene = new Scene();
+    this.objects = new Scene();
+    this.ground = new Ground(dem, 64, 320, 96);
+    this.close = new Ground(dem, 32, 158, 42);
+    this.fast = new Ground(dem, 16, 92, 18);
+    this.race = false;
+    this.slow = 0;
+    this.constrained = false;
+    this.samples = 0;
+    this.elapsed = 0;
+    const grain = grainTexture();
+    const tex = imageTexture(light);
+    const values = (this.u = {
+      lod: { value: new Vector2() },
+      atlas: { value: tex },
+      coverMap: { value: imageTexture(cover) },
+      horizonMap: { value: imageTexture(horizon) },
+      hasResort: { value: true },
+      sceneryDepth: { value: null },
+      hasShade: { value: false },
+      shadeVP: { value: new Matrix4() },
+      shadePixel: { value: 1 / 1024 },
+      lightSize: { value: light.width },
+      grain: { value: grain },
+      style: { value: 0 },
+      winter: { value: 0 },
+      trail: { value: null },
+      trailBounds: { value: new Vector4() },
+      skiArea: { value: null },
+      areaUV: { value: new Vector4() },
+      passages: { value: 1 },
+      silhouette: { value: null },
+      rider: { value: new Vector4() },
+      bootA: { value: new Vector4() },
+      bootB: { value: new Vector4() },
+      canopyDepth: { value: null },
+      canopyVP: { value: new Matrix4() },
+      canopyPixel: { value: 0 },
+      tracks: { value: null },
+      guiding: { value: 1 },
+      showLines: { value: false },
+      gridLines: { value: false },
+      descent: { value: false },
+      snowKind: { value: 0 },
+      inv: { value: new Matrix4() },
+      world: { value: new Matrix4() },
+    });
+    this.mat = new ShaderMaterial({
+      uniforms: values,
+      vertexShader: vertex,
+      fragmentShader: sunMap + atmosphere + surface,
+    });
+    this.sky = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        depthTest: true,
+        depthWrite: false,
+        uniforms: values,
+        vertexShader:
+          'varying vec3 dir;uniform mat4 inv;uniform mat4 world; void main(){gl_Position=vec4(position.xy,1.,1.);dir=mat3(world)*(inv*vec4(position.xy,1.,1.)).xyz;}',
+        fragmentShader:
+          '#define VIEW_SKY\n' +
+          solar +
+          atmosphere +
+          '\nvarying vec3 dir;void main(){gl_FragColor=vec4(skyColor(normalize(dir)),1.);}',
+      })
+    );
+    this.sky.frustumCulled = false;
+    // Dibujar el cielo detrás del relieve evita sombrear los píxeles cubiertos por montañas.
+    this.sky.renderOrder = 9999;
+    this.scene.add(this.sky);
+    this.quality = quality;
+    this.stats = {};
+    this.batches = new TerrainBatches(this.scene, this.mat);
+    this.compact = matchMedia('(pointer:coarse)').matches;
+  }
+  materialMaps(maps) {
+    const tile = (image) => {
+      const t = imageTexture(image);
+      t.wrapS = t.wrapT = RepeatWrapping;
+      t.anisotropy = Math.min(this.compact ? 4 : 8, this.gpu.capabilities.getMaxAnisotropy());
+      return t;
+    };
+    const skies = (this.skies = {});
+    for (const id of ['manana', 'dia', 'tarde', 'nublado']) {
+      const t = (skies[id] = imageTexture(maps[id]));
+      t.wrapS = RepeatWrapping;
+    }
+    const values = {
+      sun: new Vector3(),
+      lightChannel: new Vector3(),
+      shadowRay: new Vector3(),
+      sunlight: new Vector3(),
+      skylight: new Vector3(),
+      haze: new Vector3(),
+      glow: new Vector3(),
+      cloudiness: 0,
+      mist: 1,
+      detailLevel: 1,
+      solarMap: imageTexture(maps.sol),
+      mountainSun: imageTexture(maps.sol_lejano),
+      forestSun: imageTexture(maps.arboleda),
+      dome: null,
+      nearbyHeight: null,
+      distantHeight: null,
+      snowMap: tile(maps.nieve),
+      rockMap: tile(maps.roca),
+      timberMap: tile(maps.madera),
+      wallMap: tile(maps.muro),
+      barkMap: tile(maps.corteza),
+    };
+    for (const [name, value] of Object.entries(values)) this.u[name] = { value };
+    this.characterShadows = new CharacterShadows(this);
+    this.contact = new Contact(this);
+    this.reflectionMaps();
+  }
+  reflectionMaps() {
+    const layers = this.ground.dem.grids;
+    for (const [name, index] of [
+      ['nearbyHeight', 0],
+      ['distantHeight', 2],
+    ]) {
+      this.u[name].value?.dispose?.();
+      this.u[name].value = heightTexture(layers[index]);
+    }
+  }
+  setLighting(light) {
+    this.lighting = light;
+    const u = this.u;
+    u.sun.value.copy(light.sun);
+    u.shadowRay.value.copy(light.projection);
+    u.lightChannel.value.copy(light.channelMask);
+    u.passages.value = light.passages;
+    u.sunlight.value.fromArray(light.key);
+    u.skylight.value.fromArray(light.sky);
+    u.haze.value.fromArray(light.haze);
+    u.glow.value.fromArray(light.glow);
+    u.cloudiness.value = light.cloudy;
+    u.mist.value = light.mist;
+    u.dome.value = this.skies[light.map];
+  }
+  raceLine(course) {
+    // Usar el eje redondeado en pantalla, manteniendo el trazado original en datos.
+    if (!this.shadowCanvas) {
+      const shade = (this.shadowCanvas = document.createElement('canvas'));
+      shade.width = shade.height = 192;
+      const tex = (this.u.silhouette.value = this.movingShadow = new CanvasTexture(shade));
+      tex.flipY = false;
+      tex.generateMipmaps = false;
+      tex.minFilter = tex.magFilter = LinearFilter;
+    }
+    const a = course.snow;
+    const rect = this.u.trailBounds.value;
+    rect.set(a.x + 56, a.z + 56, a.w - 113, a.l - 113);
+    this.u.trail.value?.dispose();
+    this.u.trail.value = trailTexture(course, rect);
+  }
+  rider(s, body) {
+    this.u.rider.value.set(s.x, s.z, s.y, s.airborne ? Math.max(0.32, 1 - s.height * 0.29) : 1);
+    this.riderBody = body;
+    if (!body) {
+      this.u.bootA.value.set(s.x, s.z, s.x, s.z);
+      this.u.bootB.value.copy(this.u.bootA.value);
+      this.movingShadow.needsUpdate = true;
+    }
+  }
+  lightMap(img) {
+    this.u.atlas.value.dispose();
+    this.u.atlas.value = imageTexture(img);
+    this.u.lightSize.value = img.width;
+    this.reflectionMaps();
+  }
+  resize(w, h) {
+    this.w = w;
+    this.h = h;
+    const cap =
+      this.race && this.budget
+        ? this.budget.active.cap
+        : this.race
+          ? this.quality === 'alta'
+            ? this.compact
+              ? 2280000
+              : 4096000
+            : this.quality === 'baja'
+              ? 460000
+              : this.slow === 2
+                ? this.constrained
+                  ? 510000
+                  : 620000
+                : this.slow === 1
+                  ? 850000
+                  : 1230000
+          : this.quality === 'alta'
+            ? this.compact
+              ? 3850000
+              : 4096000
+            : this.quality === 'baja'
+              ? 765000
+              : 2180000;
+    const scale =
+      this.exportScale ||
+      Math.min(devicePixelRatio || 1.0, Math.sqrt(cap / (w * h)), this.compact ? 1.55 : 1.75);
+    if (this.lastWidth !== w || this.lastHeight !== h || this.lastScale !== scale) {
+      this.gpu.setDrawingBufferSize(w, h, scale);
+      this.lastWidth = w;
+      this.lastHeight = h;
+      this.lastScale = scale;
+    }
+  }
+  setQuality(q) {
+    this.budget = q === 'auto' ? new FrameBudget(this.compact) : null;
+    this.samples = this.elapsed = 0;
+    this.slow = 0;
+    this.constrained = false;
+    this.quality = this.budget?.active.quality ?? q;
+    this.resize(this.w, this.h);
+  }
+  setupLines(clearance, state) {
+    const size = this.compact ? 2048 : 4096;
+    if (!this.lines) {
+      this.lines = document.createElement('canvas');
+      this.lines.width = this.lines.height = size;
+      const t = (this.u.tracks.value = new CanvasTexture(this.lines));
+      t.flipY = false;
+      t.anisotropy = Math.min(8, this.gpu.capabilities.getMaxAnisotropy());
+    }
+    const distanceWidth = clamp((clearance + 270) * 0.00265, 2.4, 18);
+    const width = (Math.pow(1.35, Math.round(Math.log(distanceWidth) / Math.log(1.35))) * size) / 4096;
+    const key = [state.paths, state.focusPath?.id, width].join('-');
+    if (key === this.lastLineKey) return;
+    this.lastLineKey = key;
+    const c = this.lines.getContext('2d');
+    drawPaths(c, state.paths ? this.paths : [], size, width);
+    const line = state.focusPath?.line;
+    if (line) {
+      const k = size / 8192;
+      c.beginPath();
+      c.setLineDash([]);
+      for (const [x, z] of line) c.lineTo((4096 + x) * k, (4096 + z) * k);
+      c.strokeStyle = '#fff9ea';
+      c.lineWidth = width * 2.15;
+      c.stroke();
+      c.strokeStyle = '#ff5428';
+      c.lineWidth = width * 1.52;
+      c.stroke();
+    }
+    this.u.tracks.value.needsUpdate = true;
+  }
+  tune(dt) {
+    if (this.budget) {
+      if (
+        this.race &&
+        this.budget.sample(
+          dt,
+          this.w * this.h * Math.min(devicePixelRatio || 1, this.compact ? 1.55 : 1.75) ** 2
+        )
+      ) {
+        const { quality, slow, constrained } = this.budget.active;
+        this.quality = quality;
+        this.slow = slow;
+        this.constrained = !!constrained;
+        this.resize(this.w, this.h);
+      }
+      return;
+    }
+    if (!this.race || this.quality !== 'media' || dt <= 0 || dt > 0.16) return;
+    this.samples++;
+    this.elapsed += dt;
+    if (this.elapsed < 1.35 || this.samples < 12) return;
+    const fps = this.samples / this.elapsed;
+    this.samples = 0;
+    this.elapsed = 0;
+    const prev = this.slow,
+      last = this.constrained;
+    if (fps < 38) this.slow = Math.min(2, this.slow + (fps < 24 ? 2 : 1));
+    if (fps > 58) this.slow = Math.max(0, this.slow - 1);
+    // Esperar una segunda ventana bajo carga y usar histéresis para no
+    // alternar de resolución en los márgenes de un pinar.
+    if (this.slow < 2 || fps > 40) this.constrained = false;
+    else if (prev === 2 && fps < 26) this.constrained = true;
+    if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
+  }
+  raceGround() {
+    const g = this.quality === 'alta' ? this.close : this.fast;
+    g.range =
+      g === this.close ? 232 : this.slow === 2 || this.quality === 'baja' ? 71 : this.slow === 1 ? 83 : 96;
+    return g;
+  }
+  prepareMaterials(camera, body) {
+    const gpu = this.gpu;
+    if (this.readyMaterials || this.compact || !gpu.extensions.has('KHR_parallel_shader_compile')) return;
+    this.readyMaterials = true;
+    const batches = this.resort.batches;
+    const shade = (this.forestShadows ??= new ForestShadows(this));
+    if (!shade.target) shade.setup();
+    this.characterShadows.prepare(body);
+    // Los programas de paisaje y esquiador se enlazan para una textura
+    // lineal y el de oclusión ambiental para la salida a pantalla.
+    // Un destino de 1 píxel basta para elegir la variante de cada material.
+    const target = new WebGLRenderTarget(1, 1);
+    const before = gpu.getRenderTarget();
+    try {
+      gpu.setRenderTarget(target);
+      gpu.compile(this.objects, camera);
+      gpu.compile(this.scene, camera);
+      gpu.compile(batches.scene, camera);
+      gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);
+      gpu.compile(this.characterShadows.scene, this.characterShadows.cam);
+      gpu.compile(shade.scene, shade.light);
+    } finally {
+      gpu.setRenderTarget(before);
+      target.dispose();
+    }
+    gpu.compile(this.contact.scene, camera);
+  }
+  render(camera, state) {
+    const live = state.skiing && !state.photo;
+    if (this.race !== live) {
+      this.race = live;
+      this.budget?.reset();
+      this.resize(this.w, this.h);
+      this.samples = 0;
+      this.elapsed = 0;
+    }
+    const p = camera.position;
+    const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
+    const g = live ? this.raceGround() : isNear ? this.close : this.ground,
+      u = this.u;
+    if (!live)
+      g.range = isNear
+        ? this.quality === 'alta'
+          ? 232
+          : this.quality === 'baja' || this.slow
+            ? 138
+            : this.compact
+              ? 144
+              : 159
+        : this.quality === 'alta'
+          ? 448
+          : this.quality === 'baja'
+            ? 282
+            : this.compact
+              ? 290
+              : 332;
+    const blocks = g.update(camera);
+    u.inv.value.copy(camera.projectionMatrixInverse);
+    u.world.value.copy(camera.matrixWorld);
+    u.lod.value.set(g.range, g.vertical);
+    u.style.value = state.style;
+    u.winter.value = state.style === 1 ? 1 : 0;
+    u.gridLines.value = state.contours;
+    u.showLines.value = state.paths || !!state.focusPath;
+    u.guiding.value = state.guide;
+    u.descent.value = state.skiing;
+    u.detailLevel.value =
+      state.photo || this.quality === 'alta'
+        ? 2
+        : this.quality === 'baja' || (live && this.slow === 2)
+          ? 0
+          : 1;
+    // Conservar los dos relieves, la resolución de origen y las mipmaps.
+    // En equipos lentos limitar las lecturas oblicuas sólo durante el
+    // descenso. Las fotografías siempre recuperan el filtro completo.
+    if (live && u.detailLevel.value === 0 && !this.fastMaps) {
+      this.fastMaps = ['snowMap', 'rockMap'].map((name) => {
+        const uniform = u[name],
+          full = uniform.value;
+        const quick = imageTexture(full.image);
+        quick.wrapS = quick.wrapT = RepeatWrapping;
+        return { uniform, full, quick };
+      });
+    }
+    if (this.fastMaps)
+      for (const map of this.fastMaps)
+        map.uniform.value = live && u.detailLevel.value === 0 ? map.quick : map.full;
+    const area = this.resort.grooming;
+    if (this.resort.groomed && this.areaVersion !== area.version) {
+      const texture = (u.skiArea.value ??= new DataTexture(area.data, area.size, area.size, RGBAFormat));
+      texture.minFilter = texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      this.areaVersion = area.version;
+    }
+    u.areaUV.value.set(area.x || 0, area.z || 0, 1 / area.size, Number(this.resort.groomed));
+    u.hasResort.value = this.resort.active;
+    u.snowKind.value = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
+    if (u.showLines.value) this.setupLines(g.above, state);
+    const uploaded = this.batches.update(g.cells, blocks);
+    if (
+      this.resort.active &&
+      g.above < 380 &&
+      (state.photo || (this.quality !== 'baja' && (!live || this.slow < 2)))
+    ) {
+      const shade = (this.forestShadows ??= new ForestShadows(this));
+      shade.draw(camera, live);
+    } else u.canopyPixel.value = 0;
+    this.characterShadows.draw(state.skiing ? this.riderBody : this.resort.batches.hero);
+    this.resort.batches.shadow(
+      camera,
+      this.resort.active && this.resort.near && (state.photo || this.quality !== 'baja'),
+      state.photo || this.quality === 'alta',
+      !live
+    );
+    this.contact.begin(camera, state);
+    this.gpu.clear();
+    this.gpu.render(this.scene, camera);
+    this.resort.draw();
+    if (state.wake) this.gpu.render(state.wake.scene, camera);
+    if (state.crossing) this.gpu.render(state.crossing.scene, camera);
+    if (this.objects.children.length && state.skiing) this.gpu.render(this.objects, camera);
+    this.contact.end(camera);
+    this.stats = { ...g.stats, ...uploaded };
+  }
+}

@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Athlete, Tracks, Powder } from '../fuentes/esquiador.js';
+import { RideInput } from '../fuentes/mando.js';
+import { SkiRun, ghostAt } from '../fuentes/esqui.js';
+import { Rig } from '../fuentes/camara.js';
+import { Course, PreparedSnow } from '../fuentes/pista.js';
+import { CIRCUITS } from '../fuentes/circuitos.js';
+
+const pack = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
+const paths = pack('referencias').paths,
+  snow = pack('circuitos');
+const athlete = new Athlete(),
+  rival = new Athlete(true);
+const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) < tol, `${a} frente a ${b}`);
+const metric = (mesh) => {
+  assert.ok(mesh.mesh.visible && mesh.n > 100 && mesh.j > 600);
+  assert.ok(mesh.data.subarray(0, mesh.n * 7).every(Number.isFinite));
+  assert.ok(mesh.index.subarray(0, mesh.j).every((i) => i < mesh.n));
+};
+let count = 0,
+  minTip = 2,
+  maxError = 0;
+for (const def of CIRCUITS) {
+  const course = new Course(paths, new PreparedSnow(snow[def.id]), def);
+  const rig = new Rig({ get: (x, z) => course.snow.height(x, z) });
+  const s = new SkiRun(course, 'libre');
+  const tracks = new Tracks(course.snow);
+  rig.resize(1360, 800);
+  const scenes = [
+    [8, 3, { tuck: true }],
+    [course.length * 0.18, 15, { steer: 0.83 }],
+    [course.length * 0.4, 19, { steer: -0.76, brake: true }],
+    [course.length * 0.65, 24, { brake: true }],
+    [def.jumpAt, 16, { jump: true }],
+    [course.length * 0.81, 18, { tuck: true }],
+  ];
+  for (const [d, v, keys] of scenes) {
+    s.reset();
+    s.place(d, v);
+    s.next = course.gates.filter((g) => g.d < d).length;
+    tracks.clear();
+    for (let i = 0; i < 18; i++) {
+      s.advance(0.1, i > 5 ? {} : keys);
+      if (s.completed) break;
+      rig.ski(s, 0.1, false, !i);
+      assert.ok(rig.p.y - course.snow.height(rig.p.x, rig.p.z) > 0.8);
+      assert.ok(Math.abs(rig.cam.rotation.z) < 0.14);
+      if (i % 3 === 0) {
+        athlete.pose(s, false, rig.cam);
+        metric(athlete);
+        const ghost = ghostAt(s.history, s.clock - 0.05);
+        assert.ok(ghost);
+        rival.pose(ghost, true);
+        metric(rival);
+      }
+      athlete.pose(s, true);
+      metric(athlete);
+      if (i === 3 && !s.airborne) {
+        const { data, width } = athlete.photoShadow(s);
+        assert.equal(width, 512);
+        assert.equal(data.length, width * width * 4);
+        assert.ok(data.includes(255) && data.includes(0), 'La foto necesita una silueta recortada');
+      }
+      tracks.update(s, athlete);
+      const p = athlete.joints;
+      near(p[0].distanceTo(p[1]), 0.505);
+      for (const k of [3, 10]) {
+        near(p[k].distanceTo(p[k + 1]), 0.447);
+        near(p[k + 2].distanceTo(p[k + 3]), 0.3);
+        near(p[k + 3].distanceTo(p[k + 4]), 1.24);
+      }
+      minTip = Math.min(minTip, p[9].distanceTo(p[16]));
+      assert.ok(p[9].distanceTo(p[16]) > 0.115, 'Las espátulas se cruzan');
+      if (!s.airborne) {
+        for (const tail of athlete.tails)
+          maxError = Math.max(maxError, Math.abs(tail.y - course.snow.height(tail.x, tail.z)));
+      } else assert.ok(tracks.samples.at(-1).broken);
+      count++;
+    }
+    rig.ski(s, 1 / 60, false, true, true);
+    near(rig.cam.rotation.z, 0);
+    rig.ski(s, 1 / 60, true, true);
+    assert.ok(rig.p.y - course.snow.height(rig.p.x, rig.p.z) > 1.4);
+    const pos = rig.project(s.x, s.y + 0.8, s.z);
+    assert.ok(pos && pos.x > 0 && pos.x < rig.w && pos.y > 0 && pos.y < rig.h);
+  }
+  rig.home(); // Volver a la órbita tras utilizar ambas cámaras de descenso.
+  assert.ok(Number.isFinite(rig.pitch));
+}
+console.log(
+  'Poses 3D',
+  count,
+  'separación mínima entre centros de espátulas (m)',
+  minTip.toFixed(3),
+  'distancia máxima entre cola y nieve (m)',
+  maxError.toFixed(3)
+);
+assert.ok(maxError < 0.095);
+
+// Hacer una foto desde la cámara a ras de nieve conserva los dos surcos,
+// incluso al agotar el historial. No deben unirse al descartar una muestra.
+const tracks = new Tracks({ height: () => 0 });
+const skier = {
+  x: 0,
+  z: 0,
+  brake: 0,
+  clock: 0,
+  condition: { spray: 1 },
+  airborne: false,
+  left: { side: -1, yaw: 0, edge: 0, weight: 0.7, slip: 0 },
+  right: { side: 1, yaw: 0, edge: 0, weight: 0.3, slip: 0 },
+};
+const legs = {
+  tails: [
+    { x: -0.25, z: 0 },
+    { x: 0.25, z: 0 },
+  ],
+};
+for (let i = 0; i < 220; i++) {
+  skier.z = -i * 0.22;
+  for (const tail of legs.tails) tail.z = skier.z;
+  skier.clock = i * 0.01;
+  tracks.update(skier, legs, false);
+}
+assert.ok(!tracks.mesh.visible);
+tracks.paint(skier, legs);
+metric(tracks);
+for (let i = 0; i < tracks.j; i += 3) {
+  const xs = tracks.index.slice(i, i + 3);
+  assert.ok(xs.every((k) => tracks.data[k * 7] < 0) || xs.every((k) => tracks.data[k * 7] > 0));
+}
+const powder = new Powder(),
+  camera = new Rig({}).cam;
+powder.update(
+  Array.from({ length: 216 }, () => ({
+    x: 0,
+    y: 0,
+    z: -2,
+    vx: 1,
+    vy: 1,
+    vz: -1,
+    cloud: true,
+    radius: 0.1,
+    age: 0.05,
+    duration: 0.32,
+  })),
+  camera
+);
+metric(powder);
+assert.equal(powder.n, 2376);
+powder.update([], camera);
+assert.ok(!powder.mesh.visible);
+console.log('OK · Silueta, surcos independientes y nieve levantada en 3D.');
+
+// Dos pulsaciones enteras entre cuadros se deben aplicar en sus intervalos,
+// sin perder el viraje al leer sólo el último estado del teclado.
+const app = { keys: new Set(), pressed: new Map(), view: 'race', dialog: { opened: null } };
+const reader = new RideInput(app);
+const end = performance.now(),
+  start = end - 100;
+app.keys.add('ArrowLeft');
+reader.capture({ timeStamp: start + 20 });
+app.keys.delete('ArrowLeft');
+reader.capture({ timeStamp: start + 40 });
+app.keys.add('Space');
+reader.capture({ timeStamp: start + 60 });
+app.keys.delete('Space');
+reader.capture({ timeStamp: start + 90 });
+const durations = { left: 0, jump: 0, idle: 0 };
+reader.advance(
+  {
+    advance(dt, k) {
+      durations[k.steer < 0 ? 'left' : k.jump ? 'jump' : 'idle'] += dt;
+    },
+  },
+  0.1,
+  end
+);
+near(durations.left, 0.02);
+near(durations.jump, 0.03);
+near(durations.idle, 0.05);
+console.log('OK · Gestos de 20 y 30 ms dentro de un cuadro de 100 ms.');

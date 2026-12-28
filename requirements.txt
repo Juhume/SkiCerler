@@ -1,0 +1,15 @@
+# Reconstrucción del terreno y exportación GLB · Python 3.12
+numpy==2.5.5
+pydelatin==0.4.0
+pyproj==3.8.0
+rasterio==1.5.2
+scipy==1.18.1
+shapely==2.2.0
+pillow==13.0.0
+# Lectura de la nube de puntos original
+laspy==2.7.0
+lazrs==0.9.0
+# Solo al recompilar el renderizador alternativo
+ziglang==0.14.1
+# Pruebas opcionales de navegador
+playwright==1.66.1

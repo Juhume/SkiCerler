@@ -1,0 +1,1115 @@
+import { CIRCUITS, DEFAULT, circuitById } from './circuitos.js';
+import { Survey, clamp, DEG } from './dem.js';
+import { Rig, SPOTS } from './camara.js';
+import { Walkways } from './paseo.js';
+import { SkiParty } from './bajadas.js';
+import { Photo } from './foto.js';
+import { Spectator } from './espectador.js';
+import { WebScene } from './webgl.js';
+import { Software } from './software.js';
+import { PreparedSnow, Course } from './pista.js';
+import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText } from './esqui.js';
+import { Sports } from './deporte.js';
+import { Resort } from './estacion.js';
+import { MountainAudio } from './sonido.js';
+import { controls } from './control.js';
+import { RideInput } from './mando.js';
+import { SNOWS } from './dinamica.js';
+import { Dialogs } from './dialogos.js';
+import { Profiles } from './perfiles.js';
+import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
+import { RideMeter } from './rendimiento.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+// Los marcadores de carrera no deben volver a componer textos idénticos
+// en cada fotograma. Sólo el cronómetro cambia a la frecuencia del dibujo.
+function showText(node, value) {
+  const text = String(value);
+  if (node.textContent !== text) node.textContent = text;
+}
+const fmt = (n) => n.toFixed(1).replace('.', ',');
+const readData = (k, fb) => {
+  try {
+    return JSON.parse(localStorage.getItem('cerler.v1.' + k)) ?? fb;
+  } catch {
+    return fb;
+  }
+};
+function storeData(k, v) {
+  try {
+    localStorage.setItem('cerler.v1.' + k, JSON.stringify(v));
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function image(uri) {
+  const p = new Image();
+  p.src = uri;
+  if (!p.complete)
+    await new Promise((ok, no) => {
+      p.onload = ok;
+      p.onerror = no;
+    });
+  return p;
+}
+class App {
+  constructor(data) {
+    this.stage = $('#stage');
+    this.data = data;
+    this.touch = matchMedia('(pointer:coarse)').matches;
+    this.stage.classList.toggle('touch', this.touch);
+    this.audio = new MountainAudio();
+    this.options = readData('options', {});
+    this.showMeter = this.options.showMeter === true;
+    this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
+    this.chase = !!this.options.chase;
+    this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.technique = this.options.technique !== false;
+    this.vibration = this.options.vibration === true;
+    this.surface = Object.keys(SNOWS).includes(this.options.surface) ? this.options.surface : 'pista';
+    this.guide = this.options.guide !== false;
+    this.ghostEnabled = this.options.ghost !== false;
+    this.freeSki = this.options.freeSki === true;
+    this.company = this.options.company !== false;
+    this.mode = this.options.mode === 'libre' ? 'libre' : 'guia';
+    this.records = {};
+    for (const circuit of CIRCUITS)
+      for (const mode of ['guia', 'libre'])
+        for (const snow of Object.keys(SNOWS)) {
+          const key = this.recordName(circuit, mode, snow);
+          const r = readData(key, null);
+          if (
+            r &&
+            r.surface === snow &&
+            r.mode === mode &&
+            Number.isFinite(r.time) &&
+            r.gates?.length === circuit.gates.length &&
+            r.frames?.length &&
+            r.splits?.length === 3 &&
+            r.speeds?.length === 3
+          )
+            this.records[key] = r;
+        }
+    this.dirty = true;
+    this.keys = new Set();
+    this.pressed = new Map();
+    this.input = new RideInput(this);
+    this.joy = { x: 0, z: 0 };
+    this.view = 'home';
+    this.style = 1;
+    this.pop = null;
+    this.lastFrame = 0;
+    this.courses = new Map();
+    this.course = this.getCourse(circuitById(this.options.track) || DEFAULT);
+    this.dem = new Survey(data.layers, (...args) => this.change(...args));
+    this.rig = new Rig(this.dem);
+    this.rig.course = this.course;
+    this.dialog = new Dialogs(this);
+    this.photo = new Photo(this);
+    this.watch = new Spectator(this);
+    this.profiles = new Profiles(this);
+    this.mapSmall = this.stage.clientWidth < 850;
+    this.stage.classList.toggle('map-small', this.mapSmall);
+    this.state = { style: 1, paths: false, guide: 1, contours: false, skiing: false };
+  }
+  get recordKey() {
+    return this.recordName(this.course.def);
+  }
+  recordName(circuit, mode = this.mode, snow = this.surface) {
+    return ['ski3', circuit.slug, mode, snow].join('.');
+  }
+  get rollingStart() {
+    return readData(['ski2', this.course.def.slug, this.mode, this.surface].join('.'), null)?.time;
+  }
+  get legacy() {
+    return readData(this.course.def.slug + '.' + this.mode, null)?.time;
+  }
+  get best() {
+    return this.records[this.recordKey];
+  }
+  getCourse(def) {
+    if (!this.courses.has(def.id)) {
+      const snow = new PreparedSnow(this.data.ski[def.id]);
+      this.courses.set(def.id, new Course(this.data.paths, snow, def));
+    }
+    return this.courses.get(def.id);
+  }
+  selectCourse(id) {
+    const def = circuitById(id);
+    if (!def) return;
+    if (this.course.def !== def) {
+      this.course = this.getCourse(def);
+      this.rig.course = this.course;
+      this.sports.changeCourse(this.course);
+      this.setupCourse();
+    }
+    this.home();
+  }
+  setupCourse() {
+    const { def, gates, length } = this.course;
+    const prof = this.data.profiles[def.id];
+    const start = prof.points[0] / 10,
+      end = prof.points.at(-1) / 10;
+    $('#courseTitle').textContent = def.title;
+    $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
+    $('#coursesBtn .red').style.background = def.color;
+    $('#courseDistance').innerHTML =
+      prof.distance < 1000
+        ? Math.round(prof.distance) + ' <small>m</small>'
+        : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
+    $('#courseDrop').innerHTML = Math.round(start - end) + ' <small>m</small>';
+    $('#gateCount').textContent = gates.length;
+    $('#gateScore small').textContent = '/ ' + gates.length;
+    $('#topPin b').textContent = Math.round(start) + ' m';
+    $('#endPin b').textContent = Math.round(end) + ' m';
+    $('#highlightTrack').textContent = 'Destacar ' + def.title;
+    $('#trackSelect').value = def.id;
+    $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
+  }
+  saveOptions() {
+    storeData('options', {
+      track: this.course.def.id,
+      quality: this.quality ?? this.options.quality,
+      showMeter: this.showMeter,
+      mode: this.mode,
+      freeSki: this.freeSki,
+      company: this.company,
+      surface: this.surface,
+      light: this.lighting.id,
+      stable: this.stable,
+      technique: this.technique,
+      vibration: this.vibration,
+      chase: this.chase,
+      guide: this.guide,
+      ghost: this.ghostEnabled,
+    });
+    const badge = $('#gateCount');
+    const prof = this.data.profiles[this.course.def.id];
+    badge.textContent = this.freeSki
+      ? Math.round(prof.points[0] / 10) + ' m'
+      : String(this.course.gates.length);
+    badge.nextElementSibling.textContent = this.freeSki ? 'Salida' : 'Puertas';
+    $('#modeName').textContent = this.freeSki
+      ? 'Esquí libre'
+      : this.mode === 'guia'
+        ? 'Con guía'
+        : 'Sin ayudas';
+    $('#snowName').textContent = 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
+    const b = $('#homeBest');
+    b.hidden = this.freeSki || !this.best;
+    if (this.best) b.querySelector('span').textContent = 'Mejor marca  ' + raceTime(this.best.time);
+  }
+  setLight(id) {
+    const light = LIGHTS[id];
+    if (!light || light === this.lighting) return;
+    this.lighting = light;
+    this.render.setLighting(light);
+    this.sports.setLighting(light);
+    syncLighting(light, this.data.icons);
+    this.saveOptions();
+    this.dirty = true;
+    if (this.view === 'race' && !this.dialog.opened && !this.photo.active) this.message(light.title, 1100);
+  }
+  async start() {
+    let canvas = $('#vista');
+    const [light, map, cover, pines, horizon, materials] = await Promise.all([
+      image(this.data.light),
+      image(this.data.map),
+      image(this.data.cover),
+      image(this.data.pines),
+      image(this.data.horizon),
+      Promise.all(Object.entries(this.data.materials).map(async ([name, uri]) => [name, await image(uri)])),
+      document.fonts.load('750 28px Inter').catch(() => {}),
+      document.fonts.load('italic 800 36px Barlow').catch(() => {}),
+    ]);
+    this.map = map;
+    this.data.light = this.data.map = this.data.cover = this.data.pines = this.data.horizon = null;
+    const safe = location.hash === '#cpu';
+    const gl =
+      !safe &&
+      canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      this.softGL = /swiftshader|llvmpipe/i.test(name);
+      this.gpuName = name;
+    }
+    if (gl && !(this.softGL && this.data.raster && location.hash !== '#webgl')) {
+      this.render = new WebScene(canvas, gl, this.dem, light, this.data.paths, 'media', cover, horizon);
+    } else {
+      if (gl) {
+        const newCanvas = canvas.cloneNode(true);
+        canvas.replaceWith(newCanvas);
+        canvas = newCanvas;
+      }
+      this.render = Software.create(canvas, this.dem, light, this.data);
+      this.render.coverMap(cover);
+      this.render.contextMap(horizon);
+      this.stage.classList.add('cpu');
+    }
+    this.data.materials = null;
+    this.render.materialMaps(Object.fromEntries(materials));
+    this.render.setLighting(this.lighting);
+    syncLighting(this.lighting, this.data.icons);
+    this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
+    this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.pressure = $$('.pressure i');
+    this.progress = $('#progressBar b');
+    this.runner = $('#progressBar em');
+    this.speedBar = $('#velocityBar');
+    this.speedValue = $('#velocity strong');
+    this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
+    if (!this.render.gpu) $('#quality option[value=auto]').remove();
+    this.initPlaces();
+    this.setupCourse();
+    controls(this);
+    if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
+      $$('.fs').forEach((el) => (el.hidden = true));
+    new ResizeObserver(() => this.resize()).observe(this.stage);
+    this.resize();
+    const preferred = this.options.quality;
+    this.setQuality(
+      ['alta', 'media', 'baja'].includes(preferred) ? preferred : this.render.gpu ? 'auto' : 'media'
+    );
+    this.home();
+    const liftTour = location.hash === '#telesilla';
+    if (this.data.frame || location.hash === '#espectador' || liftTour) {
+      this.explore(false);
+      const spot = liftTour ? 11 : 9;
+      this.rig.bookmark(spot, false);
+      this.placeName(SPOTS[spot].name);
+      this.watch.enter(true, liftTour);
+    }
+    this.lastFrame = performance.now();
+    this.tick(this.lastFrame);
+    this.stage.classList.add('ready');
+    if (this.data.frame) $('#splash').hidden = true;
+    window.cerler = this;
+    if (!this.data.mini) {
+      const el = document.createElement('script');
+      window.cerlerBase = async (pack) => {
+        try {
+          const [img, map] = await Promise.all([
+            image(pack.light),
+            image(pack.map),
+            this.dem.upgrade(pack.layers, this.data.worker),
+          ]);
+          this.data.worker = null;
+          this.map = map;
+          this.full = true;
+          this.render.ground.dispose();
+          this.render.close?.dispose();
+          this.render.fast?.dispose();
+          this.preloadStart();
+          this.render.lightMap(img);
+          this.dirty = true;
+          this.initPlaces();
+        } catch (e) {
+          this.change('missing');
+          console.error(e);
+        }
+        el.remove();
+      };
+      el.src = 'terreno/base.js';
+      el.onerror = () => this.change('missing');
+      document.head.appendChild(el);
+    }
+  }
+  change(type) {
+    if (type === 'missing')
+      this.message('Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.', 6000);
+    this.dirty = true;
+  }
+  resize() {
+    const w = this.stage.clientWidth,
+      h = this.stage.clientHeight;
+    if (!w || !h) return;
+    const changed = w !== this.w || h !== this.h;
+    this.w = w;
+    this.h = h;
+    this.render.resize(w, h);
+    this.rig.resize(w, h);
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    const fx = $('#efectos');
+    fx.width = Math.round(w * ratio);
+    fx.height = Math.round(h * ratio);
+    if (this.view === 'home' && changed) {
+      this.rig.home();
+      this.preloadStart();
+    }
+    this.dirty = true;
+  }
+  setQuality(q) {
+    if (!['auto', 'alta', 'media', 'baja'].includes(q) || (q === 'auto' && !this.render.gpu)) return;
+    this.quality = q;
+    for (const select of $$('[data-quality]')) select.value = q;
+    this.render.setQuality(q);
+    this.preloadStart();
+    this.dirty = true;
+  }
+  telemetry(enabled) {
+    this.showMeter = enabled;
+    this.meter.toggle(enabled);
+    this.dirty = true;
+  }
+  initPlaces() {
+    const el = $('#placeList'),
+      labels = $('#labels');
+    el.textContent = '';
+    labels.textContent = '';
+    this.points = SPOTS.map((b, i) => {
+      const h = this.dem.base(b.x, b.z);
+      const btn = document.createElement('button');
+      btn.dataset.place = i;
+      btn.innerHTML =
+        '<span>' + b.name + '</span><small>' + (i ? Math.round(h) + ' m' : '52 km²') + '</small>';
+      el.appendChild(btn);
+      const point = document.createElement('button');
+      point.dataset.place = i;
+      point.className = 'place';
+      point.textContent = b.name;
+      point.hidden = true;
+      if (i && !b.near) labels.appendChild(point);
+      return { point, ...b, h };
+    });
+    const first = el.querySelector('[data-place="1"]');
+    const group = (s) => {
+      const h = document.createElement('div');
+      h.className = 'spotGroup';
+      h.textContent = s;
+      el.insertBefore(h, first);
+    };
+    const watch = document.createElement('button');
+    watch.id = 'watchBtn';
+    watch.dataset.action = 'watch';
+    watch.innerHTML = '<span>Seguir a un esquiador</span>' + this.data.icons.Play;
+    el.insertBefore(watch, first);
+    const lift = document.createElement('button');
+    lift.id = 'tourBtn';
+    lift.dataset.action = 'tour';
+    lift.innerHTML = '<span>Subir en telesilla</span>' + this.data.icons.CableCar;
+    el.insertBefore(lift, first);
+    group('A pie de pista');
+    SPOTS.forEach((b, i) => {
+      if (b.near) el.insertBefore(el.querySelector('[data-place="' + i + '"]'), first);
+    });
+    group('Panorámicas');
+  }
+  placeName(name) {
+    $('#placeBtn span').textContent = name;
+    const spot = SPOTS.find((s) => s.name === name);
+    this.currentLift = spot?.lift || name;
+  }
+  setView(name) {
+    this.warming = null;
+    this.watch.leave();
+    this.view = name;
+    this.stage.dataset.view = name;
+    if (name !== 'explore') {
+      this.dem.active = false;
+      this.dem.wanted.length = 0;
+    }
+    if (this.profiles.current) this.profiles.hide();
+    this.hidePop();
+    this.dialog.hide();
+    this.input.reset();
+    this.dem.snow = name === 'race' ? this.course.snow : null;
+    this.audio.update(null);
+    this.message('');
+    this.cursor = null;
+    this.dirty = true;
+  }
+  home() {
+    this.setView('home');
+    this.rig.home();
+    this.saveOptions();
+    this.stage.dataset.mode = 'orbit';
+    this.syncLayer();
+    this.preloadStart();
+  }
+  preloadStart() {
+    if (!this.render?.gpu || this.view !== 'home' || this.data.frame) return;
+    const token = (this.warming = {});
+    const idle = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(fn, 16));
+    let work;
+    const prepare = (deadline) => {
+      if (this.warming !== token || this.view !== 'home' || document.hidden) return;
+      if (!work) {
+        const rig = new Rig(this.dem);
+        const ride = new SkiRun(this.course, this.mode, undefined, this.surface, this.freeSki);
+        rig.resize(this.w, this.h);
+        rig.ski(ride, 0, this.chase, true, this.stable);
+        this.render.prepareMaterials(rig.cam, this.sports.player);
+        const ground = this.render.raceGround();
+        work = ground.preload(rig.cam, this.course.snow, ground.range);
+      }
+      const end = performance.now() + Math.min(4, deadline?.timeRemaining() ?? 4);
+      do {
+        if (work.next().done) {
+          this.warming = null;
+          return;
+        }
+      } while (performance.now() < end);
+      idle(prepare);
+    };
+    idle(prepare);
+  }
+  explore(reset = true) {
+    this.setView('explore');
+    if (reset) this.goto(this.style === 1 && $('#resort').checked ? 9 : 0);
+    else this.stage.dataset.mode = this.rig.mode;
+    this.syncLayer();
+    this.dirty = true;
+  }
+  goto(i) {
+    this.hidePop();
+    this.profiles.hide();
+    if (SPOTS[i].near) {
+      if (this.style >= 2) this.style = 1;
+      $('#resort').checked = true;
+      this.syncLayer();
+    }
+    this.rig.bookmark(i);
+    this.placeName(SPOTS[i].name);
+    this.stage.dataset.mode = 'orbit';
+    this.dirty = true;
+  }
+  setMode(mode) {
+    if (mode === 'walk' && this.rig.motion) {
+      const m = this.rig.motion;
+      this.rig.motion = null;
+      this.rig.look(m.eye, m.target);
+    }
+    this.rig.setMode(mode);
+    this.stage.dataset.mode = mode;
+    this.hidePop();
+    if (mode !== 'orbit' && this.touch) {
+      this.mapSmall = true;
+      this.stage.classList.add('map-small');
+    }
+    if (mode === 'walk')
+      this.message(
+        this.touch
+          ? 'Camina con la palanca y arrastra para mirar.'
+          : 'A pie · WASD para caminar, arrastra para mirar. Mayús acelera.',
+        3100
+      );
+    if (mode === 'fly')
+      this.message(
+        this.touch
+          ? 'Muévete con la palanca. Sube y baja con las flechas.'
+          : 'Vuelo · WASD para moverte. E sube, Q baja. Mayús acelera.',
+        3100
+      );
+    this.dirty = true;
+  }
+  setStyle(index) {
+    this.style = index;
+    this.syncLayer();
+    this.dirty = true;
+  }
+  get raceSeconds() {
+    return this.run.clock + (this.run.drill?.clock || 0) + Math.min(-this.count, 0);
+  }
+  syncLayer() {
+    const exp = this.view === 'explore',
+      skiing = this.view === 'race';
+    $('#resort').disabled = exp && this.style >= 2;
+    this.state = {
+      style: exp ? this.style : 1,
+      exploring: exp,
+      freeSki: skiing && this.freeSki,
+      // La pausa y la foto pueden abrirse antes del siguiente fotograma,
+      // también al ocultar o recuperar los otros esquiadores.
+      company: skiing && this.freeSki && this.company ? this.party : null,
+      seconds: skiing ? this.raceSeconds : performance.now() * 0.001,
+      paths: exp && $('#paths').checked,
+      guide: skiing ? Number(!this.freeSki && this.guide) : exp ? Number($('#showCircuit').checked) : 1,
+      contours: exp && $('#curves').checked,
+      resort: !exp || $('#resort').checked,
+      track: this.course,
+      skiing,
+      surface: this.surface,
+    };
+    this.state.focusPath = exp ? this.profiles.current : null;
+    this.rig.walkways =
+      exp && this.state.resort && this.style < 2 ? (this.walkways ??= new Walkways(this.resort)) : null;
+    if (this.rig.mode === 'walk') this.rig.walkways?.enter(this.rig.p);
+    if (this.state.focusPath) this.state.guide = 0;
+    $('#slopeKey').hidden = this.style !== 2;
+    $('#trackKey').hidden = !this.state.paths;
+    $$('[data-style]').forEach((b) => b.classList.toggle('active', Number(b.dataset.style) === this.style));
+    this.dirty = true;
+  }
+  hidePop() {
+    $('#placeList').hidden = true;
+    $('#layers').hidden = true;
+    this.pop = null;
+  }
+  togglePop(id) {
+    const closed = this.pop !== id;
+    this.hidePop();
+    if (closed) {
+      this.pop = id;
+      $('#' + id).hidden = false;
+    }
+  }
+  syncFull() {
+    const yes = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    for (const b of $$('.fs')) {
+      b.innerHTML = this.data.icons[yes ? 'Minimize' : 'Maximize'];
+      b.title = yes ? 'Salir de pantalla completa' : 'Pantalla completa';
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  async action(name) {
+    const d = this.dialog,
+      rig = this.rig;
+    if (name === 'watch' || name === 'tour') return this.watch.enter(false, name === 'tour');
+    if (this.watch.active) return this.watch.action(name);
+    if (name === 'photo') return this.photo.enter();
+    if (this.photo.active) {
+      if (name === 'closePhoto' || name === 'dismiss') return this.photo.leave();
+      if (name === 'photoIn' || name === 'photoOut')
+        return this.photo.zoom(name === 'photoIn' ? 0.765 : 1 / 0.765);
+      if (['front', 'side', 'back'].includes(name)) return this.photo.preset(name);
+      if (name === 'savePhoto') return this.photo.save();
+      return;
+    }
+    if (name === 'dismiss') {
+      if (d.opened === 'pause') return this.action('resume');
+      if (d.opened === 'finish') return this.home();
+      if (d.opened === 'practiceEnd' || (d.opened === 'courses' && this.view === 'race'))
+        return this.action('summary');
+      if (d.opened) return d.hide();
+      if (this.pop) return this.hidePop();
+      if (this.profiles.current) return this.profiles.hide();
+      if (this.view === 'race') return this.action('pause');
+      if (this.view === 'explore') return this.home();
+      this.home();
+      return;
+    }
+    if (name === 'home') this.home();
+    if (name === 'explore') this.explore();
+    if (name === 'reset') {
+      if (this.view === 'home') this.home();
+      else this.goto(0);
+    }
+    if (name === 'summary') {
+      this.run = this.finishedRun;
+      this.resetCamera = true;
+      this.prior = this.previous;
+      this.refTimes = referenceTimes(this.prior, this.course.length);
+      this.count = -1;
+      this.feedbackTime = 0;
+      this.sports.reset();
+      this.dialog.show('finish');
+      this.dirty = true;
+      return;
+    }
+    if (name === 'practice') {
+      const index = Number($('#practiceGate').value);
+      this.play(true, this.finishedRun.entries[index]);
+    }
+    if (name === 'compete') {
+      this.freeSki = false;
+      this.saveOptions();
+      return this.play(false);
+    }
+    if (name === 'play' || name === 'restart')
+      this.play(name === 'restart', name === 'restart' ? this.run?.drill : null);
+    if (name === 'pause' && this.view === 'race' && !this.run.completed) {
+      // El menú suelta los controles, incluso al cambiar de pestaña o
+      // desconectar el mando. Cancelar la carga evita saltar al reanudar.
+      this.run.wasHeld = false;
+      this.run.charge = 0;
+      this.audio.update(null);
+      d.show('pause');
+    }
+    if (name === 'resume' && d.opened === 'pause') {
+      d.hide();
+      this.meter.reset();
+      this.render.budget?.reset();
+      this.lastFrame = performance.now();
+      if (this.audio.enabled) this.audio.init();
+    }
+    if (name === 'recover' && this.view === 'race' && !this.run.completed) {
+      if (this.run.drill) return this.play(true, this.run.drill);
+      this.run.recover();
+      this.lastFrame = performance.now();
+      this.meter.reset();
+      this.resetCamera = true;
+      d.hide();
+      this.dirty = true;
+    }
+    if (name === 'camera') {
+      this.chase = !this.chase;
+      this.resetCamera = true;
+      this.saveOptions();
+      this.message(this.chase ? 'Cámara de seguimiento' : 'Primera persona', 1200);
+    }
+    if (name === 'skiFromMap') return this.selectCourse(this.profiles.current?.id);
+    if (['help', 'about', 'records', 'settings', 'courses'].includes(name)) {
+      this.hidePop();
+      d.show(name);
+    }
+    if (name === 'layers') this.togglePop('layers');
+    if (name === 'places') this.togglePop('placeList');
+    if (name === 'profiles') {
+      if (this.profiles.current) this.profiles.hide();
+      else this.profiles.show(Number($('#trackSelect').value));
+    }
+    if (name === 'hideProfile') this.profiles.hide();
+    if (name === 'peak') this.profiles.peak();
+    if (name === 'north') {
+      rig.interrupt();
+      rig.yaw = 0;
+      if (rig.mode === 'orbit') rig.pitch = -1.42;
+    }
+    if (name === 'zoomIn' || name === 'zoomOut') rig.wheel(name === 'zoomIn' ? -290 : 290);
+    if (name === 'toggleMap') {
+      this.mapSmall = !this.mapSmall;
+      this.stage.classList.toggle('map-small', this.mapSmall);
+    }
+    if (name === 'audio') {
+      const active = this.audio.set(!this.audio.enabled);
+      const b = $('#audioBtn');
+      b.innerHTML = this.data.icons[active ? 'Volume2' : 'VolumeX'];
+      b.title = active ? 'Silenciar sonido' : 'Activar sonido';
+      b.setAttribute('aria-label', b.title);
+      this.message(active ? 'Sonido de esquí activado' : 'Sonido desactivado', 1450);
+    }
+    if (name === 'full') {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+        else if (this.stage.requestFullscreen) await this.stage.requestFullscreen();
+        else this.stage.webkitRequestFullscreen();
+      } catch {
+        this.message('Abre el HTML en una pestaña para usar la pantalla completa.');
+      }
+    }
+    this.dirty = true;
+    if (!d.opened && name !== 'places' && name !== 'layers') this.stage.focus({ preventScroll: true });
+  }
+  message(text, delay = 2400) {
+    const m = $('#notice');
+    m.hidden = !text;
+    m.textContent = text;
+    clearTimeout(this.timer);
+    if (text)
+      this.timer = setTimeout(() => {
+        m.hidden = true;
+      }, delay);
+  }
+  play(restart, entry = null) {
+    this.setView('race');
+    this.rig.motion = null;
+    this.run = new SkiRun(
+      this.course,
+      this.mode,
+      (type, data) => this.event(type, data),
+      this.surface,
+      this.freeSki
+    );
+    this.party = null;
+    if (this.freeSki) {
+      const path = this.resort.skiers.routes.find((t) => t.id === this.course.def.id);
+      const skier = this.run;
+      const space = (this.walkways ??= new Walkways(this.resort));
+      const party = (this.party = new SkiParty(path, skier, this.resort));
+      skier.collision = () => {
+        if (!space.free(skier.x, skier.z, skier.height)) return 'fixed';
+        if (this.company && party.nearPlayer()) return 'person';
+      };
+    }
+    $('#ride').classList.toggle('freeSki', this.freeSki);
+    this.resetCamera = true;
+    this.prior = this.freeSki ? null : this.best;
+    this.count = this.freeSki ? 0.58 : restart ? 1.15 : 3;
+    if (entry) {
+      this.run.startDrill(entry);
+      this.prior = null;
+      this.count = 1.6;
+    } else this.finishedRun = null;
+    this.syncLayer();
+    this.refTimes = referenceTimes(this.prior, this.course.length);
+    this.lastFrame = performance.now();
+    $('#feedback').hidden = true;
+    this.feedbackTime = 0;
+    this.sports.reset?.();
+    this.meter.reset();
+    this.render.budget?.reset();
+    this.dirty = true;
+  }
+  feedback(text, kind = '', hold = 1.05) {
+    const toast = $('#feedback');
+    toast.className = kind;
+    toast.hidden = false;
+    toast.textContent = text;
+    this.feedbackTime = hold;
+  }
+  event(type, info) {
+    const s = this.run;
+    if (type === 'gate') {
+      this.audio.hit(type, info.ok);
+      if (s.drill) return;
+      this.feedback(
+        info.ok ? 'Puerta ' + (info.g.i + 1) + ' · ¡Bien!' : 'Puerta perdida  +2 s',
+        info.ok ? 'good' : 'bad',
+        0.77
+      );
+    }
+    if (type === 'recover') {
+      this.resetCamera = true;
+      this.sports.reset();
+      if (s.freeSki && s.obstacle) {
+        this.input.buzz(0.48, true);
+        this.feedback(
+          s.obstacle === 'person'
+            ? 'Cruce con otro esquiador · Vuelta a pista'
+            : 'Obstáculo · Vuelta a pista',
+          'bad',
+          1.57
+        );
+      } else this.feedback(s.freeSki ? 'De nuevo en la pista' : 'Vuelta a pista  +3 s', 'bad', 1.33);
+    }
+    if (type === 'pole') this.audio.hit(type, true);
+    if (type === 'land') {
+      this.audio.hit(type, true, s.impact);
+      this.input.buzz(s.impact, true);
+      if (s.freeSki) return;
+      this.feedback(
+        (info.loss > 0.17 ? 'Aterrizaje duro' : 'Salto') + ' · ' + fmt(info.distance) + ' m',
+        info.loss > 0.17 ? 'bad' : 'good'
+      );
+    }
+    if (type === 'split' && info.n < 2) {
+      const diff = this.prior ? info.time - this.prior.splits[info.n] : 0;
+      this.feedback(
+        'Parcial ' + (info.n + 1) + '  ·  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
+        diff > 0 ? 'bad' : 'good',
+        2.2
+      );
+    }
+    if (type === 'practiceEnd') {
+      this.audio.update(null);
+      this.practiceResult = info;
+      this.dialog.show('practiceEnd');
+      this.dirty = true;
+    }
+    if (type === 'finish') {
+      this.finishedRun = s;
+      this.previous = this.prior;
+      this.last = info;
+      this.audio.update(null);
+      if (!s.freeSki && (!this.previous || info.time < this.previous.time)) {
+        this.records[this.recordKey] = info;
+        if (!storeData(this.recordKey, info))
+          this.message('Marca disponible hasta cerrar esta ventana.', 4500);
+      }
+      this.dialog.show('finish');
+      this.dirty = true;
+    }
+  }
+  balance(s) {
+    const meter = $('#balance');
+    meter.toggleAttribute('hidden', !this.technique);
+    if (meter.hidden) return;
+    const support = clamp(s.load * 1.35, 0, 1);
+    this.pressure[0].style.transform = 'scaleX(' + support * s.pressure + ')';
+    this.pressure[1].style.transform = 'scaleX(' + support * (1 - s.pressure) + ')';
+    const grip = $('#grip');
+    const sliding = s.skid > (grip.textContent === 'Derrape' ? 0.35 : 0.54);
+    const state = s.airborne
+      ? 'Vuelo'
+      : s.speed < 0.18
+        ? 'En reposo'
+        : s.pole > 0.31
+          ? 'Bastones'
+          : s.brake > 0.28 && Math.abs(s.steer) < 0.48
+            ? 'En cuña'
+            : sliding
+              ? 'Derrape'
+              : Math.abs(s.edge) > 0.135
+                ? 'En canto'
+                : s.tuck > 0.6
+                  ? 'Posición baja'
+                  : 'Paralelo';
+    if (state !== grip.textContent) grip.textContent = state;
+    meter.classList.toggle('sliding', state === 'Derrape');
+  }
+  updateRide(dt) {
+    const s = this.run;
+    this.count -= dt;
+    const cd = $('#countdown');
+    cd.toggleAttribute('hidden', s.freeSki || this.count < -0.47);
+    if (!cd.hidden) showText(cd, this.count > 0 ? Math.ceil(this.count) : '¡YA!');
+    const hint = $('#firstHint');
+    hint.toggleAttribute(
+      'hidden',
+      s.clock > (s.drill ? 1.3 : 5.4) || this.feedbackTime > 0 || !$('#notice').hidden
+    );
+    if (!hint.hidden)
+      showText(
+        hint.firstElementChild,
+        s.drill
+          ? 'Práctica · Cruza la puerta ' + (s.drill.index + 1)
+          : this.input.active
+            ? 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar'
+            : this.touch
+              ? 'Desliza para girar · Mantén Salto y suelta'
+              : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar'
+      );
+    if (this.count <= 0 && !s.completed && dt > 0) {
+      this.input.advance(s, Math.min(-this.count, dt), this.lastFrame);
+      this.audio.update(s.completed ? null : s);
+    }
+    this.feedbackTime -= dt;
+    if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);
+    const pose = s.visiblePose();
+    this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
+    this.resetCamera = false;
+    const reference = s.drill ? this.last : this.prior;
+    const ghost =
+      this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (s.drill?.clock || 0)) : null;
+    this.sports.render(pose, ghost, this.chase, dt);
+    const speed = this.count > 0 ? 0 : pose.speed;
+    showText(this.speedValue, speedText(speed));
+    this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 200, 0, 1) + ')';
+    if (s.freeSki) return;
+    const comparison = $('#comparison'),
+      dot = $('#rivalDot');
+    dot.toggleAttribute('hidden', !ghost);
+    if (ghost) dot.style.left = (100 * ghost.d) / this.course.length + '%';
+    comparison.toggleAttribute('hidden', !this.refTimes || s.d < 24 || !this.ghostEnabled);
+    if (!comparison.hidden) {
+      const idx = Math.floor(s.d),
+        time = this.refTimes[idx] + (s.d - idx) * (this.refTimes[idx + 1] - this.refTimes[idx]);
+      const delta = s.time - time;
+      showText(comparison, deltaTime(delta) + '  ·  Récord');
+      const style = delta <= 0 ? 'win' : 'loss';
+      if (comparison.className !== style) comparison.className = style;
+    }
+    showText($('#passed'), s.pass);
+    showText($('#gateScore small'), '/ ' + (s.drill ? 1 : this.course.gates.length));
+    showText($('#timer'), raceTime(pose.clock));
+    $('#splitTag').toggleAttribute('hidden', !s.penalty);
+    showText($('#splitTag'), '+' + s.penalty + ' s');
+    const distance = pose.d / this.course.length;
+    this.progress.style.transform = 'scaleX(' + distance + ')';
+    this.runner.style.transform = 'translate3d(' + 100 * distance + '%,0,0)';
+    this.balance(pose);
+    showText(
+      $('#stageName'),
+      s.drill
+        ? 'Práctica · ' + this.course.def.title
+        : this.course.def.sections[Math.min(2, s.splitTimes.length)] +
+            ' · ' +
+            (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas')
+    );
+    const gate = this.course.gates[s.next] || this.course.finish;
+    showText(
+      $('#nextText'),
+      (gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1)) +
+        '  ·  ' +
+        Math.round(Math.max(0, gate.d - s.d)) +
+        ' m'
+    );
+    const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
+    const arrow = $('#direction');
+    arrow.toggleAttribute('hidden', !!(p && p.x >= 0 && p.x < this.w));
+    if (!arrow.hidden) {
+      const right = (gate.x - s.x) * Math.cos(s.yaw) + (gate.z - s.z) * Math.sin(s.yaw) > 0;
+      arrow.style.left = right ? '83%' : '17%';
+      arrow.style.rotate = right ? '' : '180deg';
+    }
+  }
+  read(p, force = false) {
+    if (this.view !== 'explore' || !p) return;
+    if (!force && performance.now() - this.lastRead < 52) return;
+    this.lastRead = performance.now();
+    const h = this.rig.pick(p.x, p.y);
+    const here = !h || this.rig.mode === 'walk';
+    const { x, z } = here ? this.rig.p : h;
+    const y = this.dem.get(x, z),
+      step = this.dem.stepAt(x, z);
+    $('#sampleHeight').textContent = fmt(y) + ' m';
+    $('#sampleSlope').textContent = Math.round(this.dem.slope(x, z, Math.max(2, step))) + '°';
+    $('#sampleLabel').textContent = here ? 'Bajo cámara' : 'Terreno';
+    $('#sampleGrid').textContent = step === 0.5 ? '0,5 m' : step + ' m';
+    $('#reading').title =
+      'E ' + (300500 + x).toFixed(1) + '  N ' + (4715250 - z).toFixed(1) + ' · EPSG:25831';
+  }
+  projectPins() {
+    const rig = this.rig;
+    for (const [id, d] of [
+      ['#topPin', 0],
+      ['#endPin', this.course.length],
+    ]) {
+      const pt = this.course.at(d),
+        q = rig.project(pt.x, this.dem.base(pt.x, pt.z) + 1, pt.z),
+        el = $(id);
+      el.hidden =
+        !q ||
+        q.x < (this.w < 380 ? 39 : 60) ||
+        q.x > this.w - (this.w < 380 ? 39 : 60) ||
+        q.y < (this.w <= 655 ? (this.h < 640 ? 146 : 156) : 90) ||
+        q.y > this.h - 62 ||
+        (this.w <= 655 && q.y > this.h - 253) ||
+        (q.x < this.w * 0.41 && q.y > this.h * 0.6 && this.w > 655);
+      if (el.hidden) continue;
+      el.style.left = q.x + 'px';
+      el.style.top = q.y + 'px';
+    }
+  }
+  projectLabels() {
+    const rig = this.rig,
+      used = [];
+    const names = $('#names').checked;
+    for (const { point, x, z, h, near } of this.points.slice(1)) {
+      if (near) continue;
+      const q = rig.project(x, this.dem.get(x, z) + 3, z);
+      if (
+        !q ||
+        Math.hypot(rig.p.x - x, rig.p.z - z) < 95 ||
+        !names ||
+        this.profiles.current ||
+        q.x < 66 ||
+        q.x > this.w - 78 ||
+        q.y < 112 ||
+        q.y > this.h - 105 ||
+        used.some((p) => Math.abs(p.x - q.x) < 119 && Math.abs(p.y - q.y) < 51)
+      ) {
+        point.hidden = true;
+        continue;
+      }
+      let blocked = false;
+      for (let i = 1; i < 34; i++) {
+        const t = i / 35;
+        if (
+          this.dem.base(rig.p.x + (x - rig.p.x) * t, rig.p.z + (z - rig.p.z) * t) >
+          rig.p.y + (h + 12 - rig.p.y) * t + 4
+        ) {
+          blocked = true;
+          break;
+        }
+      }
+      point.hidden = blocked;
+      if (!blocked) {
+        used.push(q);
+        point.style.left = q.x + 'px';
+        point.style.top = q.y - 15 + 'px';
+      }
+    }
+  }
+  drawMap() {
+    if (this.mapSmall) return;
+    const rig = this.rig,
+      c = $('#mapCanvas').getContext('2d'),
+      k = 492 / 8000;
+    c.drawImage(this.map, 0, 0, 492, 400);
+    const pos = rig.mode === 'orbit' ? rig.pivot : rig.p;
+    const x = clamp(246 + pos.x * k, 13, 479),
+      z = clamp(200 + pos.z * k, 13, 387);
+    c.beginPath();
+    for (const [x, z] of this.course.path) c.lineTo(246 + x * k, 200 + z * k);
+    c.strokeStyle = 'white';
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = '#ff5028';
+    c.lineWidth = 4;
+    c.stroke();
+    c.save();
+    c.translate(x, z);
+    c.rotate(rig.yaw);
+    c.beginPath();
+    c.moveTo(0, -24);
+    c.lineTo(15, 15);
+    c.lineTo(0, 9);
+    c.lineTo(-15, 15);
+    c.closePath();
+    c.lineWidth = 4;
+    c.fillStyle = '#ff5128';
+    c.strokeStyle = 'white';
+    c.shadowColor = '#122737';
+    c.shadowBlur = 15;
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  tick(now) {
+    requestAnimationFrame((t) => this.tick(t));
+    const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
+    this.lastFrame = now;
+    if (this.watch.active) return this.watch.frame(dt, now);
+    if (this.photo.active) {
+      if (this.dirty) this.photo.draw();
+      return;
+    }
+    this.input.poll();
+    const rig = this.rig,
+      racing = this.view === 'race';
+    const moving =
+      this.view === 'explore' &&
+      this.resort.animate &&
+      !document.hidden &&
+      (!this.resort.cpu || now - (this.lastStationFrame || 0) >= 85);
+    if (this.render.refineAt && now >= this.render.refineAt) this.dirty = true;
+    if (!this.dirty) {
+      if (this.view === 'home' && !document.hidden) this.render.budget?.idle(dt);
+      if (this.dialog.opened) return;
+      if (!racing && !this.keys.size && !this.joy.x && !this.joy.z && !rig.motion) {
+        if (moving) {
+          this.lastStationFrame = now;
+          this.state.seconds = now * 0.001;
+          this.resort.move();
+          this.render.render(rig.cam, this.state);
+        }
+        return;
+      }
+    }
+    this.dirty = false;
+    if (racing) {
+      this.updateRide(this.dialog.opened ? 0 : dt);
+    } else {
+      rig.update(dt, this.keys, this.joy, this.view === 'home');
+      this.sports.clear?.();
+      if (this.view === 'explore') {
+        this.dem.request(rig.p.x, rig.p.z, rig.p.y - this.dem.get(rig.p.x, rig.p.z), this.render.quality);
+        this.drawMap();
+        this.projectLabels();
+        this.profiles.project();
+        $('#compass').style.transform = 'rotate(' + -rig.yaw / DEG + 'deg)';
+        this.read(
+          this.touch || this.rig.mode !== 'orbit'
+            ? { x: this.w / 2, y: this.h / 2 }
+            : this.cursor || { x: this.w / 2, y: this.h / 2 },
+          true
+        );
+      } else this.projectPins();
+    }
+    if (racing && !this.dialog.opened) this.render.tune?.(dt);
+    this.lastStationFrame = now;
+    this.state.seconds = racing ? this.raceSeconds : now * 0.001;
+    this.resort.prepare(rig.cam, this.state);
+    this.render.render(rig.cam, this.state);
+    if (racing) {
+      this.sports.after?.(this.input);
+      if (this.showMeter && !this.dialog.opened) this.meter.update(now, this.sports.run, this.count > 0);
+    }
+  }
+}
+async function start() {
+  const script = $('#dataset');
+  const data = JSON.parse(script.textContent);
+  script.remove();
+  const app = new App(data);
+  await app.start();
+}
+start().catch((e) => {
+  console.error(e);
+  $('#boot').textContent = 'No se pudo iniciar el visor. ' + e.message;
+});

@@ -1,0 +1,391 @@
+import { Vector3 } from 'three';
+import { Ground } from './relieve.js';
+import { clamp } from './dem.js';
+import { palette } from './webgl.js';
+
+function texels(map, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(map, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+// Alternativa local para entornos que no pueden abrir un contexto WebGL 2.
+// Se conservan el búfer de profundidad, el movimiento 3D y la simulación.
+export class Software {
+  static create(canvas, dem, light, data) {
+    const bytes = Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(data.raster)
+      : Uint8Array.from(atob(data.raster), (v) => v.charCodeAt(0));
+    const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+    data.raster = null;
+    return new Software(canvas, dem, light, data, instance.exports);
+  }
+  constructor(canvas, dem, light, data, api) {
+    this.canvas = canvas;
+    this.dem = dem;
+    this.api = api;
+    this.context = canvas.getContext('2d', { alpha: false });
+    this.ground = new Ground(dem, 16, 92, 36);
+    this.close = new Ground(dem, 8, 42, 12);
+    this.slow = 0;
+    this.samples = 0;
+    this.elapsed = 0;
+    this.revision = 0;
+    this.mode = 'CPU · WebAssembly';
+    this.paths = data.paths;
+    this.quality = 'media';
+    this.live = false;
+    const mem = api.memory.buffer;
+    this.vertex = new Float32Array(mem, api.buffer(), 16384 * 7);
+    this.faces = new Uint16Array(mem, api.indices(), 16384 * 7);
+    this.view = new Float32Array(mem, api.camera(), 16);
+    this.depth = new Float32Array(mem, api.zbuffer(), 2400000);
+    this.shadowCanvas = document.createElement('canvas');
+    this.shadowCanvas.width = this.shadowCanvas.height = 96;
+    this.shadow = new Uint8Array(mem, api.silhouette(), 512 * 512 * 4);
+    this.tr = new Vector3();
+    this.lightMap(light);
+  }
+  materialMaps(maps) {
+    const api = this.api;
+    for (const [k, name] of ['nieve', 'roca', 'madera', 'muro', 'corteza'].entries())
+      new Uint8Array(api.memory.buffer, api.material(k), 256 * 256 * 4).set(texels(maps[name], 256, 256));
+    api.mipmaps();
+    // Los tres atlas ya tienen un canal alfa libre en WebAssembly. Guardar
+    // ahí la visibilidad de la hora elegida evita otros 18 MB de memoria lineal.
+    const forest = texels(maps.arboleda, 1024, 2048);
+    const split = 1024 * 1024 * 4;
+    new Uint8Array(api.memory.buffer, api.land(), split).set(forest.subarray(split));
+    this.masks = [
+      [api.atlas(), texels(maps.sol, this.size, this.size)],
+      [api.horizon(), texels(maps.sol_lejano, 1025, 1025)],
+      [api.forest(), forest.slice(0, split)],
+    ];
+    this.skies = Object.fromEntries(
+      ['manana', 'dia', 'tarde', 'nublado'].map((name) => [name, maps[name]])
+    );
+  }
+  solarChannel(mask, channel) {
+    const [ptr, source] = mask;
+    const target = new Uint8Array(this.api.memory.buffer, ptr, source.length);
+    for (let i = 0; i < source.length; i += 4) target[i + 3] = source[i + channel];
+  }
+  setLighting(light) {
+    if (light.channel !== this.lighting?.channel)
+      for (const mask of this.masks) this.solarChannel(mask, light.channel);
+    this.lighting = light;
+    const api = this.api;
+    new Float32Array(api.memory.buffer, api.daylight(), 21).set([
+      ...light.sun.toArray(),
+      ...light.projection.toArray(),
+      ...light.sky,
+      ...light.key,
+      ...light.haze,
+      ...light.glow,
+      light.mist,
+      light.cloudy,
+      light.passages,
+    ]);
+    api.lightSnow();
+    new Uint8Array(api.memory.buffer, api.environment(), 1024 * 256 * 4).set(
+      texels(this.skies[light.map], 1024, 256)
+    );
+    this.revision++;
+    this.background = null;
+  }
+  lightMap(light) {
+    this.revision++;
+    const n = (this.size = Math.min(1537, light.width));
+    const api = this.api;
+    new Uint8Array(api.memory.buffer, api.atlas(), n * n * 4).set(texels(light, n, n));
+    if (this.lighting) this.solarChannel(this.masks[0], this.lighting.channel);
+    // Mismo relieve que la imagen WebGL, diezmado para la reflexión.
+    for (const id of [0, 1]) {
+      const grid = this.dem.grids[id * 2];
+      const heights = new Uint16Array(api.memory.buffer, api.reflectionData(id), 513 * 513);
+      const step = (grid.n - 1) / 512;
+      for (let j = 0, k = 0; j < grid.n; j += step) {
+        for (let i = 0; i < grid.n; i += step) heights[k++] = Math.round(grid.h[j * grid.n + i] * 16);
+      }
+    }
+  }
+  coverMap(map) {
+    new Uint8Array(this.api.memory.buffer, this.api.forest(), 1024 * 1024 * 4).set(texels(map, 1024, 1024));
+  }
+  contextMap(map) {
+    new Uint8Array(this.api.memory.buffer, this.api.horizon(), 1025 * 1025 * 4).set(
+      texels(map, 1025, 1025)
+    );
+  }
+  raceLine(course) {
+    this.course = course;
+    this.readyField = false;
+  }
+  prepareSnow() {
+    const a = this.course.snow;
+    for (const [j, line] of [this.course.line, this.course.ideal].entries()) {
+      for (let i = 0; i < line.length; i++) {
+        this.vertex[i * 4] = line[i][0];
+        this.vertex[i * 4 + 1] = line[i][1];
+        this.vertex[i * 4 + 2] = line[i][2] ?? 16;
+        this.vertex[i * 4 + 3] = line[i][3] ?? 16;
+      }
+      if (!this.api.field(a.x + 56, a.z + 56, a.w - 113, a.l - 113, line.length, j))
+        throw Error('Campo de distancias demasiado grande');
+    }
+    this.readyField = true;
+  }
+  rider(s, mask) {
+    this.skier = s;
+    this.shadowWidth = mask?.width || 96;
+    this.shadow.set(mask?.data || this.shadowCanvas.getContext('2d').getImageData(0, 0, 96, 96).data);
+  }
+  resize(width, height) {
+    this.previous = null;
+    this.refineAt = 0;
+    this.width = width;
+    this.height = height;
+    this.config(false);
+  }
+  config(panning) {
+    this.background = null;
+    this.panning = panning;
+    const { width, height } = this;
+    const ratio = this.quality === 'alta' ? (this.live ? 0.92 : 1.55) : this.quality === 'baja' ? 0.64 : 1;
+    const cap = this.live
+      ? this.slow === 2
+        ? 91000
+        : this.slow === 1
+          ? 148000
+          : 235000
+      : panning
+        ? 162000
+        : 845000;
+    const scale =
+      this.exportScale ||
+      Math.min(
+        ratio * Math.sqrt(cap / (width * height)),
+        Math.sqrt(2350000 / (width * height)),
+        this.live ? 1 : 1.6
+      );
+    const w = (this.w = Math.max(2, Math.floor(width * scale)));
+    const h = (this.h = Math.max(2, Math.floor(height * scale)));
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.image = new ImageData(
+      new Uint8ClampedArray(this.api.memory.buffer, this.api.pixels(), w * h * 4),
+      w,
+      h
+    );
+  }
+  setQuality(name) {
+    this.quality = name;
+    this.resize(this.width, this.height);
+  }
+  stroke(cam, points, color, width, active = false, dash = false) {
+    const c = this.context;
+    const a = this.view,
+      w = this.w,
+      h = this.h,
+      dem = this.dem;
+    let line = false;
+    c.beginPath();
+    c.setLineDash(dash ? [5, 4] : []);
+    for (let i = 0; i < points.length; i++) {
+      const [x, z] = points[i],
+        y = dem.get(x, z) + 0.4;
+      const dz = -(a[2] * x + a[6] * y + a[10] * z + a[14]);
+      if (dz < 1.6) {
+        line = false;
+        continue;
+      }
+      const tr = this.tr.set(x, y, z).project(cam);
+      const u = (tr.x + 1) * w * 0.5,
+        v = (1 - tr.y) * h * 0.5;
+      if (u < 0 || u >= w || v < 0 || v >= h) {
+        line = false;
+        continue;
+      }
+      const d = this.depth[(v | 0) * w + (u | 0)];
+      if (d > 0 && 1 / d < dz - Math.max(2.5, dz * 0.029)) {
+        line = false;
+        continue;
+      }
+      if (line) c.lineTo(u, v);
+      else c.moveTo(u, v);
+      line = true;
+    }
+    c.lineCap = c.lineJoin = 'round';
+    if (active) {
+      c.lineWidth = width + Math.max(1.4, width * 0.54);
+      c.strokeStyle = 'rgba(255,251,231,.92)';
+      c.stroke();
+    }
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke();
+  }
+  tune(dt) {
+    if (!this.live || this.quality !== 'media' || dt <= 0 || dt > 0.4) return;
+    this.samples++;
+    this.elapsed += dt;
+    if (this.elapsed < 1.15 || this.samples < 8) return;
+    const fps = this.samples / this.elapsed;
+    this.samples = 0;
+    this.elapsed = 0;
+    const prev = this.slow;
+    if (fps < 32) this.slow = Math.min(2, this.slow + (fps < 17 ? 2 : 1));
+    if (fps > 55) this.slow = Math.max(0, this.slow - 1);
+    if (prev !== this.slow) this.resize(this.width, this.height);
+  }
+  render(cam, state) {
+    const live = state.skiing && !state.photo;
+    if (this.live !== live) {
+      this.live = live;
+      this.samples = this.elapsed = 0;
+      this.resize(this.width, this.height);
+    }
+    const stationary =
+      this.previous?.equals(cam.matrixWorldInverse) && this.focal === cam.projectionMatrix.elements[5];
+    const panning = !state.skiing && !state.still && !!this.previous && !stationary;
+    if (panning !== this.panning) this.config(panning);
+    const g = this.live || panning ? this.close : this.ground,
+      api = this.api,
+      c = this.context,
+      w = this.w,
+      h = this.h;
+    g.range = panning
+      ? 47
+      : this.live
+        ? this.slow
+          ? 34
+          : 42
+        : this.quality === 'alta'
+          ? 184
+          : this.quality === 'baja'
+            ? 75
+            : 134;
+    const p = cam.position;
+    const look = state.style + +this.resort.active * 8 + this.revision * 16 + g.range * 1024;
+    const key = look + ':' + Number(state.contours) + ':' + this.resort.revision;
+    const reusable = !state.skiing && !panning && this.resort.active && this.resort.animate;
+    const shaded =
+      !this.live &&
+      !panning &&
+      this.resort.active &&
+      this.resort.near &&
+      (state.photo || this.quality !== 'baja');
+    const layers = this.resort.batches;
+    const background = this.background;
+    const cached = reusable && stationary && background?.key === key;
+    if (cached) {
+      this.image.data.set(background.color);
+      this.depth.set(background.depth);
+    } else {
+      const patches = g.update(cam);
+      this.view.set(cam.matrixWorldInverse.elements);
+      api.begin(
+        w,
+        h,
+        cam.projectionMatrix.elements[5] * h * 0.5,
+        state.style,
+        +state.contours,
+        g.range,
+        g.vertical,
+        p.x,
+        p.z,
+        this.size,
+        g.cells,
+        +(this.live || (panning && !state.contours)),
+        +this.resort.active
+      );
+      for (const block of patches) {
+        if (block.look !== look) {
+          this.vertex.set(block.out);
+          api.prelight();
+          block.paint = this.vertex.slice(0, block.out.length);
+          block.look = look;
+        } else this.vertex.set(block.paint);
+        api.tile(block.step);
+      }
+      api.skyPass();
+      // Reutilizar color y profundidad del relieve fijo entre dos pasos de los
+      // vehículos. Cualquier movimiento o tesela nueva invalida ambos búferes.
+      this.refineAt = panning ? performance.now() + 95 : 0;
+      if (!this.live && !panning && !state.contours && state.style < 2) {
+        const { groomed, grooming } = this.resort;
+        if (groomed && this.areaVersion !== grooming.version) {
+          new Uint8Array(api.memory.buffer, api.nearby(), grooming.data.length).set(grooming.data);
+          this.areaVersion = grooming.version;
+        }
+        api.landscape(p.y, +groomed, grooming.x || 0, grooming.z || 0);
+      }
+      if (reusable) {
+        if (shaded) layers.shadeCPU(cam, false, false);
+        layers.paintCPU(state.style === 1, false, false);
+        this.background ??= {
+          color: new Uint8ClampedArray(this.image.data.length),
+          depth: new Float32Array(w * h),
+        };
+        this.background.key = key;
+        this.background.color.set(this.image.data);
+        this.background.depth.set(this.depth.subarray(0, w * h));
+      } else this.background = null;
+      if (!this.live) {
+        this.previous ??= cam.matrixWorldInverse.clone();
+        this.previous.copy(cam.matrixWorldInverse);
+        this.focal = cam.projectionMatrix.elements[5];
+      }
+    }
+    if (state.skiing) {
+      if (!this.readyField) this.prepareSnow();
+      const s = this.skier;
+      const dim = s.airborne ? Math.max(0.32, 1 - s.height * 0.29) : 1;
+      const kind = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
+      api.snowPass(
+        p.y,
+        s.x,
+        s.y,
+        s.z,
+        dim,
+        state.guide,
+        kind,
+        this.quality === 'alta' || state.photo ? 1 : this.slow === 2 ? 3 : 2,
+        this.shadowWidth
+      );
+    }
+    if (shaded) layers.shadeCPU(cam, state.photo, reusable ? true : undefined, cached);
+    if (reusable) layers.paintCPU(state.style === 1, false, true);
+    else this.resort.draw();
+    if (state.skiing || state.wake || state.crossing) {
+      for (const group of [state.wake?.bodies, state.crossing?.bodies, state.skiing ? this.bodies : null]) {
+        if (!group) continue;
+        for (const obj of group) {
+          if (!obj.mesh.visible) continue;
+          this.vertex.set(obj.data.subarray(0, obj.n * 7));
+          this.faces.set(obj.index.subarray(0, obj.j));
+          api.objects(obj.n, obj.j, Number(!!obj.blend), obj.effect || 0);
+        }
+      }
+    }
+    c.putImageData(this.image, 0, 0);
+    if (state.paths)
+      for (const path of this.paths) {
+        this.stroke(
+          cam,
+          path.line,
+          path.lift ? '#0c1825' : palette[path.level] || '#e3d386',
+          Math.max(1, w / 560),
+          false,
+          path.lift
+        );
+      }
+    if (state.focusPath) this.stroke(cam, state.focusPath.line, '#ff5428', clamp(w / 280, 2.4, 6), true);
+    if (state.guide > 0 && !state.skiing)
+      this.stroke(cam, this.course.line, '#ff5222', clamp(w / 280, 2.4, 5.5), true);
+    this.stats = g.stats;
+  }
+}

@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { FrameBudget, RideMeter, levels } from '../fuentes/rendimiento.js';
+
+const current = new FrameBudget(false),
+  native = 2560 * 1600;
+function play(budget, time, rate, pixels = native) {
+  const switches = [];
+  for (let f = 0; f < Math.round(rate * time); f++) {
+    if (budget.sample(1 / rate, pixels)) switches.push(budget.level);
+  }
+  return switches;
+}
+assert.equal(current.active.cap, native);
+for (const hz of [48, 50, 60, 90, 120, 144]) {
+  for (let i = 0; i < 32; i++) current.idle(1 / hz);
+  assert.equal(current.target, Math.min(60, hz));
+  assert.deepEqual(play(current, 3, hz), []);
+}
+current.sample(0.19, native);
+play(current, 2, 60);
+current.sample(0.72, native);
+assert.deepEqual(play(current, 1.5, 50), []);
+assert.equal(current.level, 0);
+assert.deepEqual(play(current, 1, 50), [1]);
+assert.equal(current.active.quality, 'alta');
+assert.deepEqual(play(current, 1.5, 44), [2]);
+assert.deepEqual(play(current, 11, 60), []);
+assert.deepEqual(play(current, 1.5, 60), [1]);
+assert.deepEqual(play(current, 1.3, 42), [2]);
+assert.ok(current.lock > 20, 'Evitar alternar resoluciones cuando no hay margen');
+assert.deepEqual(play(current, 35, 60), [1, 0]);
+const low = new FrameBudget(false);
+assert.deepEqual(play(low, 1.4, 28), [3]);
+assert.deepEqual(play(low, 7, 24), [4, 5, 6]);
+assert.equal(low.active.constrained, true);
+assert.ok(levels.every((level, i) => !i || level.cap < levels[i - 1].cap));
+const phone = new FrameBudget(true);
+assert.deepEqual(play(phone, 16, 60), []);
+assert.equal(phone.active.quality, 'media');
+const small = new FrameBudget(false);
+// A esta resolución nativa 3 perfiles sucesivos con distinta cota superior
+// generarían el mismo lienzo. Ir directamente al que cambia el coste.
+assert.deepEqual(play(small, 1.3, 42, 1280 * 720), [3]);
+
+const panel = {
+  hidden: true,
+  children: [{}, {}, {}],
+  querySelectorAll() {
+    return this.children;
+  },
+};
+const renderer = { gpu: true, quality: 'alta', canvas: { width: 2560, height: 1600 } };
+const meter = new RideMeter(panel, renderer, true, 'ANGLE (NVIDIA GeForce RTX 4060 Laptop GPU)');
+const ride = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  speed: 19.97,
+  snow: { grade: (x, z, yaw, range) => -Math.cos(yaw) * Math.tan(Math.PI / 6) },
+};
+meter.update(0, ride, true);
+assert.equal(meter.sensor.textContent, '0,0 km/h · ↘ 30,0°');
+for (let i = 1; i <= 90; i++) meter.update((1000 * i) / 90, ride, false);
+assert.equal(meter.rate.textContent, '90 FPS · RTX 4060');
+assert.equal(meter.size.textContent, '2560 × 1600 · Alta');
+assert.equal(meter.sensor.textContent, '71,9 km/h · ↘ 30,0°');
+ride.speed = 18.41;
+meter.update(1010, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · ↘ 30,0°');
+ride.yaw = Math.PI / 2;
+meter.update(1200, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · Llano');
+ride.airborne = true;
+meter.update(1212, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · En vuelo');
+meter.reset();
+meter.update(6000, ride, false);
+for (let f = 0; f < 40; f++) meter.update(6020 + f * 20, ride, false);
+assert.equal(meter.rate.textContent, '50 FPS · RTX 4060');
+meter.toggle(false);
+assert.ok(panel.hidden);
+console.log('Perfil automático, pantallas de 48 a 144 Hz, velocidad y pendiente verificados');

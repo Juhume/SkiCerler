@@ -1,0 +1,91 @@
+import {
+  DepthTexture,
+  Mesh,
+  NearestFilter,
+  PlaneGeometry,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  WebGLRenderTarget,
+} from 'three';
+import shader from './contacto.glsl';
+
+// La fotometría y las sombras métricas se resuelven en cada material.
+// Esta pasada recupera la luz ambiente que ocluyen los objetos próximos.
+export class Contact {
+  constructor(render) {
+    this.render = render;
+    const gpu = render.gpu;
+    this.samples = Math.min(gpu.capabilities.maxSamples, 4);
+    this.scene = new Scene();
+    const u = (this.uniforms = {
+      frame: { value: null },
+      rangeMap: { value: null },
+      pixel: { value: new Vector2() },
+      extent: { value: new Vector2() },
+      clipRange: { value: new Vector2() },
+      lens: { value: 1 },
+      amount: { value: 1 },
+      taps: { value: 16 },
+    });
+    const screen = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        uniforms: u,
+        depthWrite: false,
+        depthTest: false,
+        vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: shader,
+      })
+    );
+    screen.frustumCulled = false;
+    this.scene.add(screen);
+  }
+  begin(camera, state) {
+    const r = this.render;
+    const high = state.photo || r.quality === 'alta';
+    const { width: w, height: h } = r.canvas;
+    const use =
+      (r.resort.near || state.skiing) &&
+      state.style < 2 &&
+      (high || (!r.compact && r.quality !== 'baja' && !(r.race && r.slow))) &&
+      w * h <= (r.compact ? 1340000 : high ? 4096000 : 2500000) &&
+      w > 0 &&
+      h > 0;
+    this.active = use;
+    if (!use) {
+      if (this.buffer) {
+        this.buffer.dispose();
+        this.buffer = null;
+        this.uniforms.frame.value = this.uniforms.rangeMap.value = null;
+      }
+      return;
+    }
+    if (!this.buffer || this.buffer.width !== w || this.buffer.height !== h) {
+      this.buffer?.dispose();
+      this.buffer = new WebGLRenderTarget(w, h, {
+        depthTexture: new DepthTexture(w, h),
+        samples: this.samples,
+        minFilter: NearestFilter,
+        magFilter: NearestFilter,
+      });
+    }
+    const u = this.uniforms;
+    u.frame.value = this.buffer.texture;
+    u.rangeMap.value = this.buffer.depthTexture;
+    u.pixel.value.set(1 / w, 1 / h);
+    u.clipRange.value.set(camera.near, 1 - camera.near / camera.far);
+    const p = camera.projectionMatrix.elements;
+    u.extent.value.set(1 / p[0], 1 / p[5]);
+    u.lens.value = p[5] * h * 0.5;
+    u.taps.value = high ? 20 : r.race ? 10 : 14;
+    u.amount.value = r.lighting.cloudy ? 1.04 : 0.895;
+    r.gpu.setRenderTarget(this.buffer);
+  }
+  end(camera) {
+    if (!this.active) return;
+    const gpu = this.render.gpu;
+    gpu.setRenderTarget(null);
+    gpu.render(this.scene, camera);
+  }
+}

@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="es" class="{{vista}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cerler en pista · Velocidad, pendiente y fluidez</title>
+    <style>
+      :root {
+        --ink: var(--foreground, #142c40);
+        --faint: color-mix(in srgb, var(--ink) 74%, var(--paper));
+        --line: var(--border, #d9e3ea);
+        --primary-curve: var(--chart-1, #006d98);
+        --second-curve: var(--chart-2, #d04c18);
+        --detail: var(--chart-3, #278576);
+        --soft: var(--muted, #edf3f6);
+        --paper: var(--background, #fff);
+        --round: var(--radius, 14px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 14px/1.48 var(--font-sans, system-ui, sans-serif);
+        font-variant-numeric: tabular-nums;
+      }
+      .document body {
+        max-width: 980px;
+        margin: 36px auto;
+        padding: 0 24px;
+      }
+      .compact header {
+        display: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      header {
+        margin-bottom: 24px;
+      }
+      h1 {
+        font-size: clamp(23px, 4vw, 36px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 17px;
+        line-height: 1.26;
+        letter-spacing: -0.018em;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        color: var(--faint);
+        font-size: 13px;
+      }
+      b,
+      strong {
+        font-weight: 650;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: transparent;
+      }
+      select,
+      button {
+        padding: 7px 10px;
+        border-radius: calc(var(--round) * 0.68);
+        font-size: 13px;
+      }
+      select {
+        appearance: auto;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        font-weight: 570;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid var(--ring, var(--primary-curve));
+        outline-offset: 3px;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      nav {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        background: var(--soft);
+        border-radius: var(--round);
+      }
+      nav button {
+        flex: 1;
+        color: var(--faint);
+        font-weight: 600;
+        white-space: nowrap;
+        line-height: 1.35;
+      }
+      nav button[aria-pressed='true'] {
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 1px 3px #001a3018;
+      }
+      .selects {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #panel {
+        margin-top: 19px;
+      }
+      #caption {
+        margin-top: 4px;
+      }
+      #figures {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 15px 0 6px;
+      }
+      #figures > div {
+        padding-left: 14px;
+        border-left: 1px solid var(--line);
+      }
+      #figures > div:first-child {
+        padding-left: 0;
+        border-left: none;
+      }
+      #figures span,
+      #figures small {
+        display: block;
+        color: var(--faint);
+        font-size: 12px;
+      }
+      #figures b {
+        font-size: clamp(18px, 3vw, 26px);
+        letter-spacing: -0.045em;
+        line-height: 1.5;
+      }
+      #figures small {
+        display: inline;
+        margin-left: 4px;
+        font-size: 13px;
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        align-items: center;
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .key {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .key::before {
+        content: '';
+        width: 17px;
+        height: 0;
+        border-top: 3px solid var(--primary-curve);
+      }
+      .key.second::before {
+        border-top: 2px dashed var(--second-curve);
+      }
+      #chart {
+        display: block;
+        width: 100%;
+        height: 201px;
+        touch-action: pan-y;
+        cursor: crosshair;
+        margin: 10px 0 3px;
+      }
+      #guide {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 14px;
+        align-items: center;
+        margin-top: 8px;
+      }
+      #guide output {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      input[type='range'] {
+        margin: 0;
+        width: 100%;
+        accent-color: var(--primary-curve);
+        cursor: pointer;
+      }
+      #detail {
+        margin-top: 9px;
+        font-size: 13px;
+      }
+      #reset {
+        font-weight: 600;
+        padding: 3px 0;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #foot {
+        margin-top: 8px;
+      }
+      #camera {
+        margin-top: 21px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+      #camera nav button {
+        padding: 5px 10px;
+      }
+      #camera .controls {
+        margin-bottom: 10px;
+      }
+      #photo {
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--round);
+        cursor: ew-resize;
+        touch-action: pan-y;
+        isolation: isolate;
+      }
+      #photo img {
+        display: block;
+        width: 100%;
+        height: auto;
+        user-select: none;
+        pointer-events: none;
+      }
+      #photo img:last-of-type {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 calc(100% - var(--cut, 100%)) 0 0);
+      }
+      #divider {
+        position: absolute;
+        left: var(--cut, 100%);
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #fff;
+        box-shadow: 0 0 5px #1115;
+      }
+      #camera p {
+        margin-top: 8px;
+      }
+      #camera input {
+        display: block;
+        margin: 10px auto 0;
+      }
+      details {
+        margin-top: 19px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+      summary {
+        font-size: 13px;
+        font-weight: 620;
+        cursor: pointer;
+      }
+      details p {
+        margin: 8px 0;
+      }
+      .table-box {
+        overflow-x: auto;
+        margin: 9px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+        padding: 8px 9px 8px 0;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      thead th {
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--faint);
+      }
+      tbody th {
+        font-weight: 600;
+      }
+      tbody tr[data-match] {
+        background: var(--soft);
+      }
+      @media (max-width: 550px) {
+        .document body {
+          padding: 0 13px;
+          margin: 18px auto;
+        }
+        #menu nav {
+          width: 100%;
+        }
+        .selects {
+          width: 100%;
+          justify-content: space-between;
+        }
+        #panel {
+          margin-top: 14px;
+        }
+        #figures > div {
+          padding-left: 7px;
+        }
+        #figures span {
+          font-size: 11px;
+        }
+        #figures small {
+          display: block;
+          font-size: 11px;
+          line-height: 1;
+          margin: 0;
+        }
+        #figures b {
+          font-size: 19px;
+        }
+        #chart {
+          height: 172px;
+        }
+        #camera nav button {
+          font-size: 12px;
+        }
+        .legend {
+          gap: 4px 11px;
+        }
+        .key {
+          font-size: 11px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Cerler en pista</h1>
+      <p>
+        Cuatro bajadas completas con el mismo piloto de teclado, en nieve pisada y sin ayudas de conducción.
+      </p>
+    </header>
+    <main>
+      <div class="controls" id="menu">
+        <nav aria-label="Qué comparar">
+          <button data-panel="speed" aria-pressed="true">Velocidad</button>
+          <button data-panel="slope" aria-pressed="false">Pendiente</button>
+          <button data-panel="fps" aria-pressed="false">Fluidez</button>
+        </nav>
+        <div class="selects">
+          <select id="course" aria-label="Pista">
+            <option value="0">Ampriu</option>
+            <option value="1">Labert</option>
+            <option value="2">Cogulla</option>
+            <option value="3" selected>Marmotas</option>
+          </select>
+          <select id="screen" aria-label="Tamaño de la ventana">
+            <option value="native">2560 × 1600</option>
+            <option value="fhd">1920 × 1080</option>
+          </select>
+          <select id="span" aria-label="Longitud horizontal del tramo" hidden>
+            <option value="10">Tramos de 10 m</option>
+            <option value="25">Tramos de 25 m</option>
+            <option value="50" selected>Tramos de 50 m</option>
+          </select>
+        </div>
+      </div>
+      <section id="panel" aria-labelledby="heading">
+        <h2 id="heading"></h2>
+        <p id="caption"></p>
+        <div id="figures"></div>
+        <div class="controls">
+          <div class="legend">
+            <span id="one" class="key"></span><span id="two" class="key second"></span>
+          </div>
+          <button id="reset"></button>
+        </div>
+        <canvas id="chart" role="img"></canvas>
+        <label id="guide"
+          ><output for="point" id="focus"></output
+          ><input type="range" id="point" min="0" max="1" value="0" aria-label="Recorrer el gráfico"
+        /></label>
+        <div id="detail"></div>
+        <p id="foot"></p>
+        <div id="results" class="table-box" hidden></div>
+      </section>
+      <section id="camera" aria-label="Comparar las dos cámaras en Marmotas">
+        <div class="controls">
+          <h3>Marmotas · Metro 804</h3>
+          <nav aria-label="Vista de la cámara">
+            <button data-cut="0" aria-pressed="false">Antes</button
+            ><button data-cut="50" aria-pressed="false">Comparar</button
+            ><button data-cut="100" aria-pressed="true">Ahora</button>
+          </nav>
+        </div>
+        <div id="photo">
+          <img
+            alt="Encuadre anterior, mirando hacia el suelo de la pala"
+            src="{{antes}}"
+            width="1120"
+            height="700"
+          /><img
+            alt="Encuadre actualizado con la línea de las cumbres visible"
+            src="{{ahora}}"
+            width="1120"
+            height="700"
+          /><i id="divider" hidden></i>
+        </div>
+        <input
+          type="range"
+          id="cut"
+          value="100"
+          min="0"
+          max="100"
+          aria-label="Porcentaje de imagen actual"
+        />
+        <p>
+          Dos capturas de esquí libre en el mismo punto, a 57,6 km/h. Desliza para ver cómo cambia la
+          referencia del horizonte. La escala de la montaña es la misma.
+        </p>
+      </section>
+      <details id="method">
+        <summary>Cómo se hicieron las mediciones</summary>
+        <p id="machine"></p>
+        <p>
+          En el ensayo de referencia con la versión anterior, una ventana de 2560 × 1600 en Alta generaba
+          imágenes de 1909 × 1193 y daba 60 FPS. El nuevo límite de Alta permite dibujar 2560 × 1600 dentro
+          del juego, un 79,9 % más de píxeles. La resolución efectiva de cada bajada aparece en Fluidez.
+        </p>
+        <p>
+          El piloto prueba los mismos controles de teclado en cada bajada. Frena al superar 73,1 km/h o al
+          aproximarse a una curva cerrada. La simulación se resuelve a 120 Hz. El marcador principal
+          redondea al km/h más cercano. La prueba lee el número visible y mide la posición tridimensional
+          del esquiador con el reloj de animación del navegador. Se suman los segmentos recorridos entre
+          imágenes y se integra la velocidad con el mismo tiempo. Los puntos representan intervalos
+          completos de al menos un segundo. El total incluye el último intervalo parcial. Se excluyen la
+          cuenta atrás, el inicio sin dos posiciones y el último fotograma que se detiene justo en meta.
+        </p>
+        <p>
+          En pendiente se toma el mismo tramo horizontal del eje en el modelo del terreno de 50 cm del CNIG
+          y en la nieve de contacto. Una pendiente del 100 % equivale a 45°. La forma de la nieve real
+          depende de la fecha y del trabajo de las máquinas. La tecla I del juego mide diez metros en la
+          dirección del esquiador.
+        </p>
+        <p>
+          La cadencia se calcula sobre el tiempo real de la bajada entre la primera y la última imagen
+          enviada al navegador. Incluye saltos, giros y posibles tirones. El ensayo no mide el compositor ni
+          la pantalla física. El percentil 95 indica el tiempo que no supera el 95 % de los intervalos. Los
+          tiempos dependen del equipo, de la carga del sistema y del suministro de energía.
+        </p>
+      </details>
+    </main>
+    <script type="application/json" id="evidence">
+      /*DATA*/
+    </script>
+    <script>
+      const [measurements, profiles] = JSON.parse(document.getElementById('evidence').textContent);
+      const $ = (id) => document.getElementById(id);
+      const fmt = (x, n = 1) =>
+        x.toLocaleString('es-ES', {
+          minimumFractionDigits: n,
+          maximumFractionDigits: n,
+          useGrouping: true,
+        });
+      const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+      const chart = $('chart'),
+        ctx = chart.getContext('2d');
+      const number = (id) => Number($(id).value);
+      let panel = 'speed',
+        rows = [],
+        axisMax,
+        axisMin,
+        axisStep,
+        xMax,
+        unitX,
+        unitY,
+        focus = 0,
+        highlight = 0;
+      function peaks(a, compare) {
+        return a.reduce((p, r, i) => (compare(r) > compare(a[p]) ? i : p), 0);
+      }
+      function active() {
+        return measurements[$('screen').value][number('course')];
+      }
+      function figure(label, value, unit) {
+        return '<div><span>' + label + '</span><b>' + value + '</b><small>' + unit + '</small></div>';
+      }
+      function stats(...items) {
+        $('figures').innerHTML = items.map((x) => figure(...x)).join('');
+      }
+      function text(id, v) {
+        $(id).textContent = v;
+      }
+      function courses() {
+        const selected = number('course'),
+          options = measurements[$('screen').value];
+        return (
+          '<table><thead><tr><th>Pista</th><th>FPS</th><th>P95</th><th>Más de 25 ms</th><th>Máximo</th></tr></thead><tbody>' +
+          options
+            .map((r, i) => {
+              const d = r.descent;
+              return (
+                '<tr' +
+                (i === selected ? ' data-match' : '') +
+                '><th>' +
+                profiles[i].name +
+                '</th><td>' +
+                fmt(d.fps, 2) +
+                '</td><td>' +
+                fmt(d.p95) +
+                ' ms</td><td>' +
+                d.over25 +
+                '</td><td>' +
+                fmt(d.max) +
+                ' ms</td></tr>'
+              );
+            })
+            .join('') +
+          '</tbody></table>'
+        );
+      }
+      function choose() {
+        const ride = active(),
+          course = profiles[number('course')],
+          d = ride.descent,
+          b = d.browser;
+        const grade = panel === 'slope',
+          speed = panel === 'speed',
+          fps = panel === 'fps';
+        $('span').hidden = !grade;
+        $('screen').hidden = grade;
+        $('results').hidden = !fps;
+        if (grade) {
+          const span = number('span'),
+            path = course.profile,
+            w = course.windows.find((q) => q.span === span);
+          const angle = (a, b) => (Math.atan((a - b) / span) * 180) / Math.PI;
+          rows = path
+            .slice(0, -span - 1)
+            .map(([m, h, , y], i) => [m, angle(h, path[i + span][1]), angle(y, path[i + span][3])]);
+          highlight = w.start;
+          axisMin = Math.min(0, Math.floor(Math.min(...rows.map((p) => Math.min(p[1], p[2]))) / 10) * 10);
+          axisMax = Math.ceil(Math.max(...rows.map((p) => Math.max(p[1], p[2]))) / 10) * 10;
+          axisStep = 10;
+          unitX = 'm';
+          unitY = '°';
+          text('heading', course.name + ' · Inclinación a lo largo del eje');
+          text(
+            'caption',
+            'Cada punto abarca ' +
+              span +
+              ' m horizontales, desde el metro señalado. El tramo elegido se puede desplazar.'
+          );
+          text('one', 'Terreno del CNIG');
+          text('two', 'Contacto de los esquís');
+          text('reset', 'Máxima pendiente');
+          text(
+            'foot',
+            'En toda la pista, el desnivel neto del terreno es de ' +
+              fmt(course.drop[0], 2) +
+              ' m y el de la superficie de contacto, de ' +
+              fmt(course.drop[2], 2) +
+              ' m.'
+          );
+        } else {
+          const times = b.periods;
+          rows = times.map((p) => (speed ? [p[0], p[2], p[4], p[3]] : [p[0], p[5], 60]));
+          highlight = peaks(rows, (p) => (speed ? p[1] : -p[1]));
+          axisMin = 0;
+          axisStep = 20;
+          axisMax = speed ? Math.ceil(Math.max(...rows.map((p) => p[1])) / 20) * 20 : 70;
+          unitX = 's';
+          unitY = speed ? 'km/h' : 'FPS';
+          if (speed) {
+            text('heading', course.name + ' · Velocidad medida y velocidad indicada');
+            text(
+              'caption',
+              'Promedios de un segundo. El piloto de prueba frena a partir de 73,1 km/h. Las dos curvas casi coinciden.'
+            );
+            text('one', 'Distancia 3D ÷ tiempo');
+            text('two', 'Marcador leído');
+            text('reset', 'Segundo más rápido');
+            text(
+              'foot',
+              'En el 95 % de los intervalos, la diferencia entre el recorrido y la lectura media del marcador fue de ' +
+                fmt(b.hudSecondP95, 2) +
+                ' km/h o menos. La mayor fue de ' +
+                fmt(b.hudSecondMax, 2) +
+                ' km/h.'
+            );
+          } else {
+            text('heading', course.name + ' · Cadencia de la bajada');
+            text(
+              'caption',
+              'La línea muestra intervalos completos de un segundo. La media y la tabla cuentan también la fracción de segundo final.'
+            );
+            text('one', 'Imágenes por segundo');
+            text('two', 'Objetivo de 60');
+            text('reset', 'Segundo más lento');
+            $('results').innerHTML = courses();
+            const sizes = Object.keys(d.settings)
+              .map((k) => k.split('/')[0].replace('x', ' × '))
+              .join(', ');
+            text(
+              'foot',
+              'Resolución interna durante el descenso en ' +
+                course.name +
+                ' · ' +
+                sizes +
+                '. La cuenta atrás se mide aparte. Su intervalo más largo fue de ' +
+                fmt(ride.countdown.max) +
+                ' ms.'
+            );
+          }
+        }
+        xMax = rows.at(-1)[0];
+        $('point').max = rows.length - 1;
+        chart.setAttribute('aria-label', $('heading').textContent + '. ' + $('caption').textContent);
+        text(
+          'machine',
+          'Chrome ' +
+            ride.browser +
+            ' con ' +
+            ride.gpu.replace(/^ANGLE \(NVIDIA Corporation, /, '').replace(/\/PCIe.*/, '') +
+            '. Ventana de ' +
+            ride.viewport.join(' × ') +
+            ' píxeles y calidad ' +
+            (ride.selected === 'auto' ? 'automática' : 'alta') +
+            '. El piloto pasó ' +
+            ride.gates +
+            ' puertas, completó ' +
+            ride.jumps +
+            (ride.jumps === 1 ? ' salto' : ' saltos') +
+            ' y necesitó ' +
+            ride.recoveries +
+            ' rescates.'
+        );
+        setPoint(highlight);
+      }
+      function setPoint(k) {
+        focus = Math.max(0, Math.min(rows.length - 1, Number(k)));
+        $('point').value = focus;
+        const [x, a, b] = rows[focus],
+          ride = active(),
+          d = ride.descent,
+          t = d.browser;
+        if (panel === 'slope') {
+          const gradient = Math.tan((a * Math.PI) / 180) * 100;
+          const travel = number('span');
+          stats(
+            ['Terreno', fmt(a, 2) + '°', ''],
+            ['En el juego', fmt(b, 2) + '°', ''],
+            ['Pendiente', fmt(gradient, 1) + ' %', '']
+          );
+          text('focus', fmt(x, 0) + '–' + fmt(x + number('span'), 0) + ' m');
+          text(
+            'detail',
+            'En estos ' +
+              travel +
+              ' m horizontales, el desnivel del terreno es de ' +
+              fmt((gradient * travel) / 100, 2) +
+              ' m. Los esquís recorren un desnivel de ' +
+              fmt(Math.tan((b * Math.PI) / 180) * travel, 2) +
+              ' m.'
+          );
+        } else if (panel === 'speed') {
+          stats(
+            ['Por recorrido', fmt(a, 3), 'km/h'],
+            ['Marcador', fmt(b, 3), 'km/h'],
+            ['Diferencia', fmt(Math.abs(b - a), 3), 'km/h']
+          );
+          text('focus', fmt(x, 1) + ' s');
+          text(
+            'detail',
+            'En ' +
+              fmt(t.elapsed, 2) +
+              ' s, el cuerpo recorrió ' +
+              fmt(t.distance, 2) +
+              ' m. La integración de la velocidad sin redondear dio ' +
+              fmt(t.integrated, 2) +
+              ' m.'
+          );
+        } else {
+          stats(
+            ['En el intervalo', fmt(a, 1), 'FPS'],
+            ['Media total', fmt(d.fps, 2), 'FPS'],
+            ['Mayor espera', fmt(d.max, 1), 'ms']
+          );
+          text('focus', fmt(x, 1) + ' s');
+          text(
+            'detail',
+            fmt(d.frames, 0) +
+              ' imágenes durante ' +
+              fmt(d.elapsed / 1000, 2) +
+              ' s de bajada. Hubo ' +
+              d.over25 +
+              ' intervalos de más de 25 ms. La mayor espera se registró cerca del metro ' +
+              fmt(d.slowest[0].d, 0) +
+              '.'
+          );
+        }
+        plot();
+      }
+      const left = 39,
+        right = 18;
+      function plot() {
+        const width = chart.clientWidth,
+          height = chart.clientHeight;
+        if (!width || !height) return;
+        const scale = Math.min(3, window.devicePixelRatio || 1);
+        chart.width = Math.round(width * scale);
+        chart.height = Math.round(height * scale);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        const top = 16,
+          bottom = height - 25;
+        const dx = (width - left - right) / xMax,
+          dy = (bottom - top) / (axisMax - axisMin);
+        const px = (x) => left + x * dx,
+          py = (y) => bottom - (y - axisMin) * dy;
+        const line = (x, y, x2, y2, stroke, w = 1) => {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        };
+        const faint = css('--faint'),
+          grid = css('--line'),
+          first = css('--primary-curve'),
+          second = css('--second-curve');
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = faint;
+        for (let y = axisMin; y <= axisMax; y += axisStep) {
+          line(left, py(y), width - right, py(y), grid, y === 0 ? 1.5 : 1);
+          ctx.fillText(y + (unitY === '°' ? '°' : ''), left - 9, py(y));
+        }
+        if (unitY !== '°') {
+          ctx.textAlign = 'left';
+          ctx.fillText(unitY, 1, 6);
+        }
+        ctx.textAlign = 'center';
+        const count = width < 500 ? 4 : 6;
+        const interval = Math.max(
+          1,
+          Math.ceil(xMax / count / (xMax > 140 ? 25 : 5)) * (xMax > 140 ? 25 : 5)
+        );
+        for (let x = 0; x <= xMax; x += interval) {
+          ctx.fillText(x + ' ' + unitX, px(x), height - 9);
+        }
+        const series = (i, color, w, dashes) => {
+          ctx.beginPath();
+          for (let j = 0; j < rows.length; j++) {
+            const p = rows[j];
+            if (!j) ctx.moveTo(px(p[0]), py(p[i]));
+            else ctx.lineTo(px(p[0]), py(p[i]));
+          }
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w;
+          ctx.setLineDash(dashes);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+        series(1, first, 3, []);
+        series(2, second, 1.8, [4, 5]);
+        const r = rows[focus],
+          x = px(r[0]);
+        ctx.setLineDash([2, 4]);
+        line(x, top, x, bottom, faint);
+        ctx.setLineDash([]);
+        for (const [v, radius, color] of [
+          [r[1], 5, first],
+          [r[2], 2.65, second],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(x, py(v), radius, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.strokeStyle = css('--paper');
+          ctx.lineWidth = 1.5;
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      function drawCut(v) {
+        const n = Math.max(0, Math.min(100, Math.round(v)));
+        $('cut').value = n;
+        $('photo').style.setProperty('--cut', n + '%');
+        $('divider').hidden = n === 0 || n === 100;
+        for (const b of document.querySelectorAll('[data-cut]'))
+          b.setAttribute('aria-pressed', String((n === 0 || n === 100 ? n : 50) === +b.dataset.cut));
+      }
+      function drag(el, callback) {
+        const move = (e) => {
+          const rect = el.getBoundingClientRect();
+          callback(e.clientX - rect.left, rect.width);
+        };
+        el.addEventListener('pointerdown', (e) => {
+          el.setPointerCapture(e.pointerId);
+          move(e);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (el.hasPointerCapture(e.pointerId)) move(e);
+        });
+      }
+      drag($('photo'), (d, w) => drawCut((d * 100) / w));
+      drag(chart, (d, w) => {
+        const x = xMax * Math.min(1, Math.max(0, (d - left) / (w - left - right)));
+        setPoint(peaks(rows, (p) => -Math.abs(x - p[0])));
+      });
+      $('cut').oninput = (e) => drawCut(e.target.value);
+      $('point').oninput = (e) => setPoint(e.target.value);
+      $('reset').onclick = () => setPoint(highlight);
+      for (const el of document.querySelectorAll('select')) el.onchange = choose;
+      for (const el of document.querySelectorAll('[data-panel]'))
+        el.onclick = () => {
+          panel = el.dataset.panel;
+          for (const button of document.querySelectorAll('[data-panel]'))
+            button.setAttribute('aria-pressed', String(button === el));
+          choose();
+        };
+      for (const el of document.querySelectorAll('[data-cut]')) el.onclick = () => drawCut(el.dataset.cut);
+      new ResizeObserver(plot).observe(chart);
+      choose();
+    </script>
+  </body>
+</html>

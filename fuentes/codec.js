@@ -1,0 +1,29 @@
+import { unzlibSync } from 'fflate';
+export function bytes(text) {
+  let packed;
+  if (Uint8Array.fromBase64) packed = Uint8Array.fromBase64(text);
+  else {
+    const str = atob(text);
+    packed = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) packed[i] = str.charCodeAt(i);
+  }
+  return unzlibSync(packed);
+}
+export function inflate(text, n, base, scale, rows = n) {
+  const len = n * rows,
+    raw = bytes(text);
+  if (raw.length !== 2 * len) throw Error('Longitud de rejilla incorrecta');
+  const h = new Float32Array(len),
+    last = new Uint16Array(n);
+  for (let i = 0, k = 0; i < rows; i++) {
+    let left = 0;
+    for (let j = 0; j < n; j++, k++) {
+      const v = raw[k] | (raw[k + len] << 8);
+      left += (v >>> 1) ^ -(v & 1);
+      const q = (last[j] + left) & 65535;
+      last[j] = q;
+      h[k] = base + q / scale;
+    }
+  }
+  return h;
+}

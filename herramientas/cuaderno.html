@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cerler · Cuaderno de diseño</title>
+    <meta name="theme-color" content="#172b3b" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E"
+    />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(data:font/woff2;base64,%%INTER%%);
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Barlow;
+        src: url(data:font/woff2;base64,%%BARLOW%%);
+        font-weight: 800;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Plex;
+        src: url(data:font/woff2;base64,%%MONO%%);
+        font-weight: 500;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --text: #142939;
+        --muted: #415a6c;
+        --rule: #c9d5de;
+        --hot: #fa572e;
+        --paper: #f6f9fa;
+        --mono: 500 0.75rem/1.45 Plex, monospace;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          440 16px/1.52 Inter,
+          system-ui,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 0.23em;
+      }
+      a:hover {
+        color: #ac330d;
+      }
+      :focus-visible {
+        outline: 3px solid #0275c5;
+        outline-offset: 3px;
+      }
+      header {
+        background: var(--text);
+        color: white;
+      }
+      main,
+      footer,
+      .top {
+        max-width: 1184px;
+        margin: auto;
+        padding: 0 clamp(16px, 4vw, 36px);
+      }
+      .top,
+      .brand,
+      header a,
+      .scene-head,
+      .heading,
+      .switch,
+      .filters,
+      .tools,
+      .search,
+      .actions,
+      .meta {
+        display: flex;
+        align-items: center;
+      }
+      .top {
+        height: 68px;
+        justify-content: space-between;
+      }
+      .brand {
+        font:
+          italic 800 29px/1 Barlow,
+          sans-serif;
+        gap: 7px;
+        letter-spacing: -0.02em;
+      }
+      .mark {
+        width: 37px;
+        color: var(--hot);
+      }
+      header a {
+        gap: 9px;
+        text-decoration: none;
+        font-size: 0.94rem;
+        font-weight: 600;
+        min-height: 44px;
+      }
+      header a:hover {
+        color: #fba78d;
+      }
+      header a svg {
+        width: 17px;
+      }
+      .heading {
+        justify-content: space-between;
+        margin: 32px 0 20px;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-size: clamp(2rem, 4.2vw, 3.15rem);
+        font-weight: 710;
+        line-height: 1.04;
+        letter-spacing: -0.044em;
+      }
+      .eyebrow,
+      .number,
+      .count,
+      .label {
+        font: var(--mono);
+        letter-spacing: 0.065em;
+        text-transform: uppercase;
+      }
+      .eyebrow,
+      .number,
+      .count {
+        color: var(--muted);
+      }
+      .spread {
+        display: grid;
+        grid-template-columns: minmax(0, 2.52fr) minmax(255px, 1fr);
+        align-items: start;
+        gap: clamp(22px, 3vw, 40px);
+      }
+      #comparison {
+        --edge: 36%;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        border-radius: 14px;
+        background: #d2dde4;
+        aspect-ratio: 1120/686;
+      }
+      #comparison img {
+        display: block;
+        width: 100%;
+        height: auto;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        user-select: none;
+      }
+      #comparison #previous {
+        clip-path: inset(0 calc(100% - var(--edge)) 0 0);
+      }
+      .tag {
+        position: absolute;
+        background: rgba(13, 31, 42, 0.85);
+        top: 14px;
+        color: white;
+        font-size: 0.84rem;
+        font-weight: 580;
+        border-radius: 7px;
+        padding: 4px 10px;
+        pointer-events: none;
+      }
+      .before {
+        left: 14px;
+      }
+      .after {
+        right: 14px;
+      }
+      #range {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      #divider {
+        position: absolute;
+        height: 100%;
+        width: 2px;
+        box-shadow: 0 0 5px #112c4180;
+        left: var(--edge);
+        top: 0;
+        background: white;
+        transform: translateX(-1px);
+        pointer-events: none;
+      }
+      #divider svg {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 10px #132f4440;
+        width: 42px;
+        padding: 9px;
+      }
+      #comparison:focus-within {
+        outline: 3px solid #0275c5;
+        outline-offset: 4px;
+      }
+      #comparison:focus-within #divider svg {
+        box-shadow: 0 0 0 3px #0275c5;
+      }
+      .scene-head {
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #scene-title {
+        font-size: clamp(1.65rem, 2.7vw, 2.1rem);
+        line-height: 1.09;
+        letter-spacing: -0.036em;
+        font-weight: 695;
+        margin: 16px 0 10px;
+      }
+      #caption {
+        color: var(--muted);
+        max-width: 41em;
+        font-size: 1.07rem;
+        line-height: 1.5;
+      }
+      .switch {
+        gap: 8px;
+      }
+      .switch button {
+        border: 1px solid var(--rule);
+        border-radius: 50%;
+        width: 41px;
+        height: 41px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+      }
+      .switch button:hover,
+      button.active {
+        background: var(--text);
+        color: white;
+        border-color: var(--text);
+      }
+      .switch svg {
+        width: 21px;
+      }
+      #context {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 12px 0 0;
+        font-weight: 630;
+        min-height: 40px;
+      }
+      #context svg {
+        width: 16px;
+        color: #bd3612;
+      }
+      .actions {
+        justify-content: space-between;
+        gap: 10px 20px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .actions p,
+      .sources {
+        font-size: 0.865rem;
+        color: var(--muted);
+      }
+      .tools {
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .tools button {
+        font-size: 0.86rem;
+        font-weight: 570;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        padding: 8px 12px;
+      }
+      .tools button:not(.active) {
+        border: 1px solid var(--rule);
+        background: transparent;
+      }
+      .tools button:hover:not(.active) {
+        background: #e2ebef;
+      }
+      #scenes {
+        display: flex;
+        margin-top: 18px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #scenes button {
+        font-size: 0.915rem;
+      }
+      .sources {
+        margin-top: 12px;
+        max-width: 80ch;
+        font-size: 0.78rem;
+      }
+      #registro {
+        border-top: 1px solid var(--rule);
+        margin-top: 42px;
+        padding-top: 36px;
+      }
+      #registro h2 {
+        font-size: clamp(1.85rem, 3.5vw, 2.6rem);
+      }
+      #intro {
+        max-width: 79ch;
+        color: var(--muted);
+        margin: 14px 0;
+      }
+      .filters {
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding: 10px 0 22px;
+      }
+      .filters select,
+      .search {
+        background: #fff;
+        border: 1px solid #aebfca;
+        border-radius: 10px;
+        min-height: 46px;
+        min-width: 0;
+      }
+      .filters select {
+        padding: 9px 26px 9px 12px;
+        max-width: min(100%, 365px);
+        text-overflow: ellipsis;
+      }
+      .search {
+        padding: 0 13px;
+        flex: 1;
+        min-width: 210px;
+      }
+      .search input {
+        padding: 10px 0 10px 10px;
+        min-width: 0;
+        width: 100%;
+        background: transparent;
+        border: 0;
+        outline: 0;
+      }
+      .search:focus-within {
+        outline: 3px solid #0275c5;
+        outline-offset: 2px;
+      }
+      .search svg {
+        width: 20px;
+        flex: none;
+        color: var(--muted);
+      }
+      .meta {
+        gap: 16px;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+      }
+      #reset {
+        border: none;
+        background: none;
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+        padding: 8px 0;
+        font-weight: 600;
+      }
+      #empty {
+        margin: 32px 0;
+      }
+      section.group {
+        margin: 32px 0 42px;
+      }
+      .group h3 {
+        font-weight: 675;
+        font-size: clamp(1.35rem, 2.2vw, 1.72rem);
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        margin-bottom: 16px;
+      }
+      article {
+        display: grid;
+        grid-template-columns: 1fr 2.25fr 1.65fr;
+        gap: 28px;
+        border-top: 1px solid var(--rule);
+        padding: 21px 0 24px;
+        scroll-margin-top: 16px;
+      }
+      article:target {
+        background: #e6f0f5;
+        box-shadow: 0 0 0 10px #e6f0f5;
+        border-top-color: transparent;
+        border-radius: 6px;
+      }
+      article h4 {
+        margin: 0;
+        font-size: 1.055rem;
+        font-weight: 670;
+        line-height: 1.25;
+      }
+      article .alternatives {
+        color: var(--muted);
+      }
+      .label,
+      .number {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 0.7rem;
+        line-height: 1.25;
+        letter-spacing: 0.055em;
+      }
+      .label {
+        color: var(--muted);
+      }
+      .chosen .label {
+        color: #99310d;
+      }
+      footer {
+        padding-bottom: 42px;
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      footer p,
+      footer details {
+        margin: 12px 0;
+      }
+      footer summary {
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.75rem;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 950px) {
+        .spread {
+          grid-template-columns: 1fr;
+          gap: 15px;
+        }
+        .scene-head {
+          float: right;
+          margin-left: 10px;
+        }
+        #scene-title {
+          margin: 4px 0 10px;
+          min-height: 1.3em;
+        }
+        #scenes {
+          margin-top: 10px;
+        }
+        #caption {
+          max-width: none;
+          clear: both;
+        }
+        #context {
+          margin-top: 6px;
+        }
+        .heading {
+          margin-top: 22px;
+        }
+        article {
+          gap: 12px 26px;
+          grid-template-columns: 1.22fr 1fr;
+        }
+        article h4 {
+          grid-column: 1/-1;
+        }
+        .number {
+          display: inline;
+          margin-right: 8px;
+        }
+      }
+      @media (max-width: 620px) {
+        .top {
+          height: 56px;
+        }
+        .brand {
+          font-size: 23px;
+        }
+        .mark {
+          width: 29px;
+        }
+        header a {
+          font-size: 0.87rem;
+        }
+        .heading {
+          display: block;
+          margin: 21px 0 14px;
+        }
+        .heading .eyebrow {
+          display: block;
+          margin-top: 7px;
+          font-size: 0.7rem;
+        }
+        #comparison {
+          border-radius: 10px;
+        }
+        .tag {
+          top: 9px;
+          font-size: 0.72rem;
+          padding: 3px 8px;
+        }
+        .before {
+          left: 9px;
+        }
+        .after {
+          right: 9px;
+        }
+        #divider svg {
+          width: 36px;
+          padding: 8px;
+        }
+        article {
+          display: block;
+        }
+        article p {
+          margin-top: 12px;
+        }
+        .filters {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .filters select {
+          width: 100%;
+          max-width: 100%;
+        }
+        .search {
+          min-width: 0;
+        }
+        .tools button,
+        #scenes button {
+          font-size: 0.855rem;
+          padding: 9px;
+        }
+        #scene-title {
+          font-size: 1.38rem;
+          padding-top: 4px;
+        }
+        #caption {
+          padding-top: 3px;
+          font-size: 0.99rem;
+        }
+        .switch button {
+          width: 38px;
+          height: 38px;
+        }
+        .scene-head {
+          gap: 7px;
+        }
+        .actions {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 7px;
+        }
+        #registro {
+          margin-top: 24px;
+          padding-top: 23px;
+        }
+        .sources {
+          line-height: 1.42;
+        }
+        .group h3 {
+          max-width: 22ch;
+        }
+      }
+      @media print {
+        header,
+        .filters,
+        .switch,
+        .actions,
+        #scenes,
+        #context,
+        .meta,
+        footer details {
+          display: none;
+        }
+        body {
+          background: white;
+          font-size: 11pt;
+        }
+        article {
+          display: grid;
+          grid-template-columns: 1fr 1.1fr;
+          gap: 10px;
+          break-inside: avoid;
+        }
+        article h4 {
+          grid-column: 1/-1;
+        }
+        h3 {
+          break-after: avoid;
+        }
+        .group[hidden] {
+          display: none !important;
+        }
+        #registro {
+          break-before: page;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <header>
+      <div class="top">
+        <div class="brand">%%LOGO%%</div>
+        <a href="#registro" id="toc"
+          >Ver las %%COUNT%% decisiones
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v18m-7-7 7 7 7-7" /></svg
+        ></a>
+      </div>
+    </header>
+    <main>
+      <section aria-label="Comparador de escenas">
+        <div class="heading">
+          <h1>Antes y ahora</h1>
+          <span class="eyebrow">Cuaderno de diseño · Cerler 3D</span>
+        </div>
+        <div class="spread">
+          <div>
+            <div id="comparison">
+              <img id="current" width="1120" height="686" alt="" />
+              <img id="previous" width="1120" height="686" alt="" />
+              <span id="was" class="tag before">Antes</span>
+              <span id="now" class="tag after">Ahora</span>
+              <span id="divider" aria-hidden="true"
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="M8 6 2 12l6 6M16 6l6 6-6 6" /></svg
+              ></span>
+              <input
+                id="range"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="36"
+                aria-label="Proporción visible de la versión anterior"
+              />
+            </div>
+            <div class="actions">
+              <p>Arrastra el separador para comparar.</p>
+              <div class="tools" id="modes" aria-label="Versiones" role="group">
+                <button type="button" value="100">Antes</button>
+                <button type="button" value="50">Comparar</button>
+                <button type="button" value="0">Ahora</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="scene-head">
+              <span id="count" class="count"></span>
+              <div class="switch">
+                <button aria-label="Escena anterior" id="prev">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m14 5-7 7 7 7" />
+                  </svg>
+                </button>
+                <button aria-label="Escena siguiente" id="next">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m10 5 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div role="status" aria-atomic="true">
+              <h2 id="scene-title"></h2>
+              <p id="caption"></p>
+            </div>
+            <a id="context" href="#registro"
+              >Ver decisión y alternativas
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v18m-7-7 7 7 7-7" /></svg
+            ></a>
+            <nav class="tools" aria-label="Escenas" id="scenes"></nav>
+          </div>
+        </div>
+        <p class="sources">
+          Capturas de las dos ediciones ligeras en WebGL 2, sin menús. El encuadre se refiere al lugar, al
+          esquiador o a la pieza del remonte. La posición de los pasajeros y el relieve pueden variar entre
+          versiones.
+        </p>
+      </section>
+      <section id="registro">
+        <h2>Decisiones de diseño</h2>
+        <p id="intro">
+          Cada entrada recoge una elección que quedó abierta al diseñar el juego y las opciones que valoré.
+          Las alternativas solo se indican como probadas cuando se han comprobado en el juego o con los
+          datos.
+        </p>
+        <div class="filters">
+          <label class="search" for="find"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="7.5" />
+              <path d="m16 16 5 5" /></svg
+            ><input
+              type="search"
+              id="find"
+              autocomplete="off"
+              placeholder="Buscar nieve, embarque, luz…"
+              aria-label="Buscar en todas las decisiones"
+          /></label>
+          <select id="group" aria-label="Filtrar por tema">
+            <option value="">Todos los temas</option>
+          </select>
+        </div>
+        <div class="meta">
+          <span class="count" role="status" id="results"></span
+          ><button type="button" id="reset" hidden>Quitar filtros</button>
+        </div>
+        <p id="empty" hidden>No hay resultados. Prueba otra palabra o quita el filtro de tema.</p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer>
+      <a href="#top">Volver a la comparativa ↑</a>
+      <p>
+        Imágenes del juego. Obra derivada de MDT50cm-cob3, MDT05, LiDAR y ortofoto PNOA,
+        <a href="https://www.ign.es/">IGN</a> · CC BY 4.0 scne.es. Datos de
+        <a href="https://www.openstreetmap.org/copyright/es">© colaboradores de OpenStreetMap</a> y
+        <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/">Meta y WRI</a> · CHMv2, 2026.
+        Source imagery for CHM © 2016 Vantor.
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.
+        <a href="https://doi.org/10.5281/zenodo.7254221">Zanaga et al. (2022)</a> · © ESA WorldCover project
+        2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. CC
+        BY 4.0. <a href="https://registry.opendata.aws/copernicus-dem/">Copernicus DEM GLO-30</a> produced
+        using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018
+        provided under COPERNICUS by the European Union and ESA. All rights reserved. Materiales y cielos de
+        <a href="https://polyhaven.com/license">Poly Haven</a>.
+      </p>
+      <details>
+        <summary>Licencias tipográficas</summary>
+        <pre>%%FONTLICENSE%%</pre>
+      </details>
+    </footer>
+    <script type="application/json" id="book-data">
+      %%BOOK%%
+    </script>
+    <script type="application/json" id="frames">
+      %%FRAMES%%
+    </script>
+    <script>
+      'use strict';
+      const byId = (id) => document.getElementById(id);
+      const { rows, groups } = JSON.parse(byId('book-data').textContent);
+      const frames = JSON.parse(byId('frames').textContent);
+      function child(parent, tag, text, cls) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      const num = (n) => String(n).padStart(2, '0');
+      const plain = (s) =>
+        s
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+      const select = byId('group'),
+        find = byId('find'),
+        reset = byId('reset');
+      const sections = groups.map((label, i) => {
+        const section = child(byId('list'), 'section', '', 'group');
+        child(section, 'h3', label);
+        child(select, 'option', label).value = String(i);
+        return section;
+      });
+      const articles = rows.map(([gi, name, choice, others], i) => {
+        const art = child(sections[gi], 'article');
+        art.id = 'decision-' + (i + 1);
+        const h = child(art, 'h4');
+        child(h, 'span', num(i + 1), 'number');
+        h.append(name);
+        for (const [cls, title, txt] of [
+          ['chosen', 'Elección y motivo', choice],
+          ['alternatives', 'Otras opciones', others],
+        ]) {
+          const p = child(art, 'p', '', cls);
+          child(p, 'span', title, 'label');
+          p.append(txt);
+        }
+        return { art, gi, query: plain([groups[gi], name, choice, others].join(' ')) };
+      });
+      function filter() {
+        const words = plain(find.value.trim()).split(/\s+/);
+        const active = select.value;
+        const match = Array(groups.length).fill(0);
+        let count = 0;
+        for (const { art, gi, query } of articles) {
+          art.hidden = (active !== '' && gi !== Number(active)) || !words.every((w) => query.includes(w));
+          if (!art.hidden) {
+            match[gi]++;
+            count++;
+          }
+        }
+        sections.forEach((s, i) => (s.hidden = !match[i]));
+        byId('results').textContent = count + ' de ' + rows.length + ' decisiones';
+        reset.hidden = !find.value && active === '';
+        byId('empty').hidden = count > 0;
+      }
+      function clearFilters() {
+        find.value = select.value = '';
+        filter();
+      }
+      find.oninput = select.onchange = filter;
+      reset.onclick = () => {
+        clearFilters();
+        find.focus();
+      };
+      byId('toc').onclick = byId('context').onclick = clearFilters;
+      const range = byId('range'),
+        modes = [...document.querySelectorAll('#modes button')];
+      const selected = (b, on) => {
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      };
+      function slide(v) {
+        range.value = v;
+        const pct = Number(range.value);
+        byId('comparison').style.setProperty('--edge', pct + '%');
+        byId('was').hidden = pct < 20;
+        byId('now').hidden = pct > 80;
+        byId('divider').hidden = pct === 0 || pct === 100;
+        range.setAttribute('aria-valuetext', pct + '% anterior, ' + (100 - pct) + '% actual');
+        modes.forEach((b) => selected(b, Number(b.value) === (pct === 100 || pct === 0 ? pct : 50)));
+      }
+      range.oninput = () => slide(range.value);
+      modes.forEach((b) => (b.onclick = () => slide(b.value)));
+      let active = 0;
+      const scenes = frames.map(([name], i) => {
+        const btn = child(byId('scenes'), 'button', name);
+        btn.onclick = () => show(i);
+        return btn;
+      });
+      function show(i) {
+        active = (i + frames.length) % frames.length;
+        const [name, caption, reference, was, now] = frames[active];
+        byId('count').textContent = num(active + 1) + ' / ' + num(frames.length);
+        byId('scene-title').textContent = name;
+        byId('caption').textContent = caption;
+        byId('context').href = '#decision-' + (1 + rows.findIndex((r) => r[1] === reference));
+        const first = byId('previous'),
+          last = byId('current');
+        first.alt = name + ' en la versión anterior';
+        last.alt = name + ' en la nueva versión';
+        first.src = was;
+        last.src = now;
+        scenes.forEach((b, j) => selected(b, j === active));
+      }
+      byId('prev').onclick = () => show(active - 1);
+      byId('next').onclick = () => show(active + 1);
+      filter();
+      show(0);
+      slide(36);
+    </script>
+  </body>
+</html>

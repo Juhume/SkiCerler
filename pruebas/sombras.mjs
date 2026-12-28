@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Vector3, Matrix4 } from 'three';
+import { Forest } from '../fuentes/bosque.js';
+import { Survey } from '../fuentes/dem.js';
+import { ForestShadows } from '../fuentes/sombras_bosque.js';
+const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
+const forest = new Forest(get('copas'));
+const dem = new Survey(get('ligero'));
+const sun = new Vector3(0.66, 0.65, 0.42).normalize();
+const u = {
+  sun: { value: sun },
+  canopyDepth: { value: null },
+  canopyPixel: { value: 0 },
+  canopyVP: { value: new Matrix4() },
+};
+let target = null,
+  passes = 0;
+const gpu = {
+  getRenderTarget: () => target,
+  setRenderTarget: (t) => {
+    target = t;
+  },
+  clear() {
+    assert.ok(target?.isWebGLRenderTarget);
+  },
+  render(scene, light) {
+    assert.ok(scene.children[0].geometry.instanceCount > 0);
+    assert.ok(light.isOrthographicCamera);
+    passes++;
+  },
+};
+const resort = { forest, dem, batches: { print: { uniforms: { designs: { value: null } } } }, revision: 1 };
+const shade = new ForestShadows({ resort, gpu, u });
+shade.setup();
+assert.equal(u.canopyDepth.value, null, 'El mapa sin inicializar no debe llegar al material');
+const p = new Vector3(-2312, 1682, -1813),
+  cam = { position: p };
+shade.draw(cam, true);
+assert.equal(u.canopyDepth.value, shade.target.depthTexture);
+assert.equal(passes, 1);
+assert.equal(target, null);
+assert.ok(shade.count > 25000);
+const count = shade.count;
+const uniforms = u.canopyVP.value.clone();
+assert.ok(p.clone().applyMatrix4(uniforms).length() < 0.003);
+const buf = shade.stream.array;
+for (let i = 0; i < 8 * count; i += 8) {
+  const base = dem.get(buf[i], buf[i + 2]);
+  assert.ok(Math.abs(buf[i + 1] - base) < 0.00025);
+  assert.ok(buf[i + 3] > 0 && buf[i + 7] >= 0 && buf[i + 7] <= 7);
+}
+p.x += 94;
+shade.draw(cam, true);
+assert.equal(passes, 1);
+assert.ok(uniforms.equals(u.canopyVP.value));
+p.x += 4;
+shade.draw(cam, true);
+assert.equal(passes, 2);
+assert.ok(!uniforms.equals(u.canopyVP.value));
+sun.set(-0.86, 0.373, 0.273).normalize();
+shade.draw(cam, true);
+assert.equal(passes, 3);
+resort.revision++;
+dem.pending.add(7);
+shade.draw(cam, false);
+assert.equal(passes, 3);
+dem.pending.clear();
+shade.draw(cam, false);
+assert.equal(passes, 4);
+p.set(10000, 5000, 10000);
+shade.draw(cam, false);
+assert.equal(passes, 4);
+assert.equal(u.canopyPixel.value, 0);
+p.set(-2312, 1682, -1813);
+shade.draw(cam, false);
+assert.equal(passes, 5);
+assert.equal(shade.count, count);
+assert.ok(u.canopyPixel.value > 0);
+assert.equal(target, null);
+console.log(
+  'Sombra de la arboleda · ' +
+    count +
+    ' árboles, avance, cambio de sol, carga de terreno y salida del bosque'
+);

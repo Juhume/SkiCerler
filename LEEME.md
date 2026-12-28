@@ -1,0 +1,267 @@
+# Cerler 3D · Descenso y exploración
+
+Este juego independiente recrea el entorno de Cerler a escala real. Se pueden esquiar cuatro pistas, en contrarreloj o en esquí libre, explorar toda la estación y subir en nueve telesillas. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
+
+## Abrir el juego
+
+1. Si has recibido el ZIP, extrae su contenido. Abre [index.html](index.html) con un navegador moderno y conserva a su lado la carpeta `terreno`. Al acercarte al suelo, el visor carga el detalle de 50 cm alrededor de la cámara.
+2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye los cuatro descensos, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
+3. En **Cambiar pista** elige Debutante Ampriu, Labert, Cogulla o Marmotas. El botón junto a **Esquiar** abre la configuración de bajada. Elige contrarreloj o esquí libre, conducción, nieve y cámara. **Esquiar** inicia la bajada. El altavoz activa el viento y el roce de los dos esquís.
+
+En escritorio se pueden abrir los HTML directamente desde disco. Si el dispositivo abre una previsualización que impide ejecutar JavaScript, utiliza un navegador con JavaScript y WebGL 2 o WebAssembly. Para alojar el juego en una web estática basta copiar `index.html` y `terreno/` manteniendo sus nombres y rutas. La edición ligera se puede alojar sola. No se necesita un servicio de juego, una cuenta, un CDN ni un proceso de compilación para jugar.
+
+El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
+
+**Portátiles Linux con NVIDIA PRIME.** Desde la carpeta descomprimida, `sh Jugar-con-NVIDIA.sh` abre el mismo juego web con Chrome o Chromium y solicita la tarjeta dedicada. El lanzador utiliza Python 3 para resolver la dirección local. Las marcas y preferencias se guardan en un perfil propio. Pulsa **I** durante una bajada para comprobar la gráfica detectada. El navegador y el sistema tienen la última palabra sobre la GPU disponible.
+
+**Calidad.** En ajustes de bajada o en pausa, **Auto · 60 FPS** intenta mantener una cadencia de 60 imágenes por segundo. En escritorio empieza en Alta, hasta 2560 × 1600 con esa proporción de pantalla. Si los intervalos largos se repiten, primero baja el número de píxeles y puede pasar a Equilibrada. Al recuperar margen vuelve a subir. En pantallas táctiles con puntero grueso parte de Equilibrada. **Alta** fija los ajustes altos. **Equilibrada** adapta la resolución con un tope menor y **Fluida** reduce el coste de la escena. La cadencia depende del equipo, de la frecuencia de la pantalla y de los límites de energía. Ninguna opción cambia los metros del terreno ni el paso de la simulación.
+
+Las [mediciones de las cuatro pistas](Mediciones-Cerler.html) permiten comparar el desnivel, los km/h y el tiempo entre imágenes en las pruebas de esta edición.
+
+Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
+
+## Esquiar
+
+Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. En una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo. Las barras **I** y **D** indican el reparto de apoyo y se vacían al despegar. Puedes ocultarlas en **Sonido y preferencias**.
+
+Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
+
+**Esquí libre.** Pulsa **L** en la portada o abre la configuración de bajada. Se retiran las puertas, el fantasma y el tiempo de competición. Mantienes el control de los giros y los saltos dentro del recorrido elegido. En las preferencias hay una casilla para esquiar a solas. Si chocas con un obstáculo sólido o con otro esquiador, vuelves al centro unos metros atrás sin penalización. El modo se guarda si el navegador permite almacenamiento local.
+
+| Acción | Teclado |
+| --- | --- |
+| Salir desde la portada | Intro |
+| Alternar contrarreloj y esquí libre desde la portada | L |
+| Cambiar la iluminación de la escena | T |
+| Girar | ← y → o A y D |
+| Empujar con los bastones a baja velocidad y agacharse al ganar velocidad | ↑ o W |
+| Frenar | ↓ o S |
+| Girar o frenar con menor intensidad | Mayús y la tecla de giro o freno |
+| Cargar y ejecutar un salto | Mantén Espacio y suelta |
+| Absorber el aterrizaje | Mantén ↑ antes de tocar la nieve |
+| Alternar primera persona y seguimiento | C |
+| Ver u ocultar FPS, gráfica, resolución interna, velocidad precisa y pendiente | I |
+| Modo foto durante el descenso | V |
+| Recuperar la trayectoria, con 3 s de penalización solo en contrarreloj | F |
+| Repetir la bajada o la práctica actual | R |
+| Pausar y continuar | Esc o P |
+| Sonido | M |
+
+**Velocidad.** La cuenta atrás empieza en 0 km/h. Unos impulsos de bastones ayudan a salir de la plataforma. El marcador indica la rapidez del esquiador a lo largo de su trayectoria tridimensional, incluido el movimiento vertical en los saltos. El número grande se redondea al km/h más cercano. **I** añade una cifra decimal y la pendiente media de diez metros horizontales en la dirección del movimiento. Una flecha hacia abajo indica descenso y hacia arriba, subida. Durante un salto aparece «En vuelo». Cruza la misma pala en diagonal para ver cómo disminuye la pendiente que recorres.
+
+**Modo foto.** Pulsa **V** o elige **Modo foto** en la pausa. El cronómetro y la escena quedan congelados. Arrastra para girar, usa la rueda o dos dedos para acercarte y elige **Frente**, **Perfil** o **Espalda**. También sirven las flechas, las teclas 1, 2 y 3 y los signos + y −. Con **Esc** vuelves a la pausa. En los dos HTML independientes, **Guardar PNG** vuelve a dibujar la escena a unos 2,25 megapíxeles o más, conserva la proporción de la ventana e incluye los créditos al pie. El botón se oculta en la vista incrustada.
+
+**Luz.** El selector del sol o **T** permite alternar mañana (09:40), mediodía (14:00), tarde (17:25) y cielo cubierto (14:00). Las posiciones corresponden al 10 de marzo de 2026, hora peninsular. El cielo y el estado de la nieve son recreaciones. La hora cambia las sombras y el aspecto de las huellas previas. La opción de nieve controla el comportamiento de los esquís.
+
+**Pantalla táctil y ratón.** Arrastra sobre la nieve desde cualquier punto de la vista. Cuanto más te alejes del inicio del gesto, más inclinas los esquís. Arrastra hacia arriba para impulsarte o agacharte y hacia abajo para frenar. Al soltar vuelves al centro. En una pantalla táctil también puedes combinar las flechas, **Impulso**, **Freno** y **Salto** con varios dedos.
+
+**Mando.** Durante la carrera, pulsa un botón del mando para que el navegador lo reconozca. La palanca izquierda regula el giro, el gatillo izquierdo frena y el derecho impulsa o agacha. Mantén y suelta el botón inferior (A) para saltar. El izquierdo (X) cambia la cámara y Menú pone o quita la pausa. El mando necesita la [asignación estándar de la API Gamepad](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Si el navegador expone [vibración](https://developer.mozilla.org/en-US/docs/Web/API/GamepadHapticActuator/playEffect), puedes activarla en la pausa. Al desconectar un mando que estabas usando, el juego se detiene.
+
+**Nieve.** La pisada sirve de referencia. Con nieve dura aceleras más y necesitas anticipar el giro y la frenada. La suelta opone más resistencia y se levanta más al derrapar. Las tres son condiciones simuladas. El modo con guía ayuda a seguir el eje, modera la velocidad y ayuda a salir de los rellanos con los bastones. La línea azul se puede desactivar en ambos modos.
+
+**Contrarreloj.** Cruza entre los banderines de cada puerta y termina dentro del arco de meta. Cada puerta perdida cuesta 2 s. Un rescate devuelve al esquiador unos metros atrás y suma 3 s. En la llegada puedes elegir cualquier puerta en **Practicar**. Repetir el giro recupera las condiciones de entrada de la última bajada. El resultado original y los récords se conservan.
+
+El trofeo permite consultar una marca por circuito, modalidad y nieve. La silueta azul reproduce el mejor intento comparable durante una carrera y el intento original durante la práctica. Las marcas antiguas con salida lanzada siguen disponibles en el trofeo, separadas de las nuevas salidas desde parado. El navegador guarda las marcas y preferencias en su almacenamiento local. Si está bloqueado o lleno, las marcas de la sesión pueden perderse al cerrar. Cambiar de archivo, navegador o dirección puede separar los récords. El juego no envía datos de uso.
+
+## Explorar
+
+La pestaña **Explorar** da acceso a todo el rectángulo de 8 × 6,5 km. La lista superior incluye la vista general, ocho panorámicas y ocho lugares a pie de pista. El mapa pequeño sitúa la cámara o el centro de la órbita. Al pulsarlo puedes ir a otro punto.
+
+Para ver el movimiento de cerca, abre el menú de lugares y elige **Seguir a un esquiador**. La cámara empieza en un viraje de Labert, bajo el telesilla. Las flechas junto al nombre de la pista cambian de recorrido. Puedes detener la imagen con **P**, mover la barra hasta cualquier momento, arrastrar para girar y acercarte con la rueda o dos dedos. **Explorar** o **Esc** devuelven la cámara a su posición anterior. **Esquiar** inicia una partida desde la salida de la pista elegida.
+
+La vista incrustada empieza en esta cámara, en pausa. En los dos HTML independientes puedes añadir `#espectador` al final de la dirección para abrirlos así. Los descensos de muestra se han simulado y no guardan marcas.
+
+**Subir en telesilla** está en ese mismo menú. La subida empieza en el remonte del lugar seleccionado o en El Molino. Puedes entrar directamente en la vista de subida con `#telesilla`. Elige otra línea con las flechas de la pantalla. Pulsa **C** o **A bordo** para cambiar de cámara y arrastra para mirar. **P** detiene el viaje y la barra permite adelantarlo. Al pausar o al aproximarte al final puedes explorar la llegada. Desde Cogulla, Gallinero y Rincón del Cielo hay un enlace a la salida próxima de Cogulla, Marmotas y Labert, respectivamente. **Esc** sale del recorrido.
+
+| Lugar | Qué ver desde allí |
+| --- | --- |
+| Bosque de Labert | Pinos a ambos lados de la pista, sombras de las ramas y nieve pisada. |
+| Telesilla Cogulla | Sillas con pasajeros, pilonas, poleas y los dos ramales del cable. |
+| Base de El Molino | Edificios de la base, lectores de acceso y cola de embarque. |
+| Embarque Basibé | Llegada de sillas de seis plazas, giro y salida del remonte. |
+| Terraza Cota 2000 | Mesas, sombrillas, bancos y soportes para los esquís. |
+| Cintas de Ampriu | Subida de principiantes por las cintas y regreso por la ladera. |
+| Salida de Sarrau | Andén de embarque y cabecera de pinza fija. |
+| Embarque Castanesa | Carenado, cristaleras y giro de las sillas de seis plazas. |
+
+| Vista | Manejo |
+| --- | --- |
+| 1 · Órbita | Arrastra para girar, rueda para acercar, botón derecho o Mayús y arrastre para desplazar. Doble clic para centrar. |
+| 2 · Vuelo | Arrastra para mirar, WASD para moverte, E para subir y Q para bajar. Mayús acelera. |
+| 3 · A pie | WASD para caminar con los ojos a 1,68 m del suelo. La rueda cambia el ritmo y Mayús acelera. |
+| Herramientas | H recupera la vista general. L abre las capas. Esc cierra el panel activo o vuelve al inicio. |
+
+En pantalla táctil arrastra para orientar la vista, usa dos dedos para desplazar o acercar y la palanca para caminar o volar. Las flechas verticales del vuelo controlan la altura.
+
+En **Capas**, usa **Estación y arbolado** para ver el terreno con o sin la escena. La opción está disponible en terreno y nieve. Las vistas de pendiente y arcilla despejan el relieve para leerlo. Hay curvas de nivel a 20 m, nombres, pistas y remontes. La lectura inferior muestra la cota del terreno, la inclinación y el paso de los datos disponibles, incluso al estar sobre una plataforma. La inclinación mide la máxima pendiente local en cualquier dirección. Al pasar el ratón sobre el indicador se muestran coordenadas UTM.
+
+En **A pie**, la cámara rodea los edificios principales, los troncos, las pilonas y las casetas, y se apoya en rampas, andenes, cintas y terraza. En Esquí libre se comprueban los obstáculos y los otros esquiadores. En contrarreloj la escena decorativa queda fuera del cálculo de colisiones para que las marcas sean comparables.
+
+El botón de ruta junto a la lista de lugares abre los perfiles. También se puede pulsar una línea visible. **Máx. 50 m** localiza los 50 m horizontales consecutivos de mayor pendiente media en la dirección del eje. Los tramos más cortos no tienen ese valor. Los perfiles de remontes siguen el suelo bajo el trazado. Los cuatro recorridos jugables ofrecen **Ir a la salida** desde su perfil.
+
+## Qué se ha medido y qué se ha simulado
+
+- El núcleo tiene 52 km² y 208 millones de celdas del MDT de 50 cm del vuelo de 2023. Cubre la estación y su entorno. La superficie es la del rectángulo estudiado. Los tramos esquiables ocupan solo una parte.
+- El sistema horizontal es ETRS89 / UTM 31N, EPSG:25831. Límites E 296.500–304.500 m y N 4.712.000–4.718.500 m. La altitud ortométrica del recorte va de 1.186,4 a 2.857,9 m. Una unidad de escena equivale a un metro en los tres ejes. X = E − 300.500, Y = altura y Z = 4.715.250 − N.
+- Las muestras están en los centros de celda. La primera está en E 296.500,25 y N 4.718.499,75. La separación de 50 cm describe el paso horizontal de la rejilla. La precisión del levantamiento es una cuestión distinta.
+- El visor completo combina una vista general central a 4 m y 224 teselas de 512 × 512 m, con un borde compartido y algo de margen exterior. Las teselas conservan el paso de 0,5 m. La geometría varía con la distancia a la cámara. El horizonte combina las hojas vecinas, 16 recortes del [MDT05 del IGN](datos/origen_sierra.json) y Copernicus GLO-30. La [comprobación en el solape](datos/control_sierra.json) compara ambos modelos del IGN a intervalos de 32 m antes de integrar la cordillera.
+- Las [comprobaciones de detalle](datos/control_detalle.json) comparan los 208 millones de valores codificados con el recorte original y los 418 bordes comunes. La altura de una tesela se guarda en pasos de 1/32 m. El error máximo añadido por esa codificación es de 0,015625 m. El error medio absoluto es de unos 0,0078 m. Estos valores se refieren a los nodos de detalle, antes de la interpolación y de la reducción de geometría con la distancia.
+- Las dos ediciones comparten la misma superficie de contacto en carrera, muestreada a 1 m tras suavizar el MDT con un filtro gaussiano de 1,2 m de desviación. La nieve, su espesor, las huellas, la luz y las puertas son interpretaciones para el juego.
+- En 20 km² que incluyen los cuatro recorridos y los nueve telesillas se han procesado [20 recortes LiDAR de 2023](datos/vuelo.json) con 200.471.116 puntos. No se cargan los LAZ en el navegador.
+- El arbolado visible incluye 131.908 copas tras despejar edificios, tendidos y zonas de paso. 89.064 proceden de [máximos locales del vuelo](datos/alturas_laser.json) y 42.844 del [modelo de altura de copas CHMv2](datos/Alturas_copas_CHMv2.tif). La detección puede fusionar árboles o dividir una misma copa. La especie, la ramificación y la carga de nieve son aproximadas.
+- En Labert el [límite de la nieve pisada](datos/lindes.json) se ajusta a las copas del borde. Las balizas siguen ese estrechamiento sin modificar el eje ni la superficie física.
+- El [extracto vectorial](datos/Entorno_OSM.geojson) y la [escena procesada](datos/estacion.json) aportan 55 huellas de edificio, 19 líneas de remonte y 124 referencias de apoyos en OpenStreetMap. Se han contrastado [36 cubiertas y ocho líneas de telesilla](datos/estructuras.json) con el vuelo. El nuevo Sarrau es posterior al vuelo. Las fachadas, las instalaciones y los apoyos sin medidas son reconstrucciones. El [diseño](DISENO.md) detalla las referencias utilizadas.
+- Los cuatro [tejados principales](DISENO.md#suelo-de-los-accesos-y-edificios-principales) se han separado en alas. El resto de los edificios tiene un grado de detalle variable. Las tipografías, carpinterías y proporciones de las fachadas son aproximadas.
+- La ubicación de las señales, la numeración de balizas, las redes, los cañones de nieve y la anchura de las pistas son propuestas visuales. Los rótulos del juego no sirven para orientarse en la estación real ni indican apertura.
+- El [inventario de tramos](datos/Tramos_3D.csv) contiene 131 ejes de pista y 19 de remonte. Un eje puede ser solo un fragmento de una pista. El [GeoJSON de origen](datos/Trazados_OSM.geojson) también conserva el antiguo telesilla Ampriu, excluido del visor. Las distancias de portada se calculan sobre el eje original muestreado en planta cada metro y su altura en el MDT. Se redondean las esquinas del eje al diseñar el circuito. La longitud recorrida de cada bajada depende de la trazada.
+- Perfiles en CSV con distancias, coordenadas, cota y pendiente longitudinal en ventana de 25 m de [Ampriu](datos/Perfil_Ampriu.csv), [Labert](datos/Perfil_Labert.csv), [Cogulla](datos/Perfil_Cogulla.csv) y [Marmotas](datos/Perfil_Marmotas.csv). Cerca de los extremos se acorta esa ventana.
+
+## Modelos editables
+
+[Cerler-terreno.glb](modelos/Cerler-terreno.glb) contiene la superficie en metros con normales y UV para Three.js o Blender. Tiene 346.474 vértices y 691.999 triángulos. La simplificación adaptativa usa una tolerancia de 1,1 m sobre una rejilla intermedia de 2 m. El GLB mantiene los límites de 8.000 × 6.500 m. El navegador usa su propia pirámide de resolución variable y genera el bosque, los edificios, los remontes, los carteles y los esquiadores al abrir el juego. El GLB contiene solo el relieve.
+
+Los archivos de Blender están en metros y agrupados por familia. [Sillas y pilonas](modelos/Cerler-telesillas.blend), [terminales](modelos/Cerler-terminales.blend), [accesos](modelos/Cerler-accesos.blend), [producción de nieve](modelos/Cerler-nieve.blend) y [árboles](modelos/Cerler-pinar.blend) contienen las piezas de partida. Pulsa **F12** en cada archivo para ver el conjunto con la cámara del taller. El navegador coloca y anima cada pieza y aplica los colores de la línea, los acabados y la luz de la estación.
+
+Puedes editar una copia en Blender y [llevar los cambios al juego](#pasar-un-retoque-de-blender-al-juego). Otra posibilidad es cambiar los [generadores](herramientas/modelado/) para reconstruir las piezas de forma repetible. Conserva una copia de los retoques manuales antes de ejecutar los generadores, que sustituyen los cinco originales.
+
+## Código y reconstrucción
+
+El [documento de diseño](DISENO.md) explica la dificultad, el movimiento, los saltos y las pruebas de calibración. El ZIP conserva los fuentes editables, los datos procesados y el resultado ya listo para abrir.
+
+El [cuaderno de diseño](Cuaderno-Cerler.html) permite comparar las dos ediciones del juego. Arrastra la línea de separación entre las capturas o elige **Antes** y **Ahora**. Puedes buscar por palabras, filtrar por tema y saltar desde cada imagen a la elección relacionada. El [registro de decisiones](DECISIONES.md) reúne la misma lista en texto, con los motivos y las alternativas consideradas.
+
+Para actualizar el cuaderno después de editar el registro, ejecuta `python herramientas/cuaderno.py` una vez instaladas las dependencias de Node.js. El programa reutiliza los PNG incluidos en el propio cuaderno. Para cambiar las capturas, usa `python herramientas/cuaderno.py --capturas ANTERIOR ACTUAL` con dos carpetas de PNG de 1120 × 686 píxeles. Los nombres de las escenas aparecen en `SCENES` dentro del script.
+
+Con Node.js 24 y npm, desde la raíz de la carpeta, se puede recompilar el juego a partir de los datos incluidos.
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+El comando de compilación genera las dos ediciones, la vista incrustada y la base de terreno. Las teselas ya están hechas. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
+
+### Preparar las herramientas de Blender
+
+Este paso es opcional. Para regenerar los modelos se usa Blender 4.5.9 mediante su módulo Python en un entorno separado con Python 3.11. El pinar se renderiza con Cycles. El atlas de ramas y el procesado de los materiales requieren FFmpeg con soporte WebP. El juego incluye los resultados.
+
+```sh
+uv venv --python 3.11 .venv-blender
+uv pip install --python .venv-blender/bin/python -r herramientas/modelado/requirements.txt
+```
+
+### Pasar un retoque de Blender al juego
+
+1. Guarda una copia del archivo fuera de `modelos/`. En el objeto con `exportar_cerler` activado, conserva la clave y el origen. Cambia la forma en modo Edición. Aplica la rotación, la escala y los modificadores. La pieza final debe ser una malla sin padre ni claves de forma.
+2. Usa materiales del archivo o duplícalos. El [exportador](herramientas/modelado/exportar.py) toma el color de visualización del material y sus propiedades `acabado` (0 a 13) y `nieve` (0 a 1). Los nodos de Cycles se quedan en Blender. Cada pieza admite hasta 16.384 vértices y 114.688 índices tras triangular y separar normales y materiales.
+3. En los árboles puedes mover, girar y escalar brotes o duplicarlos con **Alt+D** manteniendo el vínculo con su malla maestra. El exportador vuelve a renderizar las ramas y las copas con Cycles al escribir el pinar. Puedes añadir `--motor OPTIX` o `--motor CUDA` si tienes un equipo compatible.
+4. Sin `--escribir`, el comando compara las mallas y los ejes de las ramas con los datos del juego. Sin rutas de archivos, procesa los cinco originales. Para probar una copia sin tocar el juego, añade `--destino prueba` a la orden de escritura. Cuando estés conforme, ejecuta la orden sin ese parámetro y recompila.
+
+```sh
+.venv-blender/bin/python herramientas/modelado/exportar.py
+cp modelos/Cerler-telesillas.blend Sillas-editadas.blend
+# Abre Sillas-editadas.blend, edita y guarda antes de continuar.
+.venv-blender/bin/python herramientas/modelado/exportar.py Sillas-editadas.blend --escribir
+.venv-blender/bin/python herramientas/modelado/exportar.py Sillas-editadas.blend
+node pruebas/modelos.mjs
+npm run build -- --rapido
+```
+
+Para conservar el retoque como nuevo original, sustituye el archivo de la familia correspondiente en `modelos/` por tu copia. El juego abre los catálogos ya preparados. No necesita cargar Blender.
+
+### Regenerar las piezas y las superficies
+
+Este procedimiento parte de los generadores y sobrescribe las ediciones manuales en los originales.
+
+```sh
+for modelo in sillas terminales accesos nieve pinar
+do
+  .venv-blender/bin/python "herramientas/modelado/$modelo.py"
+done
+node herramientas/materiales.mjs
+npm run build
+```
+
+El pinar usa CPU por defecto. Con equipo compatible se puede ejecutar por separado con `--motor OPTIX` o `--motor CUDA`. La opción `--cache directorio` permite reutilizar las ramas renderizadas. Cambia de directorio si modificas su forma. Los materiales se preparan a partir de [texturas y cielos HDR](datos/origen_materiales.json). El script de Node permite pasar como primer argumento una carpeta con las descargas originales.
+
+### Regenerar la cartografía
+
+Para contrastar los perfiles existentes con el GeoTIFF de 50 cm, ejecuta `python pruebas/contraste_mdt.py` desde la carpeta del juego. Acepta como argumento otra ubicación del mismo recorte. Comprueba el sistema de referencia, el tamaño de píxel y las altitudes en las coordenadas del eje. El GeoTIFF original se conserva en la carpeta de cartografía, fuera del ZIP.
+
+La generación del entorno parte de [Entorno_OSM.geojson](datos/Entorno_OSM.geojson), del [recorte de copas](datos/Alturas_copas_CHMv2.tif) y de los derivados del vuelo incluidos. El preparador de bosque recupera las ventanas CHMv2 si falta ese ráster. Para actualizar la extracción se puede pasar un archivo XML OSM local con `python herramientas/estacion.py --osm ruta/al/recorte.osm`. Revisa los identificadores de los remontes y la coincidencia del vuelo antes de cambiar de fecha de referencia.
+
+Para reconstruir desde los originales se necesitan junto a esta carpeta `../Cerler-MDT50cm/`, con el recorte, el VRT y sus 15 GeoTIFF, `../Cerler-cartografia.zip`, `../Cerler-LiDAR-2023/originales/` y `../Cerler-Coberturas/`. Estos originales se mantienen fuera del paquete web. El preparador de la cordillera admite `--descargar` si faltan las hojas MDT05 y verifica sus huellas. El preparador general recupera la hoja Copernicus si falta. En ambos casos se comprueban las versiones. El módulo WebAssembly viene compilado.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python herramientas/cordillera.py
+python herramientas/preparar.py
+python herramientas/iluminacion.py --mapa
+python herramientas/laser.py ../Cerler-LiDAR-2023/originales .cache/laser
+python herramientas/copas_laser.py .cache/laser
+python herramientas/restituir.py .cache/laser
+python herramientas/estacion.py
+python herramientas/coberturas.py
+python herramientas/bosque.py
+python herramientas/circuitos.py
+python herramientas/perfiles.py
+python herramientas/malla.py
+sh herramientas/rasterizar.sh
+python pruebas/comprobar_alturas.py
+python pruebas/comprobar_sierra.py
+python pruebas/comprobar_cubiertas.py .cache/laser
+node pruebas/estacion.mjs --detalle
+npm run build
+npm test
+```
+
+### Pruebas y distribución
+
+Con `npm test` se comprueban también la continuidad de las cubiertas, los 13 recortes de terreno a 1 m, los cambios de detalle de la malla, la alineación y el giro de los rodillos, el balanceo de las sillas y las posturas de los viajeros. La prueba `node pruebas/estacion.mjs --detalle` comprueba el tendido y los accesos con las teselas de 50 cm. La opción `--paisaje` del navegador comprueba los ocho lugares a pie de pista, las capas, el seguimiento en las cuatro pistas, el rebobinado, el regreso a la cámara inicial y la descarga PNG sin avanzar el reloj. Con `--realismo` se comprueban las luces, los nueve telesillas, el enlace entre subida y descenso, la compañía en pista y el esquí libre.
+
+Para las pruebas de navegador, Playwright usa un perfil temporal. Puede usar un Chrome o Chromium del sistema, el ejecutable indicado en `CERLER_BROWSER` o su navegador instalado. La simulación táctil en escritorio complementa las pruebas en dispositivos físicos, que siguen pendientes.
+
+```sh
+python -m playwright install chromium
+python pruebas/cuaderno.py
+python herramientas/mediciones.py
+python pruebas/mediciones.py
+python pruebas/navegador.py
+python pruebas/navegador.py --incrustado
+python pruebas/navegador.py --paisaje
+python pruebas/navegador.py --realismo
+python pruebas/navegador.py --ligero --cpu --movil --realismo
+python pruebas/navegador.py --ligero --cpu --movil --paisaje
+python pruebas/navegador.py --ligero --cpu --movil
+python pruebas/navegador.py --ligero --sensacion
+python pruebas/navegador.py --ligero --cpu --movil --sensacion
+python pruebas/navegador.py --ligero --completa --pista ampriu --nieve dura
+python pruebas/navegador.py --completa --pista todas --practica
+python pruebas/navegador.py --completa --pista todas --practica --sin-ayudas
+npm run pendientes
+python pruebas/navegador.py --nvidia --sin-ayudas --completa --pista todas --pantalla 2560 1600 --medir /tmp/cerler-nativa
+python pruebas/navegador.py --nvidia --sin-ayudas --completa --pista todas --pantalla 1920 1080 --calidad alta --medir /tmp/cerler-1080
+python herramientas/empaquetar.py
+sha256sum -c SHA256SUMS.txt
+```
+
+Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo de cada fase, las demoras largas y la velocidad leída en el marcador. Para medir otra gráfica omite `--nvidia`. El piloto registra las imágenes que el juego entrega al navegador y mide la posición del cuerpo visible con el reloj de animación. El compositor del sistema y la pantalla física quedan fuera de esta prueba. El comando `npm run pendientes` actualiza los [perfiles de comparación](datos/pendientes.json). Para reconstruir el informe con la [tanda guardada](datos/rendimiento.json), ejecuta `python herramientas/mediciones.py`. Para sustituirla por resultados propios, añade `--nativa /tmp/cerler-nativa --fhd /tmp/cerler-1080`. Las capturas de la cámara conservan el encuadre de referencia del metro 804 de Marmotas.
+
+Las pruebas largas conducen mediante eventos de teclado, comprueban la llegada, las marcas separadas, la práctica y la recarga. La opción `--sensacion` comprueba el sonido, el control gradual, la cámara, la persistencia y un mando virtual. La prueba `--incrustado` requiere la vista generada por `npm run build` y verifica el teclado y la pausa al salir de un marco sin almacenamiento local. Las pruebas de vibración miden las órdenes enviadas a ese dispositivo simulado. Falta valorar la vibración con mandos físicos y la sensación de esquí con personas en equipos distintos.
+
+## Créditos
+
+- [IGN y CNIG · Modelo Digital del Terreno de 50 cm](https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm) · Obra derivada de MDT50cm-cob3 2022-2025 CC-BY 4.0 scne.es · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+- [IGN y CNIG · Tercera cobertura LiDAR](https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura) · Obra derivada de LiDAR-PNOA-cob3 2022-2025 CC-BY 4.0 scne.es. Detección de vegetación y estimación de instalaciones.
+- [IGN · MDT05](https://pnoa.ign.es/pnoa-lidar/productos-a-descarga) · Obra derivada del [servicio WCS de elevaciones](https://servicios.idee.es/wcs-inspire/mdt?request=GetCapabilities&service=WCS&version=2.0.1) del IGN · Elevacion25830_5 · CC BY 4.0 scne.es.
+- [IGN · Ortofoto-PNOA Máxima Actualidad](https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad) · Obra derivada CC-BY 4.0 scne.es. Estimación de la exposición de roca.
+- [ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221) · Zanaga et al. (2022). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Recorte, reproyección y agregación de clases de cobertura bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Poly Haven](https://polyhaven.com/license) · Materiales PBR y cielos bajo CC0. Texturas de nieve, roca, madera, mampostería y corteza, con cuatro cielos adaptados a la escena. El [inventario de materiales](datos/origen_materiales.json) identifica los originales.
+- [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) · Ecuaciones usadas para calcular la posición solar.
+- [© colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright/es) · Ejes, edificios y apoyos consultados el 27 de diciembre de 2026. La base vectorial de referencia y su adaptación se ofrecen con [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- [Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2)](https://registry.opendata.aws/dataforgood-fb-forestsv2/). Source imagery for CHM © 2016 Vantor. Accessed 27 December 2026. Recorte, reproyección a ETRS89 / UTM 31N, filtrado y adaptación a instancias de vegetación · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+- [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- [Licencias de las dependencias](LICENCIAS.txt) · Three.js, fflate, Lucide, Inter Tight, Barlow Condensed e IBM Plex Mono. Los textos se incluyen también dentro de los dos HTML.

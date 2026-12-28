@@ -1,0 +1,163 @@
+import { kmh } from './esqui.js';
+
+// Objetivo de cadencia para el modo automático. Los tres primeros niveles
+// conservan las mallas, sombras y materiales de Alta. Sólo cambia el tamaño
+// del lienzo. Los demás son los perfiles del modo Equilibrada original.
+export const levels = [
+  { quality: 'alta', cap: 4096000, slow: 0 },
+  { quality: 'alta', cap: 2304000, slow: 0 },
+  { quality: 'alta', cap: 1440000, slow: 0 },
+  { quality: 'media', cap: 1230000, slow: 0 },
+  { quality: 'media', cap: 850000, slow: 1 },
+  { quality: 'media', cap: 620000, slow: 2 },
+  { quality: 'media', cap: 510000, slow: 2, constrained: true },
+];
+
+export class FrameBudget {
+  constructor(compact) {
+    this.best = compact ? 3 : 0;
+    this.level = this.best;
+    this.target = 60;
+    this.idleCount = 0;
+    this.idleTime = 0;
+    this.retry = 12;
+    this.lock = 0;
+    this.reset();
+  }
+  get active() {
+    return levels[this.level];
+  }
+  reset() {
+    this.seconds = 0;
+    this.samples = 0;
+    this.missed = 0;
+    this.low = 0;
+    this.recovery = 0;
+    this.warmup = 4;
+  }
+  // En portada hay pulsos de pantalla sin trabajo 3D. Si un panel de
+  // 48 o 50 Hz marca el límite, perder resolución no dará más imágenes.
+  idle(dt) {
+    if (dt < 0.006 || dt > 0.022) {
+      this.idleCount = this.idleTime = 0;
+      return;
+    }
+    this.idleTime += dt;
+    if (++this.idleCount >= 32) {
+      this.target = Math.min(60, Math.round(this.idleCount / this.idleTime));
+      this.idleCount = this.idleTime = 0;
+    }
+  }
+  sample(dt, pixels) {
+    if (!(dt > 0) || dt > 0.25) {
+      this.reset();
+      return false;
+    }
+    if (this.warmup > 0) {
+      this.warmup--;
+      return false;
+    }
+    // Una carga aislada (por ejemplo, el primer modelo de una pilona) no
+    // debe provocar una bajada de calidad. La estadística visible, en cambio,
+    // siempre se calcula con el tiempo total de presentación.
+    this.seconds += Math.min(0.08, dt);
+    this.samples++;
+    if (dt > 1.125 / this.target) this.missed++;
+    this.lock = Math.max(0, this.lock - dt);
+    if (this.seconds < 1 || this.samples < 12) return false;
+    const fps = this.samples / this.seconds,
+      misses = this.missed / this.samples;
+    this.seconds = this.samples = this.missed = 0;
+    this.low = fps < this.target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
+    this.recovery = fps > this.target * 0.983 && misses < 0.022 ? this.recovery + 1 : 0;
+    const current = this.level;
+    if (this.low >= 2 || fps < this.target * 0.77) {
+      let next = current + 1;
+      // Evitar saltos entre dos topes que corresponden al mismo lienzo.
+      while (
+        next < levels.length &&
+        levels[next].quality === this.active.quality &&
+        levels[next].slow === this.active.slow &&
+        levels[next].cap >= pixels
+      )
+        next++;
+      if (fps < 38 && current < 3) next = 3;
+      if (next < levels.length) this.level = next;
+      if (this.probing) this.retry = Math.min(120, this.retry * 2);
+      this.probing = false;
+      this.lock = this.retry;
+    } else if (!this.lock && this.recovery >= 8 && this.level > this.best) {
+      this.probing = true;
+      this.level--;
+      while (
+        this.level > this.best &&
+        this.active.cap >= pixels &&
+        levels[this.level - 1].quality === this.active.quality &&
+        levels[this.level - 1].slow === this.active.slow
+      )
+        this.level--;
+    } else if (this.probing && this.recovery >= 6) {
+      this.probing = false;
+      this.retry = 12;
+    }
+    if (this.level === current) return false;
+    this.reset();
+    return true;
+  }
+}
+
+const decimal = (n) => n.toFixed(1).replace('.', ',');
+const profile = { alta: 'Alta', media: 'Equilibrada', baja: 'Fluida' };
+
+// Se cuentan únicamente dibujos del juego que ya han sido enviados al
+// navegador, independientemente de cuántos pasos de física hayan necesitado.
+export class RideMeter {
+  constructor(panel, renderer, enabled, gpuName = '') {
+    this.panel = panel;
+    this.renderer = renderer;
+    const info = panel.querySelectorAll('span');
+    [this.rate, this.size, this.sensor] = info;
+    this.source = renderer.gpu
+      ? (gpuName.match(/(?:RTX|GTX)\s+\d{3,4}(?:\s*Ti)?/i)?.[0] ??
+        (/Intel/i.test(gpuName) ? 'Intel' : /AMD|Radeon/i.test(gpuName) ? 'AMD' : 'WebGL 2'))
+      : 'CPU';
+    this.toggle(enabled);
+  }
+  toggle(enabled) {
+    this.panel.hidden = !enabled;
+    this.reset();
+  }
+  reset() {
+    this.start = null;
+    this.count = 0;
+    this.last = null;
+    this.rate.textContent = '— FPS · ' + this.source;
+    this.size.textContent = '';
+    this.sensor.textContent = '';
+  }
+  update(time, s, standing) {
+    if (this.panel.hidden) return;
+    const r = this.renderer;
+    if (this.start === null) this.start = time;
+    else this.count++;
+    const dt = time - this.start;
+    if (dt >= 800) {
+      this.rate.textContent = Math.round((1000 * this.count) / dt) + ' FPS · ' + this.source;
+      this.start = time;
+      this.count = 0;
+    }
+    if (this.last === null || time - this.last >= 125) {
+      this.last = time;
+      const size = r.canvas.width + ' × ' + r.canvas.height + ' · ' + profile[r.quality];
+      if (this.size.textContent !== size) this.size.textContent = size;
+      // Desnivel en la dirección del esquiador, en diez metros horizontales.
+      // Es distinto de la máxima pendiente de la ladera, sobre todo al cruzar.
+      const slope = -s.snow.grade(s.x, s.z, s.yaw, 5);
+      const degrees = (Math.atan(Math.abs(slope)) * 180) / Math.PI;
+      this.label = degrees < 0.5 ? 'Llano' : (slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+    }
+    const reading =
+      decimal(standing ? 0 : kmh(s.speed)) + ' km/h · ' + (s.airborne ? 'En vuelo' : this.label);
+    if (this.sensor.textContent !== reading) this.sensor.textContent = reading;
+  }
+}

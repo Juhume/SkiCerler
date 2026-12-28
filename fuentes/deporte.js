@@ -1,0 +1,195 @@
+import { RiderRig } from './articulacion.js';
+import { Athlete, markers, markerShadows, Tracks, Powder } from './esquiador.js';
+import { SnowSpray } from './polvo.js';
+import { clamp } from './dem.js';
+import { lightSkier, lightSnow } from './sombras.js';
+
+export class Sports {
+  constructor(render, overlay, course, rig) {
+    this.rendering = render;
+    this.overlay = overlay;
+    this.sign = document.getElementById('gateSign');
+    this.course = course;
+    this.rig = rig;
+    this.ctx = overlay.getContext('2d');
+    this.powder = new Powder();
+    this.player = new Athlete();
+    this.player.survey = rig.survey;
+    if (render.gpu) {
+      lightSnow(this.powder, render.u);
+      this.player.enableMaterials();
+      this.player.rigging = new RiderRig(this.player);
+      lightSkier(this.player.mesh, render.u, true, this.player.rigging);
+    }
+    this.ghost = new Athlete(true);
+    this.changeCourse(course);
+  }
+  setLighting(light) {
+    this.player.lighting = this.ghost.lighting = light;
+    this.tracks.lighting = light;
+    markerShadows(this.course, light, this.shadows);
+    this.captured = false;
+  }
+  changeCourse(course) {
+    const render = this.rendering;
+    if (this.gates) {
+      for (const piece of [this.gates, this.tracks, this.shadows]) {
+        if (render.objects) render.objects.remove(piece.mesh);
+        piece.geo.dispose();
+        piece.mesh.material.dispose();
+      }
+    } else if (render.objects) render.objects.add(this.player.mesh, this.ghost.mesh, this.powder.mesh);
+    this.course = course;
+    this.gates = markers(course);
+    if (render.gpu) lightSkier(this.gates.mesh, render.u);
+    this.player.lighting = this.ghost.lighting = render.lighting;
+    this.shadows = markerShadows(course, render.lighting);
+    this.tracks = new Tracks(course.snow);
+    this.tracks.lighting = render.lighting;
+    if (render.gpu) {
+      lightSnow(this.shadows, render.u);
+      lightSnow(this.tracks, render.u);
+    }
+    if (render.objects) render.objects.add(this.gates.mesh, this.tracks.mesh, this.shadows.mesh);
+    else render.bodies = [this.gates, this.shadows, this.tracks, this.player, this.ghost, this.powder];
+    render.raceLine(course);
+    this.reset();
+  }
+  reset() {
+    this.tracks.clear();
+    this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
+    this.powder.mesh.visible = false;
+    this.live = false;
+  }
+  clear() {
+    if (!this.live) return;
+    this.sign.hidden = true;
+    this.overlay.hidden = true;
+    this.live = false;
+  }
+  render(run, ghost, chase, dt, photo = false) {
+    this.live = true;
+    this.run = run;
+    this.gates.mesh.visible = this.shadows.mesh.visible = !run.freeSki;
+    this.player.photograph = photo;
+    this.player.compact = !!(chase && !photo && this.rendering.slow === 2 && !this.rendering.gpu);
+    if (this.rendering.api) this.player.exposure = this.rendering.api.visibility(run.x, run.z);
+    this.player.pose(run, chase, this.rig.cam);
+    if (!photo) this.tracks.update(run, this.player, chase);
+    this.ghost.mesh.visible = false;
+    if (ghost && Math.hypot(run.x - ghost.x, run.z - ghost.z) > 2.1) this.ghost.pose(ghost, true);
+    if (photo) {
+      if (!this.captured) {
+        this.tracks.paint(run, this.player);
+        this.rendering.rider(run, this.rendering.gpu ? this.player : this.player.photoShadow(run));
+      }
+      this.powder.update(this.spray.flakes, this.rig.cam);
+      this.captured = true;
+      return;
+    }
+    this.captured = false;
+    if (chase && this.rendering.gpu) this.rendering.rider(run, this.player);
+    else {
+      const shadow = this.rendering.shadowCanvas.getContext('2d', { willReadFrequently: true });
+      this.player.shadow(shadow, run);
+      this.rendering.rider(run);
+    }
+    if (dt > 0) this.spray.step(run, Math.min(dt, 0.12), this.player.tails);
+    if (chase) this.powder.update(this.spray.flakes, this.rig.cam);
+    else this.powder.mesh.visible = false;
+  }
+  gateSign(g) {
+    if (this.lastGate === g) return this.sign;
+    this.lastGate = g;
+    const icon = this.sign;
+    const c = icon.getContext('2d');
+    c.resetTransform();
+    c.clearRect(0, 0, icon.width, icon.height);
+    c.setTransform(2, 0, 0, 2, 88, 102);
+    const label = g === this.course.finish ? 'META' : String(g.i + 1);
+    const w = g === this.course.finish ? 58 : 32;
+    const color = g === this.course.finish ? '#142639' : g.i % 2 ? '#1656c7' : '#e83a16';
+    c.shadowColor = '#172b4666';
+    c.shadowBlur = 12;
+    c.shadowOffsetY = 4;
+    c.beginPath();
+    c.roundRect(-w / 2, -38, w, 27, 9);
+    c.fillStyle = color;
+    c.fill();
+    c.strokeStyle = '#fffffff0';
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.shadowColor = 'transparent';
+    c.fillStyle = '#fff';
+    c.font = 'bold 14px Inter,Arial';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(label, 0, -24);
+    c.beginPath();
+    c.moveTo(-7, -6);
+    c.lineTo(0, 0);
+    c.lineTo(7, -6);
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.stroke();
+    c.lineWidth = 3;
+    c.strokeStyle = color;
+    c.stroke();
+
+    return icon;
+  }
+  after(input) {
+    const c = this.ctx,
+      s = this.run,
+      r = this.rig;
+    // El dorsal se pinta una vez por puerta. Mover su pequeña superficie
+    // evita borrar otro lienzo de pantalla completa durante todo el descenso.
+    const g = this.course.gates[s.next] || this.course.finish,
+      dist = g.d - s.d;
+    let visible = false;
+    if (!s.freeSki && dist > 5) {
+      const p = r.project(g.x, g.y + (g === this.course.finish ? 5.3 : 2.68), g.z);
+      if (p && p.x >= 0 && p.x <= r.w) {
+        const sign = this.gateSign(g);
+        const pad = g === this.course.finish ? 33 : 20;
+        sign.style.transform =
+          'translate3d(' + (clamp(p.x, pad, r.w - pad) - 44) + 'px,' + (p.y - 57) + 'px,0)';
+        visible = true;
+      }
+    }
+    this.sign.toggleAttribute('hidden', !visible);
+    const jumping = !s.freeSki && (s.airborne || s.charge > 0.05);
+    this.overlay.toggleAttribute('hidden', !jumping && !input?.drag);
+    if (this.overlay.hidden) return;
+    const scale = this.overlay.width / r.w;
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    c.clearRect(0, 0, r.w + 2, r.h + 2);
+    if (jumping) {
+      const value = s.airborne ? Math.min(1, s.airTime / 0.83) : Math.min(1, s.charge / 0.5);
+      const x = r.w * 0.5,
+        y = r.h * 0.735;
+      c.beginPath();
+      c.roundRect(x - 48, y, 96, 6, 3);
+      c.fillStyle = '#1a2e47a1';
+      c.fill();
+      c.beginPath();
+      c.roundRect(x - 48, y, 96 * value, 6, 3);
+      c.fillStyle = s.airborne ? '#fff' : '#ff643d';
+      c.fill();
+      c.textBaseline = 'bottom';
+      c.textAlign = 'center';
+      c.font = '650 13px Inter,sans-serif';
+      c.shadowColor = '#081728';
+      c.shadowBlur = 5;
+      c.fillStyle = '#fff';
+      c.fillText(
+        s.airborne ? s.airDistance.toFixed(1).replace('.', ',') + ' m de vuelo' : 'Suelta para saltar',
+        x,
+        y - 6
+      );
+      c.shadowColor = 'transparent';
+    }
+    input?.draw(c);
+  }
+}

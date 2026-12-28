@@ -1,0 +1,327 @@
+import { poseShader } from './articulacion.js';
+import { reflection, equipment } from './acabados.js';
+import {
+  DepthTexture,
+  DoubleSide,
+  LessEqualCompare,
+  LinearFilter,
+  Matrix4,
+  Mesh,
+  OrthographicCamera,
+  Scene,
+  ShaderMaterial,
+  Vector3,
+  WebGLRenderTarget,
+} from 'three';
+
+// Compartir referencias para que un cambio de hora o de resolución no deje
+// ningún programa con un atlas o una dirección de luz anteriores.
+export function lightUniforms(u) {
+  const keys = [
+    'sun',
+    'sunlight',
+    'skylight',
+    'haze',
+    'glow',
+    'mist',
+    'dome',
+    'cloudiness',
+    'lightChannel',
+    'detailLevel',
+    'winter',
+    'grain',
+    'timberMap',
+    'wallMap',
+    'barkMap',
+    'snowMap',
+    'sceneryDepth',
+    'shadeVP',
+    'hasShade',
+    'shadePixel',
+    'atlas',
+    'lightSize',
+    'solarMap',
+    'bodyDepth',
+    'bodyVP',
+    'bodyPixel',
+    'hasBody',
+    'nearbyHeight',
+    'distantHeight',
+    'coverMap',
+  ];
+  return Object.fromEntries(keys.map((k) => [k, u[k]]));
+}
+
+// Segundo frustum de 4,6 m, centrado en el esquiador. Un mapa de toda la
+// estación con el mismo paso que un bastón no cabría en un teléfono.
+export class CharacterShadows {
+  constructor(render) {
+    this.render = render;
+    this.scene = new Scene();
+    this.cam = new OrthographicCamera(-2.3, 2.3, 2.3, -2.3, 0.02, 48);
+    this.center = new Vector3();
+    this.end = new Vector3();
+    Object.assign(render.u, {
+      bodyDepth: { value: null },
+      bodyVP: { value: new Matrix4() },
+      hasBody: { value: false },
+      bodyPixel: { value: 1 / 512 },
+    });
+  }
+  prepare(body) {
+    if (!this.mesh) {
+      this.mesh = new Mesh(
+        body.geo,
+        new ShaderMaterial({
+          vertexShader: 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+          fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
+          colorWrite: false,
+          side: DoubleSide,
+        })
+      );
+      this.simpleMaterial = this.mesh.material;
+      this.mesh.frustumCulled = false;
+      this.scene.add(this.mesh);
+    }
+    if (body.rigging) {
+      this.jointMaterial ??= new ShaderMaterial({
+        uniforms: body.rigging.uniforms,
+        vertexShader:
+          poseShader + 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(articulated(),1.); }',
+        fragmentShader: this.simpleMaterial.fragmentShader,
+        colorWrite: false,
+        side: DoubleSide,
+      });
+      this.jointMaterial.uniforms = body.rigging.uniforms;
+    }
+    this.mesh.material = body.rigging ? this.jointMaterial : this.simpleMaterial;
+    this.mesh.geometry = body.geo;
+  }
+  draw(body) {
+    const { gpu, u, compact } = this.render;
+    u.hasBody.value = !!body;
+    if (!body) return;
+    const size = u.detailLevel.value > 1 ? 1024 : compact || !u.detailLevel.value ? 384 : 512;
+    if (!this.target || this.target.width !== size) {
+      this.target?.dispose();
+      const depth = new DepthTexture(size, size);
+      depth.minFilter = depth.magFilter = LinearFilter;
+      depth.compareFunction = LessEqualCompare;
+      this.target = new WebGLRenderTarget(size, size, { depthTexture: depth });
+      u.bodyDepth.value = depth;
+      u.bodyPixel.value = 1 / size;
+    }
+    this.prepare(body);
+    const c = this.cam,
+      target = this.center.setFromMatrixPosition(body.transform);
+    if (!u.descent.value) u.rider.value.set(target.x, target.z, target.y, 1);
+    for (let i = 0; i < 2; i++) {
+      const ski = (i ? u.bootB : u.bootA).value;
+      const tail = this.end.copy(body.joints[8 + 7 * i]).applyMatrix4(body.transform);
+      ski.x = tail.x;
+      ski.y = tail.z;
+      const tip = this.end.copy(body.joints[9 + 7 * i]).applyMatrix4(body.transform);
+      ski.z = tip.x;
+      ski.w = tip.z;
+    }
+    target.y += 0.77;
+    c.position.copy(target).addScaledVector(u.sun.value, 12);
+    c.lookAt(target);
+    c.updateMatrixWorld(true);
+    u.bodyVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    const last = gpu.getRenderTarget();
+    gpu.setRenderTarget(this.target);
+    gpu.clear();
+    gpu.render(this.scene, c);
+    gpu.setRenderTarget(last);
+  }
+}
+
+export const solar = `
+uniform vec3 sun,skylight,sunlight,glow,haze,lightChannel;
+uniform float cloudiness,mist,detailLevel,winter;
+uniform sampler2D dome;
+uniform sampler2D grain;
+const float TAU=6.28318530718;
+vec2 skyUV(vec3 ray){
+  return vec2(.5+atan(ray.x,-ray.z)/TAU,clamp(1.-ray.y,.001,.999));
+}
+vec3 skySample(vec3 ray,float lod){
+  return textureLod(dome,skyUV(ray),lod).rgb;
+}
+// Exposición común. Mantener el contraste a media luz y comprimir las altas
+// luces sobre el blanco para conservar estrías y nieve a pleno sol.
+vec3 expose(vec3 radiance){
+  vec3 c=sqrt(max(radiance,vec3(0.)));
+  vec3 h=max(c-.865,vec3(0.));
+  return min(c,vec3(.865))+.135*(1.-exp(-h*7.40741));
+}
+float square(float x){return x*x;}
+float fifth(float x){return x*x*x*x*x;}
+vec3 airTint(vec3 ray){
+  float toward=max(.0,dot(ray,sun));
+  float warm=toward*toward*toward;
+  return mix(haze,glow,.87*warm);
+}
+`;
+
+export const sunMap =
+  solar +
+  `
+uniform highp sampler2DShadow sceneryDepth,bodyDepth;
+uniform mat4 shadeVP,bodyVP;
+uniform bool hasShade,hasBody;
+uniform float shadePixel,bodyPixel;
+uniform sampler2D atlas,solarMap;
+uniform float lightSize;
+vec3 normalMap(vec2 local){
+  return texture2D(atlas,local*((lightSize-1.)/(lightSize*8192.))+.5).rgb;
+}
+float directAt(vec2 local){
+  return dot(texture2D(solarMap,local/(2049.*4.)+.5).rgb,lightChannel);
+}
+// Filtrado por comparación en hardware. Las cuatro posiciones giradas
+// cubren 16 muestras y atenúan el escalón de un solo texel en las diagonales.
+float penumbra(highp sampler2DShadow map,vec3 loc,float pixel){
+  if(detailLevel<.5)return 1.-texture(map,loc);
+  vec3 tap=vec3(.685*pixel,.347*pixel,0.);
+  vec3 alt=vec3(-tap.y,tap.x,0.);
+  return 1.-.25*(texture(map,loc-tap)+texture(map,loc+tap)+texture(map,loc-alt)+texture(map,loc+alt));
+}
+float stationShade(vec3 point,float bias){
+  if(!hasShade)return 0.;
+  vec3 loc=(shadeVP*vec4(point,1.)).xyz*.5+.5;
+  float border=max(abs(loc.x-.5),abs(loc.y-.5));
+  if(border>.497 || loc.z>1. || loc.z<0.)return 0.;
+  loc.z-=bias;
+  return penumbra(sceneryDepth,loc,shadePixel)*(1.-smoothstep(.41,.498,border));
+}
+float bodyShade(vec3 p,float bias){
+  if(!hasBody)return 0.;
+  vec3 q=(bodyVP*vec4(p,1.)).xyz*.5+.5;
+  if(max(abs(q.x-.5),abs(q.y-.5))>.498 || q.z<0. || q.z>1.)return 0.;
+  q.z-=bias;
+  return penumbra(bodyDepth,q,bodyPixel)*(1.-smoothstep(.81,1.,q.z));
+}
+`;
+
+export const receiveSun =
+  sunMap +
+  `
+varying vec3 siteWorld;
+vec3 geometricNormal(){
+    // Derivar posiciones relativas al ojo para retener precisión milimétrica.
+    vec3 slope=cross(dFdx(siteWorld),dFdy(siteWorld));
+    return slope*inversesqrt(max(dot(slope,slope),1e-16));
+}
+float siteLight(vec3 p,vec3 n,float cosine) {
+    float bias=.000073+shadePixel*(.046+.264*(1.-abs(cosine)));
+    float coarse=stationShade(p+n*.021,bias);
+    float close=bodyShade(p+n*.0034,.00005+bodyPixel*.146*(1.-abs(cosine)));
+    return directAt(p.xz-.25)*(1.-max(coarse,close));
+}
+vec3 daylight(vec3 base,float directional){
+    vec3 p=siteWorld+cameraPosition;
+    vec3 n=geometricNormal();
+    float d=length(siteWorld);
+    float facing=dot(n,sun);
+    float lit=siteLight(p,n,facing);
+    float ao=normalMap(p.xz-.25).b;
+    vec3 indirect=skylight*(.8+.16*n.y)+vec3(.117,.109,.094)*(.95-.64*n.y);
+    indirect*=.692+.385*ao;
+    float penumbra=mix(max(.0,facing),.42,cloudiness);
+    vec3 key=sunlight*lit*(.12+.92*penumbra);
+    vec3 gain=(indirect+key)*mix(1.26,1.07,directional);
+    vec3 col=expose(base*base*gain);
+    return mix(col,airTint(siteWorld/max(.01,d)),smoothstep(80.,2900.,d)*.5);
+}
+`;
+
+export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
+  const mat = mesh.material;
+  Object.assign(mat.uniforms, lightUniforms(uniforms));
+  if (detailed) {
+    if (rig) Object.assign(mat.uniforms, rig.uniforms);
+    mat.vertexShader =
+      (rig ? poseShader + '\n#define ARTICULATED\n' : '') +
+      `
+      attribute vec4 paint,finish;
+      attribute vec3 seam;
+      varying vec4 tone,fibre;
+      varying vec3 siteWorld,pattern;
+      void main(){
+        tone=paint; fibre=finish; pattern=seam;
+        vec3 p=position;
+        #ifdef ARTICULATED
+        if(segment>.5){
+          mat4 joint=joints[int(segment)];
+          p=rigOrigin+(joint*vec4(position,1.)).xyz;
+          fibre.xyz=mat3(joint)*vec3(finish.x,finish.y*joint[3].w,finish.z);
+        }
+        #endif
+        siteWorld=p-cameraPosition;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`;
+    mat.fragmentShader = receiveSun + reflection + equipment;
+    return;
+  }
+  mat.vertexShader = `
+ varying vec4 tone;
+ varying vec3 siteWorld;
+ attribute vec4 paint;
+ void main(){
+   tone=paint;
+   siteWorld=position-cameraPosition;
+   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+ }`;
+  mat.fragmentShader =
+    receiveSun +
+    `
+ varying vec4 tone;
+ void main(){
+   vec3 cloth=daylight(tone.rgb,0.);
+   gl_FragColor=vec4(cloth,tone.a);
+ }`;
+}
+
+// El polvo, la nieve desplazada por los cantos y las sombras de las puertas
+// son capas translúcidas. Se iluminan en su punto de origen, antes de mezclar.
+export function lightSnow(batch, uniforms) {
+  const mat = batch.mesh.material;
+  Object.assign(mat.uniforms, lightUniforms(uniforms), { effect: { value: batch.effect } });
+  mat.vertexShader = `
+    attribute vec4 paint;
+    varying vec4 pigment;
+    varying vec3 local;
+    void main() {
+      local=position-cameraPosition;
+      pigment=paint;
+      gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+    }`;
+  mat.fragmentShader =
+    sunMap +
+    `
+    varying vec4 pigment;
+    varying vec3 local;
+    uniform int effect;
+    void main() {
+      vec3 p=local+cameraPosition;
+      float lit=directAt(p.xz-.25)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
+      if(effect==3){
+        gl_FragColor=vec4(pigment.rgb,pigment.a*lit);
+        return;
+      }
+      vec3 tint;
+      float sparkle=0.;
+      if(effect==1){
+        float back=max(0.,dot(normalize(local),sun));
+        float scatter=.68+.41*pow(back,3.);
+        tint=expose(skylight*1.22+sunlight*lit*scatter);
+        sparkle=.071*lit*(1.-cloudiness);
+      }else{
+        tint=expose(skylight*1.04+sunlight*lit*(.24+.77*sun.y));
+      }
+      vec3 color=pigment.rgb*min(vec3(1.),tint+sparkle);
+      gl_FragColor=vec4(color,pigment.a);
+    }`;
+}

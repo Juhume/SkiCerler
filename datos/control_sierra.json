@@ -1,0 +1,16 @@
+{
+  "paso_comparacion_m": 32,
+  "muestras_en_solape": 50250,
+  "mediana_diferencia_m": 0.00537109375,
+  "mediana_diferencia_absoluta_m": 0.406982421875,
+  "p95_diferencia_absoluta_m": 1.478161621093749,
+  "nota": "Comparación entre dos modelos de terreno de distinta procedencia y resolución. No mide la precisión absoluta.",
+  "ligero": {
+    "nodos_exteriores": 47368,
+    "error_maximo_codificacion_m": 0.25
+  },
+  "niveles": {
+    "nodos_exteriores": 754912,
+    "error_maximo_codificacion_m": 0.0625
+  }
+}

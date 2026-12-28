@@ -1,0 +1,25 @@
+node_modules/
+__pycache__/
+.venv/
+.ruff_cache/
+datos/aux_2m.npy
+datos/Pirineos_GLO30.tif
+*.zip
+.DS_Store
+datos/aux_sierra.npy
+.venv-blender/
+.cache/
+
+# El juego se reconstruye con npm run build
+/index.html
+/Cerler-ligero.html
+/datos/Vista.html
+/terreno/base.js
+/Mediciones-Cerler.html
+/SHA256SUMS.txt
+*.zip.sha256
+*.blend[0-9]*
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,1032 @@
+import { Equipment } from './equipo.js';
+import { DEFAULT_LIGHT } from './luz.js';
+import {
+  BufferGeometry,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  BufferAttribute,
+  Mesh,
+  ShaderMaterial,
+  DynamicDrawUsage,
+  DoubleSide,
+  Vector3,
+  Matrix4,
+  Euler,
+} from 'three';
+import { clamp, mix, smooth } from './dem.js';
+
+const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+const UP = vec(0, 1, 0),
+  BACK = vec(0, 0, 1);
+const white = 0xfafff7,
+  ink = 0x162638,
+  night = 0x0b1622,
+  navy = 0x213c58,
+  metal = 0x9caeb3,
+  orange = 0xff4c1c,
+  red = 0xe83720,
+  blue = 0x1b5bde;
+
+// Lote de mallas de color por vértice, compartido por WebGL y la ruta de CPU.
+// Un deportista es una llamada de dibujo. En local +Y apunta al casco y -Z hacia delante.
+class Batch {
+  constructor(capacity, transparent = false) {
+    this.data = new Float32Array(7 * capacity);
+    this.index = new Uint16Array(capacity * 7);
+    this.geo = new BufferGeometry();
+    this.stream = new InterleavedBuffer(this.data, 7);
+    this.stream.setUsage(DynamicDrawUsage);
+    this.geo.setAttribute('position', new InterleavedBufferAttribute(this.stream, 3, 0));
+    this.geo.setAttribute('paint', new InterleavedBufferAttribute(this.stream, 4, 3));
+    this.geo.setIndex(new BufferAttribute(this.index, 1).setUsage(DynamicDrawUsage));
+    this.geo.setDrawRange(0, 0);
+    this.transform = new Matrix4();
+    this.lighting = DEFAULT_LIGHT;
+    this.light = this.lighting.sun.clone();
+    this.ghost = transparent;
+    this.mesh = new Mesh(
+      this.geo,
+      new ShaderMaterial({
+        transparent,
+        depthWrite: !transparent,
+        side: DoubleSide,
+        forceSinglePass: true,
+        vertexShader:
+          '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 paint; varying vec4 tone; void main(){ tone=paint; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}',
+        fragmentShader:
+          '#include <logdepthbuf_pars_fragment>\nvarying vec4 tone; void main(){\n#include <logdepthbuf_fragment>\n gl_FragColor=tone;}',
+      })
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.reset();
+  }
+  reset() {
+    this.n = 0;
+    this.j = 0;
+    this.rigging?.begin();
+    this.transform.identity();
+    this.light.copy(this.lighting.sun);
+  }
+  frame(x, y, z, yaw, pitch = 0, roll = 0) {
+    this.transform.makeRotationFromEuler(new Euler(pitch, -yaw, roll, 'YXZ')).setPosition(x, y, z);
+    this.light.copy(this.lighting.sun).transformDirection(this.transform.clone().invert());
+  }
+  pt(x, y, z, color, light = 1, opacity = 1) {
+    const out = this.data,
+      q = this.n * 7,
+      m = this.transform.elements;
+    if (this.appearance) {
+      // Bastones, cantos y otras piezas rígidas usan la normal de la cara.
+      this.appearance[q + 3] = -2;
+      this.appearance[q + 4] = x;
+      this.appearance[q + 5] = y;
+      this.appearance[q + 6] = z;
+    }
+    out[q] = m[0] * x + m[4] * y + m[8] * z + m[12];
+    out[q + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+    out[q + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+    if (this.ghost) {
+      out[q + 3] = 0.1 * light;
+      out[q + 4] = 0.72 * light;
+      out[q + 5] = 0.94 * light;
+      out[q + 6] = opacity * 0.37;
+    } else {
+      out[q + 3] = ((color >> 16) * light) / 255;
+      out[q + 4] = (((color >> 8) & 255) * light) / 255;
+      out[q + 5] = ((color & 255) * (0.16 + 0.84 * light)) / 255;
+      out[q + 6] = opacity;
+    }
+    return this.n++;
+  }
+  tri(a, b, c) {
+    const f = this.index;
+    f[this.j++] = a;
+    f[this.j++] = b;
+    f[this.j++] = c;
+  }
+  quad(a, b, c, d) {
+    this.tri(a, b, c);
+    this.tri(a, c, d);
+  }
+  panel(a, b, c, d, col, lum = 1) {
+    const f = this.n;
+    for (const p of [a, b, c, d]) this.pt(p.x, p.y, p.z, col, lum);
+    this.quad(f, f + 1, f + 2, f + 3);
+  }
+  // Anillos elípticos a lo largo del eje de una extremidad, con tapas y
+  // radios independientes. Las bandas de color se mantienen al animar la pose.
+  loft(a, b, rings, count = 10) {
+    const axis = b.clone().sub(a),
+      unit = axis.clone().normalize();
+    const side = vec()
+      .crossVectors(unit, Math.abs(unit.z) < 0.94 ? BACK : UP)
+      .normalize();
+    const back = vec().crossVectors(side, unit);
+    const dotX = this.light.dot(side),
+      dotZ = this.light.dot(back),
+      dotY = this.light.dot(unit);
+    const start = this.n;
+    for (let j = 0; j < rings.length; j++) {
+      const [t, w, h, col, extra = 0] = rings[j];
+      const p = a.clone().addScaledVector(axis, t).addScaledVector(back, extra);
+      const lum = j === 0 ? -0.24 : j === rings.length - 1 ? 0.34 : 0;
+      for (let i = 0; i < count; i++) {
+        const angle = (2 * Math.PI * i) / count;
+        const x = Math.cos(angle),
+          z = Math.sin(angle);
+        const intensity = clamp(0.807 + 0.31 * (x * dotX + z * dotZ) + lum * dotY, 0.49, 1.13);
+        this.pt(
+          p.x + x * w * side.x + z * h * back.x,
+          p.y + x * w * side.y + z * h * back.y,
+          p.z + x * w * side.z + z * h * back.z,
+          col,
+          intensity
+        );
+        if (j > 0) {
+          const now = this.n - 1,
+            next = now + (i === count - 1 ? 1 - count : 1);
+          this.quad(now - count, now, next, next - count);
+        }
+      }
+    }
+    const end = this.n - count;
+    for (let i = 1; i < count - 1; i++) {
+      this.tri(start, start + i, start + i + 1);
+      this.tri(end, end + i + 1, end + i);
+    }
+  }
+  limb(a, b, r, s, color, count = 9) {
+    this.loft(
+      a,
+      b,
+      [
+        [0, r, r, color],
+        [1, s, s, color],
+      ],
+      count
+    );
+  }
+  done() {
+    this.rigging?.finish(this);
+    if (this.n > this.data.length / 7 || this.j > this.index.length)
+      throw Error('Capacidad de geometría excedida');
+    this.geo.setDrawRange(0, this.j);
+    this.stream.clearUpdateRanges();
+    this.stream.addUpdateRange(0, (this.rigging?.upload ?? this.n) * 7);
+    this.stream.needsUpdate = true;
+    if (this.appearanceStream) {
+      this.appearanceStream.clearUpdateRanges();
+      this.appearanceStream.addUpdateRange(0, (this.rigging?.upload ?? this.n) * 7);
+      this.appearanceStream.needsUpdate = true;
+    }
+    this.geo.index.clearUpdateRanges();
+    this.geo.index.addUpdateRange(0, this.rigging?.faces ?? this.j);
+    this.geo.index.needsUpdate = true;
+    this.mesh.visible = true;
+  }
+}
+
+// Balizas de entrenamiento virtuales. Sirven de referencia de escala y
+// velocidad incluso cuando se desactiva la línea de trazada.
+function stakes(course, place) {
+  const interval = course.length < 300 ? 17 : 27;
+  for (let d = 13; d < course.length - 8; d += interval)
+    for (const side of [-1, 1]) {
+      const width = course.length < 300 ? 15.7 : 17.2;
+      place(course.at(d, side * width), side);
+    }
+}
+
+// Intersección con el terreno de los rayos procedentes de mástiles y lonas.
+// Se precalcula al elegir una pista. El esquiador utiliza una sombra móvil.
+export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
+  b.reset();
+  b.effect = 3;
+  b.blend = true;
+  const { x: sx, y: sy, z: sz } = light.sun;
+  const across = Math.hypot(sx, sz);
+  b.mesh.material.transparent = true;
+  b.mesh.material.depthWrite = false;
+  const snow = course.snow;
+  const point = (p, h, lateral = 0) => {
+    const x = p.x + lateral * Math.cos(p.yaw),
+      z = p.z + lateral * Math.sin(p.yaw),
+      y = p.y + h;
+    let lo = 0,
+      hi = 0;
+    const above = (t) => y - sy * t > snow.height(x - sx * t, z - sz * t);
+    while (hi < 16 && above(hi)) hi += 0.5;
+    lo = Math.max(0, hi - 0.5);
+    for (let i = 0; i < 8; i++) {
+      const mid = (lo + hi) * 0.5;
+      if (above(mid)) lo = mid;
+      else hi = mid;
+    }
+    return { x: x - sx * hi, z: z - sz * hi };
+  };
+  const strip = (a, c, r, t, opacity = 0.235) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(a.x - c.x, a.z - c.z) / 0.55)),
+      k = b.n;
+    for (let i = 0; i <= n; i++)
+      for (const side of [-1, 1]) {
+        const x = a.x + ((c.x - a.x) * i) / n + r * side,
+          z = a.z + ((c.z - a.z) * i) / n + t * side;
+        b.pt(x, snow.height(x, z) + 0.022, z, 0x243b62, 1, opacity * (1 - 0.89 * light.cloudy));
+      }
+    for (let i = 0; i < n; i++) {
+      const j = k + 2 * i;
+      b.quad(j, j + 1, j + 3, j + 2);
+    }
+  };
+  const pole = (p, h, r, alpha) => strip(p, point(p, h), (sz * r) / across, (-sx * r) / across, alpha);
+  stakes(course, (p) => pole(p, 1.67, 0.047, 0.195));
+  for (const g of course.gates)
+    for (const side of [-1, 1]) {
+      const p = course.at(g.d, g.offset + side * g.r);
+      pole(p, 2.25, 0.057);
+      const o = point(p, 0, side),
+        t = point(p, 2, side);
+      strip(o, t, (0.043 * sz) / across, (-0.043 * sx) / across);
+      const a = point(p, 1.21),
+        c = point(p, 2.1);
+      const x = 0.5 * side * Math.cos(p.yaw),
+        z = 0.5 * side * Math.sin(p.yaw);
+      strip({ x: a.x + x, z: a.z + z }, { x: c.x + x, z: c.z + z }, x, z, 0.288);
+    }
+  b.done();
+  return b;
+}
+
+// Las dos cumbres de la chaqueta, estampadas sobre la lona. Recortar el
+// dibujo por pliegue mantiene la tinta sobre el tejido al mirarlo de canto.
+function gateFabric(b, side, shade, phase) {
+  const clip = (poly, x, dir) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i],
+        q = poly[(i + 1) % poly.length];
+      const inA = (a[0] - x) * dir >= 0,
+        inQ = (q[0] - x) * dir >= 0;
+      if (inA) out.push(a);
+      if (inA !== inQ) out.push([x, mix(a[1], q[1], (x - a[0]) / (q[0] - a[0]))]);
+    }
+    return out;
+  };
+  const peaks = [
+    [
+      [-0.51, -0.244],
+      [-0.05, 0.31],
+      [0.049, 0.113],
+      [-0.074, 0.005],
+    ],
+    [
+      [-0.51, -0.244],
+      [-0.071, 0.014],
+      [-0.279, -0.244],
+    ],
+    [
+      [-0.17, -0.244],
+      [0.23, 0.243],
+      [0.48, -0.244],
+    ],
+  ].map((poly) => poly.map(([x, y]) => [0.5 + 0.69 * x, 1.633 + 0.69 * y]));
+  const fold = (u) => Math.sin(Math.PI * u) * (-0.068 + 0.029 * Math.sin(13 * u + phase));
+  const origin = side < 0 ? -0.99 : 0;
+  const m = 7;
+  for (let j = 0; j < m; j++) {
+    const l = j / m,
+      r = (j + 1) / m,
+      z = fold(l),
+      zz = fold(r);
+    const light = 1 + 0.39 * (zz - z) * m;
+    for (const [lo, hi, k] of [
+      [1.21, 1.243, 0.72],
+      [1.243, 2.063, 1],
+      [2.063, 2.1, 0.84],
+    ]) {
+      b.panel(
+        vec(origin + l * 0.99, lo, z),
+        vec(origin + r * 0.99, lo, zz),
+        vec(origin + r * 0.99, hi, zz),
+        vec(origin + l * 0.99, hi, z),
+        shade,
+        k * light
+      );
+    }
+    for (const peak of peaks) {
+      const polygon = clip(clip(peak, l, 1), r, -1);
+      const start = b.n;
+      if (polygon.length < 3) continue;
+      for (const [x, y] of polygon)
+        b.pt(origin + x * 0.99, y, mix(z, zz, (x - l) * m) + 0.006, white, light);
+      for (let t = 2; t < polygon.length; t++) b.tri(start, start + t - 1, start + t);
+    }
+  }
+}
+
+export function markers(course) {
+  const b = new Batch(14200);
+  b.effect = 4;
+  stakes(course, (p, side) => {
+    b.frame(p.x, p.y, p.z, p.yaw);
+    const accent = side === 1 ? orange : 0xf36c27;
+    b.loft(
+      vec(0, -0.17, 0),
+      vec(side * 0.05, 1.67, 0),
+      [
+        [0, 0.038, 0.038, ink],
+        [0.67, 0.039, 0.039, ink],
+        [0.68, 0.041, 0.041, white],
+        [0.76, 0.041, 0.041, white],
+        [0.77, 0.043, 0.043, accent],
+        [1, 0.043, 0.043, accent],
+      ],
+      5
+    );
+  });
+  for (const gate of [...course.gates, course.finish]) {
+    const finish = gate === course.finish;
+    const shade = finish ? ink : gate.i % 2 ? blue : red;
+    let top = -Infinity;
+    for (let side of [-1, 1]) {
+      const p = course.at(gate.d, (gate.offset || 0) + gate.r * side);
+      top = Math.max(top, p.y);
+      b.frame(p.x, p.y, p.z, p.yaw);
+      const h = finish ? 5 : 2.25,
+        r = finish ? 0.19 : 0.048;
+      b.loft(
+        vec(0, -0.32, 0),
+        vec(0, h, 0),
+        [
+          [0, r, r, shade],
+          [0.43, r, r, shade],
+          [0.44, r, r, white],
+          [0.5, r, r, white],
+          [0.51, r, r, shade],
+          [1, r, r, shade],
+        ],
+        7
+      );
+      if (!finish) {
+        const w = 0.99 * side;
+        b.limb(vec(w, -0.52, 0), vec(w, h - 0.14, 0), 0.035, 0.035, shade, 6);
+        gateFabric(b, side, shade, gate.i * 2.39 + side);
+      } else {
+        b.loft(
+          vec(0, -0.45, 0),
+          vec(0, 2.15, 0),
+          [
+            [0, 0.33, 0.33, orange],
+            [0.36, 0.33, 0.33, orange],
+            [0.37, 0.337, 0.337, ink],
+            [0.39, 0.337, 0.337, ink],
+            [0.4, 0.33, 0.33, orange],
+            [0.84, 0.33, 0.33, orange],
+            [0.85, 0.337, 0.337, ink],
+            [0.87, 0.337, 0.337, ink],
+            [0.88, 0.33, 0.33, orange],
+            [0.975, 0.33, 0.33, orange],
+            [1, 0.293, 0.293, orange],
+          ],
+          10
+        );
+      }
+    }
+    if (finish) {
+      b.frame(gate.x, top, gate.z, gate.yaw);
+      for (const side of [-1, 1]) {
+        b.limb(vec(side * gate.r, -2, 0), vec(side * gate.r, 5.1, 0), 0.18, 0.18, orange);
+      }
+      b.panel(vec(-15, 3.8, 0), vec(15, 3.8, 0), vec(15, 5.2, 0), vec(-15, 5.2, 0), ink);
+      for (let m = -30; m < 30; m++)
+        for (let r = 0; r < 2; r++)
+          if ((m < -9 || m >= 9) && (m + r) & 1) {
+            const x = m * 0.5,
+              y = 3.98 + r * 0.5;
+            b.panel(
+              vec(x, y, 0.032),
+              vec(x + 0.5, y, 0.032),
+              vec(x + 0.5, y + 0.5, 0.032),
+              vec(x, y + 0.5, 0.032),
+              white
+            );
+          }
+    }
+  }
+  b.done();
+  return b;
+}
+
+// Cinemática inversa de una cadena con dos articulaciones. La rodilla se flexiona
+// hacia la espátula. El codo queda al exterior de la línea hombro-mano.
+function joint(a, b, bend, l1, l2) {
+  const line = b.clone().sub(a),
+    distance = Math.max(0.001, line.length());
+  line.multiplyScalar(1 / distance);
+  const reach = clamp((l1 * l1 - l2 * l2 + distance * distance) / (2 * distance), 0, l1);
+  const side = bend.clone().addScaledVector(line, -bend.dot(line)).normalize();
+  return a
+    .clone()
+    .addScaledVector(line, reach)
+    .addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - reach * reach)));
+}
+
+export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
+  const b = batch,
+    cos = Math.cos(toeAngle),
+    sin = Math.sin(toeAngle);
+  const accent = b.outfit?.ski ?? orange;
+  const stations = [
+    [-0.82, 0.036, 0.026, night],
+    [-0.804, 0.053, 0.019, night],
+    [-0.784, 0.058, 0.013, ink],
+    [-0.65, 0.059, 0.011, navy],
+    [-0.63, 0.059, 0.011, accent],
+    [-0.39, 0.051, 0.011, accent],
+    [-0.357, 0.049, 0.012, ink],
+    [-0.23, 0.045, 0.014, ink],
+    [0.031, 0.043, 0.016, navy],
+    [0.269, 0.046, 0.017, night],
+    [0.432, 0.051, 0.017, ink],
+    [0.599, 0.056, 0.018, navy],
+    [0.686, 0.059, 0.021, ink],
+    [0.731, 0.06, 0.022, ink],
+    [0.796, 0.062, 0.025, ink],
+    [0.86, 0.064, 0.034, ink],
+    [0.926, 0.065, 0.054, navy],
+    [0.982, 0.064, 0.075, ink],
+    [0.992, 0.064, 0.079, accent],
+    [1.046, 0.058, 0.116, accent],
+    [1.075, 0.046, 0.14, accent],
+    [1.092, 0.031, 0.156, b.outfit?.ski ?? red],
+    [1.099, 0.017, 0.163, night],
+    [1.1, 0.003, 0.164, night],
+  ];
+  const cr = Math.cos(roll),
+    sr = Math.sin(roll);
+  const transform = (x, y, len) => {
+    const u = x * cr - y * sr + arc * len * len;
+    return vec(
+      at.x + u * cos + len * sin,
+      at.y + y * cr + x * sr + len * (rise + bow * len),
+      at.z + u * sin - len * cos
+    );
+  };
+  // Suela, flanco de color, canto de acero y dos nervaduras que siguen la
+  // flexión de la tabla. El gráfico se deforma junto a los mismos apoyos.
+  for (let i = 0; i < stations.length; i++) {
+    const [len, w, y, col] = stations[i],
+      k = b.n;
+    const edge = w - 0.0036;
+    for (const [x, h, c, light] of [
+      [-w, y - 0.014, metal, 0.84],
+      [-w, y - 0.004, night, 1],
+      [-edge, y, metal, 1.08],
+      [-edge + 0.002, y + 0.001, col, 0.85],
+      [-edge * 0.51, y + 0.002, col, 1.04],
+      [edge * 0.48, y + 0.002, col, 0.92],
+      [edge - 0.002, y + 0.001, col, 1.08],
+      [edge, y, metal, 1],
+      [w, y - 0.004, night, 1],
+      [w, y - 0.014, metal, 0.81],
+      [w - 0.002, y - 0.017, night, 0.74],
+      [-w + 0.002, y - 0.017, night, 0.74],
+    ]) {
+      const p = transform(x, h, len);
+      b.pt(p.x, p.y, p.z, c, light);
+    }
+    if (i > 0)
+      for (let j = 0; j < 12; j++) b.quad(k - 12 + j, k - 12 + ((j + 1) % 12), k + ((j + 1) % 12), k + j);
+  }
+  if (!b.ghost) {
+    const top = (x, d) => {
+      let i = 1;
+      while (stations[i][0] < d && i < stations.length - 1) i++;
+      const a = stations[i - 1],
+        q = stations[i];
+      const t = (d - a[0]) / (q[0] - a[0]);
+      return transform(side * x * mix(a[1] - 0.006, q[1] - 0.006, t), mix(a[2], q[2], t) + 0.0039, d);
+    };
+    const dash = (x, y, u, z, w, c) => b.panel(top(x, y), top(u, z), top(u, z + w), top(x, y + w), c);
+    dash(-0.94, 0.305, -0.89, 0.307, 0.248, accent);
+    dash(0.86, 0.306, 0.93, 0.307, 0.197, white);
+    for (let i = 0; i < 5; i++) dash(0.32, 0.435 + 0.019 * i, 0.71, 0.421 + 0.019 * i, 0.006, metal);
+    dash(-0.994, 0.525, 0.994, 0.626, 0.088, accent);
+    dash(-0.99, 0.64, 0.99, 0.739, 0.018, white);
+    dash(-0.869, 0.673, 0.97, 0.766, 0.007, metal);
+    dash(-0.57, 0.807, 0.121, 0.924, 0.047, white);
+    b.panel(top(-0.49, 0.808), top(0.134, 0.945), top(0.237, 0.887), top(0.092, 0.86), white);
+    b.panel(top(-0.115, 0.808), top(0.409, 0.919), top(0.682, 0.809), top(0.379, 0.832), accent);
+    dash(-0.94, 0.966, 0.93, 0.966, 0.007, white);
+    if (fullBody) {
+      dash(-0.975, -0.729, 0.97, -0.676, 0.033, white);
+      dash(-0.963, -0.69, 0.963, -0.639, 0.008, white);
+      dash(-0.904, -0.518, 0.964, -0.465, 0.055, ink);
+      dash(0.37, -0.423, 0.49, -0.42, 0.098, metal);
+    }
+  }
+  if (fullBody) b.outfit.boot(b, side, transform);
+  const ankle = transform(0, 0.17, -0.02);
+  return { ankle, tail: transform(0, 0, -0.8), nose: transform(0, 0, 1.04) };
+}
+
+export class Athlete extends Batch {
+  enableMaterials() {
+    if (this.appearance) return;
+    this.appearance = new Float32Array(this.data.length);
+    const stream = (this.appearanceStream = new InterleavedBuffer(this.appearance, 7));
+    stream.setUsage(DynamicDrawUsage);
+    this.geo.setAttribute('finish', new InterleavedBufferAttribute(stream, 4, 0));
+    this.geo.setAttribute('seam', new InterleavedBufferAttribute(stream, 3, 4));
+  }
+  constructor(ghost = false) {
+    super(15400, ghost);
+    this.outfit = new Equipment();
+    this.eye = vec(0, 0.2, 1);
+    this.joints = Array.from({ length: 17 }, () => vec());
+    this.projected = this.joints.map(() => vec());
+    this.inverse = new Matrix4();
+    this.tails = [vec(), vec()];
+  }
+  shadow(ctx, s) {
+    const points = this.projected;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const { x: dx, y: dz, z: scale } = this.lighting.projection,
+      width = ctx.canvas.width;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.setTransform(
+      width * scale,
+      0,
+      0,
+      width * scale,
+      width * (0.5 - 0.89 * dx * scale),
+      width * (0.5 - 0.89 * dz * scale)
+    );
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i].copy(this.joints[i]).applyMatrix4(this.transform);
+      p.x = p.x - s.x + dx * (p.y - s.y);
+      p.z = p.z - s.z + dz * (p.y - s.y);
+    }
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const stroke = (w, ...list) => {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (const i of list) ctx.lineTo(points[i].x, points[i].z);
+      ctx.stroke();
+    };
+    ctx.strokeStyle = '#fff';
+    stroke(0.38, 0, 1);
+    stroke(0.25, 1, 2);
+    for (const k of [3, 10]) {
+      stroke(0.148, 0, k + 1, k);
+      stroke(0.119, 1, k + 2, k + 3);
+      stroke(0.042, k + 3, k + 4);
+      stroke(0.108, k + 5, k + 6);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // En pausa proyectamos los triángulos reales, incluidos casco, dragoneras,
+  // fijaciones y espátulas. Al orbitar sólo cambia el punto de vista.
+  photoShadow(s) {
+    const side = 512,
+      pixels = (this.mask ??= new Uint32Array(side * side));
+    const verts = this.data,
+      triangles = this.index;
+    const u = new Float32Array(this.n),
+      v = new Float32Array(this.n);
+    const { x: dx, y: dz, z: scale } = this.lighting.projection;
+    pixels.fill(0);
+    for (let i = 0; i < this.n; i++) {
+      const j = 7 * i,
+        h = verts[j + 1] - s.y;
+      u[i] = ((verts[j] - s.x + dx * (h - 0.89)) * scale + 0.5) * side - 0.5;
+      v[i] = ((verts[j + 2] - s.z + dz * (h - 0.89)) * scale + 0.5) * side - 0.5;
+    }
+    // Rellenar cada mitad por líneas entre el lado largo y el corto.
+    // Se proyectan ambas caras sin importar el orden de los vértices.
+    for (let i = 0; i < this.j; i += 3) {
+      let a = triangles[i],
+        b = triangles[i + 1],
+        c = triangles[i + 2];
+      if (v[a] > v[b]) [a, b] = [b, a];
+      if (v[b] > v[c]) [b, c] = [c, b];
+      if (v[a] > v[b]) [a, b] = [b, a];
+      const hi = Math.min(side, Math.ceil(v[c]));
+      let y = Math.max(0, Math.ceil(v[a]));
+      if (y >= hi) continue;
+      const slope = (u[c] - u[a]) / (v[c] - v[a]);
+      for (let k = 0; k < 2; k++) {
+        const l = k ? b : a,
+          r = k ? c : b,
+          stop = Math.min(hi, Math.ceil(v[r]));
+        if (stop <= y) continue;
+        const short = (u[r] - u[l]) / (v[r] - v[l]);
+        for (; y < stop; y++) {
+          const x = u[a] + (y - v[a]) * slope,
+            z = u[l] + (y - v[l]) * short;
+          const left = Math.max(0, Math.ceil(Math.min(x, z))),
+            right = Math.min(side, Math.ceil(Math.max(x, z)));
+          if (left < right) pixels.fill(0xffffffff, y * side + left, y * side + right);
+        }
+      }
+    }
+    return { data: new Uint8Array(pixels.buffer), width: side };
+  }
+  boots(s, pitch, roll, fullBody, cam) {
+    const a = s.skiAngle,
+      sin = Math.sin(a),
+      cos = Math.cos(a);
+    const inFlight = s.airborne;
+    const tangent = Math.sin(pitch),
+      sideRise = Math.cos(pitch) * Math.sin(roll);
+    const ny = Math.cos(pitch) * Math.cos(roll);
+    this.inverse.copy(this.transform).invert();
+    this.localViewer = cam ? cam.position.clone().applyMatrix4(this.inverse) : null;
+    if (this.localViewer)
+      this.eye
+        .copy(this.localViewer)
+        .add(vec(0, -1, 0))
+        .normalize();
+    else this.eye.set(0, 0.27, 0.963);
+    for (const i of [-1, 1]) {
+      const k = i === -1 ? 3 : 10;
+      const contact = inFlight ? null : i === -1 ? s.left : s.right;
+      const angle = a - i * s.wedge;
+      const edge = contact?.edge ?? s.edge - i * s.wedge * 1.65;
+      const foot = vec(i * (s.lead * sin + s.stance * cos), 0, i * (s.stance * sin - s.lead * cos));
+      let rise = 0,
+        bow = 0;
+      if (contact) {
+        const x = contact.x,
+          z = contact.z;
+        // Ajustar la suela a los triángulos visibles. La diferencia respecto
+        // a la cota interpolada de la física suele ser de milímetros.
+        const y = s.snow.height(x, z);
+        foot.set(x, y + 0.008, z).applyMatrix4(this.inverse);
+        const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
+        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105);
+        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052);
+      }
+      foot.y += 0.052 * Math.abs(Math.sin(edge));
+      const arc = inFlight ? 0 : Math.sin(edge) * 0.03 * (contact?.bend ?? 1);
+      const { ankle, tail, nose } = ski(this, foot, -edge, angle, rise, bow, arc, i, fullBody);
+      this.joints[k].copy(ankle);
+      this.joints[k + 5].copy(tail);
+      this.joints[k + 6].copy(nose);
+      this.tails[i === -1 ? 0 : 1].copy(tail).applyMatrix4(this.transform);
+    }
+  }
+  // La cámara permite ver las espátulas y estabiliza el horizonte. Resolver
+  // los antebrazos desde esa mirada virtual evita que la vista quede detrás
+  // del codo al agacharse. Se conserva el gesto respecto a la cabeza y la
+  // longitud del antebrazo y del bastón. La sombra usa la postura completa.
+  nearArm(s, cam, elbow, hand, tip, side) {
+    const h = hand.clone().sub(this.joints[2]);
+    const bend = elbow.clone().sub(hand);
+    const anchor = vec(
+      side * 0.16 + h.x * 0.85 - 0.046 * s.bank,
+      -0.402 + 0.36 * (h.y + 0.49) - 0.048 * side * s.bank,
+      -0.544 + 0.52 * (h.z + 0.14)
+    );
+    const upper = anchor
+      .clone()
+      .add(vec(0.089 * side + 0.39 * bend.x, -0.14 + 0.38 * bend.y, 0.145 + 0.36 * bend.z).setLength(0.3));
+    const local = (p) => p.applyMatrix4(cam.matrixWorld).applyMatrix4(this.inverse);
+    const palm = local(anchor);
+    const pole = tip.clone().sub(hand);
+    this.outfit.hand(this, side, local(upper), palm, palm.clone().add(pole));
+  }
+  pose(s, fullBody, cam) {
+    this.reset();
+    const bank = s.bank,
+      pressure = s.pressure - 0.5;
+    const pitch = s.airborne ? s.pitch : (s.slope ?? s.pitch);
+    const sideways = s.airborne ? 0 : s.cross === undefined ? s.roll : Math.atan(s.cross * Math.cos(pitch));
+    this.frame(s.x, s.y + 0.017, s.z, s.yaw + (s.airTurn || 0), pitch, sideways);
+    this.boots(s, pitch, sideways, fullBody, cam);
+    // Las botas se fijan antes de resolver la cadera. La pierna exterior
+    // se alarga, la interior se recoge, el tronco mira hacia la salida.
+    const key = this.joints,
+      angle = s.skiAngle,
+      turn = s.edge;
+    const phase = 1 - s.pole;
+    const swing = smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
+    const push = smooth((phase - 0.04) / 0.5);
+    const flex = clamp(
+      s.crouch + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
+      0,
+      1.22
+    );
+    const lean = clamp(0.53 * Math.sin(bank) + 0.18 * pressure, -0.53, 0.53);
+    const hip = vec(
+      lean,
+      0.962 - 0.22 * flex - 0.125 * Math.abs(bank),
+      0.044 + 0.143 * flex + 0.058 * s.brake - 0.26 * (s.fore - 0.5)
+    );
+    const lowerTwist = 0.37 * angle - 0.16 * turn;
+    const pelvis = vec(Math.cos(lowerTwist), -0.19 * bank, Math.sin(lowerTwist)).normalize();
+    const incline = 0.355 + 0.61 * flex + 0.09 * s.brake + 0.08 * Math.abs(bank) + 0.31 * swing * push;
+    const along = vec(0.15 * bank - 0.2 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
+    const twist = -0.29 * turn + 0.18 * angle;
+    const cross = vec(Math.cos(twist), -0.19 * bank, Math.sin(twist)).normalize();
+    for (const i of [-1, 1]) {
+      const ankle = key[i === -1 ? 3 : 10];
+      const dx = hip.x + i * 0.098 * pelvis.x - ankle.x;
+      const dz = hip.z + i * 0.098 * pelvis.z - ankle.z;
+      const yMax =
+        ankle.y + Math.sqrt(Math.max(0.1, 0.899 ** 2 - dx * dx - dz * dz)) - i * 0.098 * pelvis.y;
+      hip.y = Math.min(hip.y, yMax);
+    }
+    const shoulder = hip.clone().addScaledVector(along, 0.505);
+    key[0].copy(hip);
+    key[1].copy(shoulder);
+    key[2].copy(shoulder).add(vec(0.038 * bank, 0.215, -0.112 - 0.045 * flex));
+    for (const side of [-1, 1]) {
+      const k = side < 0 ? 3 : 10,
+        outer = side * pressure < 0;
+      const ankle = key[k];
+      const upper = hip.clone().addScaledVector(pelvis, side * 0.098);
+      const bend = vec(0.61 * turn + 0.66 * Math.sin(angle) - side * s.wedge, 0, -Math.cos(angle));
+      const knee = joint(ankle, upper, bend, 0.447, 0.461);
+      key[k + 1].copy(knee);
+      if (fullBody) this.outfit.trousers(this, side, ankle, knee, upper, pelvis);
+      const root = shoulder.clone().addScaledVector(cross, side * 0.185);
+      const plant = (outer ? 0 : 1) * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
+      const hand = vec(
+        root.x + side * (0.205 + 0.1 * Math.abs(bank) - 0.2 * flex - 0.115 * swing) - 0.058 * turn,
+        hip.y + 0.098 + flex * 0.128 + (outer ? 0.045 : -0.065) * Math.abs(bank) - plant * 0.065,
+        hip.z - 0.41 - flex * 0.29 - side * turn * 0.115 + plant * 0.09
+      );
+      hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
+      hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
+      const reach = hand.clone().sub(root).clampLength(0, 0.596);
+      hand.copy(root).add(reach);
+      const elbow = joint(root, hand, vec(side * 0.8, -0.52, 0.9), 0.306, 0.3);
+      if (fullBody) this.outfit.sleeve(this, side, root, elbow);
+      const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant);
+      const clearance = mix(
+        0.161 + 0.19 * flex + 0.045 * Math.abs(bank),
+        -0.006,
+        Math.max(plant, swing * (1 - smooth((phase - 0.5) / 0.2)))
+      );
+      const vertical = clamp(hand.y - clearance, 0.1, 1.2);
+      const tip = hand
+        .clone()
+        .add(vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2))));
+      key[k + 2].copy(elbow);
+      key[k + 3].copy(hand);
+      key[k + 4].copy(tip);
+      if (fullBody) this.outfit.hand(this, side, elbow, hand, tip);
+      else if (cam) this.nearArm(s, cam, elbow, hand, tip, side);
+    }
+    if (fullBody) {
+      this.outfit.jacket(this, hip, along, cross);
+      const head = key[2],
+        chin = head.clone().add(vec(0, -0.076, -0.023));
+      this.loft(
+        shoulder,
+        chin,
+        [
+          [-0.11, 0.141, 0.135, red],
+          [0.25, 0.134, 0.139, orange],
+          [0.38, 0.128, 0.123, night],
+          [0.543, 0.115, 0.11, navy],
+          [0.622, 0.114, 0.11, ink],
+          [1.23, 0.089, 0.092, night],
+        ],
+        14
+      );
+      this.outfit.head(this, head, s, flex);
+    }
+    this.done();
+  }
+}
+
+// La nieve pulverizada se dibuja en el mismo espacio que el piloto. Una
+// partícula tras las piernas queda oculta también al rodearlo en modo foto.
+export class Powder extends Batch {
+  constructor() {
+    super(2600);
+    this.effect = 1;
+    this.mesh.material.transparent = true;
+    this.mesh.material.depthWrite = false;
+    this.mesh.renderOrder = 3;
+    this.blend = true;
+  }
+  update(flakes, camera) {
+    if (!flakes.length) {
+      this.mesh.visible = false;
+      return;
+    }
+    this.reset();
+    const m = camera.matrixWorld.elements,
+      eye = camera.position;
+    for (const a of flakes) {
+      const depth = -((a.x - eye.x) * m[8] + (a.y - eye.y) * m[9] + (a.z - eye.z) * m[10]);
+      if (depth < 0.42 || depth > 32) continue;
+      const t = a.age / a.duration;
+      const alpha = clamp((depth - 0.42) * 2, 0, 1) * (1 - t) * (a.cloud ? 0.398 : 0.91);
+      if (alpha < 0.016) continue;
+      const radius = a.radius * (a.cloud ? 1.13 + 1.62 * t : 1.04);
+      // Los cristales se alargan en la dirección del movimiento proyectado.
+      const u = a.vx * m[0] + a.vy * m[1] + a.vz * m[2];
+      const v = a.vx * m[4] + a.vy * m[5] + a.vz * m[6];
+      const speed = Math.hypot(u, v);
+      const cs = speed > 0.001 ? u / speed : 1,
+        sn = speed > 0.001 ? v / speed : 0;
+      const stretch = a.cloud ? 1.16 : 1 + Math.min(0.94, 0.113 * speed);
+      const count = a.cloud ? 10 : 5;
+      const center = this.pt(a.x, a.y, a.z, 0xffffff, 1, alpha);
+      for (let j = 0; j < count; j++) {
+        const k = (2 * Math.PI * j) / count;
+        const x = radius * Math.cos(k) * stretch,
+          y = radius * Math.sin(k);
+        const du = cs * x - sn * y,
+          dv = sn * x + cs * y;
+        const p = this.pt(
+          a.x + du * m[0] + dv * m[4],
+          a.y + du * m[1] + dv * m[5],
+          a.z + du * m[2] + dv * m[6],
+          a.cloud ? 0xdeebff : 0xf5faff,
+          1,
+          a.cloud ? 0 : 0.32 * alpha
+        );
+        this.tri(center, p, j === count - 1 ? center + 1 : p + 1);
+      }
+    }
+    this.done();
+    this.mesh.visible = this.n > 0;
+  }
+}
+
+// Se guarda la huella de cada cola también cuando se esquía en primera
+// persona. La cámara de foto puede dar la vuelta sin un salto en los surcos.
+// Perfil transversal: nieve apartada, cara en sombra, fondo y cara al sol.
+const furrow = [
+  [-1.52, 0xffffff, 0],
+  [-1.09, 0xffffff, 1.14],
+  [-0.91, 0x829bb6, 0.21],
+  [-0.76, 0x3e5b7f, 0.99],
+  [-0.28, 0x6683a3, 0.57],
+  [0.36, 0x6a87a8, 0.49],
+  [0.71, 0x89a4c4, 0.28],
+  [0.98, 0xffffff, 1.46],
+  [1.5, 0xffffff, 0],
+];
+const historySize = 182;
+const stripLength = furrow.length,
+  link = (stripLength - 1) * 6;
+// Las diagonales del surco dependen sólo del número de muestras. Conservar
+// un índice continuo y copiar los tramos entre dos despegues evita reconstruir
+// miles de triángulos por imagen. El primer tramo de cada esquí queda abierto.
+const strips = new Uint16Array(2 * historySize * link);
+for (let row = 1; row < 2 * historySize; row++) {
+  for (let i = 1, j = row * link; i < stripLength; i++) {
+    const n = row * stripLength + i;
+    strips[j++] = n - stripLength - 1;
+    strips[j++] = n - 1;
+    strips[j++] = n;
+    strips[j++] = n - stripLength - 1;
+    strips[j++] = n;
+    strips[j++] = n - stripLength;
+  }
+}
+export class Tracks extends Batch {
+  constructor(snow) {
+    super(4200);
+    this.effect = 2;
+    this.snow = snow;
+    this.samples = [];
+    this.mesh.material.transparent = true;
+    this.mesh.material.depthWrite = false;
+    this.mesh.renderOrder = 1;
+    this.blend = true;
+  }
+  clear() {
+    this.samples.length = 0;
+    this.mesh.visible = false;
+  }
+  section(k, tail, brake, soft) {
+    const sn = Math.sin(k.yaw),
+      cs = Math.cos(k.yaw);
+    const edge = Math.sin(k.edge);
+    const skid = Math.min(1, Math.abs(k.slip) * 0.16 + 0.2 * brake);
+    const wave = Math.sin(tail.x * 17.3 - tail.z * 14.7);
+    const radius = (0.053 - 0.026 * Math.abs(edge) + skid * (0.084 + soft * 0.049)) * (1 + 0.07 * wave);
+    const offset = 0.048 * edge;
+    const opacity = (0.127 + 0.221 * k.weight) * soft * (1 - 0.39 * skid) * (0.97 - 0.11 * wave);
+    const points = new Float32Array(7 * stripLength);
+    for (let i = 0; i < stripLength; i++) {
+      const lat = offset + furrow[i][0] * radius;
+      const x = tail.x + cs * lat,
+        z = tail.z + sn * lat;
+      points[7 * i] = x;
+      points[7 * i + 1] = this.snow.height(x, z) + 0.009;
+      points[7 * i + 2] = z;
+    }
+    return { points, opacity, cs, sn };
+  }
+  update(s, body, visible = true) {
+    const previous = this.samples.at(-1);
+    const gap = previous ? Math.hypot(s.x - previous.x, s.z - previous.z) : 0;
+    if (!previous || gap >= 0.16 || previous.air !== s.airborne) {
+      const soft = s.condition.spray ** 0.34;
+      this.samples.push({
+        x: s.x,
+        z: s.z,
+        t: s.clock,
+        broken: !previous || s.airborne || previous?.air || gap > 4.5,
+        air: s.airborne,
+        left: this.section(s.left, body.tails[0], s.brake, soft),
+        right: this.section(s.right, body.tails[1], s.brake, soft),
+      });
+    } else if (visible && this.mesh.visible && s.clock - previous.t < 0.15) return;
+    while (this.samples[0]?.t < s.clock - 2.7 || this.samples.length > historySize) this.samples.shift();
+    if (visible) this.paint(s, body);
+    else this.mesh.visible = false;
+  }
+  paint(s, body) {
+    this.reset();
+    const { sun, cloudy } = this.lighting;
+    const out = this.data;
+    let offset = 0;
+    for (const side of ['left', 'right']) {
+      let from = offset + 1;
+      for (const row of this.samples) {
+        const section = row[side];
+        const { points, opacity, cs, sn } = section;
+        // La huella queda anclada en la nieve. Sólo se recalculan sus
+        // colores si cambia la luz. La edad gobierna la transparencia.
+        if (section.light !== this.lighting) {
+          const across = cs * sun.x + sn * sun.z;
+          const lit = (smooth((across + 0.24) / 0.48) - 0.5) * (1 - cloudy) + 0.5;
+          for (let i = 0; i < stripLength; i++) {
+            const profile = furrow[i],
+              other = furrow[stripLength - 1 - i];
+            const a = profile[1],
+              b = other[1],
+              k = 7 * i;
+            for (let c = 0; c < 3; c++) {
+              const shift = 16 - 8 * c;
+              points[k + 3 + c] = mix(
+                Math.fround(((a >> shift) & 255) / 255),
+                ((b >> shift) & 255) / 255,
+                lit
+              );
+            }
+            points[k + 6] = opacity * mix(profile[2], other[2], lit);
+          }
+          section.light = this.lighting;
+        }
+        if (row.broken) {
+          if (offset > from) {
+            this.index.set(strips.subarray(from * link, offset * link), this.j);
+            this.j += (offset - from) * link;
+          }
+          from = offset + 1;
+        }
+        out.set(points, this.n * 7);
+        const fade = clamp(1 - (s.clock - row.t) / 2.7, 0, 1);
+        for (let i = this.n * 7 + 6, end = i + points.length; i < end; i += 7) out[i] *= fade;
+        this.n += stripLength;
+        offset++;
+      }
+      if (offset > from) {
+        this.index.set(strips.subarray(from * link, offset * link), this.j);
+        this.j += (offset - from) * link;
+      }
+    }
+    // Ocultación del cielo bajo cada suela. Se acorta en las espátulas,
+    // se concentra sobre el canto que apoya y se corta al despegar.
+    if (!s.airborne) {
+      for (const k of [s.left, s.right]) {
+        const sn = Math.sin(k.yaw),
+          cs = Math.cos(k.yaw);
+        const tail = body.tails[k.side < 0 ? 0 : 1];
+        const edge = Math.sin(k.edge);
+        for (let i = 0; i <= 12; i++) {
+          const d = -0.062 + 0.147 * i;
+          const weight = Math.min(1, i * 0.83, (12 - i) * 0.37);
+          for (let j = -2; j <= 2; j++) {
+            const offset = 0.055 * j + edge * (0.045 - 0.024 * (d - 0.8) ** 2);
+            const x = tail.x + d * sn + offset * cs,
+              z = tail.z - d * cs + offset * sn;
+            const y = this.snow.height(x, z) + 0.006;
+            const n = this.pt(
+              x,
+              y,
+              z,
+              0x29405e,
+              1,
+              weight * (j === 0 ? 0.37 : Math.abs(j) === 1 ? 0.147 : 0)
+            );
+            if (i && j > -2) this.quad(n - 6, n - 1, n, n - 5);
+          }
+        }
+      }
+    }
+    this.done();
+    this.mesh.visible = this.j > 0;
+  }
+}

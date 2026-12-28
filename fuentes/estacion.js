@@ -1,0 +1,124 @@
+import { Catalogue } from './taller.js';
+import { Batches } from './mallas.js';
+import { Forest } from './bosque.js';
+import { SkiLifts } from './remontes.js';
+import { Lodges } from './refugios.js';
+import { Labels } from './rotulos.js';
+import { TrailSigns } from './balizas.js';
+import { Grooming } from './pisado.js';
+import { Skiers } from './bajadas.js';
+
+export class Resort {
+  constructor(render, dem, data, pines) {
+    this.dem = dem;
+    this.renderer = render;
+    this.models = data.models ? new Catalogue(data.models) : null;
+    this.cpu = !render.gpu;
+    this.batches = new Batches(render);
+    this.cards = new Labels(this.batches, data, pines);
+    this.forest = new Forest(data.forest);
+    this.lifts = new SkiLifts(data.resort.lifts, data.resort.houses);
+    this.lodges = new Lodges(data.resort.houses);
+    this.trails = new TrailSigns(data);
+    this.skiers = new Skiers(data.visitors);
+    this.data = data.resort;
+    this.grooming = new Grooming(data.paths, this);
+    this.revision = 0;
+    this.stats = {};
+    this.active = true;
+    this.animate = false;
+  }
+  // El descarte en planta evita consultar la cota de objetos situados en
+  // otras pistas. La prueba final sigue usando la distancia tridimensional.
+  distanceAtGround(x, z, offset, r, far) {
+    const p = this.camera.position;
+    if ((p.x - x) ** 2 + (p.z - z) ** 2 > far * far) return -1;
+    return this.distance(x, this.dem.base(x, z) + offset, z, r, far);
+  }
+  // Cota, radio de la esfera de visibilidad y distancia máxima en metros.
+  // Los objetos cercanos también se conservan detrás de la cámara si su
+  // sombra puede entrar en la parte visible.
+  distance(x, y, z, r, far) {
+    const pos = this.camera.position;
+    const dx = x - pos.x,
+      dy = y - pos.y,
+      dz = z - pos.z;
+    const d = dx * dx + dy * dy + dz * dz;
+    if (d > far * far) return -1;
+    if ((!this.cpu || !this.state.skiing || this.state.photo) && d < (45 + r) * (45 + r))
+      return Math.sqrt(d);
+    const a = this.view;
+    const forward = -(a[2] * dx + a[6] * dy + a[10] * dz);
+    if (forward < -r) return -1;
+    if (Math.abs(a[0] * dx + a[4] * dy + a[8] * dz) > forward * this.tanX + this.padX * r) return -1;
+    if (Math.abs(a[1] * dx + a[5] * dy + a[9] * dz) > forward * this.tanY + this.padY * r) return -1;
+    return Math.sqrt(d);
+  }
+  hidden(x, y, z) {
+    const p = this.camera.position;
+    for (let i = 1; i <= 5; i++) {
+      const k = i / 6;
+      if (this.dem.base(p.x + (x - p.x) * k, p.z + (z - p.z) * k) > p.y + (y - p.y) * k + 24) return true;
+    }
+    return false;
+  }
+  prepare(camera, state) {
+    state.crossing = null;
+    this.active = state.resort && state.style < 2;
+    this.groomed = false;
+    this.animate = false;
+    this.stats = {};
+    if (!this.active) return;
+    const dem = this.dem;
+    if (this.snow !== dem.snow || this.version !== dem.revision || this.detail !== dem.detailed) {
+      this.revision++;
+      this.snow = dem.snow;
+      this.version = dem.revision;
+      this.detail = dem.detailed;
+    }
+    this.camera = camera;
+    this.state = state;
+    this.view = camera.matrixWorldInverse.elements;
+    this.tanX = 1 / camera.projectionMatrix.elements[0];
+    this.padX = Math.hypot(1, this.tanX);
+    this.tanY = 1 / camera.projectionMatrix.elements[5];
+    this.padY = Math.hypot(1, this.tanY);
+    this.quality =
+      state.photo || this.renderer.quality === 'alta'
+        ? 2
+        : this.renderer.quality === 'baja' || (state.skiing && this.renderer.slow === 2)
+          ? 0
+          : 1;
+    const p = camera.position;
+    this.clearance = p.y - dem.get(p.x, p.z);
+    this.near = state.skiing || this.clearance < 130;
+    this.groomed = this.clearance < 60 && state.style === 1 && (!this.cpu || !state.skiing || state.photo);
+    if (this.groomed) this.grooming.update(p.x, p.z);
+    this.batches.clear();
+    this.forest.place(this);
+    this.lifts.place(this);
+    this.lodges.place(this);
+    this.trails.place(this);
+    this.skiers.place(this);
+    this.finish(false);
+  }
+  move() {
+    this.batches.clear(true);
+    this.lifts.move(this);
+    this.skiers.move(this);
+    this.finish(true);
+  }
+  finish(moving) {
+    this.batches.finish(moving);
+    Object.assign(this.stats, this.batches.stats);
+    if (this.stats.forestBatch) {
+      this.stats.instances += this.stats.forestBatch;
+      this.stats.triangles += 4 * this.stats.forestBatch;
+      this.stats.groups++;
+    }
+  }
+  draw() {
+    if (!this.active) return;
+    this.batches.draw(this.camera, this.state.style === 1);
+  }
+}

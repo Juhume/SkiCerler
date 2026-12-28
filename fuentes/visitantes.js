@@ -1,0 +1,152 @@
+import { Vector3 } from 'three';
+import { Model } from './mallas.js';
+import { smooth, mix } from './dem.js';
+import { Athlete, ski } from './esquiador.js';
+
+export { jackets } from './vestuario.js';
+const v = (x, y, z) => new Vector3(x, y, z);
+let actor;
+// Hornear una sola vez cada postura cercana. Comparte las prendas y los
+// esquís articulados del protagonista sin simular otro cuerpo en cada paso.
+function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1) {
+  b.outfit.dress(id);
+  const live = clock !== null;
+  b.filter = ((id + 1) % 3) - 1;
+  const breath = live ? Math.sin(clock * 1.69 + 2.9 * id) : 0;
+  const glance = live ? 0.43 * Math.sin(clock * 0.51 + id) + 0.215 * Math.sin(clock * 0.913 + 2.8 * id) : 0;
+  const seated = role === 'silla' || role === 'mesa',
+    wedge = role === 'pista',
+    chair = role === 'silla';
+  // Al tomar o dejar la silla la bota es el punto de apoyo. La cadera
+  // desciende y retrocede mientras la rodilla avanza sobre la puntera.
+  const sit = chair ? settled : Number(seated);
+  const flex = 4 * sit * (1 - sit);
+  const shift = Math.sin(id * 2.7) + 0.095 * breath,
+    twist = shift * mix(0.14, 0.25, sit);
+  const x = v(Math.cos(twist), 0, Math.sin(twist));
+  const vertical = v(
+    0.043 * shift,
+    1,
+    mix(wedge ? -0.38 : -0.196, -0.139 - 0.067 * Math.cos(id * 3.82) + 0.016 * breath, sit) - 0.38 * flex
+  ).normalize();
+  const hip = v(0, mix(wedge ? 0.879 : 0.944, 0.572, sit) - 0.043 * flex, (1 - sit) * 0.062);
+  const shoulders = hip
+    .clone()
+    .addScaledVector(vertical, 0.505 + breath * 0.004 + (chair ? 0.037 * Math.sin(id * 4.697) : 0));
+  const head = shoulders.clone().add(v(0, 0.204, -0.079));
+  for (const sign of [-1, 1]) {
+    const upper = hip.clone().add(v(0.098 * sign, 0, 0));
+    const delta = sign * shift * mix(0.034, 0.018, sit);
+    const rest = live ? 0.021 * Math.sin(clock * 0.78 + sign * 0.2 + id * 1.7) : 0;
+    const knee = v(
+      sign * mix(0.131, 0.114, sit),
+      mix(wedge ? 0.544 : 0.579, 0.56, sit) - 0.048 * flex,
+      mix(delta - (wedge ? 0.178 : 0.082), -0.44, sit) - 0.046 * flex
+    );
+    const foot = v(
+      sign * (chair ? mix(0.137, 0.12, sit) : seated ? 0.12 : 0.165),
+      chair ? mix(0.021, 0.005, sit) : 0.021,
+      delta - (chair ? mix(0.011, 0.569 + rest, sit) : seated ? 0.47 : 0.011)
+    );
+    const angle = wedge ? -sign * 0.098 : rest * 0.95;
+    let ankle;
+    if (role === 'mesa') {
+      b.limb(
+        foot.clone().add(v(0, 0.103, -0.168)),
+        foot.clone().add(v(0, 0.103, 0.08)),
+        0.085,
+        0.087,
+        0x202c3b
+      );
+      ankle = foot.clone().add(v(0, 0.184, 0));
+      b.limb(foot.clone().add(v(0, 0.07, 0)), ankle.clone().add(v(0, 0.114, 0)), 0.092, 0.078, 0x293d54);
+    } else {
+      ankle = ski(b, foot, 0, angle, 0, 0, 0, sign, true).ankle;
+    }
+    b.outfit.trousers(b, sign, ankle, knee, upper, v(1, 0, 0));
+    const root = shoulders.clone().addScaledVector(x, sign * 0.179);
+    // Algunos pasajeros apoyan la mano libre al cerrar la barra.
+    // Girar las manoplas sobre la misma bisagra que el tubo de Blender.
+    const carry = chair && sign === (id % 2 ? 1 : -1);
+    const hold = chair && live && !carry && id % 4 !== 3 ? 1 - smooth((bar - 0.021) / 0.278) : 0;
+    const elbow = v(
+      sign * (seated ? 0.205 + 0.012 * shift : 0.274),
+      root.y - 0.278,
+      root.z + (seated ? -0.068 : 0.083)
+    );
+    const hand = v(
+      sign * (seated ? 0.132 + 0.016 * shift : 0.302),
+      hip.y + (seated ? 0.158 : 0.118) + sign * shift * 0.027,
+      seated ? -0.363 + 0.03 * sign * shift : -0.248
+    );
+    if (carry) {
+      hand.x = sign * 0.219;
+      hand.y = 0.836 + 0.012 * shift + 0.039 * smooth(bar / 0.37) + 0.173 * (1 - sit);
+      hand.z = -0.367 - 0.014 * shift + 0.124 * (1 - sit);
+      elbow.y += 0.023;
+      elbow.z -= 0.043;
+      b.outfit.carry(b, sign, hand, 0.063 + 0.031 * shift);
+    }
+    if (hold > 0) {
+      hand.y = mix(hand.y, 0.978 - 0.111 * Math.cos(bar) + 0.778 * Math.sin(bar), hold);
+      hand.z = mix(hand.z, (0.324 - 0.778 * Math.cos(bar) - 0.111 * Math.sin(bar)) / 0.97, hold);
+      elbow.y += hold * (0.043 + 0.123 * bar);
+      elbow.z -= hold * 0.052;
+    }
+    const tip = seated
+      ? null
+      : hand
+          .clone()
+          .add(v(sign * 0.118, -hand.y + 0.018, Math.sqrt(Math.max(0.01, 1.24 ** 2 - hand.y ** 2))));
+    b.outfit.sleeve(b, sign, root, elbow);
+    b.outfit.hand(b, sign, elbow, hand, tip, hold);
+  }
+  b.outfit.jacket(b, hip, vertical, x);
+  if (!eyes) b.limb(shoulders, head, 0.136, 0.092, 0x1b2c3c);
+  if (!eyes)
+    b.outfit.head(
+      b,
+      head,
+      { edge: -1.84 * shift - 4.1 * glance, skiAngle: 0, bank: glance * 0.207 },
+      0.78 + 0.22 * breath
+    );
+  b.done();
+}
+
+export function guest(role, id, settled = 1) {
+  const b = (actor ??= new Athlete());
+  b.reset();
+  b.compact = true;
+  b.eye.set(0.12, 0.28, -1).normalize();
+  pose(b, role, id, null, false, 2.606, settled);
+  const m = new Model();
+  m.v = Array.from(b.data.subarray(0, b.n * 7));
+  // En las piezas no articuladas el séptimo dato codifica el material.
+  for (let j = 6; j < m.v.length; j += 7) m.v[j] = 0;
+  m.i = Array.from(b.index.subarray(0, b.j));
+  return m;
+}
+
+// En la silla seguida los tres ocupantes conservan normales, texturas
+// y reflejos. El resto de la línea comparte posturas instanciadas.
+export class SeatedRider extends Athlete {
+  constructor() {
+    super();
+    this.deformed = true;
+  }
+  freeze() {
+    return this;
+  }
+  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0) {
+    this.lighting = w.renderer.lighting;
+    this.reset();
+    this.compact = settled < 1 || (w.cpu && !w.state.still);
+    this.frame(x, y, z, yaw, pitch);
+    this.transform.scale(v(0.91, 1, 0.97));
+    this.inverse.copy(this.transform).invert();
+    this.localViewer = this.eye.copy(w.camera.position).applyMatrix4(this.inverse).clone();
+    this.eye.sub(v(0, 0.84, 0)).normalize();
+    if (w.cpu) this.exposure = w.renderer.api.visibility(x, z);
+    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled);
+  }
+}

@@ -1,0 +1,209 @@
+# Cerler · Cómo hacer que apetezca otra bajada
+
+En una buena bajada el jugador mira dos puertas por delante, elige cuándo soltar los cantos y descubre a la salida de una curva si acertó. El momento que queremos provocar al cruzar la meta es «sé exactamente dónde puedo ganar medio segundo».
+
+## La primera sesión
+
+Para conocer la montaña, la portada muestra Cogulla con el relieve y la trazada a escala. Para aprender a esquiar, empezaría por **Cambiar pista → Debutante Ampriu → Con guía**. El primer intento dura unos veinte segundos. La guía permite conocer los giros y llegar a meta. En la cuarta puerta ya se puede ver qué aporta dirigir los esquís por cuenta propia.
+
+En la meta aparecen los tres parciales, la velocidad máxima, el salto más largo y el resultado de las puertas. Saltarse una añade dos segundos. Volver a pista cuesta tres. Cada fallo deja margen para recuperar en la misma partida.
+
+**Practicar** recupera el estado físico de entrada a la puerta elegida. Conserva la velocidad, la posición, la dirección, la inclinación, la flexión, la carga y, si corresponde, el vuelo. La silueta azul reproduce el intento original. La práctica termina al cruzar la puerta y permite repetir el giro enseguida. La marca de carrera permanece intacta. Después se puede intentar una bajada completa con lo aprendido.
+
+En cada pista se guardan por separado las mejores marcas con y sin asistencia y sobre nieve pisada, dura o suelta. Se puede competir contra la propia trayectoria y ver la diferencia de tiempo al pasar por el mismo punto. La barra de progreso indica dónde van los dos esquiadores. La comparación numérica incluye las penalizaciones. El rival reproduce el movimiento en tiempo de pista. Las marcas de la física anterior siguen visibles con su propia etiqueta.
+
+La progresión propuesta consiste en completar el recorrido sin rescate, cruzar al menos el 70 % de las puertas, enlazarlas todas y después mejorar el tiempo. Las pistas están disponibles desde el principio. No hay vidas, esperas, recompensas aleatorias ni obligación de conectarse cada día.
+
+## Qué vuelve difícil una pista
+
+La dificultad es el margen disponible para elegir una trayectoria y corregirla. En una curva que empieza a 30 m, a 36 km/h hay tres segundos para prepararse. A 72 km/h hay uno y medio. Si el radio es 25 m, la aceleración lateral necesaria aumenta de 4 a 16 m/s². En el modelo del juego ese segundo giro ya exige reducir velocidad o abrir la curva.
+
+Las cuatro bajadas comparten gravedad, resistencia del aire, fricción y límite de giro. El color informa. La dificultad se siente por la forma del terreno y por las decisiones que exige el circuito.
+
+| Circuito de referencia | Longitud sobre el MDT | Desnivel neto | Máx. en 50 m | Puertas | Decisión que se practica |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Debutante Ampriu · verde | 239 m | 37 m | 14,5° | 5 | Iniciar un giro corto y volver al centro |
+| Labert · azul | 1.800 m | 483 m | 21,9° | 13 | Conservar la velocidad durante una diagonal larga |
+| Cogulla · roja | 1.341 m | 372 m | 22,3° | 14 | Cambiar de canto antes de la siguiente puerta |
+| Marmotas · negra | 1.308 m | 435 m | 32,1° | 17 | Llegar con impulso al rellano y frenar antes de una combinación cerrada |
+
+Labert tiene más desnivel y longitud que Cogulla. Sus máximas inclinaciones medias en una ventana horizontal de 50 m solo difieren en 0,4°. En el tramo final de Labert, varias puertas están separadas por unos 130 m. En Cogulla esa separación ronda los 90 m y hay menos margen lateral. En la combinación de Marmotas se reduce a 53–56 m, con unos 9,4 m de abertura. A 72 km/h sobre una superficie plana, 54 m se recorren en 2,7 s. Con pendiente cambia la relación entre velocidad sobre la nieve y distancia horizontal.
+
+Esas puertas, las balizas y la recuperación a 35 m del eje son reglas del juego. En Cerler todavía hace falta verificar anchuras útiles, cruces, peraltes, obstáculos, visibilidad y bordes de nieve. Los colores proceden de los ejes de referencia de OpenStreetMap. Los perfiles permiten estudiar los tramos sin atribuirles una clasificación oficial nueva.
+
+### Cuánto ayudan los controles
+
+**Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
+
+Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre nieve pisada. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
+
+| Entrada simulada | Ampriu | Labert | Cogulla | Marmotas |
+| --- | ---: | ---: | ---: | ---: |
+| Guía sola, sin tocar los controles | 4/5 | 8/13 | 6/14 | 3/17 |
+| Guía con giros y frenadas | 5/5 | 13/13 | 14/14 | 17/17 |
+| Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 17/17 |
+| Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 15/17 |
+
+Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 15 de 17 sobre pisada y 13 de 17 en las otras dos condiciones. En pisada tarda 64,45 s y suma 4 s por fallos. Los 68,45 s finales mejoran los 73,28 s de la bajada limpia de referencia. El ensayo muestra que se puede ganar tiempo arriesgando y que merece la pena comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+
+Las referencias para proponer el siguiente objetivo son 20 s, 1 min 38 s, 1 min 15 s y 1 min 14 s. Son metas provisionales de diseño. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
+
+## Cómo se siente el movimiento
+
+**Contacto con la montaña.** La [simulación](fuentes/dinamica.js) avanza 120 pasos por segundo, independientemente de los fotogramas que pueda dibujar el navegador. Los dos esquís leen por separado la altura bajo la espátula, el patín y la cola. A partir de esas seis muestras se estima la pendiente en el sentido de avance, la inclinación transversal y la distribución de peso. La nieve de carrera parte del MDT de 50 cm, suavizado y muestreado a 1 m. Una [interpolación B-spline cúbica](fuentes/pista.js) evita que las diagonales de los triángulos del dibujo se perciban como pequeños baches.
+
+**Entrada y salida de una curva.** En un giro a la derecha, el esquiador cambia de canto, adelanta la presión y carga progresivamente el esquí izquierdo. Cada esquí responde según su carga, el ángulo de canto y el ángulo entre la tabla y la trayectoria. Si se pide más fuerza lateral de la que admite la nieve, las colas empiezan a deslizar. A mayor velocidad, el mismo apoyo necesita más espacio. Se puede frenar en cuña o combinar giro y freno para derrapar. Las barras I y D, la anchura de las huellas, la nieve que se levanta y el sonido de cada lado permiten corregir el gesto sin abrir ningún menú.
+
+**Impulso y postura.** Las bajadas completas empiezan desde parado. Durante los primeros ocho metros, como máximo cuatro segundos, los bastones ayudan a salir de la plataforma. Se interrumpe la ayuda al frenar, preparar un salto o ganar velocidad. La práctica de una puerta recupera la velocidad con la que se entró en ese tramo. En un rellano, mantener ↑ inicia ciclos de empuje con los bastones a baja velocidad. La guía puede iniciarlos automáticamente al quedarse casi parado. En manual, sin desnivel ni impulso, el esquiador en reposo se queda quieto. A más velocidad, ↑ baja el cuerpo y reduce la resistencia aerodinámica, que crece con el cuadrado de la velocidad. Se puede suavizar el giro y la frenada con Mayús o graduarlos con un arrastre sobre la nieve o un mando.
+
+**Saltos.** Cuando el terreno cae y los esquís pierden apoyo, se despega por inercia. También se puede flexionar y soltar Espacio para impulsarse en perpendicular a la nieve. En el aire actúan la gravedad y la resistencia del aire. Girar el cuerpo cambia la orientación de los esquís para la recepción y deja intacta la trayectoria horizontal. Al tocar la pendiente, el impacto y la desalineación disipan velocidad. Flexionar con ↑ ayuda a amortiguar. El juego registra la distancia horizontal en vuelos de más de 0,29 s.
+
+**Cámara y cuerpo.** La vista de seguimiento muestra las piernas flexionándose bajo carga, la contrarrotación del torso y el movimiento de los bastones. En primera persona la mirada sigue el avance y las espátulas muestran hacia dónde apuntan los esquís al derrapar. Al despegar se cortan los surcos y el sonido de contacto. Queda el viento. La cámara estable conserva el horizonte y el campo de visión.
+
+### Qué mide el velocímetro
+
+El movimiento usa metros en los tres ejes. Una bajada de 30° a 72 km/h recorre 20 m de trayectoria por segundo. En ese segundo avanza 17,32 m en planta y baja 10 m de cota. Si el esquiador cruza la pista también recorre distancia lateral. El avance por el eje de puertas solo sirve para ubicarlo en el circuito.
+
+En la nieve, cada paso ajusta el avance horizontal hasta que la longitud 3D coincide con la integral de la velocidad. En vuelo se combinan la velocidad horizontal y la vertical. En el paso de recepción se busca el instante de contacto con la superficie, se registra el máximo anterior al impacto y se resuelve el resto del paso en la nieve. Los parciales y el paso por puerta usan la velocidad interpolada en el cruce.
+
+La [postura visible](fuentes/movimiento.js) interpola las últimas dos posiciones resueltas. Su tiempo de referencia va un paso, 8,33 ms, detrás del reloj físico al avanzar. El velocímetro, la animación y la cámara comparten ese instante. A 90 Hz esto evita alternar movimientos de un paso y dos pasos consecutivos. Un rescate reinicia el historial para evitar interpretar el traslado como un pico de velocidad. Las salidas antiguas a 5,1 m/s quedan separadas en el historial.
+
+La [comprobación numérica](pruebas/velocimetro.mjs) calcula la longitud de los desplazamientos durante giros, frenadas, vuelos y recepciones. Además, la [prueba del navegador](pruebas/medicion.js) registra el texto real del marcador, la posición visible y el tiempo de cada imagen. La diferencia entre una velocidad instantánea y la media de un intervalo puede crecer en una recepción o un cambio brusco de dirección. Las [mediciones](Mediciones-Cerler.html) incluyen esos intervalos.
+
+### Qué se ve en una pala
+
+Al girar la cámara tanto como la propia ladera se perdía la referencia de la vertical. En primera persona la mirada compensa el 59 % de la caída adicional por encima de 4°, con límite de 22,8°. En seguimiento compensa el 38,9 %, con límite de 13° y una segunda restricción para conservar las botas en el encuadre. En formato apaisado el campo vertical de partida pasa de 80° a 81° en primera persona y de 62° a 61° en seguimiento. A 57,6 km/h, en el metro 804 de Marmotas, la mirada pasa de 47,4° a 31,3° bajo la horizontal. Los esquís ocupan las mismas coordenadas y la montaña conserva su escala métrica.
+
+Para contrastar el relieve se comparan las mismas coordenadas del [modelo del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm), de los triángulos dibujados y del contacto suavizado de los esquís. En Marmotas, entre los metros horizontales 791 y 841 del eje, se obtienen respectivamente 32,08°, 31,97° y 31,96°. En los 10 m que comienzan en el metro 799 se alcanzan 37,04°, 36,54° y 36,50°. El primer tramo equivale a un 62,67 % de pendiente del terreno. La nieve de una fecha concreta puede cubrir o suavizar los cambios cortos de rasante. Los [perfiles](datos/pendientes.json) permiten comprobar las cuatro bajadas. La tecla **I** toma diez metros en la dirección del esquiador, que puede diferir del eje y de la línea de máxima caída.
+
+### Cómo se ha calibrado
+
+En una pendiente uniforme de 15°, partiendo de 72 km/h y manteniendo el freno, la distancia horizontal hasta parar es de 31,99 m en pisada, 41,10 m en dura y 27,87 m en suelta. En otro ensayo, al saltar a 54 km/h sobre una pendiente de 12°, la velocidad de salida de la recepción es de 58,62 km/h al flexionar, 54,74 km/h al seguir erguido y 48,49 km/h al caer de través. Son resultados de [ensayos del juego](pruebas/dinamica.mjs) sobre planos sintéticos. No sirven para estimar distancias de seguridad en una pista real.
+
+La distinción entre canto y ángulo de ataque sigue el análisis de [Reid y colaboradores](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2020.00025/full). El reparto del apoyo se inspira en las [mediciones de presión bajo los pies en eslalon gigante](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0176975). Para separar la fricción de deslizamiento de la resistencia del aire se han consultado [ensayos de esquís sobre nieve](https://www.frontiersin.org/journals/mechanical-engineering/articles/10.3389/fmech.2021.728722/full) y un [modelo aerodinámico de esquí alpino](https://www.mdpi.com/2504-3900/2/6/310).
+
+La masa de 82 kg, el radio de cotas de 18,5 m y los coeficientes de cada nieve son ajustes del juego. Los dos apoyos mueven un único cuerpo. Se aproxima la flexión de las tablas y las piernas. Quedan fuera la torsión de los materiales, la deformación permanente de la nieve y el equilibrio muscular completo. La calibración en Cerler con observaciones de invierno y personas esquiando sigue pendiente.
+
+## La estación vista desde los esquís
+
+La primera referencia de velocidad es lo que pasa por los lados de la cámara. En la salida de Cogulla se reconoce el remonte y el cruce hacia Cota 2000. En Labert, el cambio de escala se aprecia al entrar en el bosque. En Ampriu se ven las colas, las cintas y los principiantes. En Marmotas la pista queda expuesta por encima del bosque. La posición de los objetos se expresa en los mismos metros que el terreno. Las dos cámaras de carrera comparten la pista, el personaje y los puntos de contacto.
+
+En **Esquí libre** se puede volver al mismo punto sin puertas ni reloj de competición y cambiar de cámara para comparar referencias. En la configuración se escogen por separado la conducción asistida, el estado de la nieve, la luz y la presencia de otros esquiadores. En **Contrarreloj** se conserva la trazada de competición y se guarda una marca por combinación de pista, asistencia y nieve.
+
+### Cómo se construye el paisaje
+
+| Capa | Información de partida | Reconstrucción para el juego |
+| --- | --- | --- |
+| Arbolado | [LiDAR de 2023](datos/vuelo.json) en el entorno de pistas, [CHMv2](datos/Alturas_copas_CHMv2.tif) como complemento | [Detección de máximos de copa](herramientas/copas_laser.py) y [filtrado](herramientas/bosque.py). Hay 89.064 copas derivadas del vuelo y 42.844 del modelo complementario. La posición individual y la especie son estimaciones. |
+| Roca y fondo de valle | Rugosidad del MDT, [ortofoto PNOA y ESA WorldCover](datos/origen_coberturas.json) | [Estimación de afloramientos](herramientas/coberturas.py), densidad del bosque, agua y variación de la nieve en cotas bajas. |
+| Remontes | Ejes de [OpenStreetMap](datos/Entorno_OSM.geojson), [medidas extraídas del vuelo](datos/estructuras.json) y [fichas de remontes](https://www.skiresort.info/ski-resort/cerler/ski-lifts/) | [Ajuste de cotas y flechas](herramientas/estacion.py) por vano, comprobación del paso de cada silla sobre las tres mallas. En los huecos sin observaciones se estiman apoyos y curvaturas. |
+| Edificios | 55 contornos de la extracción OSM y retornos de altura de 36 edificios | [Reconstrucción de cubiertas y fachadas](fuentes/refugios.js). Se estima el alero y se aproxima el tejado por faldones o por un conjunto de alturas según la regularidad de la nube. |
+| Orientación | Trazados, nombres y dificultad de referencia de las pistas | [Señalización](fuentes/balizas.js) con 64 carteles, 166 balizas, redes y 22 equipos de nieve. Las posiciones, la numeración y las puertas de cronometraje son virtuales. |
+| Nieve | El eje de cada pista y el relieve cargado en ese momento | [Campo local de distancias](fuentes/pisado.js) de 160 m de lado para colocar juntas, estrías y huellas anteriores. Cada cola abre un surco que se estrecha al tomar canto, se ensancha al derrapar y se interrumpe en vuelo. |
+
+En Labert se estrecha la franja derecha de nieve pisada donde se aproxima la arboleda, en particular cerca de los metros 1.040–1.085. La [función de anchura](fuentes/lindes.js) reserva espacio a las ramas y cambia de forma gradual. El eje y las cotas se conservan. Este ajuste recupera doce copas cercanas que quedaban dentro de una franja de despeje uniforme. Para conocer el borde exacto de una pista concreta haría falta medirlo en invierno.
+
+El terreno central procede de la malla de 50 cm. Para las crestas se han reproyectado [16 recortes MDT05](datos/origen_sierra.json) a ETRS89 / UTM 31 N. La superficie lejana se enlaza con Copernicus GLO-30. En [50.250 muestras comunes](datos/control_sierra.json) la mediana de la diferencia absoluta de altura entre los dos modelos del IGN es de 0,41 m y el percentil 95 de 1,48 m. Se trata de una comprobación de registro entre fuentes con resolución y antigüedad distintas.
+
+Durante la exploración invernal, [43 esquiadores](fuentes/bajadas.js) se reparten entre las cuatro pistas, además de los principiantes de las cintas. En la compilación se [simulan dos trazadas por pista](herramientas/trazadas.mjs) con la misma dinámica a 120 Hz que utiliza el jugador. Se guardan muestras a 5 Hz de posición, orientación, flexión, derrape y reparto de carga. El navegador interpola las trayectorias y ajusta cada postura al relieve local. Las contrarrelojes quedan libres de este tráfico.
+
+La [cámara de seguimiento](fuentes/espectador.js) recorre las mismas muestras y se puede detener o desplazar en el tiempo. Al saltar a un instante se reconstruye únicamente la [estela visible](fuentes/estela.js) con la presión y el deslizamiento de ambos esquís. La [prueba de visitantes](pruebas/visitantes.mjs) verifica la separación entre esquiadores cada 50 ms y la distancia a los obstáculos de la escena.
+
+Durante el esquí libre, [un grupo de tres a nueve esquiadores](fuentes/bajadas.js) se reparte por delante del jugador. La maniobra para apartarse se decide en la simulación y se mantiene hasta que termina el cruce. Las personas que llegan a meta reducen la velocidad y se apartan a los márgenes. Si hay contacto con otra persona o con un obstáculo sólido se recupera una posición anterior de la misma pista. Se comparten los obstáculos fijos con la cámara a pie. El polvo y las huellas siguen al visitante cercano cuando la calidad de dibujo lo permite.
+
+### Suelo de los accesos y edificios principales
+
+La edición autónoma incluye [trece recortes a 1 m](herramientas/preparar.py) obtenidos tomando uno de cada dos nodos del MDT en ambos ejes. Cubren las tres bases y las dos terminales de cada uno de los nueve telesillas. En los 16 m exteriores de cada recorte se pasa gradualmente a la malla general. El relieve, la marcha a pie y los anclajes comparten el [mismo muestreo](fuentes/dem.js). Al entrar en un andén se aplica además la superficie construida para la animación.
+
+La [prueba de los accesos](pruebas/bases.mjs) compara los 574.797 nodos interiores con la edición de 50 cm, comprueba los cuatro lados de cada recorte y coteja los vértices dibujados a seis niveles de detalle. En ventanas de 45 × 45 nodos centradas en los 18 extremos, la raíz del promedio de las diferencias cuadráticas entre la versión anterior de 16 m y la actual es de 0,768 m. Es una comparación entre resoluciones de los mismos datos.
+
+En 36 de las 55 huellas hay datos suficientes de clase 6 del vuelo para ajustar tejados. En 23 se utilizan planos simples y en nueve se aproxima la superficie mediante una retícula. Para las otras cuatro, la [separación por alas](herramientas/cubiertas.py) conserva los saltos de altura entre tejados que una retícula continua transformaría en rampas. Se han modelado 128 triángulos y 50 muros entre cubiertas en estas cuatro huellas. Las 19 restantes usan tejados generados a partir de la planta del edificio.
+
+| Edificio | Retornos interiores | Mediana de la diferencia absoluta | Percentil 90 |
+| --- | ---: | ---: | ---: |
+| El Molino | 4.241 | 2,7 cm | 10,8 cm |
+| Ampriu, edificio de servicios | 3.280 | 2,5 cm | 7,1 cm |
+| Ampriu, restaurante | 2.059 | 2,0 cm | 5,2 cm |
+| Cota 2000 | 6.221 | 1,7 cm | 7,1 cm |
+
+La [comparación](pruebas/comprobar_cubiertas.py) interpola la altura de los triángulos finales en los 15.801 puntos de clase 6 situados al menos 21,5 cm dentro del contorno final. Mide el ajuste a la propia nube que se usó para modelar. Una validación de la altura absoluta, de las fachadas o del estado actual requeriría observaciones independientes.
+
+En la cafetería de Ampriu se ha retirado la parte de la envolvente cartográfica donde se observó suelo delante del acceso. La [memoria del estudio de arquitectura](https://benasquearquitectura.com/Proyecto.aspx?idProyecto=4835) documenta la cubierta diagonal y los tres niveles del restaurante. La piedra, el vidrio, las carpinterías, los vanos y las letras se reconstruyen en [la escena](fuentes/refugios.js) con proporciones estimadas. Las fotos consultadas sirven de referencia visual.
+
+### Qué se ha podido medir en los remontes
+
+El [procesado del vuelo](herramientas/laser.py) lee 200.471.116 puntos en 20 km², incluidos los nueve ejes de telesilla y las cuatro bajadas. La [restitución](herramientas/restituir.py) busca parejas de ramales y travesaños, y descarta indicios sin suficiente continuidad. Ocho telesillas tienen observaciones en 2023. El Sarrau actual se construyó más tarde.
+
+En los [datos de ajuste](datos/estructuras.json) se conservan 79 observaciones de altura de apoyos y 676 muestras repartidas en 72 vanos. Al comparar con la geometría final, la diferencia absoluta mediana es de unos 14 cm en los apoyos y 8 cm en las muestras del cable. Hay desviaciones locales de varios metros, hasta 3,66 y 4,32 m respectivamente. Estas diferencias se calculan sobre los mismos datos usados para ajustar el modelo. La exactitud real necesita un levantamiento independiente.
+
+| Telesilla | Plazas | Tipo de pinza | Pilonas del modelo | Velocidad en línea usada en la animación |
+| --- | ---: | --- | ---: | ---: |
+| Robellons | 4 | Fija | 10 | 2,3 m/s |
+| Cogulla | 4 | Fija | 15 | 2,3 m/s |
+| El Molino | 4 | Desembragable | 26 | 5 m/s |
+| Sarrau | 4 | Fija | 10 | 2,3 m/s |
+| Basibé | 6 | Desembragable | 22 | 5 m/s |
+| Gallinero | 4 | Desembragable | 13 | 4,2 m/s |
+| Batisielles | 4 | Desembragable | 17 | 5 m/s |
+| Rincón del Cielo | 6 | Desembragable | 14 | 5 m/s |
+| Castanesa | 6 | Desembragable | 13 | 5 m/s |
+
+En Castanesa se contrastaron el [anuario del fabricante](https://www.doppelmayr.com/wp-content/uploads/2023/07/Yearbook_2022_ESP_web.pdf#page=89) y las [13 pilonas publicadas durante la obra](https://www.heraldo.es/noticias/aragon/huesca/2021/10/24/cerler-completa-las-obras-del-telesilla-a-castanesa-en-su-primera-ampliacion-en-22-anos-1528502.html). El modelo agrupa dos referencias contiguas del mapa en una sola cabecera e incorpora dos apoyos detectados en el vuelo. En Sarrau se tomaron del [anuario de Doppelmayr](https://www.doppelmayr.com/wp-content/uploads/2026/04/Jahrbuch-2026_Einzelseiten_RGB_96dpi_DE.pdf#page=114) los 824 m de longitud, 327 m de desnivel y 2,3 m/s. Se usaron también las [diez pilonas descritas durante la obra](https://www.diariodelaltoaragon.es/noticias/comarcas/2025/11/03/el-nuevo-telesilla-sarrau-modernizara-el-transporte-1867148-daa.html) y el [anteproyecto publicado en el BOA](https://www.boa.aragon.es/cgi-bin/EBOA/BRSCGI?CMD=VEROBJ&MLKOB=1405733400808&type=pdf#page=2) para la separación de los ramales. Cuatro apoyos se han interpolado. El emplazamiento de la cabecera inferior es aproximado.
+
+### Movimiento y modelado
+
+Hay nueve telesillas, cuatro arrastres y seis cintas. En las seis instalaciones desembragables, las sillas se separan de la línea y reducen su velocidad al rodear la estación. En las tres de pinza fija mantienen la velocidad del cable. La flecha de cada vano se aproxima con una parábola. Los tiempos de paso combinan velocidades nominales de referencia, capacidad de diseño y curvas de velocidad ajustadas para la animación. Las [cintas](fuentes/escuela.js) tienen recorridos cíclicos para los figurantes con tangentes comunes entre la subida, las dos vueltas y el regreso en cuña.
+
+La [animación de embarque](fuentes/embarque.js) usa el mismo reloj que la [línea del remonte](fuentes/remontes.js). La plaza y el color de la chaqueta corresponden al vehículo. El grupo atraviesa los tornos, espera en la línea, toma asiento y se levanta en la llegada. El movimiento de la barra y el de la pinza se calculan por separado. El acceso de Gallinero se apoya en el resalte del terreno y la salida de Robellons pasa entre la escuela y la cafetería. El [recorrido a pie](fuentes/paseo.js) y los pasajeros consultan la misma superficie de [andenes y taludes](fuentes/accesos.js). Las filas y las salidas son recorridos locales de ambientación.
+
+En las 140 pilonas intermedias de telesilla, dos [balancines](fuentes/balancines.js) acompañan los ramales. Cada conjunto usa tres pares de rodillos. Un tramo de cable de 1,178 m centrado sobre el apoyo enlaza las tangentes de entrada y salida. Los pares exteriores se orientan con los tramos vecinos. Las bielas unen sus ejes a la articulación central. En los 62 ramales donde la pendiente crece al pasar por el apoyo se dibuja el tren de ruedas encima del cable. La elección del lado, la cantidad de ruedas y sus dimensiones son estimaciones visuales, pendientes de contrastar con fotografías de cada apoyo.
+
+En primer plano una sola malla de rueda se repite sobre ejes independientes. El sentido del giro se invierte al pasar de apoyo a compresión y el ángulo varía con la velocidad de línea y un radio de 19,7 cm. La [prueba de rodillos](pruebas/balancines.mjs) comprueba las 1.680 posiciones, las uniones de las bielas, el sentido de avance y la vuelta a la misma fase al rebobinar. Estas comprobaciones describen el modelo visual del juego.
+
+La [suspensión](fuentes/suspension.js) responde a las variaciones de velocidad horizontal al cambiar la pendiente del cable y al entrar o salir de las estaciones. Se precalcula un péndulo amortiguado con una longitud efectiva estimada de 2,61 m. Para las nueve líneas la oscilación máxima resultante es de unos 2°. El apoyo conserva la dirección del cable mientras la bancada, la barra y los pasajeros giran alrededor del pasador. La [prueba mecánica](pruebas/suspension.mjs) contrasta las transformaciones y el reposo al llegar a los andenes. El modelo solo reproduce el balanceo longitudinal y sus parámetros son estimaciones visuales.
+
+La [cámara del telesilla](fuentes/telesilla.js) se sitúa en la silla seguida y permite ver el paisaje desde el asiento exterior. La orientación del horizonte permanece estable. Si el navegador pide reducir el movimiento, la silla seguida también permanece vertical. En la vista exterior se conserva el lado libre del fuste. El botón para pasar a una bajada solo aparece cuando su salida se encuentra a menos de 70 m en planta de la cabecera. Los otros destinos abren la vista de exploración.
+
+Los [scripts de Blender](herramientas/modelado/) producen 49 piezas y variantes para el navegador, con 135.831 vértices y 214.648 triángulos antes de repetir instancias. Los ficheros editables están en [modelos](modelos/). El [catálogo](fuentes/taller.js) descomprime las piezas a medida que se necesitan. Se comparten posiciones, normales, oclusión del entorno próximo y códigos de material. La presencia de una pieza en el catálogo no implica que se dibuje a todos los niveles de detalle.
+
+El [pinar de Blender](herramientas/modelado/pinar.py) reúne siete siluetas de pino y una de frondosa sin hojas. Los 2.713 grupos de ramas de los originales se reutilizan a distinta escala. Las copas asimétricas, las bifurcaciones y la cantidad de nieve retenida varían de forma estable. La [descripción de los bosques de Cerler de Aramón](https://www.aramon.com/cerler/pistas-especiales.html) sirve como referencia visual del pino negro.
+
+El [vestuario de los visitantes](fuentes/vestuario.js) combina dos cortes de chaqueta y ocho conjuntos. La misma persona conserva el color de la ropa y los esquís entre los tornos, la bancada y la salida del remonte. Los visitantes dejan la espalda libre al estar sentados.
+
+### Esquiador, cámara e iluminación
+
+El [esquiador](fuentes/esquiador.js) resuelve botas, rodillas, pelvis, hombros, codos y manos con la postura de la simulación. El [equipo](fuentes/equipo.js) se modela por secciones y se coloca en el sistema local de cada miembro. Conserva los refuerzos, los puños, las fijaciones, las hebillas, el casco y las correas al pasar de erguido a agachado. En primera persona se estabilizan los brazos respecto a la mirada y se conservan las espátulas visibles. En seguimiento se aprecia la inclinación y la descarga de la pierna interior.
+
+El [modo foto](fuentes/foto.js) encuadra los 17 puntos de la postura actual y detiene el reloj. El casco, la tela, los bastones y las lentes tienen acabados distintos. El horizonte reflejado en la máscara se estima con el terreno del juego. En WebGL, la sombra del cuerpo se genera cerca de los esquís con una resolución distinta de la usada para los elementos de la estación. Las partículas de nieve continúan en el aire tras la salida del canto.
+
+[La posición solar](herramientas/sol.py) se calcula para el 10 de marzo de 2026 con las [ecuaciones de NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF), la longitud local y la convergencia de la proyección UTM. Los tres instantes son las 09:40, las 14:00 y las 17:25 en hora peninsular. El cielo cubierto se basa en el segundo instante con luz directa atenuada. Se [precalculan](herramientas/iluminacion.py) la sombra de las montañas y la exposición al cielo. Las sombras móviles, la neblina y las características de los materiales se resuelven durante el juego.
+
+[Los materiales de Poly Haven](datos/origen_materiales.json) incluyen Snow 02, Cliff Side, Wood Planks, Rock Wall 08, Pine Bark y cuatro cielos HDR sin paisaje visible. Son materiales genéricos [CC0](https://polyhaven.com/license). La textura de nieve se combina con estrías de pisadora, juntas y trazas de cantos. El relieve de roca se proyecta en tres direcciones para evitar estiramientos en las paredes verticales.
+
+La [selección automática de calidad](fuentes/rendimiento.js) evalúa intervalos sucesivos mientras se esquía. Si detecta una frecuencia de pantalla inferior en la portada, ajusta su objetivo al límite observado. Un fotograma tardío aislado se cuenta en las estadísticas y se evita reaccionar a él con un cambio de resolución. El presupuesto de píxeles de los tres primeros niveles de escritorio es de 4 096 000, 2 304 000 y 1 440 000 píxeles respectivamente. La recuperación de detalle se espacia si no se puede mantener. En Alta se conservan el sombreado de contacto y hasta cuatro muestras de antialiasing en el búfer intermedio. El marcador de FPS contabiliza solo los dibujos de la bajada.
+
+En la [prueba de referencia](datos/referencia_rendimiento.json) la ventana de 2560 × 1600 generaba 1909 × 1193 píxeles internos en Alta. El límite nuevo añade un 79,9 % de píxeles en la misma ventana cuando se mantiene Alta a resolución nativa. Las mediciones de ambos juegos se hicieron en perfiles independientes. La partida de referencia empezaba en movimiento, así que las trayectorias y los tiempos de llegada no son idénticos.
+
+El menú prepara en segundo plano los bloques que se ven desde la salida elegida y, cuando el controlador lo permite, enlaza los programas de sombreado. En la bajada, las articulaciones del [esquiador](fuentes/articulacion.js) usan las mismas transformaciones sobre el cuerpo y su sombra. Las celdas que siguen en pantalla mantienen sus árboles y se actualizan las partes de las huellas que cambian.
+
+Para WebGL 2, Three.js comparte geometría, rótulos y materiales entre instancias. Los [lotes del terreno](fuentes/lotes.js) reúnen las teselas visibles sin variar sus triángulos. La aplicación actualiza los tramos del búfer que cambian al avanzar. Si caen los fotogramas por segundo en calidad equilibrada se reduce el filtrado de las texturas en movimiento y se limita la resolución de juego. El modo foto conserva el filtrado completo. Los pinos cercanos tienen tronco, ramas y ramillas. A distancia se usan planos con transparencia y una máscara de cobertura. El terreno y los objetos comparten las sombras del entorno cercano. En [WebAssembly](fuentes/raster.c) se reducen las distancias de dibujo y se reutiliza el fondo con su profundidad cuando la cámara queda inmóvil. Las sombras móviles se vuelven a evaluar donde su proyección puede cambiar la imagen. Las dos rutas se ejecutan sin descargar modelos durante la partida.
+
+En WebGL se combinan tres distancias para las sombras de las copas. Cerca de la cámara se proyectan las ramas y las siluetas. En el [mapa de distancia intermedia](fuentes/sombras_bosque.js) se proyecta una silueta vertical por árbol desde la dirección del sol. La textura de profundidad se reutiliza al girar y se vuelve a calcular tras un desplazamiento de 96 m, un cambio de luz o una actualización del relieve. La contribución se desvanece antes de los 735 m. A mayor distancia y en el modo económico queda la sombra agregada a 8 m. El eje y la línea recomendada ocupan dos capas independientes de la misma textura.
+
+## Qué comprobar antes de ampliar Cerler
+
+**Primera prueba con personas.** Observar a principiantes y a esquiadores que conozcan Cerler durante varios intentos sin explicarles la trazada. Comprobar si saben por qué fallaron una puerta, si reconocen los cambios de rasante y si deciden volver a intentarlo. Medir repeticiones voluntarias, puertas recuperadas, dispersión de los parciales y mareo en las dos cámaras. Las pruebas automáticas por sí solas no miden la diversión.
+
+**Segunda prueba de terreno.** Medir anchuras, cambios de peralte y bordes, sobre todo en el giro central y en la pala final. Contrastar las plataformas y los ejes con imágenes y mediciones de invierno. El perfil del MDT de Cogulla da unos 8,3° de descenso longitudinal en una ventana de 25 m centrada cerca del metro 550 y 22,2° alrededor del metro 1000. El primer caso pide elegir una línea y el segundo permite probar la gestión de velocidad.
+
+**Prueba de reconocimiento.** Pedir a personas que esquíen en Cerler que identifiquen una curva sin leer el nombre de la pista. Contrastar las señales y las fachadas con fotografías tomadas desde el mismo punto y la misma altura. Falta medir el espesor de nieve, la anchura operativa y las alturas reales de edificios, apoyos y cables.
+
+### Procedencia
+
+Los cálculos usan [el MDT de 50 cm del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm) y ejes de [OpenStreetMap](https://www.openstreetmap.org/copyright/es). El [CSV de tramos](datos/Tramos_3D.csv) y los cuatro perfiles están en la carpeta de datos. Relieve y métricas derivados de MDT50cm-cob3 2022-2025 CC-BY 4.0 scne.es. © colaboradores de OpenStreetMap, ODbL 1.0.
+
+El arbolado central procede de la [tercera cobertura LiDAR del PNOA](https://pnoa.ign.es/pnoa-lidar/tercera-cobertura). El complemento vegetal procede de [Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2)](https://registry.opendata.aws/dataforgood-fb-forestsv2/). Source imagery for CHM © 2016 Vantor. Accessed 27 December 2026. Recorte, reproyección y filtrado bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+
+La [ortofoto PNOA](https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad) apoya la estimación de afloramientos. El [modelo de cubierta vegetal ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) aporta fracciones de bosque, suelo desnudo y agua en los valles. El [documento de uso](LEEME.md#créditos) recoge las atribuciones, transformaciones y licencias.
+
+Como referencias visuales se consultaron el [telesilla de Basibé](https://www.remontees-mecaniques.net/bdd/reportage-tsd6-basibe-doppelmayr-1865.html), la [renovación de Sarrau](https://www.aramon.com/blog/cerler-telesilla-sarrau/), los [establecimientos en pistas](https://www.cerler.com/comer-en-pistas-cerler.html) y reportajes de [Cogulla](https://www.nevasport.com/reportajes/art/50395/25-anos-del-telesilla-Cogulla-de-Cerler-La-madre-de-todas-las-pistas/) y [señalización en Cerler](https://www.nevasport.com/ferranpow/art/68260/esquiar-en-cerler-mejores-pistas-y-lo-que-no-puedes-perderte/). Las mallas, las siluetas de coníferas y los rótulos se generan con código del proyecto.

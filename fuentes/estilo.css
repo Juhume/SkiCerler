@@ -1,0 +1,3017 @@
+@font-face {
+  font-family: Inter;
+  src: url('@inter') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url('@barlow') format('woff2');
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Mono;
+  src: url('@mono') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  --hot: #ff542c;
+  --red: #f44923;
+  --ink: #122632;
+  --space: max(clamp(22px, 3.8vw, 78px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+body {
+  margin: 0;
+}
+#stage {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: size;
+  background: #102839;
+  color: white;
+  font:
+    500 15px/1.35 Inter,
+    Arial,
+    sans-serif;
+  user-select: none;
+  touch-action: none;
+  outline: 0;
+  --top: max(22px, env(safe-area-inset-top));
+  --bottom: max(24px, env(safe-area-inset-bottom));
+}
+#stage :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+#stage button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  gap: 8px;
+  line-height: 1.04;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  transition:
+    background 0.16s,
+    opacity 0.16s,
+    box-shadow 0.16s,
+    color 0.16s,
+    transform 0.16s;
+}
+#stage button:hover {
+  filter: brightness(1.09);
+}
+#stage button:active {
+  scale: 0.965;
+}
+:focus-visible {
+  outline: 3px solid #ffab66;
+  outline-offset: 3px;
+}
+#stage svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  display: block;
+}
+#stage h1,
+#stage h2,
+#stage h3,
+#stage p {
+  margin: 0;
+}
+#stage canvas {
+  display: block;
+}
+#vista,
+#efectos,
+#fade,
+#labels,
+#endpoints,
+#explore,
+#ride,
+#landing,
+#bar,
+#splash,
+#modal {
+  position: absolute;
+  inset: 0;
+}
+#vista {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline: 0;
+  touch-action: none;
+}
+#vista:active {
+  cursor: grabbing;
+}
+#efectos,
+#fade,
+#labels,
+#endpoints,
+#ride,
+#explore,
+#landing {
+  pointer-events: none;
+}
+#efectos {
+  width: 100%;
+  height: 100%;
+}
+#gateSign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 88px;
+  height: 60px;
+  pointer-events: none;
+  will-change: transform;
+}
+#stage :is(#labels, #explore, #landing, #ride) button,
+#stage .popover,
+#mapCanvas,
+#stick {
+  pointer-events: auto;
+}
+#stage .touch-only {
+  display: none !important;
+}
+#stage.touch .mouse-only {
+  display: none !important;
+}
+#stage.touch .touch-only {
+  display: flex !important;
+}
+#stage[data-view='home'] #fade {
+  background:
+    linear-gradient(180deg, rgba(8, 29, 46, 0.28) 0%, rgba(11, 28, 44, 0.03) 24%, transparent 48%),
+    linear-gradient(0deg, rgba(5, 20, 34, 0.45), rgba(4, 26, 47, 0.02) 28%, transparent 71%),
+    radial-gradient(
+      ellipse 75% 100% at -6% 103%,
+      rgba(4, 23, 39, 0.94) 7%,
+      rgba(5, 30, 51, 0.74) 43%,
+      rgba(8, 33, 56, 0.3) 62%,
+      rgba(12, 40, 66, 0.03) 80%,
+      transparent 92%
+    );
+}
+#stage[data-view='explore'] #fade {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 28, 43, 0.27),
+    transparent 17%,
+    transparent 83%,
+    rgba(3, 19, 27, 0.3)
+  );
+}
+#stage[data-view='race'] #fade {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 24, 41, 0.25),
+    transparent 16%,
+    transparent 84%,
+    rgba(7, 24, 41, 0.18)
+  );
+}
+#stage:not([data-view='home']) :is(#landing, #dragHint, #endpoints),
+#stage:not([data-view='explore']) :is(#labels, #explore),
+#stage:not([data-view='race']) #ride,
+#stage[data-view='race'] :is(#bar, #credits),
+#stage[data-view='race']:not(.touch) #vista {
+  cursor: default;
+}
+#stage:not([data-view='home']) :is(#landing, #dragHint, #endpoints),
+#stage:not([data-view='explore']) :is(#labels, #explore),
+#stage:not([data-view='race']) #ride,
+#stage[data-view='race'] :is(#bar, #credits) {
+  display: none;
+}
+#stage #bar {
+  top: var(--top);
+  bottom: auto;
+  left: var(--space);
+  right: var(--space);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+#bar > * {
+  pointer-events: auto;
+}
+#stage #brand {
+  display: flex;
+  gap: 9px;
+  font:
+    italic 800 35px/0.92 Barlow,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.7px;
+  filter: drop-shadow(0 1px 5px #11243325);
+}
+#stage .mark {
+  width: 46px;
+  height: auto;
+}
+#stage .tools,
+#stage #raceActions {
+  display: flex;
+  gap: 9px;
+}
+#stage .glass,
+#stage .round,
+#stage #modes,
+#stage #tune,
+#stage #dock,
+#stage #reading {
+  background: rgba(13, 32, 49, 0.68);
+  box-shadow:
+    inset 0 0 0 1px #ffffff31,
+    0 4px 18px #12243112;
+  backdrop-filter: blur(19px) saturate(1.29);
+  -webkit-backdrop-filter: blur(19px) saturate(1.29);
+}
+#stage .round {
+  border-radius: 50%;
+  width: 43px;
+  height: 43px;
+}
+#stage :is(.round, .vbuttons button, #tune):hover {
+  background-color: #0d253bd9;
+}
+#stage #modes,
+#stage #dock {
+  padding: 5px;
+  border-radius: 32px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+#stage #modes {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stage :is(#modes, #dock) button {
+  padding: 0 20px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  border-radius: 30px;
+}
+#stage :is(#modes, #dock) button svg {
+  width: 17px;
+}
+#stage :is(#modes, #dock) button:hover {
+  background: #ffffff1a;
+}
+#stage[data-view='home'] #modes #descentBtn,
+#stage[data-view='explore'] #modes #exploreBtn,
+#stage[data-mode='orbit'] #dock [data-mode='orbit'],
+#stage[data-mode='fly'] #dock [data-mode='fly'],
+#stage[data-mode='walk'] #dock [data-mode='walk'] {
+  background: #fafbf8;
+  color: #112637;
+  box-shadow: 0 3px 15px #07243720;
+}
+#stage #landing {
+  inset: auto auto max(calc(var(--bottom) + 32px), 8.4cqh) max(var(--space), 5.5cqw);
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  filter: drop-shadow(0 2px 6px #05142320);
+}
+#stage .eyebrow,
+#stage #reading > span,
+#stage #raceInfo,
+#stage #splitTag,
+#stage #boot {
+  font:
+    500 11px/1.2 Mono,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.125em;
+}
+#stage .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 12px;
+}
+#stage .red {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5338;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+#stage .eyebrow i {
+  width: 1px;
+  height: 12px;
+  background: #ffffff8c;
+}
+#stage h1 {
+  font:
+    italic 800 clamp(84px, min(11.9cqw, 20.5cqh), 213px)/0.87 Barlow,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  margin: 10px 0 26px -0.016em;
+  text-shadow: 0 6px 33px #142c4429;
+}
+#stage .facts {
+  display: flex;
+  align-items: center;
+  margin-bottom: 32px;
+  gap: 0;
+}
+#stage .facts > div {
+  display: grid;
+  gap: 4px;
+  padding-right: 25px;
+  margin-right: 25px;
+  position: relative;
+}
+#stage .facts > div:not(:last-child):after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 7px;
+  bottom: 2px;
+  width: 1px;
+  background: #ffffff51;
+}
+#stage .facts b {
+  font-size: clamp(24px, 2.1cqw, 34px);
+  line-height: 1.14;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+#stage .facts b small {
+  font-size: 0.64em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+#stage .facts span {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: #ffffffda;
+}
+#stage #playGroup {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#stage .primary {
+  background: var(--red);
+  font-size: 18px;
+  font-weight: 725;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  border-radius: 40px;
+  height: 58px;
+  padding: 0 34px;
+  gap: 18px;
+  color: white;
+  box-shadow:
+    0 5px 27px #9a351042,
+    inset 0 1px 0 #ffffff35;
+}
+#stage .primary:hover {
+  background: #ff5a2c;
+  transform: translateY(-2px);
+  box-shadow: 0 9px 30px #8e2d1542;
+}
+#stage .primary svg {
+  height: 22px;
+  width: 22px;
+  stroke-width: 2.4;
+}
+#stage #playBtn {
+  min-width: 186px;
+  justify-content: space-between;
+}
+#stage #tune {
+  border-radius: 34px;
+  padding: 0 19px;
+  height: 54px;
+  font-weight: 620;
+  font-size: 15px;
+  gap: 11px;
+}
+#stage #tune svg:last-of-type {
+  width: 15px;
+}
+#stage .smallLink {
+  font-size: 13px;
+  font-weight: 520;
+}
+#stage #homeBest {
+  margin: 16px 3px -13px;
+  gap: 6px;
+  color: #faffff;
+  opacity: 0.94;
+}
+#stage .smallLink svg {
+  width: 16px;
+  height: 16px;
+}
+#stage .smallLink:hover {
+  text-decoration: underline;
+}
+#stage .routepin {
+  position: absolute;
+  transform: translate(-50%, calc(-100% + 6px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px #0e26304a);
+}
+#stage .routepin span {
+  padding: 9px 13px 9px 11px;
+  background: #132a3bf0;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  font-weight: 660;
+  box-shadow: 0 0 0 1px #ffffff3d;
+}
+#stage .routepin b {
+  padding-left: 6px;
+  border-left: 1px solid #ffffff50;
+  font:
+    500 11px/1.25 Mono,
+    monospace;
+  opacity: 0.8;
+}
+#stage .routepin svg {
+  width: 15px;
+  height: 15px;
+  color: #ff7954;
+}
+#stage .routepin:after {
+  content: '';
+  border-radius: 50%;
+  background: var(--hot);
+  width: 9px;
+  height: 9px;
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 0 0 6px #14263736;
+}
+#stage .routepin i {
+  width: 2px;
+  background: #fff;
+  height: 24px;
+}
+#stage #endPin {
+  flex-direction: column-reverse;
+  transform: translate(-50%, -6px);
+}
+#stage #endPin i {
+  height: 17px;
+}
+#stage #endPin:after {
+  background: var(--ink);
+}
+#stage #endPin svg {
+  color: white;
+}
+#stage #dragHint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  position: absolute;
+  bottom: calc(var(--bottom) + 17px);
+  right: var(--space);
+  font-size: 13px;
+  text-shadow: 0 1px 6px #102431;
+  pointer-events: none;
+}
+#stage #dragHint svg {
+  width: 18px;
+}
+#stage #credits {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  position: absolute;
+  bottom: 9px;
+  right: var(--space);
+  line-height: 1.3;
+  text-shadow:
+    0 1px 3px #0a1620,
+    0 2px 10px #0a1620;
+  opacity: 0.9;
+}
+#stage #credits:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+#stage #mapTools {
+  position: absolute;
+  right: var(--space);
+  top: calc(var(--top) + 72px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#stage .vbuttons {
+  border-radius: 24px;
+  width: 43px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#stage .vbuttons button {
+  height: 42px;
+}
+#stage .vbuttons button + button {
+  border-top: 1px solid #ffffff3b;
+}
+#stage #compass {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  line-height: 1;
+}
+#stage #compass b {
+  font:
+    600 9px/1 Mono,
+    monospace;
+}
+#stage #compass svg {
+  width: 21px;
+  height: 21px;
+}
+#stage #places {
+  position: absolute;
+  left: var(--space);
+  top: calc(var(--top) + 68px);
+  z-index: 4;
+}
+#stage #placeBtn {
+  border-radius: 24px;
+  height: 43px;
+  padding: 0 17px;
+  font-size: 14px;
+  font-weight: 650;
+}
+#stage #placeBtn svg {
+  width: 16px;
+}
+#stage #placeBtn svg:last-child {
+  opacity: 0.68;
+}
+#stage .sheet {
+  background: rgba(15, 35, 50, 0.96);
+  color: #f8fafc;
+  border-radius: 22px;
+  padding: 23px;
+  box-shadow:
+    0 14px 54px #07172754,
+    inset 0 0 0 1px #ffffff2d;
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+#stage .popover {
+  position: absolute;
+  width: 292px;
+  z-index: 5;
+  pointer-events: auto;
+  max-height: calc(100cqh - var(--top) - 154px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#stage #layers {
+  top: calc(var(--top) + 70px);
+  right: calc(var(--space) + 56px);
+  padding: 19px 21px;
+}
+#stage .sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+#stage .sheet h2 {
+  font-size: 24px;
+  font-weight: 690;
+  letter-spacing: -0.026em;
+}
+#stage .close {
+  background: #ffffff14;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+#stage .close svg {
+  width: 17px;
+  height: 17px;
+}
+#stage .close:hover,
+#stage #placeList button:hover {
+  background: #ffffff26;
+}
+#stage #placeList {
+  top: 53px;
+  left: 0;
+  padding: 7px;
+  border-radius: 15px;
+  width: 238px;
+  max-height: calc(100cqh - var(--top) - 150px);
+}
+#stage #placeList button {
+  width: 100%;
+  border-radius: 10px;
+  padding: 12px 10px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#stage .spotGroup {
+  border-top: 1px solid #ffffff26;
+  margin: 4px 10px 0;
+  padding: 11px 0 3px;
+  font:
+    500 10px Mono,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #a7c7db;
+}
+#stage #placeList button small {
+  color: #c1d3df;
+  font:
+    500 11px/1.2 Mono,
+    monospace;
+}
+#stage #surfaces {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
+}
+#stage #surfaces button {
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+}
+#stage .piece {
+  height: 41px;
+  border-radius: 10px;
+  width: 100%;
+  box-shadow: inset 0 0 0 1px #ffffff28;
+  background: linear-gradient(125deg, #635843, #eee2cb 35%, #9f937f 51%, #554b3c 51%, #978869);
+}
+#stage .piece.ice {
+  background: linear-gradient(125deg, #92c6de, #f4fbfc 38%, #cadae9 51%, #84acce 51%, #c2e0eb);
+}
+#stage .piece.clay {
+  background: linear-gradient(125deg, #85929a, #dce1e2 38%, #adbfc9 51%, #707e86 51%, #a7b3b8);
+}
+#stage .piece.slope,
+#stage .ramp {
+  background: linear-gradient(100deg, #a4cf93, #299f9f, #f7c96c, #de553c, #48283e);
+}
+#stage #surfaces button.active .piece {
+  outline: 2px solid #ff744f;
+  outline-offset: 2px;
+}
+#stage .sheet label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 14px;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff24;
+  cursor: pointer;
+}
+#stage .sheet input[type='checkbox'] {
+  appearance: none;
+  cursor: pointer;
+  width: 35px;
+  height: 21px;
+  border-radius: 14px;
+  background: #ffffff31;
+  flex-shrink: 0;
+  margin: 0;
+}
+#stage .sheet input[type='checkbox']:before {
+  display: block;
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: white;
+  margin: 3px;
+  transition: transform 0.16s;
+}
+#stage .sheet input:checked {
+  background: var(--hot);
+}
+#stage .sheet input:checked:before {
+  transform: translateX(14px);
+}
+#stage select {
+  cursor: pointer;
+  background: #ffffff16;
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+#stage option {
+  background: #102634;
+}
+#stage #slopeKey,
+#stage #trackKey {
+  font-size: 11px;
+  opacity: 0.94;
+  margin-bottom: 12px;
+}
+#stage .ramp {
+  height: 6px;
+  border-radius: 3px;
+}
+#slopeKey > div:last-child,
+#trackKey {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+}
+#trackKey span {
+  border-top: 3px solid #34ca8c;
+  padding-top: 5px;
+}
+#trackKey span:nth-child(2) {
+  border-color: #398ff7;
+}
+#trackKey span:nth-child(3) {
+  border-color: #ff5441;
+}
+#trackKey span:nth-child(4) {
+  border-color: #020810;
+}
+#trackKey span:nth-child(5) {
+  border-top-style: dashed;
+  border-color: white;
+}
+#stage .place {
+  position: absolute;
+  background: rgba(17, 37, 48, 0.81);
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1px #fff5,
+    0 2px 7px #0e161b19;
+  transform: translate(-50%, -100%);
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+#stage .place:hover {
+  background: #e9512a;
+}
+#stage .place:before {
+  position: absolute;
+  bottom: -13px;
+  left: 50%;
+  height: 13px;
+  width: 1px;
+  content: '';
+  background: white;
+}
+#stage .place:after {
+  position: absolute;
+  bottom: -17px;
+  left: calc(50% - 3px);
+  width: 5px;
+  height: 5px;
+  background: white;
+  border-radius: 50%;
+  border: 1px solid #293d47;
+  content: '';
+}
+#stage #dock {
+  position: absolute;
+  bottom: calc(var(--bottom) + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stage #minimap {
+  position: absolute;
+  left: var(--space);
+  bottom: calc(var(--bottom) + 7px);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 3px 18px #0a212836,
+    0 0 0 2px #fff7;
+  pointer-events: auto;
+}
+#stage #minimap canvas {
+  width: clamp(172px, 16cqw, 246px);
+  cursor: crosshair;
+  height: auto;
+}
+#stage #minimap span {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  font:
+    500 11px/1 Mono,
+    monospace;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+#stage #minimap .close {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 8px;
+  height: 26px;
+  width: 26px;
+  background: #142938b0;
+}
+#stage #mapBtn {
+  position: absolute;
+  left: var(--space);
+  bottom: calc(var(--bottom) + 7px);
+}
+#stage:not(.map-small) #mapBtn,
+#stage.map-small #minimap {
+  display: none;
+}
+#stage #reading {
+  position: absolute;
+  bottom: calc(var(--bottom) + 7px);
+  right: var(--space);
+  display: grid;
+  grid-template-columns: 1fr 1px auto;
+  align-items: center;
+  border-radius: 14px;
+  gap: 3px 13px;
+  padding: 11px 16px;
+}
+#stage #reading > span {
+  font-size: 9px;
+  color: #cbd8e1;
+  letter-spacing: 0.085em;
+}
+#stage #reading b {
+  font-size: 16px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+}
+#stage #reading i {
+  background: #ffffff40;
+  height: 16px;
+}
+#stage #sampleLabel {
+  grid-column: 1/3;
+  grid-row: 1;
+}
+#stage #sampleGrid {
+  grid-column: 3/4;
+  grid-row: 1;
+}
+#stage #reticle {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid #10273778;
+  background: #fffd;
+  box-shadow: 0 0 0 1px #fffd;
+}
+#stage:not([data-mode='orbit']) #reticle {
+  display: block;
+}
+#stage #stick,
+#stage #elevator {
+  display: none !important;
+  touch-action: none;
+}
+#stage.touch[data-mode='fly'] #stick,
+#stage.touch[data-mode='walk'] #stick {
+  position: absolute;
+  left: var(--space);
+  bottom: 92px;
+  width: 94px;
+  height: 94px;
+  background: #1a324461;
+  border: 1px solid #ffffffac;
+  border-radius: 50%;
+  display: grid !important;
+  place-items: center;
+}
+#stage #stick span {
+  background: #ffffffba;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  box-shadow: 0 2px 15px #0a243b51;
+}
+#stage.touch[data-mode='fly'] #elevator {
+  display: flex !important;
+  position: absolute;
+  right: var(--space);
+  bottom: 103px;
+  gap: 8px;
+}
+#stage #elevator button {
+  background: #122637aa;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  touch-action: none;
+}
+#stage #ride {
+  font-variant-numeric: tabular-nums;
+}
+#stage #telemetry {
+  position: absolute;
+  right: var(--space);
+  top: calc(var(--top) + 56px);
+  padding: 10px 13px;
+  min-width: 174px;
+  contain: layout paint;
+  border: 1px solid #ffffff3b;
+  border-radius: 12px;
+  background: #102539d9;
+  color: #e7eff6;
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  font:
+    500 12px/1.2 Mono,
+    monospace;
+  letter-spacing: -0.025em;
+  pointer-events: none;
+}
+#stage #telemetry span:first-child {
+  color: #fff;
+  font:
+    700 14px/1.1 Inter,
+    sans-serif;
+}
+#stage #telemetry span:last-child {
+  color: #bfe7ff;
+}
+@container (max-width: 860px) {
+  #stage #telemetry {
+    top: calc(var(--top) + 80px);
+    min-width: 150px;
+    font-size: 10px;
+    padding: 7px 9px;
+    gap: 3px;
+  }
+  #stage #telemetry span:first-child {
+    font-size: 12px;
+  }
+}
+@container (max-width: 860px) and (min-height: 516px) {
+  #stage #telemetry:not([hidden]) ~ :is(#firstHint, #feedback),
+  #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
+    top: calc(var(--top) + 173px);
+  }
+}
+@container (max-height: 515px) {
+  #stage #telemetry {
+    top: calc(var(--top) + 51px);
+    min-width: 144px;
+    padding: 5px 8px;
+    font-size: 10px;
+    gap: 2px;
+  }
+  #stage #telemetry span:first-child {
+    font-size: 12px;
+  }
+  #stage #telemetry:not([hidden]) ~ #feedback,
+  #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
+    top: calc(var(--top) + 131px);
+  }
+}
+#stage #score,
+#stage #raceActions,
+#stage #raceInfo,
+#stage #velocity,
+#stage #countdown,
+#stage #feedback,
+#stage #meter,
+#stage #firstHint,
+#stage #rideKeys,
+#stage #direction {
+  position: absolute;
+}
+#stage #score {
+  left: var(--space);
+  top: var(--top);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  padding: 11px 18px;
+  font-size: 19px;
+  gap: 14px;
+}
+#stage #gateScore {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 15px;
+  border-right: 1px solid #ffffff47;
+  font-weight: 690;
+}
+#stage #gateScore small {
+  opacity: 0.74;
+  font-weight: 550;
+  font-size: 14px;
+}
+#stage #gateScore svg {
+  color: #ff7144;
+  margin-right: 3px;
+}
+#stage #timer {
+  font:
+    500 18px/1 Mono,
+    monospace;
+  letter-spacing: -0.02em;
+}
+#stage #splitTag {
+  color: #feb499;
+  font-size: 12px;
+}
+#stage #meter {
+  top: calc(var(--top) + 22px);
+  width: 29%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stage #progressBar {
+  height: 5px;
+  border-radius: 4px;
+  background: #10293f6b;
+  box-shadow: 0 0 0 1px #ffffff57;
+}
+#stage #progressBar i {
+  position: absolute;
+  top: -2px;
+  left: 34.69%;
+  width: 2px;
+  height: 9px;
+  display: block;
+  background: white;
+}
+#stage #progressBar i + i {
+  left: 67.42%;
+}
+#stage #progressBar b {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: #ff6337;
+  border-radius: 6px;
+  position: relative;
+}
+#stage #progressBar em {
+  position: absolute;
+  inset: 0;
+}
+#stage #progressBar em:after {
+  position: absolute;
+  left: -6px;
+  top: -3px;
+  content: '';
+  background: #ff602e;
+  box-shadow: 0 0 0 2px #fff;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+#stage #raceActions {
+  right: var(--space);
+  top: var(--top);
+}
+#stage #raceInfo {
+  top: calc(var(--top) + 59px);
+  left: var(--space);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #fff;
+  text-shadow:
+    0 1px 5px #0e233a,
+    0 1px 12px #0e233a;
+}
+#stage #nextText {
+  font:
+    650 16px/1.35 Inter,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#stage #velocity {
+  left: var(--space);
+  bottom: var(--bottom);
+  display: flex;
+  align-items: end;
+  gap: 21px;
+  text-shadow: 0 1px 7px #12243355;
+}
+#stage :is(#timer, #nextText, #pace strong, #grip) {
+  will-change: contents;
+}
+#stage :is(#progressBar b, #progressBar em, #velocityBar, .pressure i) {
+  will-change: transform;
+}
+#stage #pace {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+#stage #balance {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 2px;
+  text-align: center;
+  font:
+    670 13px/1.1 Inter,
+    sans-serif;
+  text-shadow:
+    0 1px 4px #071b31,
+    0 1px 13px #071b31;
+}
+#stage .pressure {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font:
+    500 11px/1 Mono,
+    monospace;
+}
+#stage .pressure span {
+  width: 40px;
+  height: 5px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #0b294e77;
+}
+#stage .pressure i {
+  display: block;
+  height: 100%;
+  background: white;
+  transform-origin: right;
+  transform: scaleX(0.5);
+}
+#stage .sliding .pressure i {
+  background: #ff734f;
+}
+#stage .pressure span + span i {
+  transform-origin: left;
+}
+#stage #tune > span {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  line-height: 1.04;
+}
+#stage #snowName {
+  font:
+    500 11.5px/1.1 Inter,
+    sans-serif;
+  color: #dbe8f5;
+}
+#stage #dialog .detail {
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 2px 0;
+}
+#stage #dialog .prefs summary {
+  cursor: pointer;
+  font-weight: 620;
+  padding: 7px 0;
+  font-size: 14px;
+}
+#stage #dialog .prefs {
+  margin: 0 0 7px;
+}
+@container (max-width:740px) {
+  #stage #velocity {
+    gap: 14px;
+  }
+  #stage #balance {
+    font-size: 12px;
+  }
+  #stage .pressure span {
+    width: 32px;
+  }
+}
+@container (max-width:365px) {
+  #stage #tune svg:last-of-type {
+    display: none;
+  }
+  #stage #snowName {
+    font-size: 10px;
+  }
+}
+#stage #velocity strong {
+  font:
+    italic 800 72px/1 Barlow,
+    sans-serif;
+}
+#stage #velocity small {
+  font-weight: 690;
+  font-size: 15px;
+}
+#stage #velocityBar {
+  position: absolute;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  box-shadow: 0 1px 7px #12243355;
+  background: var(--hot);
+  height: 4px;
+  bottom: -2px;
+  border-radius: 3px;
+}
+#stage #countdown,
+#stage #feedback,
+#stage #firstHint,
+#stage #direction,
+#stage #notice {
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#stage #countdown {
+  top: 41%;
+  font:
+    italic 800 clamp(66px, 13cqw, 160px)/1 Barlow,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 6px 40px #0a21367d,
+    0 2px 6px #0a213652;
+}
+#stage #feedback,
+#stage #notice,
+#stage #firstHint {
+  top: 24%;
+  background: #102638e0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  padding: 11px 19px;
+  border-radius: 28px;
+  box-shadow: 0 4px 24px #0a1c3133;
+}
+#stage #feedback.good {
+  background: #08775fe6;
+}
+#stage #feedback.bad {
+  background: #cb431de8;
+}
+#stage #firstHint {
+  top: auto;
+  bottom: calc(var(--bottom) + 8px);
+  font-size: 14px;
+  font-weight: 520;
+}
+#stage #direction {
+  top: 34%;
+  padding: 5px;
+  border-radius: 50%;
+  background: #ff5325c9;
+}
+#stage #direction svg {
+  height: 25px;
+  width: 25px;
+}
+#stage #notice {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--top) + 95px);
+  font-size: 14px;
+  max-width: 90%;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.55;
+}
+#stage[data-view='explore'] #notice {
+  width: max-content;
+  max-width: min(475px, 72%);
+  top: calc(var(--top) + 154px);
+}
+@container (width < 700px) {
+  #stage[data-view='explore'] #notice {
+    font-size: 13px;
+    top: calc(var(--top) + 194px);
+    max-width: 67%;
+  }
+}
+#stage #rideKeys {
+  bottom: var(--bottom);
+  left: var(--space);
+  right: var(--space);
+  justify-content: space-between;
+}
+#stage #rideKeys > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#stage #rideKeys button {
+  background: #102638a3;
+  box-shadow: inset 0 0 0 1.5px #ffffff63;
+  border-radius: 50%;
+  width: clamp(54px, 7cqw, 79px);
+  height: clamp(54px, 7cqw, 79px);
+  touch-action: none;
+  font-size: 13px;
+  font-weight: 630;
+}
+#stage #rideKeys button svg {
+  height: 31px;
+  width: 31px;
+}
+#stage #rideKeys button.down,
+#stage #elevator button.down {
+  background: var(--hot);
+}
+#stage.touch #firstHint {
+  bottom: 103px;
+}
+#stage.touch #velocity {
+  left: 50%;
+  transform: translateX(-50%);
+}
+@container (max-width:900px) or (max-height:515px) {
+  #stage.touch #velocity {
+    bottom: calc(var(--bottom) + 87px);
+    left: var(--space);
+    right: var(--space);
+    justify-content: space-between;
+    transform: none;
+  }
+  #stage.touch #velocity strong {
+    font-size: 52px;
+  }
+}
+#stage #modal {
+  display: grid;
+  place-items: center;
+  z-index: 7;
+  background: #0619255e;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  touch-action: pan-y;
+}
+#stage #dialog {
+  width: min(418px, calc(100% - 34px));
+  max-height: calc(100% - 34px);
+  padding: 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#stage #dialog header {
+  margin-bottom: 20px;
+}
+#stage #dialog .eyebrow {
+  font-size: 10px;
+  color: #e3edf3;
+  letter-spacing: 0.14em;
+  margin: 0 0 7px;
+  gap: 9px;
+}
+#stage #dialog :is(p, li) {
+  color: #c3d4de;
+  margin: 9px 0 12px;
+  font-size: 14px;
+  line-height: 1.51;
+}
+#stage #dialog a {
+  color: white;
+  text-underline-offset: 2px;
+}
+#stage #dialog h3 {
+  margin: 15px 0 6px;
+  font-size: 16px;
+  font-weight: 660;
+}
+#stage #dialog .primary,
+#stage #dialog .secondary {
+  width: 100%;
+  margin-top: 11px;
+  height: 49px;
+  gap: 12px;
+  font-size: 16px;
+}
+#stage #dialog .secondary {
+  border-radius: 26px;
+  background: #fff2;
+  font-weight: 610;
+}
+#stage #dialog .secondary:hover {
+  background: #fff3;
+}
+#stage #dialog .choice {
+  display: flex;
+  gap: 5px;
+  background: #0002;
+  border-radius: 14px;
+  padding: 4px;
+  margin: 6px 0 12px;
+}
+#stage #dialog .choice button {
+  height: 41px;
+  border-radius: 12px;
+  flex: 1;
+  font-size: 14px;
+  color: #c5d5e0;
+  padding: 0 10px;
+}
+#stage #dialog .choice button.chosen {
+  color: #122739;
+  background: #fff;
+  font-weight: 690;
+}
+#stage #dialog .helpRow,
+#stage #dialog .splitRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 3px;
+  padding: 7px 0;
+  border-top: 1px solid #ffffff18;
+  font-size: 14px;
+}
+#stage #dialog .helpRow span:last-child {
+  text-align: right;
+  font-size: 13px;
+  color: #c3d4df;
+  line-height: 1.5;
+}
+#stage kbd {
+  font:
+    500 12px/1.55 Mono,
+    monospace;
+  background: #ffffff1a;
+  border: 1px solid #fff3;
+  box-shadow: 0 2px 0 #0002;
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin: 0 1px;
+}
+#stage #dialog .bigTime {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 8px 0 12px;
+  line-height: 1;
+  font:
+    italic 800 55px/1 Barlow,
+    sans-serif;
+}
+#stage .bigTime small {
+  font:
+    600 14px/1.25 Inter,
+    sans-serif;
+  color: #ff9876;
+}
+#stage .positive {
+  color: #6be8bb !important;
+}
+#stage .negative {
+  color: #ff9678 !important;
+}
+#stage .resultsGrid {
+  display: flex;
+  gap: 25px;
+  margin: 16px 0 17px;
+}
+#stage .resultsGrid div {
+  display: grid;
+  gap: 3px;
+}
+#stage .resultsGrid b {
+  font-size: 18px;
+}
+#stage .resultsGrid span {
+  font-size: 12px;
+  color: #bed0dd;
+}
+#stage #dialog .splitRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  font-variant-numeric: tabular-nums;
+}
+#stage .splitRow small {
+  font-size: 12px;
+  color: #c3d3de;
+}
+#stage #dialog .fine {
+  font:
+    500 11px/1.55 Inter,
+    sans-serif;
+  color: #abbdc8;
+  letter-spacing: 0.01em;
+}
+#stage #splash {
+  background: linear-gradient(140deg, #18374b, #0d2032);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  z-index: 9;
+  gap: 8px;
+  transition: opacity 0.32s;
+  pointer-events: none;
+}
+#stage #splash strong {
+  font:
+    italic 800 48px/1 Barlow,
+    sans-serif;
+}
+#stage #splash .mark {
+  color: #ff6b40;
+  width: 58px;
+}
+#stage #boot {
+  font-size: 10px;
+  opacity: 0.8;
+  margin-top: 12px;
+  max-width: 75%;
+  text-align: center;
+}
+#stage.ready #splash {
+  opacity: 0;
+}
+#stage noscript {
+  position: absolute;
+  z-index: 10;
+  bottom: 55px;
+  left: 25px;
+}
+@container (max-width:980px) {
+  #stage #bar .tools {
+    gap: 6px;
+  }
+  #stage .round,
+  #stage .vbuttons {
+    width: 39px;
+  }
+  #stage .round,
+  #stage .vbuttons button {
+    height: 39px;
+  }
+  #stage :is(#modes, #dock) button {
+    padding: 0 15px;
+    height: 37px;
+    font-size: 13px;
+  }
+  #stage #brand {
+    font-size: 29px;
+    gap: 7px;
+  }
+  #stage #brand .mark {
+    width: 37px;
+  }
+  #stage #landing {
+    left: var(--space);
+  }
+  #stage #meter {
+    width: 25%;
+    left: 54%;
+  }
+  #stage .eyebrow {
+    font-size: 11px;
+  }
+  #stage .facts > div {
+    padding-right: 21px;
+    margin-right: 21px;
+  }
+  #stage #score {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  #stage #dock button {
+    padding: 0 13px;
+  }
+  #stage #reading {
+    padding: 10px;
+    gap: 3px 7px;
+  }
+  #stage #reading b {
+    font-size: 14px;
+  }
+  #stage #minimap canvas {
+    width: 155px;
+  }
+}
+@container (max-width:780px) {
+  #stage #landing {
+    bottom: calc(var(--bottom) + 27px);
+  }
+  #stage #bar .tools {
+    gap: 7px;
+  }
+  #stage #bar .round {
+    width: 36px;
+    height: 36px;
+  }
+  #stage #bar .round svg {
+    width: 17px;
+  }
+  #stage :is(#modes, #dock) {
+    padding: 4px;
+  }
+  #stage :is(#modes, #dock) button {
+    padding: 0 13px;
+    height: 35px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #stage #playBtn {
+    min-width: 151px;
+    height: 51px;
+    padding: 0 24px;
+  }
+  #stage #tune {
+    height: 49px;
+    gap: 8px;
+    padding: 0 15px;
+    font-size: 14px;
+  }
+  #stage #playGroup {
+    gap: 10px;
+  }
+  #stage h1 {
+    font-size: clamp(70px, min(13cqw, 17cqh), 110px);
+    margin: 10px 0 18px;
+  }
+  #stage .facts {
+    margin-bottom: 23px;
+  }
+  #stage .facts b {
+    font-size: 23px;
+  }
+  #stage .facts span {
+    font-size: 13px;
+  }
+  #stage .facts > div {
+    padding-right: 18px;
+    margin-right: 18px;
+  }
+  #stage .routepin span {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  #stage .routepin i {
+    height: 19px;
+  }
+  #stage #dragHint {
+    font-size: 11px;
+  }
+  #stage #dock {
+    bottom: 30px;
+  }
+  #stage #minimap canvas {
+    width: 139px;
+  }
+  #stage #meter {
+    top: calc(var(--top) + 57px);
+    width: 152px;
+    left: auto;
+    right: var(--space);
+    transform: none;
+  }
+  #stage #timer {
+    font-size: 16px;
+  }
+}
+@container (max-width:655px) {
+  #stage #bar {
+    align-items: flex-start;
+  }
+  #stage #modes {
+    top: 49px;
+  }
+  #stage[data-view='home'] #fade {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 29, 46, 0.57),
+      rgba(8, 29, 46, 0.07) 28%,
+      transparent 42%,
+      rgba(5, 25, 42, 0.44) 60%,
+      rgba(4, 26, 45, 0.95) 100%
+    );
+  }
+  #stage[data-view='explore'] #fade {
+    background: linear-gradient(180deg, rgba(8, 29, 46, 0.51), transparent 25%, transparent 81%, #0717254d);
+  }
+  #stage #landing {
+    left: var(--space);
+    right: var(--space);
+  }
+  #stage h1 {
+    font-size: clamp(72px, min(22cqw, 14cqh), 105px);
+  }
+  #stage #dragHint {
+    display: none;
+  }
+  #stage #playGroup {
+    width: 100%;
+  }
+  #stage #playBtn {
+    min-width: 0;
+    flex: 1;
+    max-width: 217px;
+  }
+  #stage .facts > div:last-child {
+    padding-right: 0;
+    margin-right: 0;
+  }
+  #stage .eyebrow {
+    font-size: 10px;
+  }
+  #stage #credits {
+    font-size: 9px;
+  }
+  #stage .routepin span {
+    font-size: 11px;
+  }
+  #stage .routepin i {
+    height: 13px;
+  }
+  #stage .routepin b {
+    font-size: 10px;
+  }
+  #stage #endPin {
+    flex-direction: column;
+    transform: translate(-25%, calc(-100% + 6px));
+  }
+  #stage #endPin span {
+    transform: translateX(-25%);
+  }
+  #stage #mapTools {
+    top: calc(var(--top) + 105px);
+  }
+  #stage #places {
+    top: calc(var(--top) + 105px);
+  }
+  #stage #placeBtn {
+    height: 38px;
+    font-size: 13px;
+  }
+  #stage #layers {
+    top: calc(var(--top) + 98px);
+    right: var(--space);
+    width: min(302px, calc(100% - 2 * var(--space)));
+    max-height: calc(100cqh - var(--top) - 117px);
+  }
+  #stage #placeList {
+    max-height: calc(100cqh - var(--top) - 193px);
+  }
+  #stage #dock {
+    left: auto;
+    right: var(--space);
+    transform: none;
+  }
+  #stage #dock button {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  #stage #reading {
+    bottom: 87px;
+  }
+  #stage #minimap {
+    bottom: 88px;
+  }
+  #stage #minimap canvas {
+    width: 156px;
+  }
+  #stage #mapBtn {
+    bottom: 32px;
+  }
+  #stage #notice {
+    top: calc(var(--top) + 170px);
+    min-width: 240px;
+  }
+  #stage #rideKeys > div {
+    gap: 7px;
+  }
+  #stage #rideKeys button {
+    width: clamp(46px, 15cqw, 63px);
+    height: clamp(46px, 15cqw, 63px);
+    font-size: 11px;
+  }
+  #stage.touch #firstHint {
+    bottom: 165px;
+  }
+  #stage #firstHint {
+    white-space: normal;
+    text-align: center;
+    width: 85%;
+    font-size: 12px;
+  }
+  #stage #raceActions {
+    gap: 5px;
+  }
+  #stage #ride .round {
+    width: 35px;
+    height: 35px;
+  }
+  #stage #score {
+    padding: 8px 10px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+  #stage #gateScore {
+    font-size: 16px;
+    gap: 2px;
+    padding-right: 7px;
+  }
+  #stage #gateScore svg {
+    display: none;
+  }
+  #stage #gateScore small {
+    font-size: 12px;
+  }
+  #stage #timer {
+    font-size: 14px;
+  }
+  #stage #splitTag {
+    font-size: 10px;
+  }
+  #stage #raceInfo {
+    top: calc(var(--top) + 49px);
+    font-size: 9px;
+  }
+  #stage #nextText {
+    font-size: 13px;
+  }
+  #stage #meter {
+    width: 112px;
+  }
+  #stage #velocity strong {
+    font-size: 58px;
+  }
+  #stage #elevator {
+    bottom: 149px !important;
+  }
+}
+@container (max-width:380px) {
+  #stage #bar .tools {
+    gap: 5px;
+  }
+  #stage #bar .round {
+    width: 33px;
+    height: 33px;
+  }
+  #stage #brand {
+    font-size: 26px;
+  }
+  #stage #brand .mark {
+    width: 32px;
+  }
+  #stage #tune {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  #stage #playBtn {
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  #stage #dock button {
+    padding: 0 9px;
+  }
+  #stage #dock button svg {
+    width: 13px;
+  }
+  #stage #minimap canvas {
+    width: 124px;
+  }
+  #stage #score #splitTag {
+    display: none;
+  }
+  #stage .routepin b {
+    display: none;
+  }
+}
+@container (max-height:515px) and (min-width:516px) {
+  #stage #landing {
+    bottom: 28px;
+  }
+  #stage h1 {
+    font-size: clamp(60px, 17cqh, 84px);
+    margin: 5px 0 11px;
+  }
+  #stage .facts {
+    margin-bottom: 16px;
+    gap: 0;
+  }
+  #stage .facts b {
+    font-size: 21px;
+  }
+  #stage .facts > div {
+    gap: 2px;
+  }
+  #stage :is(#playBtn, #tune) {
+    height: 43px;
+  }
+  #stage #homeBest {
+    display: none;
+  }
+  #stage #bar {
+    top: 12px;
+  }
+  #stage #modes {
+    top: 0;
+  }
+  #stage #dock {
+    bottom: 16px;
+  }
+  #stage #reading {
+    bottom: 22px;
+  }
+  #stage #mapTools,
+  #stage #places {
+    top: 66px;
+  }
+  #stage #mapTools {
+    gap: 6px;
+  }
+  #stage #mapTools button,
+  #stage .vbuttons {
+    width: 34px;
+  }
+  #stage #mapTools button {
+    height: 34px;
+  }
+  #stage #layers {
+    top: 12px;
+    max-height: calc(100cqh - 24px);
+    z-index: 5;
+  }
+  #stage #placeList {
+    top: 48px;
+    max-height: calc(100cqh - 132px);
+  }
+  #stage #mapBtn {
+    bottom: 16px;
+  }
+  #stage #minimap {
+    bottom: 18px;
+  }
+  #stage #minimap canvas {
+    width: 123px;
+  }
+  #stage #velocity strong,
+  #stage.touch #velocity strong {
+    font-size: 44px;
+  }
+  #stage.touch #velocity {
+    bottom: calc(var(--bottom) + 67px);
+  }
+  #stage #raceInfo {
+    top: calc(var(--top) + 54px);
+  }
+  #stage #feedback {
+    top: 100px;
+    font-size: 12px;
+  }
+  #stage #rideKeys button {
+    width: 53px;
+    height: 53px;
+    font-size: 11px;
+  }
+  #stage #firstHint {
+    bottom: 62px;
+    font-size: 12px;
+  }
+  #stage #credits {
+    font-size: 8px;
+    bottom: 4px;
+  }
+  #stage #dragHint {
+    display: none;
+  }
+  #stage #bar .tools {
+    gap: 5px;
+  }
+  #stage #brand {
+    font-size: 27px;
+  }
+}
+@media (max-width: 655px) {
+  :root {
+    --space: max(17px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+  #stage {
+    --top: max(16px, env(safe-area-inset-top));
+    --bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage * {
+    transition: none !important;
+  }
+}
+#stage .routepin {
+  width: max-content;
+  white-space: nowrap;
+}
+#stage #endPin {
+  transform: translate(-50%, -6px);
+}
+@container (max-width:655px) {
+  #stage #endPin {
+    flex-direction: column;
+    transform: translate(-50%, calc(-100% + 6px));
+  }
+  #stage #endPin span {
+    transform: translateX(-22%);
+  }
+}
+#stage.cpu *,
+#stage[data-view='race'] :is(#score, #raceActions button, #rideKeys button) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#stage #firstHint {
+  bottom: auto;
+  top: calc(var(--top) + 99px);
+}
+#stage.cpu #splash {
+  transition: none;
+}
+#stage.cpu .sheet {
+  background: #102638;
+}
+#stage #places {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#stage #profBtn[aria-expanded='true'] {
+  background: var(--red);
+}
+#stage #profPanel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  top: calc(var(--top) + 124px);
+  left: var(--space);
+  padding: 16px 18px;
+  width: 294px;
+  border-radius: 17px;
+  z-index: 2;
+  max-height: calc(100cqh - 174px);
+}
+#stage #profPanel header {
+  margin-bottom: 8px;
+}
+#stage #profPanel .close {
+  height: 25px;
+  width: 25px;
+}
+#stage #trackKind {
+  font:
+    500 10px/1.3 Mono,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #e3eff4;
+}
+#stage #trackSelect {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 640;
+  padding: 9px 10px;
+}
+#stage optgroup {
+  background: #102535;
+  color: white;
+}
+#stage .profStats {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+#stage .profStats > div,
+#stage #steepest {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.26;
+}
+#stage .profStats b {
+  font-size: 17px;
+  font-weight: 660;
+}
+#stage .profStats small {
+  font-size: 12px;
+  color: #c3d6e4;
+}
+#stage #steepest:not(:disabled) b {
+  color: #ff9166;
+}
+#stage #steepest:not(:disabled):hover b {
+  text-decoration: underline;
+}
+#stage #profilePlot {
+  height: 63px;
+  position: relative;
+}
+#stage #profilePlot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#stage #profileRange {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: ew-resize;
+  opacity: 0.001;
+  margin: 0;
+}
+#stage #profilePlot:focus-within {
+  outline: 2px solid #fff9;
+}
+#stage #profileRead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+#stage #profileRead span {
+  color: #c3d6e4;
+}
+#stage #profPin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: var(--hot);
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 6px #131c3866,
+    0 1px 5px #1329388a;
+}
+#stage.profile #minimap {
+  display: none;
+}
+#stage.profile #mapBtn {
+  display: none;
+}
+#stage #landing .location {
+  text-shadow: 0 1px 6px #10233860;
+}
+#stage .facts span {
+  color: #fff;
+}
+#stage #firstHint {
+  top: calc(var(--top) + 110px);
+  bottom: auto;
+}
+@container (max-width:655px) {
+  #stage #profPanel {
+    top: auto;
+    bottom: calc(var(--bottom) + 72px);
+    max-height: calc(100cqh - 257px);
+    width: min(310px, calc(100% - 2 * var(--space)));
+  }
+  #stage.profile #reading {
+    display: none;
+  }
+  #stage #profPanel #profilePlot {
+    height: 48px;
+  }
+  #stage #profPanel .profStats {
+    margin: 8px 0;
+  }
+  #stage #firstHint {
+    top: calc(var(--top) + 117px);
+    width: auto;
+    min-width: 252px;
+  }
+  #stage #endPin span {
+    transform: translateX(-22%);
+  }
+  #stage.touch #feedback {
+    top: calc(var(--top) + 124px);
+  }
+}
+@container (max-height:515px) and (min-width:516px) {
+  #stage #profPanel {
+    top: 110px;
+    bottom: auto;
+    max-height: calc(100cqh - 120px);
+    width: 260px;
+    padding: 12px;
+  }
+  #stage #profPanel #profilePlot {
+    height: 35px;
+  }
+  #stage #profPanel .profStats {
+    margin: 8px 0;
+  }
+  #stage #firstHint {
+    top: 42%;
+    max-width: 60%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+#stage.touch #firstHint {
+  bottom: auto;
+  top: calc(var(--top) + 115px);
+  width: max-content;
+  max-width: 84%;
+  white-space: normal;
+  text-align: center;
+  min-width: 0;
+}
+#stage[data-view='race'] #notice {
+  top: calc(var(--top) + 70px);
+}
+#stage .routepin {
+  max-width: none;
+}
+@container (max-width:655px) {
+  #stage[data-view='race'] #notice {
+    top: calc(var(--top) + 121px);
+    padding: 9px 16px;
+  }
+  #stage #rideKeys button {
+    background: #102638bd;
+  }
+  #stage #reading {
+    pointer-events: none;
+  }
+  #stage #score {
+    font-variant-numeric: tabular-nums;
+  }
+}
+@container (max-height:515px) and (min-width:516px) {
+  #stage.touch #firstHint {
+    top: auto;
+    bottom: calc(var(--bottom) + 49px);
+    padding: 8px 13px;
+  }
+}
+#stage #rivalDot {
+  position: absolute;
+  background: #45cdd6;
+  border: 1.5px solid white;
+  box-shadow: 0 1px 5px #0f304d91;
+  top: -2px;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+#stage #comparison {
+  width: fit-content;
+  font:
+    550 12px/1.1 Mono,
+    monospace;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 7px;
+  padding: 7px 10px 6px;
+  margin-top: 3px;
+  text-shadow: none;
+}
+#stage #comparison.win {
+  background: #00775ee0;
+}
+#stage #comparison.loss {
+  background: #be451ee8;
+}
+#stage .nextGoal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #ffb299;
+  line-height: 1.38;
+  background: #f2633017;
+  border-radius: 11px;
+  padding: 12px 14px;
+  margin: 12px 0 8px;
+}
+#stage .nextGoal svg {
+  height: 16px;
+  width: 16px;
+}
+
+/* Selección de la bajada */
+#stage #coursesBtn {
+  gap: 10px;
+  border-radius: 22px;
+  background: #102738ab;
+  border: 1px solid #fff4;
+  padding: 10px 13px 10px 16px;
+  box-shadow: 0 2px 6px #1027381c;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-size: 11px;
+  letter-spacing: 0.085em;
+}
+#stage #coursesBtn:hover {
+  background: #102738ed;
+}
+#stage #coursesBtn svg {
+  width: 15px;
+  height: 15px;
+  margin-left: -3px;
+}
+#stage #coursesBtn .red,
+#stage .raceName .red {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+}
+#stage #dialog .courseList {
+  display: grid;
+  gap: 8px;
+}
+#stage #dialog .courseOption {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-auto-rows: auto;
+  gap: 6px 5px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: #ffffff0b;
+  box-shadow: inset 0 0 0 1px #ffffff19;
+  align-items: center;
+  text-align: left;
+  justify-items: start;
+  white-space: normal;
+}
+#stage #dialog .courseOption[aria-pressed='true'] {
+  background: #ffffff17;
+  box-shadow: inset 0 0 0 1.5px #ff784f;
+}
+#stage #dialog .courseOption:hover {
+  background: #ffffff21;
+}
+#stage .courseOption > svg {
+  grid-column: 2;
+  grid-row: 1/4;
+  align-self: center;
+  opacity: 0.72;
+}
+#stage .courseOption[aria-pressed='true'] > svg {
+  opacity: 1;
+  color: #ff8259;
+  stroke-width: 3;
+}
+#stage .courseOption .raceName {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 690;
+}
+#stage .courseOption .raceName small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.81;
+  letter-spacing: 0.03em;
+}
+#stage .courseOption .raceSkill {
+  font-size: 14px;
+  color: #e8f4fd;
+  margin-top: 3px;
+}
+#stage .courseOption .raceNumbers {
+  font-size: 12px;
+  color: #b9cddd;
+  line-height: 1.28;
+}
+#stage .raceScore {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #97edcf;
+  font:
+    500 11px/1.3 Mono,
+    monospace;
+}
+#stage .raceScore svg {
+  width: 13px;
+  height: 13px;
+}
+#stage #skiFromMap {
+  width: 100%;
+  margin-top: 13px;
+  height: 36px;
+  font-size: 14px;
+  gap: 9px;
+}
+#stage #skiFromMap svg {
+  width: 16px;
+}
+@container (max-width:655px) or (max-height:540px) {
+  #stage #coursesBtn {
+    font-size: 10px;
+    padding: 7px 10px 7px 13px;
+    gap: 9px;
+  }
+  #stage #dialog .courseOption {
+    padding: 11px;
+  }
+  #stage .courseOption .raceName {
+    font-size: 15px;
+  }
+  #stage .courseOption .raceSkill {
+    font-size: 13px;
+  }
+  #stage .courseOption .raceNumbers {
+    font-size: 11.5px;
+  }
+}
+@container (max-width:356px) {
+  #stage .courseOption .raceName {
+    font-size: 14px;
+  }
+  #stage .courseOption .raceName small {
+    font-size: 10px;
+  }
+  #stage .courseOption > svg {
+    width: 14px;
+  }
+}
+#stage .practiceRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#stage .practiceRow select,
+#stage .practiceRow button {
+  height: 44px;
+  background: #ffffff14;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  border-radius: 22px;
+  border: 1px solid #ffffff25;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#stage .practiceRow select option {
+  background: #1b3346;
+}
+#stage .practiceRow button {
+  background: #fff2;
+}
+#stage .practiceRow button svg {
+  color: #ff805c;
+  width: 17px;
+}
+@container (max-width:655px) and (max-height:702px) {
+  #stage #homeBest {
+    display: none;
+  }
+  #stage #landing {
+    bottom: 31px;
+  }
+  #stage .facts {
+    margin-bottom: 17px;
+  }
+  #stage h1 {
+    margin-top: 7px;
+    margin-bottom: 12px;
+    font-size: clamp(56px, min(22cqw, 12.6cqh), 95px);
+  }
+  #stage .routepin i {
+    height: 10px;
+  }
+  #stage #topPin span {
+    padding: 5px 9px;
+  }
+}
+@container (max-width:655px) and (max-height:560px) {
+  #stage #landing {
+    bottom: 27px;
+  }
+  #stage .facts {
+    margin-bottom: 11px;
+  }
+  #stage h1 {
+    margin: 4px 0 8px;
+    font-size: clamp(47px, min(18cqw, 11.5cqh), 71px);
+  }
+  #stage .facts b {
+    font-size: 20px;
+  }
+}
+@container (max-height:515px) and (min-width:516px) {
+  #stage #playBtn {
+    padding: 0 21px;
+    min-width: 0;
+  }
+  #stage #tune {
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  #stage #endPin span {
+    transform: translateX(26%);
+  }
+  #stage .routepin b {
+    display: none;
+  }
+}
+
+/* Cámara orbital del deportista detenido. La imagen se guarda desde el lienzo. */
+#stage.photograph :is(#ride, #fade, #efectos, #gateSign, #notice) {
+  display: none;
+}
+#photo {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  background: linear-gradient(to bottom, #0e273431, transparent 17%, transparent 85%, #0e273428);
+}
+#photo:active {
+  cursor: grabbing;
+}
+#stage #photo button {
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 42px;
+  border-radius: 26px;
+  padding: 0 16px;
+}
+#stage .photoTools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: absolute;
+  top: var(--top);
+  left: var(--space);
+  right: var(--space);
+}
+#stage #photoSave {
+  background: #ff4d21;
+  box-shadow: 0 5px 16px #a541281a;
+}
+#stage .photoLens {
+  display: flex;
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  gap: 2px;
+  align-items: center;
+  border-radius: 32px;
+}
+#stage #photo .photoLens button:hover,
+#stage #photo .photoLens button:focus-visible {
+  background: #ffffff25;
+}
+#stage #photo .photoLens button:is(:first-child, :last-child) {
+  padding: 0;
+  width: 42px;
+}
+@container (max-width:525px) {
+  #stage #photo button {
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@container (max-width:350px) {
+  #stage #photo button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  #stage #photo .photoLens button:is(:first-child, :last-child) {
+    width: 34px;
+  }
+}
+
+/* La cámara que sigue al visitante utiliza el mismo lienzo y el mismo relieve. */
+#stage #placeList :is(#watchBtn, #tourBtn) {
+  background: #ffffff14;
+  color: #fff;
+}
+#stage #placeList :is(#watchBtn, #tourBtn) svg {
+  width: 17px;
+  color: #ff8259;
+  fill: currentColor;
+}
+#stage #placeList :is(#watchBtn, #tourBtn):hover {
+  background: #ffffff2e;
+}
+#stage.watching :is(#bar, #labels, #explore > :not(#observer)) {
+  display: none !important;
+}
+#stage #observerExit,
+#stage #observerSki {
+  position: absolute;
+  top: var(--top);
+  height: 44px;
+  gap: 8px;
+  padding: 0 18px;
+  font-size: 14px;
+  box-shadow: 0 4px 20px #16314f26;
+  border-radius: 26px;
+  font-weight: 650;
+}
+#stage #observerExit {
+  left: var(--space);
+}
+#stage #observerSki {
+  right: var(--space);
+  background: var(--hot);
+  color: white;
+}
+#stage #observerSki:hover {
+  background: #ff6538;
+}
+#stage #observerExit:hover {
+  background: #0d253bdd;
+}
+#stage #observerExit svg,
+#stage #observerSki svg {
+  width: 17px;
+}
+#stage #observerPanel {
+  position: absolute;
+  bottom: calc(var(--bottom) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(475px, calc(100% - 34px));
+  color: white;
+  padding: 5px 13px 8px;
+  border-radius: 21px;
+  pointer-events: auto;
+}
+#stage #observerRoute,
+#stage #observerControls {
+  display: flex;
+  gap: 11px;
+  justify-content: center;
+  align-items: center;
+}
+#stage #observerPanel button {
+  flex: 0 0 37px;
+  height: 37px;
+  background: transparent;
+  border-radius: 50%;
+}
+#stage #observerPanel button:hover {
+  background: #ffffff26;
+}
+#stage #observerRoute strong {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 100px;
+  justify-content: center;
+}
+#stage #observerRoute strong:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--grade);
+  box-shadow: 0 0 0 1.5px #fff;
+  border-radius: 50%;
+}
+#stage #observerTime {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--hot);
+  cursor: ew-resize;
+  touch-action: none;
+}
+#stage #observerToggle svg {
+  width: 17px;
+  fill: currentColor;
+}
+#stage #observerClock {
+  font:
+    500 11px Mono,
+    monospace;
+  white-space: nowrap;
+  margin-right: 5px;
+}
+@container (max-height:500px) {
+  #stage #observerPanel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    bottom: calc(var(--bottom) + 4px);
+    width: min(580px, calc(100% - 20px));
+    padding: 4px 5px;
+  }
+  #stage #observerControls {
+    flex: 1;
+    min-width: 0;
+  }
+  #stage #observerPanel div {
+    gap: 4px;
+  }
+  #stage #observerClock {
+    display: none;
+  }
+}
+
+/* El selector nativo mantiene teclado y rueda de selección en móvil. */
+#stage .illumination {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  height: 43px;
+  min-width: 43px;
+  padding-inline: 15px 11px;
+  border-radius: 26px;
+  pointer-events: auto;
+}
+#stage .illumination span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#stage .illumination span b {
+  font:
+    500 13px/1 Mono,
+    monospace;
+  letter-spacing: -0.3px;
+}
+#stage .illumination span svg:first-child {
+  width: 19px;
+  height: 19px;
+  color: #ffdd97;
+}
+#stage .illumination span svg:last-child {
+  width: 15px;
+  height: 15px;
+  margin-left: -3px;
+}
+#stage .illumination select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  font:
+    500 16px Inter,
+    sans-serif;
+}
+#stage .illumination:hover {
+  background: #0d253bd9;
+}
+#stage .illumination:has(:focus-visible) {
+  outline: 3px solid #ffb872;
+  outline-offset: 3px;
+}
+#stage .lightRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+#stage .lightRow select {
+  color: inherit;
+  background: rgba(95, 134, 148, 0.15);
+  width: auto;
+  padding: 9px 10px;
+  max-width: 67%;
+  font-size: 14px;
+}
+#stage .lightRow select option {
+  background: #192e3d;
+  color: white;
+}
+#stage :is(#observer, .photoTools) .illumination {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stage #observer .illumination {
+  top: var(--top);
+}
+@container (max-width:1010px) {
+  #stage #bar .illumination {
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+    padding: 0;
+  }
+  #stage #bar .illumination span > :not(:first-child) {
+    display: none;
+  }
+}
+@container (max-width:780px) {
+  #stage #bar .illumination {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+  }
+}
+@container (max-width:535px) {
+  #stage .photoTools .illumination {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+  }
+  #stage .photoTools .illumination span > :not(:first-child) {
+    display: none;
+  }
+}
+@container (max-width:410px) {
+  #stage #observer .illumination {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+  }
+  #stage #observer .illumination span > :not(:first-child) {
+    display: none;
+  }
+}
+@container (max-width:380px) {
+  #stage #bar .illumination {
+    min-width: 33px;
+    width: 33px;
+    height: 33px;
+  }
+  #stage #photoClose .toPause {
+    display: none;
+  }
+  #stage #photo .photoTools .illumination {
+    position: relative;
+    left: 0;
+    transform: none;
+  }
+}
+@container (max-width:350px) {
+  #stage #brand .mark {
+    display: none;
+  }
+  #stage .photoTools .illumination {
+    min-width: 33px;
+    width: 33px;
+    height: 33px;
+  }
+  #stage #photo .photoTools button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+}
+
+@container (655px < width <= 746px) or ((height <= 515px) and (516px <= width <= 655px)) {
+  #stage #modes {
+    position: static;
+    transform: none;
+  }
+}
+@container (height <= 515px) and (516px <= width <= 614px) {
+  #stage #modes button svg {
+    display: none;
+  }
+  #stage #modes button {
+    padding-inline: 9px;
+  }
+  #stage #brand .mark {
+    display: none;
+  }
+}
+
+#stage #placeList #tourBtn svg {
+  fill: none;
+}
+#stage #observer.onLift #observerCourse:before {
+  display: none;
+}
+#stage #observer.onLift #observerCourse svg {
+  color: #ffd49f;
+}
+#stage #observerArrival {
+  position: absolute;
+  bottom: calc(var(--bottom) + 108px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  height: 39px;
+  padding-inline: 17px;
+  font-size: 14px;
+  border-radius: 24px;
+  background: #102a40cf;
+  box-shadow: 0 3px 14px #14354a22;
+}
+#stage #observerArrival svg {
+  height: 16px;
+  width: 16px;
+}
+#stage #observerArrival:hover {
+  background: #092135;
+}
+@container (max-width:385px) {
+  #stage #observer.onLift :is(#observerExit, #observerSki) {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+@container (min-width:954px) {
+  #stage #observerArrival {
+    left: auto;
+    right: var(--space);
+    bottom: calc(var(--bottom) + 10px);
+    transform: none;
+  }
+}
+@container (max-width:953px) and (height < 570px) {
+  #stage #observerArrival {
+    left: auto;
+    right: var(--space);
+    top: calc(var(--top) + 54px);
+    bottom: auto;
+    transform: none;
+    font-size: 12px;
+    padding-inline: 12px;
+  }
+}
+/* En esquí libre quedan el velocímetro y los mandos de juego. */
+#stage #ride.freeSki :is(#score, #meter, #raceInfo, #direction, #balance) {
+  display: none;
+}
+#stage #ride.freeSki #velocity {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

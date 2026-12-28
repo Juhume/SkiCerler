@@ -1,0 +1,157 @@
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { trajectories } from './trazadas.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+process.chdir(root);
+const require = createRequire(import.meta.url);
+const icons = require('lucide');
+const read = (f) => fs.readFileSync(f, 'utf8');
+const b64 = (f) => fs.readFileSync(f).toString('base64');
+const data = (f) => JSON.parse(read('datos/' + f + '.json'));
+const img = (f) => 'data:image/webp;base64,' + b64('datos/' + f + '.webp');
+const svg = (name) => {
+  if (!icons[name]) throw Error('Falta el icono ' + name);
+  const shapes = icons[name]
+    .map(
+      ([tag, props]) =>
+        '<' +
+        tag +
+        ' ' +
+        Object.entries(props)
+          .map(([k, v]) => k + '="' + v + '"')
+          .join(' ') +
+        '/>'
+    )
+    .join('');
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    shapes +
+    '</svg>'
+  );
+};
+const list =
+  'VolumeX Volume2 Check Trophy Timer Play Pause X RotateCcw ArrowUpRight ArrowRight ArrowLeft Home Camera FlagTriangleRight Navigation2 Settings2 Maximize Minimize Gamepad2 ChartNoAxesColumn Eye Footprints Check CircleHelp ChevronRight ChevronLeft'.split(
+    ' '
+  );
+const glyphs = Object.fromEntries(
+  [...list, 'CableCar', 'Orbit', 'Sun', 'Sunrise', 'Sunset', 'Cloudy', 'ChevronDown'].map((s) => [
+    s,
+    svg(s),
+  ])
+);
+const fonts = {
+  inter: '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2',
+  barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
+  mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
+};
+const style = read('fuentes/estilo.css').replace(
+  /@(inter|barlow|mono)\b/g,
+  (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
+);
+const libraries = [
+  'three',
+  'fflate',
+  'lucide',
+  '@fontsource-variable/inter-tight',
+  '@fontsource/barlow-condensed',
+  '@fontsource/ibm-plex-mono',
+];
+const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
+fs.writeFileSync('LICENCIAS.txt', legal);
+const base = read('fuentes/index.html')
+  .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
+  .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
+const out = await build({
+  entryPoints: ['fuentes/app.js'],
+  bundle: true,
+  format: 'iife',
+  target: 'es2020',
+  minify: true,
+  legalComments: 'inline',
+  write: false,
+  loader: { '.glsl': 'text' },
+});
+const js = out.outputFiles[0].text.replaceAll('</script', '<\\/script');
+const decoder = await build({
+  entryPoints: ['fuentes/decoder.js'],
+  bundle: true,
+  format: 'iife',
+  target: 'es2020',
+  minify: true,
+  write: false,
+});
+const worker = decoder.outputFiles[0].text;
+const args = process.argv.slice(2);
+const common = {
+  ...data('referencias'),
+  profiles: data('perfiles'),
+  icons: glyphs,
+  layers: data('ligero'),
+  forest: data('copas'),
+  visitors: trajectories(data('referencias').paths, data('circuitos')),
+  resort: data('estacion'),
+  models: {
+    ...data('sillas'),
+    ...data('terminales'),
+    ...data('accesos'),
+    ...data('canones'),
+    ...data('pinos'),
+  },
+  cover: img('ambiente'),
+  pines: img('coniferas'),
+  horizon: img('horizonte'),
+  light: img('luz_min'),
+  materials: Object.fromEntries(
+    [
+      'sol',
+      'sol_lejano',
+      'arboleda',
+      'nieve',
+      'roca',
+      'madera',
+      'muro',
+      'corteza',
+      'manana',
+      'dia',
+      'tarde',
+      'nublado',
+    ].map((n) => [n, img(n)])
+  ),
+  map: img('mapa_min'),
+  raster: fs.existsSync('datos/raster.wasm') ? b64('datos/raster.wasm') : null,
+};
+function write(name, mini, frame) {
+  const payload = JSON.stringify({
+    ...common,
+    mini,
+    frame,
+    worker: mini ? null : worker,
+    ski: data('circuitos'),
+  }).replaceAll('<', '\\u003c');
+  const css =
+    style +
+    (frame
+      ? '\n#stage{position:relative;inset:auto;width:auto;height:574px;border-radius:var(--radius,14px)}@media(max-width:520px){#stage{height:602px}}'
+      : '');
+  const html = base
+    .replace('/*STYLE*/', () => css)
+    .replace('/*DATA*/', () => payload)
+    .replace('/*APP*/', () => js);
+  fs.writeFileSync(name, html);
+  console.log(name, (html.length / 1048576).toFixed(2) + ' MiB');
+}
+if (!args.includes('--ligero')) write('index.html', false, false);
+write('Cerler-ligero.html', true, false);
+write('datos/Vista.html', true, true);
+if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {
+  fs.mkdirSync('terreno', { recursive: true });
+  fs.writeFileSync(
+    'terreno/base.js',
+    'window.cerlerBase(' +
+      JSON.stringify({ layers: data('niveles'), light: img('luz'), map: img('mapa') }) +
+      ');\n'
+  );
+}

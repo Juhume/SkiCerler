@@ -1,0 +1,16 @@
+# Los mosaicos son datos comprimidos en Base64, aunque tengan extensión JS.
+/terreno/*.js binary
+/datos/niveles.json binary
+/datos/ligero.json binary
+/datos/circuitos.json binary
+# Las comparaciones conservan sus originales en el documento sin conexión.
+/Cuaderno-Cerler.html binary
+/Velocidad-Cerler.html binary
+*.webp binary
+*.png binary
+*.npz binary
+*.tif binary
+*.blend binary
+*.glb binary
+*.wasm binary
+*.sh text eol=lf

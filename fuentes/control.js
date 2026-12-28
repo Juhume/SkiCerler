@@ -1,0 +1,367 @@
+import { clamp } from './dem.js';
+import { LIGHTS } from './luz.js';
+const $ = (s) => document.querySelector(s);
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export function controls(a) {
+  const stage = a.stage,
+    canvas = $('#vista'),
+    rig = a.rig,
+    drag = new Map();
+  const local = (e) => {
+    const box = stage.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
+  let previousTap = null;
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && !a.touch) {
+      a.touch = true;
+      stage.classList.add('touch');
+    }
+    if (!e.target.closest('button,input,select,a')) stage.focus({ preventScroll: true });
+    const key = e.target.closest('button[data-key]');
+    if (key) {
+      e.preventDefault();
+      key.setPointerCapture(e.pointerId);
+      a.keys.add(key.dataset.key);
+      key.classList.add('down');
+      a.pressed.set(e.pointerId, key);
+      a.input.capture(e);
+      a.dirty = true;
+    }
+  });
+  function releaseKey(e) {
+    const key = a.pressed.get(e.pointerId);
+    if (!key) return;
+    a.pressed.delete(e.pointerId);
+    if (![...a.pressed.values()].includes(key)) {
+      a.keys.delete(key.dataset.key);
+      key.classList.remove('down');
+    }
+    a.input.capture(e);
+    a.dirty = true;
+  }
+  for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    stage.addEventListener(evt, releaseKey);
+  canvas.addEventListener('pointerdown', (e) => {
+    if (a.view === 'race') return a.input.begin(canvas, e, local(e));
+    a.hidePop();
+    rig.interrupt();
+    canvas.setPointerCapture(e.pointerId);
+    drag.set(e.pointerId, {
+      ...local(e),
+      origin: local(e),
+      pan: e.button === 2 || e.button === 1 || e.shiftKey,
+      ts: performance.now(),
+    });
+    if (drag.size > 1) for (const d of drag.values()) d.multi = true;
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (a.view === 'race') return a.input.move(e, local(e));
+    const p = local(e),
+      d = drag.get(e.pointerId);
+    a.cursor = p;
+    if (a.watch.active) {
+      if (!d) return;
+      a.watch.manual = true;
+    }
+    if (!d) {
+      a.read(p);
+      return;
+    }
+    const dx = p.x - d.x,
+      dy = p.y - d.y;
+    if (a.watch.active && a.watch.ride?.onboard) {
+      rig.yaw -= dx * 0.00424;
+      rig.pitch = clamp(rig.pitch + dy * 0.00424, -1.276, 0.969);
+    } else if (drag.size === 1) rig.rotate(dx, dy, d.pan);
+    else {
+      const other = [...drag.values()].find((x) => x !== d);
+      const factor = Math.max(2, distance(d, other)) / Math.max(2, distance(p, other));
+      if (a.watch.active && a.watch.ride) rig.r = clamp(rig.r * factor, 0.55, 1.9);
+      else {
+        rig.wheel(Math.log(factor) / 0.00138);
+        if (rig.mode === 'orbit') rig.pan(-dx * 0.5, dy * 0.5);
+      }
+    }
+    Object.assign(d, p);
+    a.dirty = true;
+  });
+  const release = (e) => {
+    a.input.end(e);
+    const d = drag.get(e.pointerId);
+    drag.delete(e.pointerId);
+    if (!drag.size) canvas.style.cursor = '';
+    if (!d || d.multi || a.view === 'race' || a.watch.active || e.type !== 'pointerup') return;
+    const p = local(e);
+    if (distance(d.origin, p) > 7 || performance.now() - d.ts > 450) return;
+    if (previousTap && performance.now() - previousTap.ts < 360 && distance(p, previousTap) < 36) {
+      const hit = rig.pick(p.x, p.y);
+      if (hit && a.dem.inCore(hit.x, hit.z)) {
+        if (a.view === 'home') a.explore(false);
+        rig.focus(hit.x, hit.z);
+        a.placeName('Punto libre');
+        a.dirty = true;
+      }
+      previousTap = null;
+    } else {
+      previousTap = { ...p, ts: performance.now() };
+      a.read(p, true);
+      if (a.view === 'explore' && a.state.paths) {
+        const tap = previousTap;
+        setTimeout(() => {
+          if (previousTap === tap && !a.dialog.opened && a.view === 'explore') a.profiles.nearby(p);
+        }, 365);
+      }
+    }
+  };
+  for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(evt, release);
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (a.view === 'race') return;
+      const p = local(e);
+      e.preventDefault();
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      if (a.watch.active && a.watch.ride) rig.r = clamp(rig.r * Math.exp(delta * 0.00138), 0.55, 1.9);
+      else rig.wheel(delta, p.x, p.y);
+      a.dirty = true;
+    },
+    { passive: false }
+  );
+  const stick = $('#stick');
+  const move = (e) => {
+    const box = stick.getBoundingClientRect(),
+      rx = e.clientX - box.left - box.width * 0.5,
+      ry = e.clientY - box.top - box.height * 0.5;
+    const r = Math.max(32, Math.hypot(rx, ry));
+    a.joy.x = rx / r;
+    a.joy.z = -ry / r;
+    stick.firstElementChild.style.transform = 'translate(' + a.joy.x * 28 + 'px,' + -a.joy.z * 28 + 'px)';
+    a.dirty = true;
+  };
+  stick.onpointerdown = (e) => {
+    stick.setPointerCapture(e.pointerId);
+    move(e);
+  };
+  stick.onpointermove = (e) => {
+    if (stick.hasPointerCapture(e.pointerId)) move(e);
+  };
+  stick.onlostpointercapture = () => {
+    a.joy.x = a.joy.z = 0;
+    stick.firstElementChild.style.transform = '';
+  };
+  $('#mapCanvas').onclick = (e) => {
+    const loc = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - loc.left) / loc.width) * 8000 - 4000,
+      z = ((e.clientY - loc.top) / loc.height) * 6500 - 3250;
+    rig.focus(x, z, clamp(rig.r * 0.6, 350, 1800));
+    a.placeName('Punto libre');
+    a.dirty = true;
+  };
+  stage.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (e.target === $('#modal')) {
+      a.action('dismiss');
+      return;
+    }
+    if (!b) return;
+    const t = b.dataset;
+    if (t.action) a.action(t.action);
+    if (t.mode) a.setMode(t.mode);
+    if (t.circuit) a.selectCourse(Number(t.circuit));
+    if (t.place) a.goto(Number(t.place));
+    if (t.style) a.setStyle(Number(t.style));
+    if (t.session) {
+      a.freeSki = t.session === 'free';
+      a.saveOptions();
+      a.dialog.show('settings');
+    }
+    if (t.difficulty) {
+      a.mode = t.difficulty;
+      a.saveOptions();
+      a.dialog.show(a.dialog.opened);
+    }
+    if (t.snow) {
+      a.surface = t.snow;
+      a.saveOptions();
+      a.dialog.show(a.dialog.opened);
+    }
+    if (t.camera) {
+      a.chase = t.camera === 'chase';
+      a.preloadStart();
+      a.saveOptions();
+      a.dialog.show(a.dialog.opened);
+      a.resetCamera = true;
+      a.dirty = true;
+    }
+  });
+  stage.addEventListener('change', (e) => {
+    if (e.target.matches('[data-light]')) {
+      a.setLight(Number(e.target.value));
+      return;
+    }
+    const k = e.target.dataset.toggle,
+      v = e.target.checked;
+    if (k === 'sound') a.action('audio');
+    if (k === 'ghost') a.ghostEnabled = v;
+    if (k === 'line') a.guide = v;
+    if (k === 'stable') {
+      a.stable = v;
+      a.resetCamera = true;
+    }
+    if (k === 'technique') a.technique = v;
+    if (k === 'company') a.company = v;
+    if (k === 'telemetry') a.telemetry(v);
+    if (k === 'vibration') a.vibration = v;
+    if (k) a.saveOptions();
+    if (e.target.matches('[data-quality]')) {
+      a.setQuality(e.target.value);
+      a.saveOptions();
+    }
+    a.syncLayer();
+    a.dirty = true;
+  });
+  const special = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'KeyA',
+    'KeyD',
+    'KeyS',
+    'KeyW',
+    'KeyQ',
+    'KeyE',
+    'ShiftLeft',
+    'ShiftRight',
+    'Space',
+  ]);
+  function keydown(e) {
+    if (
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      ((e.target.tagName === 'SELECT' || e.target.type === 'range') &&
+        !['Escape', 'Tab', 'KeyT'].includes(e.code) &&
+        !(a.photo.active && e.target.matches('[data-light]') && ['KeyV', 'KeyP'].includes(e.code)))
+    )
+      return;
+    const code = e.code;
+    if (a.data.frame && document.activeElement !== stage && !stage.contains(document.activeElement)) return;
+    if (code === 'KeyI' && a.view === 'race' && !a.dialog.opened && !a.photo.active) {
+      e.preventDefault();
+      if (!e.repeat) {
+        a.telemetry(!a.showMeter);
+        a.saveOptions();
+      }
+      return;
+    }
+    if (code === 'Tab' && (a.dialog.opened || a.photo.active)) {
+      const panel = a.photo.active ? a.photo.panel : a.dialog.panel;
+      const items = [...panel.querySelectorAll('button,a,input,select,summary')].filter(
+        (el) => !el.disabled && el.getClientRects().length
+      );
+      const pos = items.indexOf(document.activeElement);
+      if (pos < 0 || (e.shiftKey ? pos === 0 : pos === items.length - 1)) {
+        e.preventDefault();
+        items[e.shiftKey ? items.length - 1 : 0]?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (code === 'KeyT' && (!a.dialog.opened || ['pause', 'settings'].includes(a.dialog.opened))) {
+      e.preventDefault();
+      if (!e.repeat) a.setLight((a.lighting.id + 1) % LIGHTS.length);
+      return;
+    }
+    if (a.photo.active) return a.photo.key(e);
+    if (a.watch.active) return a.watch.key(e);
+    if (code === 'KeyV' && a.view === 'race' && (!a.dialog.opened || a.dialog.opened === 'pause')) {
+      e.preventDefault();
+      if (!e.repeat) a.action('photo');
+      return;
+    }
+    if (code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) a.action('dismiss');
+      return;
+    }
+    if (a.dialog.opened) {
+      if (code === 'KeyR' && ['pause', 'finish', 'practiceEnd'].includes(a.dialog.opened) && !e.repeat) {
+        a.action('restart');
+        e.preventDefault();
+      }
+      if (code === 'KeyP' && a.dialog.opened === 'pause' && !e.repeat) {
+        a.action('resume');
+        e.preventDefault();
+      }
+      return;
+    }
+    if (code === 'KeyL' && a.view === 'home' && !a.dialog.opened) {
+      if (!e.repeat) {
+        a.freeSki = !a.freeSki;
+        a.saveOptions();
+        a.message(a.freeSki ? 'Esquí libre · Sin puertas ni reloj' : 'Contrarreloj · Cruza las puertas');
+      }
+      e.preventDefault();
+      return;
+    }
+    if (e.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
+    if (special.has(code)) {
+      e.preventDefault();
+      if (e.repeat && a.view === 'race') return;
+      a.keys.add(code);
+      if (!e.repeat) a.input.capture(e);
+      a.dirty = true;
+      return;
+    }
+    if (e.repeat) return;
+    if (code === 'KeyM') {
+      a.action('audio');
+      return;
+    }
+    if (a.view === 'race') {
+      const act = { KeyC: 'camera', KeyR: 'restart', KeyF: 'recover', KeyP: 'pause' }[code];
+      if (act) {
+        e.preventDefault();
+        a.action(act);
+      }
+      return;
+    }
+    if (code === 'Enter' && a.view === 'home') {
+      e.preventDefault();
+      a.action('play');
+      return;
+    }
+    if (['Digit1', 'Digit2', 'Digit3'].includes(code)) {
+      if (a.view === 'home') a.explore(false);
+      a.setMode(['orbit', 'fly', 'walk'][Number(code.at(-1)) - 1]);
+    }
+    if (code === 'KeyH') a.action('reset');
+    if (code === 'KeyL' && a.view === 'explore') a.action('layers');
+    if (code === 'Equal' || code === 'NumpadAdd') a.action('zoomIn');
+    if (code === 'Minus' || code === 'NumpadSubtract') a.action('zoomOut');
+  }
+  window.addEventListener('keydown', keydown);
+  window.addEventListener('keyup', (e) => {
+    a.keys.delete(e.code);
+    if (special.has(e.code)) a.input.capture(e);
+    a.dirty = true;
+  });
+  const stop = () => {
+    drag.clear();
+    a.input.reset();
+    a.joy.x = a.joy.z = 0;
+    if (a.view === 'race' && !a.dialog.opened && !a.photo.active) a.action('pause');
+  };
+  window.addEventListener('blur', stop);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    a.syncFull();
+    a.resize();
+  });
+}
