@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3, Matrix4 } from 'three';
+import { Vector3, Matrix4, PerspectiveCamera } from 'three';
+import { Batches, Model, shadowLimit } from '../fuentes/mallas.js';
 import { Forest } from '../fuentes/bosque.js';
 import { Survey } from '../fuentes/dem.js';
 import { ForestShadows } from '../fuentes/sombras_bosque.js';
@@ -83,3 +84,56 @@ console.log(
     count +
     ' árboles, avance, cambio de sol, carga de terreno y salida del bosque'
 );
+
+// El centro de una pieza puede quedar fuera aunque el extremo de un cable,
+// una silla inclinada o un poste alto sí alcance el mapa de sombras.
+const clipped = new Float32Array(2 * 12);
+const bounds = new Vector3(1, 2, 1);
+const projection = new Matrix4().elements;
+clipped.set([1.98, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0]);
+clipped.set([35, 40, 50, 1, 1, 0, 0, 1, 1, 0, 0, 0], 12);
+assert.equal(shadowLimit(clipped, 2, bounds, projection), 1);
+clipped[0] = 2.5;
+assert.equal(shadowLimit(clipped, 2, bounds, projection), 0);
+clipped[6] = 2;
+assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+clipped.set([0, 0, 3.8, 1, 1, 0, 0, 1, 0.6, -0.8, 0, 1.2]);
+assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+clipped.set([0, 5, 0, 1, 1, 0, 0, 1, 1, -3, 0, 0]);
+assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+
+Object.assign(u, {
+  hasShade: { value: false },
+  shadeVP: { value: new Matrix4() },
+  shadePixel: { value: 0 },
+  sceneryDepth: { value: null },
+});
+const view = new PerspectiveCamera(65, 1.6, 0.15, 52000);
+view.position.set(-1800, 1900, -700);
+const batches = new Batches({ gpu, u });
+const create = () => {
+  const m = new Model();
+  m.box(0, 2, 0, 0.5, 4, 0.5, 0xeeeeee);
+  return m;
+};
+const posts = batches.use('postes', create);
+const cables = batches.use('cables', create);
+posts.add(-1800, 1900, -701);
+posts.add(1400, 1800, -2300);
+cables.add(1400, 1800, -2250);
+batches.finish();
+let fail = false;
+gpu.render = () => {
+  assert.equal(posts.mesh.geometry.instanceCount, 1);
+  assert.equal(cables.mesh.visible, false);
+  if (fail) throw new Error('Interrupción de prueba');
+};
+for (fail of [false, true]) {
+  if (fail) assert.throws(() => batches.shadow(view, true, true), /Interrupción de prueba/);
+  else batches.shadow(view, true, true);
+  assert.equal(posts.mesh.geometry.instanceCount, 2);
+  assert.equal(cables.mesh.visible, true);
+  assert.equal(batches.scene.overrideMaterial, null);
+  assert.equal(target, null);
+}
+console.log('Mapas de sombra · límites de los objetos y restauración del dibujo de color verificados');

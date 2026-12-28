@@ -223,6 +223,33 @@ const anchor = new Vector3(),
   side = new Vector3(),
   up = new Vector3();
 
+// La cámara del sol es ortográfica. Formar una caja simétrica respecto al
+// anclaje del modelo y proyectar sus tres semiejes en cada plano de recorte.
+// Incluir el giro de las sillas y la inclinación de los tramos de cable,
+// igual que en place(). No se usa la distancia a los ojos del esquiador.
+export function shadowLimit(a, count, bounds, e) {
+  const { x, y, z } = bounds;
+  for (let n = count; n; n--) {
+    const i = (n - 1) * 12;
+    const depth = a[i + 11] ? Math.abs(a[i + 11]) * y + Math.abs(a[i + 8]) * z : z;
+    const dx = Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
+    const dy = Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
+    const dz = Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
+    let axis = 0;
+    for (; axis < 3; axis++) {
+      const u = e[axis],
+        v = e[axis + 4],
+        w = e[axis + 8];
+      const center = u * a[i] + v * a[i + 1] + w * a[i + 2] + e[axis + 12];
+      const radius = Math.abs(u) * dx + Math.abs(v) * dy + Math.abs(w) * dz;
+      // Margen superior al error de redondeo de los vértices en la GPU.
+      if (Math.abs(center) > 1.001 + radius) break;
+    }
+    if (axis === 3) return n;
+  }
+  return 0;
+}
+
 class Group {
   constructor(model, world, limit, shaded) {
     this.model = model.freeze();
@@ -240,6 +267,11 @@ class Group {
     }
     g.setAttribute('position', new InterleavedBufferAttribute(d, 3, 0));
     g.setAttribute('paint', new InterleavedBufferAttribute(d, 4, 3));
+    if (shaded && !model.deformed) {
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox;
+      this.extent = min.clone().negate().max(max);
+    }
     if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
     else if (!model.deformed && !model.printed) g.computeVertexNormals();
     this.mesh = new Mesh(g, model.printed ? world.print : world.material);
@@ -344,6 +376,7 @@ export class Batches {
         uniforms,
       });
       this.scene = new Scene();
+      this.clipped = [];
       this.shade = new ShaderMaterial({
         vertexShader:
           setup +
@@ -391,7 +424,10 @@ export class Batches {
   shadow(camera, enabled, high, explore = false) {
     const u = this.render.u;
     u.hasShade.value = enabled;
-    if (!enabled) return;
+    if (!enabled) {
+      this.shadowStats = null;
+      return;
+    }
     const dim = high ? 2048 : explore && !this.render.compact ? 1536 : 1024;
     if (!this.target || this.target.width !== dim) {
       this.target?.dispose();
@@ -435,9 +471,35 @@ export class Batches {
     this.gpu.setRenderTarget(this.target);
     this.gpu.clear();
     this.scene.overrideMaterial = this.shade;
-    this.gpu.render(this.scene, light);
-    this.scene.overrideMaterial = null;
-    this.gpu.setRenderTarget(last);
+    // Recortar sólo el final de cada lote. El dibujo de color conserva su
+    // orden y usa el mismo búfer, sin copias de matrices ni nuevas subidas.
+    const clipped = this.clipped;
+    let skipped = 0,
+      hidden = 0;
+    try {
+      for (const group of this.groups.values()) {
+        if (!group.used || !group.extent || !group.mesh.visible) continue;
+        const n = shadowLimit(group.arr, group.used, group.extent, u.shadeVP.value.elements);
+        if (n === group.used) continue;
+        clipped.push(group);
+        skipped += ((group.used - n) * group.model.j) / 3;
+        if (n) group.mesh.geometry.instanceCount = n;
+        else {
+          group.mesh.visible = false;
+          hidden++;
+        }
+      }
+      this.shadowStats = { skipped, hidden };
+      this.gpu.render(this.scene, light);
+    } finally {
+      for (const group of clipped) {
+        group.mesh.visible = true;
+        group.mesh.geometry.instanceCount = group.used;
+      }
+      clipped.length = 0;
+      this.scene.overrideMaterial = null;
+      this.gpu.setRenderTarget(last);
+    }
   }
   view(winter) {
     this.material.uniforms.snow.value = +winter;
