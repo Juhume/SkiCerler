@@ -61,6 +61,8 @@ def capture(browser, directory, viewport, timing=None):
         for scene in SCENES:
             if timing and scene[0] != "labert-bosque":
                 continue
+            if timing:
+                scene = [*scene[:6], timing["quality"], scene[7]]
             record = page.evaluate(SCRIPT, scene)
             assert record["err"] == 0 and not failures, (record["err"], failures)
             if timing:
@@ -213,7 +215,11 @@ def empty_canvas(browser, viewport, timing):
 def compare_cost(browser, opts):
     """Coste de dibujar a calidad fija. El piloto mide aparte la cadencia real."""
     viewport = dict(zip(["width", "height"], opts.pantalla))
-    timing = {"warmup": 24, "count": 96}
+    timing = {
+        "warmup": 24,
+        "count": 96,
+        "quality": "auto" if opts.perfil_auto else "alta",
+    }
     report = {
         "scene": "labert-bosque",
         "browser": browser.version,
@@ -231,7 +237,10 @@ def compare_cost(browser, opts):
             field: [f.pop(field) for f in frames] for field in ("gpuMs", "tickMs")
         }
         assert frames[-1]["pose"][3] > frames[0]["pose"][3]
-        assert record["level"] == 2 and record["contact"]
+        if opts.perfil_auto:
+            assert record["level"] == 0 and not record["contact"]
+        else:
+            assert record["level"] == 2 and record["contact"]
         if original is None:
             original = (record, spec, frames)
             report.update(record, gpu=spec[0], antialias=spec[1])
@@ -241,7 +250,9 @@ def compare_cost(browser, opts):
         report["passes"].append({"version": key, **samples})
         print(
             key,
-            "· mediana en Alta ·",
+            "· mediana en",
+            "Auto (perfil 6)" if opts.perfil_auto else "Alta",
+            "·",
             round(median(samples["gpuMs"]), 2),
             "ms de GPU ·",
             round(median(samples["tickMs"]), 2),
@@ -269,8 +280,15 @@ def main():
         type=Path,
         help="Cronometrar la GPU en Labert en vez de comparar los píxeles",
     )
+    parser.add_argument(
+        "--perfil-auto",
+        action="store_true",
+        help="Con --coste, fijar el perfil 6 de Auto en el mismo tramo del bosque",
+    )
     parser.add_argument("--nvidia", action="store_true")
     options = parser.parse_args()
+    if options.perfil_auto and not options.coste:
+        parser.error("--perfil-auto requiere --coste")
     if options.coste and (options.medir or options.capturas):
         parser.error("--coste se ejecuta por separado de la prueba de imagen")
     if options.anterior.resolve() == ROOT:

@@ -1,4 +1,4 @@
-// Cronometrar la misma secuencia en Alta después de preparar labert-bosque.
+// Cronometrar la misma secuencia con el perfil fijado en labert-bosque.
 // Los instantes son deliberadamente fijos. Para medir FPS se usa medicion.js.
 async ({ warmup, count }) => {
   const app = window.cerler,
