@@ -8,6 +8,7 @@ import { edgeAt } from '../fuentes/lindes.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { Forest, pine } from '../fuentes/bosque.js';
+import { Resort } from '../fuentes/estacion.js';
 import { SkiLifts, vehicle, terminal, fixedTerminal } from '../fuentes/remontes.js';
 import { visitor, clearOfBuildings, layout, flatY } from '../fuentes/accesos.js';
 import { Walkways } from '../fuentes/paseo.js';
@@ -109,6 +110,18 @@ for (const l of network.lines) {
   }
   if (l.belt) continue;
   assert.ok(l.speed > 0 && l.amount > 0);
+  let span = 0;
+  for (const section of l.sections)
+    for (const b of section.spans) {
+      assert.equal(b, l.spans[span++], 'Cambió el orden del cable');
+      assert.equal(b.cx, b.p.x + b.dx * 0.5);
+      assert.equal(b.cy, b.p.y + b.dy * 0.5);
+      assert.equal(b.cz, b.p.z + b.dz * 0.5);
+      assert.equal(b.radius, 4.5 + b.len * 0.5);
+      const gap = Math.hypot(section.x - b.cx, section.y - b.cy, section.z - b.cz);
+      assert.ok(gap + b.radius < section.radius);
+    }
+  assert.equal(span, l.spans.length);
   carriers += l.amount;
   const period = l.travel / l.speed;
   assert.ok(delta(l.position(0), l.position(l.travel)) < 1e-5);
@@ -193,6 +206,39 @@ for (const course of courses) {
   groom.update(x + 32, z - 32);
   assert.deepEqual(read(), a, 'Las marcas deben permanecer fijas entre ventanas');
 }
+
+// Recorrer la línea en ambos sentidos, con vistas oblicuas y a ambos lados
+// del recorte de distancia. Contrastar cada sector con las pruebas originales.
+let checked = 0,
+  skipped = 0;
+for (const cpu of [false, true])
+  for (const line of network.lines.filter((l) => !l.belt))
+    for (let k = 0; k < 18; k++) {
+      const { x, y, z, yaw } = line.position((line.travel * k) / 18);
+      const sin = Math.sin(yaw + k),
+        cos = Math.cos(yaw + k);
+      const far = cpu ? 224.4 : 1455.51;
+      const view = {
+        camera: { position: { x: x + k * 41, y: y - 11, z: z - 90 } },
+        view: [cos, 0, sin, 0, 0, 1, 0, 0, -sin, 0, cos],
+        tanX: 1.2,
+        tanY: 0.75,
+        padX: Math.hypot(1, 1.2),
+        padY: 1.25,
+        state: { skiing: true },
+        cpu,
+        distance: Resort.prototype.distance,
+      };
+      for (const section of line.sections) {
+        const { x, y, z, radius, spans } = section;
+        checked += spans.length;
+        if (view.distance(x, y, z, radius, far + radius) >= 0) continue;
+        skipped += spans.length;
+        for (const b of spans) assert.equal(view.distance(b.cx, b.cy, b.cz, b.radius, far), -1);
+      }
+    }
+assert.ok(skipped > checked / 4);
+console.log('Remontes · se omiten', skipped, 'de', checked, 'pruebas sin ocultar tramos visibles');
 
 // Probar también los constructores que sólo intervienen cerca del embarque.
 const groups = new Set();

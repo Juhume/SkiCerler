@@ -125,7 +125,6 @@ export class Forest {
     const raw = this.points,
       n = this.count,
       dem = w.dem;
-    cell.y = dem.base(cell.x + 64, cell.z + 64);
     cell.revision = w.revision;
     const points = (cell.buffer ??= new Float32Array((cell.end - cell.start) * 8));
     for (let i = cell.start, j = 0; i < cell.end; i++) {
@@ -178,7 +177,12 @@ export class Forest {
       const dx = pos.x - cell.x - 64,
         dz = pos.z - cell.z - 64;
       if (dx * dx + dz * dz > (cap + 112) ** 2) continue;
-      if (cell.revision !== revision) cell.y = dem.base(cell.x + 64, cell.z + 64);
+      // La sombra puede preparar las instancias antes de que la cámara
+      // mire aquí. La cota del centro también se reutiliza fuera de vista.
+      if (cell.centerRevision !== revision) {
+        cell.y = dem.base(cell.x + 64, cell.z + 64);
+        cell.centerRevision = revision;
+      }
       const d = w.distance(cell.x + 64, cell.y + 5, cell.z + 64, 141, cap + 125);
       if (d < 0) continue;
       if (d > 500 && w.hidden(cell.x + 64, cell.y + 72, cell.z + 64)) continue;

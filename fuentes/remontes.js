@@ -111,6 +111,20 @@ const beam = (color) => {
   return m;
 };
 
+// Esferas que contienen las pruebas de visibilidad originales del cable.
+// Recorrer los sectores en orden conserva la secuencia de pinzas y sillas.
+function cableSections(spans) {
+  const sections = [];
+  for (let i = 0; i < spans.length; i += 16) {
+    const group = spans.slice(i, i + 16);
+    const { cx: x, cy: y, cz: z } = group[group.length >> 1];
+    let radius = 0;
+    for (const b of group) radius = Math.max(radius, Math.hypot(b.cx - x, b.cy - y, b.cz - z) + b.radius);
+    sections.push({ x, y, z, radius: radius + 0.01, spans: group });
+  }
+  return sections;
+}
+
 // Geometría de referencia de cada línea. Se mantiene la señalización de los
 // puntos medidos y la de los apoyos interpolados en el modelo de datos.
 export class HaulRope {
@@ -149,6 +163,10 @@ export class HaulRope {
         this.length += len;
         this.spans.push({
           p: previous,
+          cx: previous.x + dx * 0.5,
+          cy: previous.y + dy * 0.5,
+          cz: previous.z + dz * 0.5,
+          radius: 4.5 + len * 0.5,
           x,
           y,
           z,
@@ -227,6 +245,7 @@ export class HaulRope {
     // la cadencia más lenta del carril de una estación desembragable.
     this.travel = 0;
     const spans = this.spans;
+    this.sections = cableSections(spans);
     const station = (x, z) => {
       for (const p of [this.supports[0], this.supports.at(-1)]) {
         const gap = (x - p.x) ** 2 + (z - p.z) ** 2 - this.r ** 2;
@@ -856,44 +875,48 @@ export class SkiLifts {
     const far = n ? this.range * (w.near ? (w.cpu ? 0.51 : 0.609) : 0.89) : this.mid * 1.49;
     l.visible.length = 0;
     let wire, closeWire;
-    for (const b of l.spans) {
-      const { p, dx, dy, dz, len } = b;
-      const d = w.distance(p.x + dx * 0.5, p.y + dy * 0.5, p.z + dz * 0.5, 4.5 + len * 0.5, far);
-      if (d < 0) continue;
-      if (d > 440 && w.cpu && w.hidden(p.x, p.y + 8, p.z)) continue;
-      if (b.turn && d > this.mid) continue;
-      if (d < 345 && w.near) w.animate = true;
-      const k = Math.max(
-        n ? 0.054 : 0.035,
-        Math.min(w.near ? 0.76 : 1.04, d * (w.cpu ? 0.00153 : 0.000893))
-      );
-      const line =
-        d < (w.cpu ? 32 : 94)
-          ? (closeWire ??= g.use('acero', steelCable, 96))
-          : (wire ??= g.use('cable', () => beam(0x263139), 500));
-      // Los extremos del tramo son cortes verticales. La sección normal
-      // al cable mantiene su diámetro incluso en las rampas más fuertes.
-      const h = n && line === closeWire && b.run ? (k * len) / b.run : k;
-      line.add(p.x, p.y, p.z, b.yaw, k, h, b.run, dy, 1, d);
-      w.stats.cables++;
-      // Integrar el índice sobre el bucle cerrado evita saltos al pasar de un
-      // vano al siguiente. El número de ocupantes se mantiene durante el viaje.
-      if (b.guide && d < this.mid)
-        g.use('carril', () => beam(iron), 80).add(
-          p.x,
-          b.y0,
-          p.z,
-          b.yaw,
-          0.236,
-          0.166,
-          b.run,
-          b.y1 - b.y0,
-          1,
-          d
+    for (const section of l.sections) {
+      const { x, y, z, radius } = section;
+      if (w.distance(x, y, z, radius, far + radius) < 0) continue;
+      for (const b of section.spans) {
+        const { p, dy, len } = b;
+        const d = w.distance(b.cx, b.cy, b.cz, b.radius, far);
+        if (d < 0) continue;
+        if (d > 440 && w.cpu && w.hidden(p.x, p.y + 8, p.z)) continue;
+        if (b.turn && d > this.mid) continue;
+        if (d < 345 && w.near) w.animate = true;
+        const k = Math.max(
+          n ? 0.054 : 0.035,
+          Math.min(w.near ? 0.76 : 1.04, d * (w.cpu ? 0.00153 : 0.000893))
         );
-      if (n || d <= this.mid) {
-        b.range = d;
-        l.visible.push(b);
+        const line =
+          d < (w.cpu ? 32 : 94)
+            ? (closeWire ??= g.use('acero', steelCable, 96))
+            : (wire ??= g.use('cable', () => beam(0x263139), 500));
+        // Los extremos del tramo son cortes verticales. La sección normal
+        // al cable mantiene su diámetro incluso en las rampas más fuertes.
+        const h = n && line === closeWire && b.run ? (k * len) / b.run : k;
+        line.add(p.x, p.y, p.z, b.yaw, k, h, b.run, dy, 1, d);
+        w.stats.cables++;
+        // Integrar el índice sobre el bucle cerrado evita saltos al pasar de un
+        // vano al siguiente. El número de ocupantes se mantiene durante el viaje.
+        if (b.guide && d < this.mid)
+          g.use('carril', () => beam(iron), 80).add(
+            p.x,
+            b.y0,
+            p.z,
+            b.yaw,
+            0.236,
+            0.166,
+            b.run,
+            b.y1 - b.y0,
+            1,
+            d
+          );
+        if (n || d <= this.mid) {
+          b.range = d;
+          l.visible.push(b);
+        }
       }
     }
   }
