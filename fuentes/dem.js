@@ -1,4 +1,4 @@
-import { inflate } from './codec.js';
+import { inflate, localWorker } from './codec.js';
 export { inflate } from './codec.js';
 
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -14,13 +14,10 @@ export const ORIGIN = [300500, 4715250];
 // impide crear workers blob:, el lector local sigue funcionando sin conexión.
 class Decoder {
   constructor(code) {
-    this.channel = null;
+    const worker = (this.channel = localWorker(code));
     this.jobs = new Map();
     this.id = 0;
-    if (!code || typeof Worker === 'undefined') return;
-    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-    try {
-      const worker = (this.channel = new Worker(url));
+    if (worker) {
       worker.onmessage = ({ data: { id, h, error } }) => {
         const job = this.jobs.get(id);
         if (!job) return;
@@ -35,10 +32,6 @@ class Decoder {
         for (const entry of this.jobs.values()) entry.fallback();
         this.jobs.clear();
       };
-    } catch {
-      this.channel = null;
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
   decode(text, n, base, scale) {

@@ -1,15 +1,8 @@
-// Geometría generada en Blender. Una pieza se descomprime al verla por
-// primera vez y todos sus ejemplares conservan los mismos buffers.
-import { unzlibSync } from 'fflate';
+// Geometría generada en Blender. Todos los ejemplares de una pieza
+// conservan los mismos buffers, también si se preparó en otro hilo.
+import { bytes as expand, localWorker } from './codec.js';
 
-function expand(data) {
-  return unzlibSync(
-    Uint8Array.fromBase64
-      ? Uint8Array.fromBase64(data)
-      : Uint8Array.from(atob(data), (v) => v.charCodeAt(0))
-  );
-}
-class Part {
+export class Part {
   constructor({ n, j, mesh, foliage }) {
     const a = expand(mesh);
     if (a.length !== 14 * n + 2 * j || n > 16384 || j > 114688 || j % 3)
@@ -44,6 +37,28 @@ export class Catalogue {
   constructor(parts) {
     this.parts = parts;
     this.loaded = new Map();
+    this.prepared = 0;
+  }
+  prepare(code) {
+    const worker = localWorker(code);
+    if (!worker) return;
+    worker.onmessage = ({ data: { name, part } }) => {
+      // Puede que get() ya haya entregado la pieza al renderer. Conservar
+      // esa identidad y descartar la copia que llegue en segundo lugar.
+      if (!this.parts[name]) return;
+      this.loaded.set(name, Object.assign(Object.create(Part.prototype), part));
+      this.parts[name] = null;
+      this.prepared++;
+    };
+    worker.onerror = (e) => {
+      e.preventDefault();
+      worker.terminate();
+    };
+    try {
+      worker.postMessage({ models: this.parts });
+    } catch {
+      worker.terminate();
+    }
   }
   get(name) {
     if (!this.loaded.has(name)) {

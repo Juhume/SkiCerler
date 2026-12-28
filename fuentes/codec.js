@@ -1,4 +1,20 @@
 import { unzlibSync } from 'fflate';
+
+// Los dos lectores usan código local. El visor sigue funcionando si un
+// marco incrustado o la política del navegador impiden crear el worker.
+export function localWorker(code) {
+  if (!code || typeof Worker === 'undefined') return null;
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    return new Worker(url);
+  } catch {
+    return null;
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+
 export function bytes(text) {
   let packed;
   if (Uint8Array.fromBase64) packed = Uint8Array.fromBase64(text);

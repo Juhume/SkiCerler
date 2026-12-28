@@ -287,6 +287,10 @@ class App {
     this.stage.classList.add('ready');
     if (this.data.frame) $('#splash').hidden = true;
     window.cerler = this;
+    // Preparar las mallas en otro núcleo una vez visible la portada. La
+    // lectura del relieve tiene su propia cola y puede continuar en paralelo.
+    if (this.render.gpu && !this.render.compact) this.resort.models?.prepare(this.data.worker);
+    if (this.data.mini) this.data.worker = null;
     if (!this.data.mini) {
       const el = document.createElement('script');
       window.cerlerBase = async (pack) => {

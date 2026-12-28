@@ -19,6 +19,7 @@ for (const src of ['sillas', 'terminales', 'accesos', 'pinos', 'canones']) {
     packed[key] = value;
   }
 }
+const awaiting = new Catalogue({ ...packed });
 const catalogue = new Catalogue(packed);
 let branches = 0,
   triangles = 0,
@@ -67,6 +68,56 @@ for (const name of Object.keys(packed)) {
   branches += count;
 }
 assert.equal(catalogue.loaded.size, 49);
+// Simular la frontera entre hilos con transferencia de propiedad real.
+// Dos mallas se solicitan antes de recibir la respuesta del segundo hilo.
+const originalWorker = globalThis.Worker;
+const originalSelf = globalThis.self;
+let worker,
+  request,
+  closed = false;
+try {
+  const first = awaiting.get('ventilador');
+  globalThis.Worker = class {
+    constructor() {
+      worker = this;
+    }
+    postMessage(data) {
+      request = structuredClone(data);
+    }
+  };
+  globalThis.self = {
+    postMessage(message, transfer) {
+      worker.onmessage({ data: structuredClone(message, { transfer }) });
+      assert.ok(transfer.every((a) => !a.byteLength));
+    },
+    close() {
+      closed = true;
+    },
+  };
+  await import('../fuentes/decoder.js');
+  awaiting.prepare('/* local */');
+  const second = awaiting.get('fuste-1');
+  self.onmessage({ data: request });
+  assert.equal(awaiting.prepared, 47);
+  assert.equal(awaiting.loaded.size, 49);
+  assert.ok(closed);
+  assert.equal(awaiting.get('ventilador'), first);
+  assert.equal(awaiting.get('fuste-1'), second);
+  for (const [name, part] of catalogue.loaded) assert.deepEqual(awaiting.get(name).freeze(), part, name);
+  globalThis.Worker = class {
+    constructor() {
+      throw new Error('Worker bloqueado');
+    }
+  };
+  const local = new Catalogue(get('pinos'));
+  local.prepare('/* local */');
+  assert.equal(local.prepared, 0);
+  assert.deepEqual(local.get('fuste-1'), second);
+} finally {
+  globalThis.Worker = originalWorker;
+  globalThis.self = originalSelf;
+}
+console.log('Blender · precarga, transferencia, acceso simultáneo y lector sin worker verificados');
 console.log(
   'Blender ·',
   catalogue.loaded.size,

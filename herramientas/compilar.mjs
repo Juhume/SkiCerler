@@ -128,7 +128,7 @@ function write(name, mini, frame) {
     ...common,
     mini,
     frame,
-    worker: mini ? null : worker,
+    worker: frame ? null : worker,
     ski: data('circuitos'),
   }).replaceAll('<', '\\u003c');
   const css =
