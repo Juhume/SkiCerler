@@ -1,5 +1,54 @@
 import assert from 'node:assert/strict';
 import { FrameBudget, RideMeter, levels } from '../fuentes/rendimiento.js';
+import { SurfaceFilter } from '../fuentes/filtro.js';
+import { Texture } from 'three';
+
+// Las dos texturas ya residentes se conservan al ir y volver de Fluida.
+// Si no hay recurso, se solicita una actualización ordinaria de Three.
+{
+  const snow = new Texture(),
+    rock = new Texture();
+  snow.anisotropy = rock.anisotropy = 8;
+  const handles = new Map([
+    [snow, { __webglTexture: 'nieve' }],
+    [rock, { __webglTexture: 'roca' }],
+  ]);
+  const calls = [];
+  let bound = null;
+  const gpu = {
+    extensions: { get: () => ({ TEXTURE_MAX_ANISOTROPY_EXT: 34 }) },
+    getContext: () => ({
+      TEXTURE0: 55,
+      TEXTURE_2D: 4,
+      texParameterf: (type, key, value) => calls.push([bound, type, key, value]),
+    }),
+    properties: handles,
+    state: {
+      activeTexture: (slot) => assert.equal(slot, 55),
+      bindTexture(type, texture, slot) {
+        assert.deepEqual([type, slot], [4, 55]);
+        bound = texture;
+      },
+    },
+  };
+  const filter = new SurfaceFilter(gpu, snow, rock);
+  for (const quick of [false, true, true, false, false]) filter.apply(quick);
+  assert.deepEqual(calls, [
+    ['nieve', 4, 34, 1],
+    ['roca', 4, 34, 1],
+    ['nieve', 4, 34, 8],
+    ['roca', 4, 34, 8],
+  ]);
+  assert.equal(snow.version + rock.version, 0);
+  handles.clear();
+  filter.apply(true);
+  assert.deepEqual([snow.anisotropy, rock.anisotropy, snow.version, rock.version], [1, 1, 1, 1]);
+  filter.apply(false);
+  assert.deepEqual([snow.anisotropy, rock.anisotropy, snow.version, rock.version], [8, 8, 2, 2]);
+  const unsupported = new SurfaceFilter(null, new Texture(), new Texture());
+  unsupported.apply(true);
+  unsupported.apply(false);
+}
 
 const current = new FrameBudget(false),
   native = 2560 * 1600;

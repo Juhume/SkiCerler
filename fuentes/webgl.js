@@ -1,4 +1,5 @@
 import { Contact } from './contacto.js';
+import { SurfaceFilter } from './filtro.js';
 import { FrameBudget } from './rendimiento.js';
 import {
   WebGLRenderer,
@@ -254,6 +255,7 @@ export class WebScene {
       barkMap: tile(maps.corteza),
     };
     for (const [name, value] of Object.entries(values)) this.u[name] = { value };
+    this.surfaceFilter = new SurfaceFilter(this.gpu, values.snowMap, values.rockMap);
     this.characterShadows = new CharacterShadows(this);
     this.contact = new Contact(this);
     this.reflectionMaps();
@@ -506,18 +508,7 @@ export class WebScene {
     // Conservar los dos relieves, la resolución de origen y las mipmaps.
     // En equipos lentos limitar las lecturas oblicuas sólo durante el
     // descenso. Las fotografías siempre recuperan el filtro completo.
-    if (live && u.detailLevel.value === 0 && !this.fastMaps) {
-      this.fastMaps = ['snowMap', 'rockMap'].map((name) => {
-        const uniform = u[name],
-          full = uniform.value;
-        const quick = imageTexture(full.image);
-        quick.wrapS = quick.wrapT = RepeatWrapping;
-        return { uniform, full, quick };
-      });
-    }
-    if (this.fastMaps)
-      for (const map of this.fastMaps)
-        map.uniform.value = live && u.detailLevel.value === 0 ? map.quick : map.full;
+    this.surfaceFilter.apply(live && u.detailLevel.value === 0);
     const area = this.resort.grooming;
     if (this.resort.groomed && this.areaVersion !== area.version) {
       const texture = (u.skiArea.value ??= new DataTexture(area.data, area.size, area.size, RGBAFormat));

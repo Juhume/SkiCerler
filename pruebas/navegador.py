@@ -154,6 +154,33 @@ def embedded():
 def realism():
     """Cambios de luz, subida a bordo y esquí libre a través de la interfaz."""
 
+    # Verificar en la tarjeta la conmutación de filtro. El nivel efectivo y
+    # la identidad de la textura son dos comprobaciones independientes.
+    assert state("""(() => {
+        const {gpu, surfaceFilter:f}=a.render;
+        if(!gpu || f.full<=1)return true;
+        const gl=gpu.getContext(), ext=gpu.extensions.get('EXT_texture_filter_anisotropic');
+        const quick=f.current===1;
+        const maps=f.maps.map(t=>{
+            gpu.initTexture(t);
+            return {t,handle:gpu.properties.get(t).__webglTexture,version:t.version};
+        });
+        try {
+            for(const use of [false,true,true,false]){
+                f.apply(use);
+                for(const {t,handle,version} of maps){
+                    if(!handle || gpu.properties.get(t).__webglTexture!==handle || t.version!==version)
+                        return false;
+                    gpu.state.activeTexture(gl.TEXTURE0);
+                    gpu.state.bindTexture(gl.TEXTURE_2D,handle,gl.TEXTURE0);
+                    const value=gl.getTexParameter(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT);
+                    if(value!==(use?1:f.full))return false;
+                }
+            }
+            return gl.getError()===gl.NO_ERROR;
+        } finally {f.apply(quick)}
+    })()""")
+
     def light(index):
         wait(f"cerler.lighting.id==={index} && cerler.render.lighting.id==={index}")
         assert state("a.sports.player.lighting===a.lighting")
