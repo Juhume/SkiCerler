@@ -5,6 +5,7 @@ __pycache__/
 datos/aux_2m.npy
 datos/Pirineos_GLO30.tif
 *.zip
+*.zip.tmp
 .DS_Store
 datos/aux_sierra.npy
 .venv-blender/
@@ -18,8 +19,9 @@ datos/aux_sierra.npy
 /Mediciones-Cerler.html
 /SHA256SUMS.txt
 *.zip.sha256
-/Cerler-Historial.bundle
-/Cerler-Historial.bundle.sha256
+/Cerler-*.bundle
+/Cerler-*.bundle.sha256
+/.historial-*/
 *.blend[0-9]*
 *.log
 .env

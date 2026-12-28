@@ -59,16 +59,13 @@ El historial portátil es una instantánea. Conviene guardar otra copia en un di
 
 Conviene registrar cada mejora por separado, con sus pruebas. Antes de etiquetar una entrega se actualizan la versión de npm y este documento, se compila, se prueban los controles y se comprueba que `git status --short` esté vacío. Las etiquetas ya publicadas se conservan.
 
-Para guardar las ramas y etiquetas de una entrega posterior en un archivo nuevo, desde la raíz del repositorio se puede ejecutar
+Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 
 ```sh
-etiqueta=$(git describe --exact-match --tags HEAD) &&
-archivo="../Cerler-$etiqueta.bundle" &&
-test ! -e "$archivo" &&
-git bundle create "$archivo" HEAD --branches --tags &&
-git bundle verify "$archivo" &&
-(cd .. && sha256sum "Cerler-$etiqueta.bundle" > "Cerler-$etiqueta.bundle.sha256")
+npm run historial
 ```
+
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.1.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-Historial.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 

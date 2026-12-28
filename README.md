@@ -22,6 +22,8 @@ Después abre `index.html` directamente en el navegador. Los archivos generados 
 
 El repositorio incluye los 224 mosaicos, los datos preparados, los modelos, el motor WebAssembly y el código editable. La compilación normal funciona sin los vuelos originales, Blender, Python ni un servidor web. El cuaderno de decisiones y la comparación de velocidad conservan los originales de sus imágenes y vídeos.
 
+Desde una versión etiquetada en Git, `npm run historial` genera una copia portátil con todas las ramas locales y sus etiquetas. Consulta [Versiones](VERSIONES.md) para restaurarla.
+
 ## Documentación
 
 - [Guía de juego y herramientas](LEEME.md)
