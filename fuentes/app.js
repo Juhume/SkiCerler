@@ -11,6 +11,7 @@ import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText } from './esqui.js';
 import { Sports } from './deporte.js';
 import { Resort } from './estacion.js';
+import { preparePassengers } from './visitantes.js';
 import { MountainAudio } from './sonido.js';
 import { controls } from './control.js';
 import { RideInput } from './mando.js';
@@ -289,7 +290,11 @@ class App {
     window.cerler = this;
     // Preparar las mallas en otro núcleo una vez visible la portada. La
     // lectura del relieve tiene su propia cola y puede continuar en paralelo.
-    if (this.render.gpu && !this.render.compact) this.resort.models?.prepare(this.data.worker);
+    if (this.render.gpu && !this.render.compact) {
+      this.resort.models?.prepare(this.data.worker);
+      this.resort.passengers = preparePassengers(this.data.passengers);
+    }
+    this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
     if (!this.data.mini) {
       const el = document.createElement('script');

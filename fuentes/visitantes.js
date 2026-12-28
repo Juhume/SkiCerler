@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { Model } from './mallas.js';
 import { smooth, mix } from './dem.js';
 import { Athlete, ski } from './esquiador.js';
+import { localWorker } from './codec.js';
 
 export { jackets } from './vestuario.js';
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -120,11 +121,42 @@ export function guest(role, id, settled = 1) {
   b.eye.set(0.12, 0.28, -1).normalize();
   pose(b, role, id, null, false, 2.606, settled);
   const m = new Model();
-  m.v = Array.from(b.data.subarray(0, b.n * 7));
+  // El atleta comparte sus búferes entre posturas. Separar sólo la parte
+  // activa, sin crear una lista intermedia de números para cada visitante.
+  m.v = b.data.slice(0, b.n * 7);
   // En las piezas no articuladas el séptimo dato codifica el material.
   for (let j = 6; j < m.v.length; j += 7) m.v[j] = 0;
-  m.i = Array.from(b.index.subarray(0, b.j));
+  m.i = b.index.slice(0, b.j);
   return m;
+}
+
+export function preparePassengers(code) {
+  const worker = localWorker(code);
+  if (!worker) return;
+  const ready = new Map();
+  worker.onmessage = ({ data: { id, pose, v, i, normals, extent } }) => {
+    const key = id + '/' + pose;
+    if (!ready.has(key)) ready.set(key, Object.assign(new Model(), { v, i, normals, extent }));
+  };
+  worker.onerror = (e) => {
+    e.preventDefault();
+    worker.terminate();
+  };
+  try {
+    worker.postMessage(null);
+    return ready;
+  } catch {
+    worker.terminate();
+  }
+}
+
+export function chairGuest(w, id, pose = 1) {
+  const key = id + '/' + pose;
+  const model = w.passengers?.get(key);
+  // El lote conserva la geometría. Soltar la referencia y descartar una
+  // respuesta tardía si fue necesario prepararla localmente.
+  w.passengers?.set(key, null);
+  return model ?? guest('silla', id, pose);
 }
 
 // En la silla seguida los tres ocupantes conservan normales, texturas

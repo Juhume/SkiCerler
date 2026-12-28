@@ -158,8 +158,8 @@ export class Model {
   freeze() {
     if (this.v.length > 7 * 16384 || this.i.length > 7 * 16384 || this.i.length === 0)
       throw Error('Malla de paisaje fuera de rango');
-    this.data = new Float32Array(this.v);
-    this.index = new Uint16Array(this.i);
+    this.data = this.v instanceof Float32Array ? this.v : new Float32Array(this.v);
+    this.index = this.i instanceof Uint16Array ? this.i : new Uint16Array(this.i);
     this.n = this.data.length / 7;
     this.j = this.index.length;
     this.v = this.i = null;
@@ -244,6 +244,33 @@ export function intersectsInstance(a, i, bounds, planes) {
   return true;
 }
 
+function geometry(data, index, deformed) {
+  const g = new InstancedBufferGeometry(),
+    d = new InterleavedBuffer(data, 7);
+  g.setIndex(new BufferAttribute(index, 1));
+  if (deformed) {
+    d.setUsage(DynamicDrawUsage);
+    g.index.setUsage(DynamicDrawUsage);
+  }
+  g.setAttribute('position', new InterleavedBufferAttribute(d, 3, 0));
+  g.setAttribute('paint', new InterleavedBufferAttribute(d, 4, 3));
+  return g;
+}
+
+function extent(g) {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  return min.clone().negate().max(max);
+}
+
+// El hilo auxiliar usa los mismos atributos y el mismo cálculo de normales
+// que una pieza construida en la escena. El contexto WebGL se queda aquí.
+export function staticAttributes(v, i) {
+  const g = geometry(v, i, false);
+  g.computeVertexNormals();
+  return { normals: g.getAttribute('normal').array, extent: extent(g) };
+}
+
 class Group {
   constructor(model, world, limit, shaded) {
     this.model = model.freeze();
@@ -252,20 +279,8 @@ class Group {
     this.capacity = limit;
     this.arr = new Float32Array(12 * limit);
     if (!world.gpu) return;
-    const g = new InstancedBufferGeometry(),
-      d = new InterleavedBuffer(model.data, 7);
-    g.setIndex(new BufferAttribute(model.index, 1));
-    if (model.deformed) {
-      d.setUsage(DynamicDrawUsage);
-      g.index.setUsage(DynamicDrawUsage);
-    }
-    g.setAttribute('position', new InterleavedBufferAttribute(d, 3, 0));
-    g.setAttribute('paint', new InterleavedBufferAttribute(d, 4, 3));
-    if (shaded && !model.deformed) {
-      g.computeBoundingBox();
-      const { min, max } = g.boundingBox;
-      this.extent = min.clone().negate().max(max);
-    }
+    const g = geometry(model.data, model.index, model.deformed);
+    if (shaded && !model.deformed) this.extent = model.extent ?? extent(g);
     if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
     else if (!model.deformed && !model.printed) g.computeVertexNormals();
     this.mesh = new Mesh(g, model.printed ? world.print : world.material);

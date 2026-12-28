@@ -7,7 +7,7 @@ import { boarding, clearOfBuildings, flatY } from './accesos.js';
 import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } from './embarque.js';
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
-import { guest, SeatedRider } from './visitantes.js';
+import { chairGuest, SeatedRider } from './visitantes.js';
 import { jackets, clothes } from './vestuario.js';
 
 const graphite = 0x202c38,
@@ -1040,7 +1040,7 @@ export class SkiLifts {
               );
               rider.add(0, 0, 0);
             } else {
-              g.use('pasajero' + id, () => guest('silla', id), 4, true, true).hinge(
+              g.use('pasajero' + id, () => chairGuest(w, id), 4, true, true).hinge(
                 X,
                 Y,
                 Z,

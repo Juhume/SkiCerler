@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3, Euler } from 'three';
+import { Vector3, Euler, BufferGeometry, BufferAttribute } from 'three';
 import { Catalogue } from '../fuentes/taller.js';
 import { Survey, ORIGIN } from '../fuentes/dem.js';
 import { pine } from '../fuentes/bosque.js';
@@ -8,7 +8,7 @@ import { SkiLifts, armAngle, cabinType } from '../fuentes/remontes.js';
 import { ChairTour } from '../fuentes/telesilla.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
-import { SeatedRider } from '../fuentes/visitantes.js';
+import { SeatedRider, chairGuest, guest, preparePassengers } from '../fuentes/visitantes.js';
 import { jackets, clothes } from '../fuentes/vestuario.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
@@ -104,12 +104,51 @@ try {
   assert.equal(awaiting.get('ventilador'), first);
   assert.equal(awaiting.get('fuste-1'), second);
   for (const [name, part] of catalogue.loaded) assert.deepEqual(awaiting.get(name).freeze(), part, name);
+  closed = false;
+  await import('../fuentes/pasajeros.js');
+  const station = { passengers: preparePassengers('/* pasajeros */') };
+  const localRider = chairGuest(station, 1, 0.5).freeze();
+  self.onmessage({ data: request });
+  assert.ok(closed);
+  assert.equal(station.passengers.size, 3 * jackets.length);
+  assert.equal(station.passengers.get('1/0.5'), null);
+  for (const pose of [1, 0.5, 0])
+    for (let id = 0; id < jackets.length; id++) {
+      const sent = station.passengers.get(id + '/' + pose);
+      const actual = id === 1 && pose === 0.5 ? localRider : chairGuest(station, id, pose);
+      if (sent) {
+        assert.equal(actual, sent);
+        const { v, i } = sent;
+        actual.freeze();
+        assert.equal(actual.data, v);
+        assert.equal(actual.index, i);
+      }
+      const expected = guest('silla', id, pose).freeze();
+      assert.deepEqual(actual.data, expected.data);
+      assert.deepEqual(actual.index, expected.index);
+      if (sent) {
+        const xyz = new Float32Array(expected.n * 3);
+        for (let k = 0; k < expected.n; k++) xyz.set(expected.data.subarray(7 * k, 7 * k + 3), 3 * k);
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(xyz, 3));
+        geometry.setIndex(new BufferAttribute(expected.index, 1));
+        geometry.computeVertexNormals();
+        geometry.computeBoundingBox();
+        assert.deepEqual(actual.normals, geometry.getAttribute('normal').array);
+        const { min, max } = geometry.boundingBox;
+        assert.deepEqual(new Vector3().copy(actual.extent), min.clone().negate().max(max));
+      }
+    }
+  assert.ok([...station.passengers.values()].every((p) => p === null));
   globalThis.Worker = class {
     constructor() {
       throw new Error('Worker bloqueado');
     }
   };
   const local = new Catalogue(get('pinos'));
+  const blocked = { passengers: preparePassengers('/* sin acceso a hilos */') };
+  assert.equal(blocked.passengers, undefined);
+  assert.deepEqual(chairGuest(blocked, 3).freeze(), guest('silla', 3).freeze());
   local.prepare('/* local */');
   assert.equal(local.prepared, 0);
   assert.deepEqual(local.get('fuste-1'), second);
@@ -118,6 +157,7 @@ try {
   globalThis.self = originalSelf;
 }
 console.log('Blender · precarga, transferencia, acceso simultáneo y lector sin worker verificados');
+console.log('Telesillas · tres posturas de cada pasajero idénticas con y sin precarga');
 console.log(
   'Blender ·',
   catalogue.loaded.size,

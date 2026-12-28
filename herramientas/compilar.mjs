@@ -75,15 +75,19 @@ const out = await build({
   loader: { '.glsl': 'text' },
 });
 const js = out.outputFiles[0].text.replaceAll('</script', '<\\/script');
-const decoder = await build({
-  entryPoints: ['fuentes/decoder.js'],
-  bundle: true,
-  format: 'iife',
-  target: 'es2020',
-  minify: true,
-  write: false,
-});
-const worker = decoder.outputFiles[0].text;
+async function workerSource(entry) {
+  const result = await build({
+    entryPoints: ['fuentes/' + entry + '.js'],
+    bundle: true,
+    format: 'iife',
+    target: 'es2020',
+    minify: true,
+    write: false,
+    loader: { '.glsl': 'text' },
+  });
+  return result.outputFiles[0].text;
+}
+const [worker, passengers] = await Promise.all(['decoder', 'pasajeros'].map(workerSource));
 const args = process.argv.slice(2);
 const common = {
   ...data('referencias'),
@@ -129,6 +133,7 @@ function write(name, mini, frame) {
     mini,
     frame,
     worker: frame ? null : worker,
+    passengers: frame ? null : passengers,
     ski: data('circuitos'),
   }).replaceAll('<', '\\u003c');
   const css =

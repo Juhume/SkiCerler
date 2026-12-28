@@ -3,7 +3,7 @@
 // tiempo en sentido inverso. La fila es escénica y se renueva por detrás.
 import { clamp, mix, smooth } from './dem.js';
 import { layout, platformSurface, visitor } from './accesos.js';
-import { guest, jackets, SeatedRider } from './visitantes.js';
+import { chairGuest, jackets, SeatedRider } from './visitantes.js';
 
 export const occupied = (load, i, n) =>
   load === 1 ? i === 0 || i === 1 || i === n - 1 : load === 2 && i % 2 === 1;
@@ -182,7 +182,7 @@ export function transfer(w, pass, phase) {
     } else if (close || (seat > 0.17 && d < (w.cpu ? 9 : 35))) {
       const pose = seat > 0.731 ? 1 : seat > 0.195 ? 0.5 : 0;
       const key = pose === 1 ? 'pasajero' + id : 'fila' + pose + '-' + id;
-      g.use(key, () => guest('silla', id, pose), 6, true, true).add(
+      g.use(key, () => chairGuest(w, id, pose), 6, true, true).add(
         x,
         y,
         z,
