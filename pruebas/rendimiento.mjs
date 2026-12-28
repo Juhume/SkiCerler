@@ -74,6 +74,20 @@ for (const [fps, countdown, expected] of [
   assert.deepEqual(play(start, 65, 60).at(-1), 0);
 }
 
+const cold = new FrameBudget(false);
+assert.deepEqual(play(cold, 0.8, 5), [4]);
+cold.sample(0.4, native, true);
+assert.deepEqual(play(cold, 0.55, 20, native, true), []);
+assert.ok(cold.sample(0.05, native, true));
+assert.equal(cold.level, 6);
+assert.deepEqual(play(cold, 3, 20), [], 'Sin otra reserva de lienzo al empezar la bajada');
+const isolated = new FrameBudget(false);
+assert.deepEqual(play(isolated, 0.8, 5), [4]);
+assert.deepEqual(play(isolated, 0.2, 20, native, true), []);
+isolated.sample(1 / 60, native, true);
+assert.deepEqual(play(isolated, 0.35, 20, native, true), []);
+assert.equal(isolated.level, 4, 'Una imagen a tiempo interrumpe la secuencia de retrasos');
+
 const panel = {
   hidden: true,
   children: [{}, {}, {}],

@@ -80,7 +80,13 @@ export class FrameBudget {
     this.longest = Math.max(this.longest, dt);
     if (dt > 1.125 / this.target) this.missed++;
     this.lock = Math.max(0, this.lock - dt);
-    if (this.seconds < 1 || this.samples < 12) return false;
+    // Tras una caída extrema la ventana de un segundo puede terminar ya en
+    // marcha. Durante la cuenta atrás bastan ocho retrasos consecutivos
+    // después del calentamiento si ni siquiera se alcanza el 45 % del objetivo.
+    const overloadedStart =
+      countdown && this.level === 4 && this.samples < this.seconds * this.target * 0.45;
+    const early = overloadedStart && this.samples >= 8 && this.missed === this.samples;
+    if (!early && (this.seconds < 1 || this.samples < 12)) return false;
     const fps = this.samples / this.seconds,
       misses = this.missed / this.samples;
     // A 90 Hz una imagen de dos refrescos dura 22,2 ms. Incluso a 75 FPS
@@ -105,7 +111,7 @@ export class FrameBudget {
       // Si en la cuenta atrás el primer nivel reducido de Equilibrada
       // sigue por debajo de 27 FPS, evitar reservar otro lienzo durante
       // el arranque. Los dos últimos niveles comparten materiales y mallas.
-      if (countdown && current === 4 && fps < this.target * 0.45) next = levels.length - 1;
+      if (overloadedStart) next = levels.length - 1;
       if (next < levels.length) this.level = next;
       if (this.probing) this.retry = Math.min(120, this.retry * 2);
       this.probing = false;
