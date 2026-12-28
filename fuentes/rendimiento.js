@@ -28,6 +28,7 @@ export class FrameBudget {
     return levels[this.level];
   }
   reset() {
+    this.stalled = 0;
     this.seconds = 0;
     this.samples = 0;
     this.missed = 0;
@@ -49,10 +50,23 @@ export class FrameBudget {
     }
   }
   sample(dt, pixels) {
+    // Cuatro dibujos consecutivos a menos de 10 FPS son carga sostenida.
+    // Si todos tardan más de 250 ms, descartar cada uno por separado
+    // dejaría la bajada bloqueada para siempre en resolución nativa.
+    const stalled = dt > 0.1 && dt <= 0.4 ? this.stalled + 1 : 0;
+    if (stalled >= 4 && this.level < levels.length - 1) {
+      this.level = this.level < 3 ? 4 : levels.length - 1;
+      this.lock = this.retry;
+      this.probing = false;
+      this.reset();
+      return true;
+    }
     if (!(dt > 0) || dt > 0.25) {
       this.reset();
+      this.stalled = stalled;
       return false;
     }
+    this.stalled = stalled;
     if (this.warmup > 0) {
       this.warmup--;
       return false;
