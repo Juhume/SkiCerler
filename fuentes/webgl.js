@@ -550,7 +550,15 @@ export class WebScene {
     this.riderLayer.show(state.skiing && this.objects);
     this.contact.begin(camera, state);
     this.gpu.clear();
-    this.gpu.render(this.scene, camera);
+    // Los pinos situados detrás del jugador ya han proyectado su sombra.
+    // Para la vista se seleccionan otros ejemplares del mismo lote.
+    const station = this.resort.batches;
+    try {
+      if (this.resort.active) station.viewStats = station.clip(camera);
+      this.gpu.render(this.scene, camera);
+    } finally {
+      station.restore();
+    }
     this.contact.end(camera);
     this.stats = { ...g.stats, ...uploaded };
   }

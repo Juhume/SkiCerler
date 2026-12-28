@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3, Matrix4, PerspectiveCamera } from 'three';
-import { Batches, Model, shadowLimit } from '../fuentes/mallas.js';
+import { Vector3, Matrix4, PerspectiveCamera, Frustum } from 'three';
+import { Batches, Model, intersectsInstance } from '../fuentes/mallas.js';
 import { Forest } from '../fuentes/bosque.js';
 import { Survey } from '../fuentes/dem.js';
 import { ForestShadows } from '../fuentes/sombras_bosque.js';
@@ -89,18 +89,19 @@ console.log(
 // una silla inclinada o un poste alto sí alcance el mapa de sombras.
 const clipped = new Float32Array(2 * 12);
 const bounds = new Vector3(1, 2, 1);
-const projection = new Matrix4().elements;
+const { planes } = new Frustum().setFromProjectionMatrix(new Matrix4());
 clipped.set([1.98, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0]);
 clipped.set([35, 40, 50, 1, 1, 0, 0, 1, 1, 0, 0, 0], 12);
-assert.equal(shadowLimit(clipped, 2, bounds, projection), 1);
+assert.ok(intersectsInstance(clipped, 0, bounds, planes));
+assert.ok(!intersectsInstance(clipped, 12, bounds, planes));
 clipped[0] = 2.5;
-assert.equal(shadowLimit(clipped, 2, bounds, projection), 0);
+assert.ok(!intersectsInstance(clipped, 0, bounds, planes));
 clipped[6] = 2;
-assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+assert.ok(intersectsInstance(clipped, 0, bounds, planes));
 clipped.set([0, 0, 3.8, 1, 1, 0, 0, 1, 0.6, -0.8, 0, 1.2]);
-assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+assert.ok(intersectsInstance(clipped, 0, bounds, planes));
 clipped.set([0, 5, 0, 1, 1, 0, 0, 1, 1, -3, 0, 0]);
-assert.equal(shadowLimit(clipped, 1, bounds, projection), 1);
+assert.ok(intersectsInstance(clipped, 0, bounds, planes));
 
 Object.assign(u, {
   hasShade: { value: false },
@@ -137,3 +138,38 @@ for (fail of [false, true]) {
   assert.equal(target, null);
 }
 console.log('Mapas de sombra · límites de los objetos y restauración del dibujo de color verificados');
+
+// Lote mixto con ejemplares detrás de la cámara, delante y a ambos lados.
+// El orden de los que contribuyen a la imagen se mantiene en las dos pasadas.
+const trees = batches.use(
+  'abeto',
+  () => {
+    const m = new Model();
+    for (let i = 0; i < 50; i++) m.box(0, i * 0.1, 0, 0.45, 0.125, 0.45, 0x156524);
+    return m;
+  },
+  2
+);
+for (const z of [-680, -725, -690, -732]) trees.hinge(-1800, 1900, z, 0, 0.08, 12);
+trees.finish();
+view.updateMatrixWorld(true);
+const original = trees.arr.slice();
+const report = batches.clip(view);
+assert.ok(report.skipped >= 1200);
+assert.equal(trees.mesh.geometry.instanceCount, 2);
+assert.notEqual(trees.stream.array, trees.arr);
+assert.equal(trees.stream.array[2], -725);
+assert.equal(trees.stream.array[14], -732);
+batches.restore();
+assert.equal(trees.mesh.geometry.instanceCount, 4);
+assert.equal(trees.stream.array, trees.arr);
+assert.deepEqual(trees.arr, original);
+view.rotateY(Math.PI);
+view.updateMatrixWorld(true);
+batches.clip(view);
+assert.equal(trees.stream.array[2], -680);
+assert.equal(trees.stream.array[14], -690);
+batches.restore();
+assert.equal(trees.mesh.geometry.instanceCount, 4);
+assert.deepEqual(trees.arr, original);
+console.log('Selección de instancias en ambos sentidos, orden y contenido del lote verificados');

@@ -12,6 +12,8 @@ import {
   Scene,
   DoubleSide,
   OrthographicCamera,
+  Frustum,
+  Matrix4,
   Vector3,
   WebGLRenderTarget,
   DepthTexture,
@@ -223,31 +225,23 @@ const anchor = new Vector3(),
   side = new Vector3(),
   up = new Vector3();
 
-// La cámara del sol es ortográfica. Formar una caja simétrica respecto al
-// anclaje del modelo y proyectar sus tres semiejes en cada plano de recorte.
-// Incluir el giro de las sillas y la inclinación de los tramos de cable,
-// igual que en place(). No se usa la distancia a los ojos del esquiador.
-export function shadowLimit(a, count, bounds, e) {
+// Proyectar los tres semiejes de una caja conservadora en cada plano de
+// recorte. Coincide con place(), incluidos el giro de las sillas y la
+// inclinación del cable. El margen absorbe redondeos en coordenadas 3D.
+export function intersectsInstance(a, i, bounds, planes) {
   const { x, y, z } = bounds;
-  for (let n = count; n; n--) {
-    const i = (n - 1) * 12;
-    const depth = a[i + 11] ? Math.abs(a[i + 11]) * y + Math.abs(a[i + 8]) * z : z;
-    const dx = Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
-    const dy = Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
-    const dz = Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
-    let axis = 0;
-    for (; axis < 3; axis++) {
-      const u = e[axis],
-        v = e[axis + 4],
-        w = e[axis + 8];
-      const center = u * a[i] + v * a[i + 1] + w * a[i + 2] + e[axis + 12];
-      const radius = Math.abs(u) * dx + Math.abs(v) * dy + Math.abs(w) * dz;
-      // Margen superior al error de redondeo de los vértices en la GPU.
-      if (Math.abs(center) > 1.001 + radius) break;
-    }
-    if (axis === 3) return n;
+  const depth = a[i + 11] ? Math.abs(a[i + 11]) * y + Math.abs(a[i + 8]) * z : z;
+  const dx = Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
+  const dy = Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
+  const dz = Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
+  for (let j = 0; j < 6; j++) {
+    const plane = planes[j],
+      n = plane.normal;
+    const center = n.x * a[i] + n.y * a[i + 1] + n.z * a[i + 2] + plane.constant;
+    const radius = Math.abs(n.x) * dx + Math.abs(n.y) * dy + Math.abs(n.z) * dz;
+    if (center + radius < -0.08) return false;
   }
-  return 0;
+  return true;
 }
 
 class Group {
@@ -349,9 +343,39 @@ class Group {
         attr.needsUpdate = true;
       }
     }
+    this.useData(this.arr, this.used);
+  }
+  useData(data, count) {
+    this.stream.array = data;
     this.stream.clearUpdateRanges();
-    this.stream.addUpdateRange(0, this.used * 12);
+    this.stream.addUpdateRange(0, count * 12);
     this.stream.needsUpdate = true;
+  }
+  select(planes, dense) {
+    const { used, arr, extent } = this;
+    // Para los lotes sencillos basta recortar el final. No se envían
+    // transformaciones nuevas para ahorrar unos pocos triángulos.
+    if (!dense) {
+      let n = used;
+      while (n && !intersectsInstance(arr, 12 * (n - 1), extent, planes)) n--;
+      return n;
+    }
+    let count = 0,
+      packed = false;
+    for (let i = 0; i < used; i++) {
+      if (!intersectsInstance(arr, 12 * i, extent, planes)) continue;
+      if (i !== count) {
+        if (!packed) {
+          if (this.filtered?.length !== arr.length) this.filtered = new Float32Array(arr.length);
+          this.filtered.set(arr.subarray(0, 12 * count));
+          packed = true;
+        }
+        for (let k = 0; k < 12; k++) this.filtered[12 * count + k] = arr[12 * i + k];
+      }
+      count++;
+    }
+    if (packed) this.useData(this.filtered, count);
+    return count;
   }
 }
 
@@ -377,6 +401,8 @@ export class Batches {
       });
       this.scene = new Scene();
       this.clipped = [];
+      this.frustum = new Frustum();
+      this.vp = new Matrix4();
       this.shade = new ShaderMaterial({
         vertexShader:
           setup +
@@ -471,35 +497,43 @@ export class Batches {
     this.gpu.setRenderTarget(this.target);
     this.gpu.clear();
     this.scene.overrideMaterial = this.shade;
-    // Recortar sólo el final de cada lote. El dibujo de color conserva su
-    // orden y usa el mismo búfer, sin copias de matrices ni nuevas subidas.
-    const clipped = this.clipped;
-    let skipped = 0,
-      hidden = 0;
     try {
-      for (const group of this.groups.values()) {
-        if (!group.used || !group.extent || !group.mesh.visible) continue;
-        const n = shadowLimit(group.arr, group.used, group.extent, u.shadeVP.value.elements);
-        if (n === group.used) continue;
-        clipped.push(group);
-        skipped += ((group.used - n) * group.model.j) / 3;
-        if (n) group.mesh.geometry.instanceCount = n;
-        else {
-          group.mesh.visible = false;
-          hidden++;
-        }
-      }
-      this.shadowStats = { skipped, hidden };
+      this.shadowStats = this.clip(light, true);
       this.gpu.render(this.scene, light);
     } finally {
-      for (const group of clipped) {
-        group.mesh.visible = true;
-        group.mesh.geometry.instanceCount = group.used;
-      }
-      clipped.length = 0;
+      this.restore();
       this.scene.overrideMaterial = null;
       this.gpu.setRenderTarget(last);
     }
+  }
+  clip(camera, shadow = false) {
+    this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const { planes } = this.frustum.setFromProjectionMatrix(this.vp);
+    let skipped = 0,
+      hidden = 0;
+    for (const group of this.groups.values()) {
+      if (!group.used || !group.extent || !group.mesh.visible) continue;
+      const dense = group.model.j >= 600 && group.model.j * group.used >= 4800;
+      if (!shadow && !dense) continue;
+      const n = group.select(planes, dense);
+      if (n === group.used) continue;
+      this.clipped.push(group);
+      skipped += ((group.used - n) * group.model.j) / 3;
+      if (n) group.mesh.geometry.instanceCount = n;
+      else {
+        group.mesh.visible = false;
+        hidden++;
+      }
+    }
+    return { skipped, hidden };
+  }
+  restore() {
+    for (const group of this.clipped) {
+      group.mesh.visible = true;
+      group.mesh.geometry.instanceCount = group.used;
+      if (group.stream.array !== group.arr) group.useData(group.arr, group.used);
+    }
+    this.clipped.length = 0;
   }
   view(winter) {
     this.material.uniforms.snow.value = +winter;
