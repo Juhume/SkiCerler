@@ -684,9 +684,12 @@ export class Athlete extends Batch {
   nearArm(s, cam, elbow, hand, tip, side) {
     const h = hand.clone().sub(this.joints[2]);
     const bend = elbow.clone().sub(hand);
+    // Recoger los guantes al ir en posición baja libera los extremos
+    // del campo de visión. Al abrir el giro las manos vuelven a separarse.
+    const tucked = smooth((s.speed - 6) / 14) * s.tuck * (1 - smooth(Math.abs(s.bank) / 0.66));
     const anchor = vec(
-      side * 0.16 + h.x * 0.85 - 0.046 * s.bank,
-      -0.402 + 0.36 * (h.y + 0.49) - 0.048 * side * s.bank,
+      side * (0.16 - 0.052 * tucked) + h.x * 0.85 - 0.046 * s.bank,
+      -0.402 + 0.36 * (h.y + 0.49) - 0.048 * side * s.bank - 0.039 * tucked,
       -0.544 + 0.52 * (h.z + 0.14)
     );
     const upper = anchor

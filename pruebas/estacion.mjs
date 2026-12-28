@@ -245,7 +245,24 @@ assert.equal(
   network.lines.filter((l) => l.belt).reduce((n, l) => n + l.school.count, 0)
 );
 assert.equal(w.stats.carriers, carriers);
-assert.equal(signs.poles.length, 166);
+assert.equal(signs.poles.length, 242);
+for (const route of signs.routes) {
+  const poles = signs.poles.filter((p) => {
+    const q = route.at(p.d, p.off);
+    return p.x === q.x && p.z === q.z;
+  });
+  assert.ok(poles.length >= route.length / 32);
+  for (let i = 0; i < poles.length; i++) {
+    const p = poles[i],
+      side = Math.sign(p.off);
+    assert.ok(Math.abs(p.off) >= edgeAt(route.def.id, p.d, side) - 0.28);
+    assert.ok(route.gates.every((g) => Math.hypot(g.x - p.x, g.z - p.z) >= g.r + 2.5));
+    if (!i) continue;
+    const q = poles[i - 1];
+    assert.ok(p.d - q.d >= 10.5, 'Balizas demasiado próximas');
+    if (p.d - q.d < 21) assert.equal(Math.sign(q.off), -side, 'Alternar los márgenes');
+  }
+}
 assert.equal(w.stats.lances, 17);
 assert.equal(w.stats.guns, 22);
 assert.ok(w.stats.guns > 20 && w.stats.nets > 290 && w.stats.signs > 45);

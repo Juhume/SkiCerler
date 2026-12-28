@@ -104,12 +104,12 @@ typedef struct {
 } Lighting;
 static Lighting day;
 static RGB printGain;
-static u32 dome[256*1024], pbr[5][87381];
+static u32 dome[256*1024], pbr[6][87381];
 EXPORT(daylight) Lighting* daylight(){return &day;}
 EXPORT(environment) u32* environment(){return dome;}
 EXPORT(material) u32* material(int id){return pbr[id];}
 EXPORT(mipmaps) void mipmaps(){
- for(int i=0;i<5;i++){
+ for(int i=0;i<6;i++){
    u8* prev=(u8*)pbr[i];
    for(int n=256;n>=2;n>>=1){
      u8* next=prev+4*n*n;
@@ -497,23 +497,36 @@ static inline float directAt(float x,float z){
 }
 // Las tres componentes de la microtextura de nieve se combinan de forma
 // lineal. Iluminar los mipmaps una sola vez al cambiar el sol.
-static float snowTexels[87381];
+static float snowTexels[87381],scuffedSnow[87381];
 EXPORT(lightSnow) void lightSnow(){
  for(int i=0;i<87381;i++){
    RGB a=unpack(pbr[0][i]);
    float relief=(a.r-.5f)*day.sun.x+(a.g-.5f)*day.sun.z;
    snowTexels[i]=.137f*(a.b-.5f)+.217f*relief*(1-.83f*day.cloudy);
+   RGB marks=unpack(pbr[5][i]>>8);
+   float nx=marks.r-128.f/255.f,nz=marks.g-128.f/255.f;
+   float light=(nx*day.sun.x+nz*day.sun.z)*(1-.83f*day.cloudy);
+   scuffedSnow[i]=(.51f*(marks.b-128.f/255.f)+.357f*light)*(.24f+.74f*MIN(day.passages,1.3f));
  }
 }
-static inline float snowGrain(float x,float z,float scale,float footprint){
+static inline float snowLookup(const float *texels,float x,float z,float scale,float footprint){
   float k=footprint*scale*256;
   int level=k<1.6f?0:k<3.2f?1:k<6.4f?2:k<12.8f?3:k<25.6f?4:k<51?5:6;
   int width=256>>level,mask=width-1;
-  const float *map=snowTexels+4*(65536-width*width)/3;
+  const float *map=texels+4*(65536-width*width)/3;
   float u=x*(scale*width)-.5f,v=z*(scale*width)-.5f;
   int i=(int)__builtin_floorf(u),j=(int)__builtin_floorf(v);
   int a=i&mask,b=(i+1)&mask,c=(j&mask)*width,d=((j+1)&mask)*width;
   return mix(mix(map[a+c],map[b+c],u-i),mix(map[a+d],map[b+d],u-i),v-j);
+}
+static inline float snowGrain(float x,float z,float scale,float footprint){
+  return snowLookup(snowTexels,x,z,scale,footprint);
+}
+static inline float snowMarks(float x,float z,float d,float footprint){
+  if(d>=32.f)return 0;
+  // En la ruta por CPU basta una lectura con mipmaps. Se comparte la
+  // misma primera capa de 16 metros que en la tarjeta gráfica.
+  return snowLookup(scuffedSnow,x,z,1.f/16.f,footprint)*smooth((32.f-d)/24.f);
 }
 static RGB shade(float x,float h,float z,float dx,float dz,float d){
  float m=1.f/SQRT(1+dx*dx+dz*dz),nx=dx*m,nz=dz*m,ny=m;
@@ -678,6 +691,7 @@ static inline float groom(float x,float z,float d,float ax,float az,float footpr
    tracks+=.026f*sat(1-ABS(arc-.207f)*14)+wear*(.016f*sat(1-arc*1.6f)-.025f*sat(1-ABS(arc-.634f)*6));
  }
  pattern-=tracks*day.passages*sat((36.f-d)/22.f)*sat(1.19f-footprint*4);
+ pattern+=snowMarks(x,z,d,footprint);
  return pattern*strength*sat((54.f-d)/33.f)-contact;
 }
 EXPORT(landscape) void landscape(float cy,int prepared,float ax,float az){
@@ -1052,6 +1066,7 @@ EXPORT(snowPass) void snowPass(float cy,float rx,float ry,float rz,float dim,int
        float grain=(rng((int)__builtin_floorf(x*17),(int)__builtin_floorf(z*17))-.5f)*7;
        if(playing && d<24)grain+=snowGrain(x,z,.328f,step*d*il)*147.f*sat((24-d)/17.f);
        float tone=grain*fade;
+       if(playing && d<32)tone+=255.f*snowMarks(x,z,d,step*d*il)*sat((edge-a)*.25f);
        if(kind>0){
          tone+=fade*(noise(x*1.35f,z*2.15f)*27-7);
        }else{

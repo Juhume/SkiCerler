@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { Ground } from './relieve.js';
+import { snowMarks } from './huellas.js';
 import { clamp } from './dem.js';
 import { palette } from './webgl.js';
 
@@ -53,6 +54,7 @@ export class Software {
     const api = this.api;
     for (const [k, name] of ['nieve', 'roca', 'madera', 'muro', 'corteza'].entries())
       new Uint8Array(api.memory.buffer, api.material(k), 256 * 256 * 4).set(texels(maps[name], 256, 256));
+    new Uint8Array(api.memory.buffer, api.material(5), 256 * 256 * 4).set(snowMarks());
     api.mipmaps();
     // Los tres atlas ya tienen un canal alfa libre en WebAssembly. Guardar
     // ahí la visibilidad de la hora elegida evita otros 18 MB de memoria lineal.

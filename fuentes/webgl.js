@@ -11,7 +11,6 @@ import {
   DataTexture,
   DataArrayTexture,
   CanvasTexture,
-  RedFormat,
   RGFormat,
   RGBAFormat,
   RepeatWrapping,
@@ -24,6 +23,7 @@ import {
   Mesh,
 } from 'three';
 import { ForestShadows } from './sombras_bosque.js';
+import { snowMarks } from './huellas.js';
 import { Ground } from './relieve.js';
 import { TerrainBatches } from './lotes.js';
 import { stamp } from './pisado.js';
@@ -34,13 +34,7 @@ import atmosphere from './atmosfera.glsl';
 import surface from './suelo.glsl';
 
 function grainTexture() {
-  let seed = 42736;
-  const data = new Uint8Array(256 * 256);
-  for (let i = 0; i < data.length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    data[i] = seed >>> 24;
-  }
-  const map = new DataTexture(data, 256, 256, RedFormat, UnsignedByteType);
+  const map = new DataTexture(snowMarks(), 256, 256, RGBAFormat, UnsignedByteType);
   map.wrapS = map.wrapT = RepeatWrapping;
   map.generateMipmaps = true;
   map.minFilter = LinearMipmapLinearFilter;

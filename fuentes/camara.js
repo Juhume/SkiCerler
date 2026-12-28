@@ -413,30 +413,39 @@ export class Rig {
     // a partir de cuatro grados. No se toca la escala del terreno ni el
     // ángulo físico de los esquís. En el aire manda la ladera de aterrizaje.
     const fall = Math.max(0, -face - 0.07);
-    const speed = smooth(s.speed / 31);
+    // La velocidad va en m/s. La postura deja de cambiar a 86,4 km/h.
+    // La posición estable conserva la distancia y la óptica anteriores.
+    const pace = intensity * smooth((s.speed - 3) / 21);
     const narrow = this.w / this.h < 0.87;
     const bump = clamp(0.67 * s.flex + 0.019 * s.flexRate, -0.085, 0.144);
     if (chase) {
       // Amortiguar el ángulo y la altura relativa, sin retrasar la traslación
       // según los FPS ni alejar el personaje del jugador al ganar velocidad.
       this.followYaw = follow(this.followYaw, s.yaw + 0.07 * s.airTurn, stable ? 9 : 5.7);
-      const r = 4.6 + Math.min(s.speed, 26) * 0.052 + (narrow ? 0.62 : 0);
+      const r = 4.6 + (stable ? Math.min(s.speed, 26) * 0.052 : -0.98 * pace) + (narrow ? 0.62 : 0);
       const x = s.x - Math.sin(this.followYaw) * r,
         z = s.z + Math.cos(this.followYaw) * r;
       const floor = s.snow.height(x, z);
-      const rise = 2.49 - clamp(Math.tan(face), -1.08, 0.82) * r - 0.18 * s.crouch - 0.23 * s.height;
-      this.boom = blend(this.boom, Math.max(floor - s.y + 1.96, rise), 6.8);
-      this.p.set(x, Math.max(s.y + this.boom, floor + 1.48), z);
+      const rise =
+        2.49 - 0.74 * pace - clamp(Math.tan(face), -1.08, 0.82) * r - 0.18 * s.crouch - 0.23 * s.height;
+      this.boom = blend(this.boom, Math.max(floor - s.y + 1.96 - 0.42 * pace, rise), 6.8);
+      this.p.set(x, Math.max(s.y + this.boom, floor + 1.48 - 0.18 * pace), z);
       this.yaw = this.followYaw + clamp(0.19 * wrap(angle - this.followYaw), -0.12, 0.12);
       this.liftLook = blend(this.liftLook, Math.min(0.226, 0.389 * fall), 7.6);
-      const gaze = Math.atan2(s.y + 1.6 - this.p.y, r) + 0.029 + this.liftLook;
+      const gaze = Math.atan2(s.y + 1.6 - 0.42 * pace - this.p.y, r) + 0.029 + this.liftLook;
       // Reservar sitio para las colas incluso al cambiar de rasante.
       const boots = Math.atan2(s.y - this.p.y, r);
       this.pitch = Math.min(gaze, boots + (narrow ? 0.447 : 0.394));
-      this.orient((narrow ? 68 : 61) + intensity * speed * 4, -intensity * s.bank * 0.046);
+      this.orient((narrow ? 68 : 61) + pace * 8, -intensity * s.bank * 0.046);
     } else {
       const lean = clamp(0.43 * Math.sin(s.bank) + 0.17 * (s.pressure - 0.5), -0.48, 0.48);
-      const lift = 1.425 - 0.322 * s.crouch - 0.115 * Math.abs(s.bank) - 0.09 * s.push - intensity * bump;
+      const lift =
+        1.425 -
+        0.322 * s.crouch -
+        0.115 * Math.abs(s.bank) -
+        0.09 * s.push -
+        intensity * bump -
+        pace * (0.082 + 0.12 * s.crouch);
       this.eyeHeight = blend(this.eyeHeight, lift, 17);
       this.eyeLean = blend(this.eyeLean, lean * (stable ? 0.23 : 1), 13);
       const x = s.x + Math.cos(s.yaw) * this.eyeLean,
@@ -452,7 +461,7 @@ export class Rig {
         intensity * 0.15 * bump;
       this.pitch = blend(this.pitch, target, stable ? 5.8 : 9.8);
       this.headRoll = blend(this.headRoll, clamp(-s.bank * 0.164 + 0.038 * s.roll, -0.136, 0.136), 8);
-      this.orient((narrow ? 85 : 81) + intensity * speed * 5, this.headRoll * intensity);
+      this.orient((narrow ? 85 : 81) - intensity * 2 + pace * 8.5, this.headRoll * intensity);
     }
   }
   project(x, y, z) {

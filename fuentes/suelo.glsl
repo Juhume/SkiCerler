@@ -104,6 +104,20 @@ float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
     lateral*=inversesqrt(max(dot(lateral,lateral),1.e-19));
     ripple=lateral*weight*.191*sin(phase)*(.82+.47*teeth);
     float g=.041*weight*ribs+joints;
+    // Marcas de giros anteriores en metros del terreno. Dos orientaciones,
+    // distinta escala y reparto irregular para que no aparezca una trama
+    // al avanzar. Los mipmaps filtran a distancia las incisiones finas.
+    if(d<32.){
+        const mat2 turn=mat2(.676,.737,-.737,.676);
+        vec2 st=p+.087*(vec2(broken,churn)-.5);
+        vec3 a=texture2D(grain,st/16.).gba-128./255.;
+        vec3 b=texture2D(grain,turn*st/21.7).gba-128./255.;
+        float mixTurns=smoothstep(.18,.83,noise2(p*.094+38.5));
+        float wear=(.24+.74*min(passages,1.3))*(1.-smoothstep(8.,32.,d));
+        vec3 relief=mix(a,vec3(b.xy*turn,b.z),mixTurns)*wear;
+        ripple+=relief.xy;
+        g+=relief.z*.51;
+    }
     // Pequeños montones en los empalmes de la máquina y en zonas pisadas.
     // Se filtran por área de píxel al alejarse de la superficie.
     if(d<26. && detailLevel>.5){

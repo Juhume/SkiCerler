@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Athlete, Tracks, Powder } from '../fuentes/esquiador.js';
+import { SnowSpray } from '../fuentes/polvo.js';
 import { RideInput } from '../fuentes/mando.js';
 import { SkiRun, ghostAt } from '../fuentes/esqui.js';
 import { Rig } from '../fuentes/camara.js';
@@ -151,6 +152,32 @@ metric(powder);
 assert.equal(powder.n, 2376);
 powder.update([], camera);
 assert.ok(!powder.mesh.visible);
+
+// En recta y a igual distancia la cantidad de nieve cambia con la
+// velocidad y el tipo de nieve. Al despegar no nacen partículas nuevas.
+function wake(speed, spray, hz = 60) {
+  const field = new SnowSpray({ height: () => 0 }, true, 25);
+  const state = { ...skier, speed, condition: { spray }, grade: 0, cross: 0, yaw: 0, impact: 0 };
+  const tails = legs.tails.map((pt) => camera.position.clone().set(pt.x, 0.02, 0));
+  state.left.force = state.right.force = 0;
+  let emitted = 0;
+  for (let i = 0; i < Math.round((20 / speed) * hz); i++) {
+    for (const tail of tails) tail.z -= speed / hz;
+    field.step(state, 1 / hz, tails);
+    emitted += field.flakes.filter((p) => p.age === 0).length;
+    assert.ok(field.flakes.length <= field.capacity);
+  }
+  state.airborne = true;
+  for (let i = 0; i < hz; i++) {
+    field.step(state, 1 / hz, tails);
+    assert.ok(field.flakes.every((p) => p.age > 0));
+  }
+  assert.equal(field.flakes.length, 0);
+  return emitted;
+}
+assert.ok(wake(20, 1) > wake(10, 1));
+assert.ok(wake(20, 1.8) > wake(20, 1) && wake(20, 1) > wake(20, 0.46));
+assert.equal(wake(20, 1, 30), wake(20, 1, 90));
 console.log('OK · Silueta, surcos independientes y nieve levantada en 3D.');
 
 // Dos pulsaciones enteras entre cuadros se deben aplicar en sus intervalos,

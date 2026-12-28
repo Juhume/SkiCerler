@@ -69,7 +69,7 @@ function edgePole(color, right) {
   const m = new Model();
   m.bar([0, -0.478, 0], [0, 2.104, 0], 0.03, color, 5, 0.021);
   if (right) m.bar([0, 1.667, 0], [0, 2.105, 0], 0.025, stripe, 5);
-  m.bar([0, 1.55, 0], [0, 1.641, 0], 0.026, ice, 5);
+  m.bar([0, 1.49, 0], [0, 1.641, 0], 0.026, ice, 5);
   m.bar([0, 2.073, 0], [0, 2.117, 0], 0.026, carbon, 5);
   return m;
 }
@@ -285,15 +285,18 @@ export class TrailSigns {
     const fixed = data.resort.lifts.flatMap((l) => l.nodes.map(([x, z]) => ({ x, z })));
     for (const c of this.routes) {
       const rand = seeded(c.def.id);
-      for (const side of [-1, 1]) {
-        for (let d = 9 + rand() * 12; d < c.length - 3; d += 31 + rand() * 14) {
-          const p = position(c, d, side * (edgeAt(c.def.id, d, side) - 0.28 + rand() * 0.94));
-          if (blocked.some((a) => sq(p, a) < 22) || fixed.some((a) => sq(p, a) < 64)) continue;
-          if (this.routes.some((r) => r !== c && r.nodes.some((a) => sq(p, a) < 196))) continue;
-          p.scale = 0.87 + rand() * 0.19;
-          p.color = parseInt(colors[c.def.slug].slice(1), 16);
-          this.poles.push(p);
-        }
+      // Alternar los márgenes evita crear falsas puertas. Mantener el
+      // hueco en cruces, redes y remontes aunque falte alguna baliza.
+      let side = rand() < 0.5 ? -1 : 1;
+      for (let d = 9 + rand() * 4; d < c.length - 3; d += 10.5 + rand() * 4.5, side = -side) {
+        const p = position(c, d, side * (edgeAt(c.def.id, d, side) - 0.28 + rand() * 0.94));
+        if (blocked.some((a) => sq(p, a) < 22) || fixed.some((a) => sq(p, a) < 64)) continue;
+        if (this.routes.some((r) => r !== c && r.nodes.some((a) => sq(p, a) < 196))) continue;
+        p.scale = 0.87 + rand() * 0.19;
+        if (c.ideal.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < 6.3 ** 2)) continue;
+        if (c.gates.some((g) => sq(g, p) < (g.r + 2.5) ** 2)) continue;
+        p.color = parseInt(colors[c.def.slug].slice(1), 16);
+        this.poles.push(p);
       }
     }
   }

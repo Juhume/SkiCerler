@@ -97,20 +97,29 @@ for (const def of CIRCUITS) {
   ]) {
     rig.resize(w, h);
     for (let d = 0; d < course.length; d += 4) {
-      run.place(d, 16);
-      for (const chase of [false, true]) {
-        rig.ski(run, 1 / 60, chase, true);
-        const ahead = course.at(Math.min(course.length, d + 18));
-        const forward = rig.project(ahead.x, ahead.y, ahead.z);
-        if (d < course.length - 18) {
-          assert.ok(
-            forward && forward.y > 0 && forward.y < h,
-            'El eje sale de la vista en ' + def.title + ' ' + d + ' m'
-          );
-        }
-        if (chase) {
-          const foot = rig.project(run.x, run.y, run.z);
-          assert.ok(foot && foot.y > 0 && foot.y < 0.91 * h, 'Encuadre del esquiador');
+      for (const [speed, crouch] of [
+        [16, 0],
+        [70 / 3.6, 0.66],
+        [30, 0.66],
+      ]) {
+        run.place(d, speed);
+        run.crouch = crouch;
+        run.tuck = crouch ? 1 : 0;
+        for (const chase of [false, true]) {
+          rig.ski(run, 1 / 60, chase, true);
+          assert.ok(rig.p.y - snow.height(rig.p.x, rig.p.z) >= 0.889, 'La cámara roza la nieve');
+          const ahead = course.at(Math.min(course.length, d + 18));
+          const forward = rig.project(ahead.x, ahead.y, ahead.z);
+          if (d < course.length - 18) {
+            assert.ok(
+              forward && forward.y > 0 && forward.y < h,
+              'El eje sale de la vista en ' + def.title + ' ' + d + ' m'
+            );
+          }
+          if (chase) {
+            const foot = rig.project(run.x, run.y, run.z);
+            assert.ok(foot && foot.y > 0 && foot.y < 0.91 * h, 'Encuadre del esquiador');
+          }
         }
       }
     }
