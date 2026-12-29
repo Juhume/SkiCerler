@@ -208,6 +208,7 @@ export function controls(a) {
     }
   });
   stage.addEventListener('change', (e) => {
+    if (e.target === a.homeProfile.slider) return;
     if (e.target.matches('[data-light]')) {
       a.setLight(Number(e.target.value));
       return;
@@ -256,6 +257,7 @@ export function controls(a) {
       e.metaKey ||
       ((e.target.tagName === 'SELECT' || e.target.type === 'range') &&
         !['Escape', 'Tab', 'KeyT'].includes(e.code) &&
+        !(e.target === a.homeProfile.slider && ['Enter', 'KeyJ', 'KeyL', 'KeyM'].includes(e.code)) &&
         !(a.photo.active && e.target.matches('[data-light]') && ['KeyV', 'KeyP'].includes(e.code)))
     )
       return;

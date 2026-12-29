@@ -1,20 +1,8 @@
 /* Jornada. El relieve permanece interactivo bajo el panel de salida. */
-#stage[data-view='day'] #modes #dayBtn {
-  background: #fafbf8;
-  color: var(--ink);
-}
-#stage #dayBtn.saved::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: #ff7849;
-  border-radius: 100%;
-}
 #stage[data-view='day'] #fade {
   background:
-    linear-gradient(180deg, #071d3591, transparent 23%),
-    linear-gradient(90deg, rgba(6, 25, 42, 0.49), transparent 63%),
-    linear-gradient(0deg, #051d32cf, transparent 60%);
+    linear-gradient(90deg, #061d2ebd, #071e2d55 32%, transparent 66%),
+    linear-gradient(0deg, #041828ed, transparent 59%);
 }
 #day,
 #dayStation,
@@ -31,7 +19,8 @@
 }
 #stage #dayPanel {
   position: absolute;
-  left: max(var(--space), 5.4cqw);
+  isolation: isolate;
+  left: var(--space);
   bottom: max(6.6cqh, calc(var(--bottom) + 32px));
   width: clamp(380px, 31cqw, 475px);
   display: flex;
@@ -49,35 +38,47 @@
   z-index: -1;
   background: radial-gradient(closest-side, #0c294299, #0c294200);
 }
-#stage #dayPanel {
-  isolation: isolate;
-}
 #stage #dayEyebrow {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
-  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: white;
-  font-weight: 750;
   text-shadow: 0 2px 6px #102f4c;
-}
-#stage #dayEyebrow svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2;
-}
-#dayEyebrow i {
-  height: 13px;
-  width: 1px;
-  background: #ffffff8c;
+  font:
+    500 12px Mono,
+    monospace;
+  letter-spacing: 0.11em;
 }
 #stage #dayHeight {
-  font: 500 13px Mono;
-  letter-spacing: 0.015em;
+  order: -2;
   text-transform: none;
+  position: relative;
+  isolation: isolate;
+  padding: 2px 12px 3px;
+  margin-left: 3px;
+  color: #071823;
+  font:
+    italic 800 20px/1 Barlow,
+    sans-serif;
+  text-shadow: none;
+  letter-spacing: 0;
 }
+#dayHeight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ff642f;
+  transform: skewX(-12deg);
+  z-index: -1;
+}
+#stage #dayEyebrow i {
+  order: -1;
+  width: 29px;
+  height: 1px;
+  background: #c1e7f2ab;
+}
+
 #stage #dayTitle {
   width: max-content;
   max-width: 60cqw;
@@ -96,8 +97,8 @@
 #stage #dayGates {
   display: flex;
   align-self: flex-start;
-  border-radius: 30px;
-  background: #0b243dbd;
+  border-radius: 12px;
+  background: #071e2dca;
   padding: 4px;
   box-shadow: inset 0 0 0 1px #ffffff38;
 }
@@ -105,7 +106,7 @@
   font-size: 14px;
   font-weight: 680;
   min-width: 100px;
-  border-radius: 30px;
+  border-radius: 9px;
   padding: 10px 19px;
 }
 #stage #dayGates button[aria-pressed='true'] {
@@ -120,9 +121,14 @@
 #departures {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 22px -5px 0;
-  padding: 4px 5px 6px;
+  gap: 0;
+  margin: 20px 0 2px;
+  padding: 0;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px #ffffff38,
+    0 6px 26px #06182822;
+  background: #061c2ce0;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -136,11 +142,9 @@
   justify-content: flex-start;
   min-height: 67px;
   gap: 12px;
-  border-radius: 15px;
-  background: #102a40cf;
-  box-shadow:
-    inset 0 0 0 1px #fff3,
-    0 2px 9px #0b274124;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 #c1e7f238;
+  position: relative;
   text-align: left;
   touch-action: pan-y;
   white-space: normal;
@@ -152,9 +156,9 @@
   background: #112e47f5;
 }
 #stage #departures button[aria-pressed='true'] {
-  color: #102b40;
-  background: #f8fafc;
-  box-shadow: 0 3px 12px #0a254724;
+  color: #071e2d;
+  background: #f7faf8;
+  box-shadow: inset 5px 0 #ff642f;
 }
 #stage #departures button > svg {
   width: 17px;
@@ -242,19 +246,30 @@
 }
 #stage #dayGo {
   justify-content: space-between;
-  font-size: 17px;
   padding-inline: 24px;
   flex: 1;
   gap: 12px;
   min-width: 210px;
+  background: #ff642f;
+  color: #071823;
+  border-radius: 10px;
+  text-transform: uppercase;
+  font:
+    italic 800 clamp(20px, 1.66cqw, 26px)/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 25px #06182822;
+}
+#stage #dayGo:hover {
+  background: #ff8251;
 }
 #stage #dayGo:disabled {
   opacity: 0.75;
   cursor: progress;
 }
 #stage #daySettings {
-  border-radius: 100px;
-  height: 54px;
+  border-radius: 10px;
+  height: 56px;
   padding-inline: 17px;
   font-size: 14px;
   font-weight: 620;
@@ -268,10 +283,13 @@
   right: var(--space);
   width: clamp(266px, 23cqw, 362px);
 }
+#dayStamp {
+  display: none;
+}
 #stage #dayMap {
   width: 100%;
   overflow: hidden;
-  border-radius: 19px;
+  border-radius: 14px;
   position: relative;
   border: 2px solid #fff9;
   box-shadow: 0 5px 22px #0b203938;
@@ -299,13 +317,15 @@
   gap: 12px;
   padding: 15px 16px;
   text-align: left;
-  border-radius: 16px;
+  border-radius: 12px;
+  background: #071e2def;
+  color: #f7faf8;
 }
 #stage #dayLog svg:first-child {
   width: 25px;
   height: 25px;
-  transform: rotate(-26deg);
-  color: #ffc49c;
+  transform: rotate(-20deg);
+  color: #ff9167;
 }
 #dayLog svg:last-child {
   margin-left: auto;
@@ -322,6 +342,50 @@
 #dayLog em {
   font-size: 13px;
   font-style: normal;
+}
+@container (min-width:861px) and (min-height:741px) {
+  #stage #dayLog {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 18px;
+    position: relative;
+    border-radius: 12px;
+    background: linear-gradient(102deg, #f7faf8 0 73%, #e0eef0);
+    color: #071e2d;
+    border: 0;
+    box-shadow: 0 4px 26px #06182833;
+  }
+  #stage #dayLog > span {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 7px 4px;
+  }
+  #stage #dayLog .dayTotals {
+    grid-column: 1 / -1;
+    color: #224559;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  #stage #dayLog .dayTotals small {
+    font-size: 13px;
+  }
+  #stage #dayLog b {
+    font-weight: 770;
+  }
+  #stage #dayLog > svg:first-child {
+    color: #c63f11;
+    transform: rotate(-25deg);
+  }
+  #stage #dayStamp {
+    display: block;
+    grid-area: 1/2;
+    padding-left: 6px;
+    border-left: 1px solid #2245594d;
+    font:
+      500 11px Mono,
+      monospace;
+    color: #15394a;
+  }
 }
 #stage #dialog:has(#dayWide) {
   width: min(760px, calc(100% - 34px), max(410px, calc(121cqh - 345px)));
@@ -456,6 +520,172 @@
 #dayLegend span:last-child:before {
   border-top: 3px dashed currentColor;
 }
+#stage[data-view='day'] #dialog :is(button.primary, button.secondary) {
+  border-radius: 10px;
+}
+#stage[data-view='day'] #dialog button.primary {
+  color: #071823;
+  background: #ff642f;
+  box-shadow: none;
+  font-weight: 780;
+}
+#stage #dialog:has(#dayPostcard) {
+  width: min(780px, 100% - 34px, max(350px, 151cqh - 500px));
+}
+#stage #dayPostcard {
+  border-radius: 12px;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  height: auto;
+}
+@container (max-height:515px) and (min-width:516px) {
+  #stage #dialog:has(#dayPostcard) {
+    display: grid;
+    width: min(840px, 100% - 24px, 156cqh + 104px);
+    max-height: calc(100% - 24px);
+    padding: 14px;
+    grid-template-columns: minmax(0, 1fr) clamp(184px, 34cqw, 248px);
+    gap: 8px 14px;
+    align-items: center;
+  }
+  #stage #dialog:has(#dayPostcard) header {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+  #stage #dialog:has(#dayPostcard) .eyebrow {
+    display: none;
+  }
+  #stage #dayPostcard {
+    grid-row: 2 / span 3;
+  }
+  #stage #dayPostcard + p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  #stage #dayPostcard ~ button {
+    margin: 0;
+    gap: 6px;
+    font-size: 14px;
+    height: 44px;
+    padding-inline: 8px;
+  }
+}
+#stage #dialog .cardButton {
+  margin-left: auto;
+  color: #c1e7f2;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: #c1e7f215;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #c1e7f23d;
+}
+#stage #dialog .cardButton:hover {
+  background: #c1e7f230;
+}
+#stage #dialog:has(#dayHistory) header {
+  gap: 9px;
+}
+#stage #dialog:has(#dayHistory) header .close {
+  margin-left: 0;
+}
+#stage #dayZones {
+  margin: 12px 0;
+  padding: 0 14px;
+  border: 1px solid #c1e7f231;
+  background: #c1e7f211;
+  border-radius: 10px;
+}
+#stage #dayZones summary {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  min-height: 42px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 14px;
+  list-style: none;
+}
+#stage #dayZones summary::-webkit-details-marker {
+  display: none;
+}
+#dayZones summary span {
+  margin-left: auto;
+  font:
+    500 14px Mono,
+    monospace;
+}
+#dayZones summary svg:first-child {
+  color: #ff9067;
+}
+#dayZones[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+#dayZones ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  padding: 0 0 14px;
+  margin: 4px 0 0;
+  gap: 9px 5px;
+  font-size: 13px;
+  list-style: none;
+}
+#stage #dialog #dayZones li {
+  margin: 0;
+  line-height: 1.26;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #bed3de;
+}
+#stage #dayZones li svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.75;
+}
+#stage #dialog #dayZones li.visited {
+  font-weight: 670;
+  color: #f7faf8;
+}
+#stage #dayZones li.visited svg {
+  stroke: #71e4c4;
+  stroke-width: 3;
+}
+@container (max-width:420px) {
+  #stage #dialog:has(#dayHistory) {
+    padding: 16px;
+  }
+  #stage #dialog:has(#dayHistory) header h2 {
+    font-size: 22px;
+  }
+  #stage #dialog .cardButton {
+    padding-inline: 9px;
+  }
+}
+@container (max-width:360px) {
+  #stage #dialog .cardButton svg {
+    display: none;
+  }
+  #stage #dialog:has(#dayHistory) header h2 {
+    font-size: 18px;
+  }
+  #stage #dayZones summary {
+    font-size: 13px;
+  }
+  #stage #dayZones summary span {
+    font-size: 12px;
+  }
+  #stage #dayZones summary svg:first-child {
+    display: none;
+  }
+  #stage #dayZones ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 #stage #dialog:has(#dayHistory) .resultsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -495,27 +725,45 @@
 #stage[data-day='chair'] #fade {
   background: linear-gradient(#112c4245, transparent 23%, transparent 73%, #112c426e);
 }
-#stage :is(#chairCamera, #chairBack) {
-  position: absolute;
-  top: var(--top);
+#stage :is(#chairCamera, #chairSound, #chairBack) {
   height: 45px;
   padding: 0 18px;
   font-size: 14px;
   font-weight: 640;
-  border-radius: 35px;
+  border-radius: 10px;
+}
+#chairBack,
+#chairTools {
+  position: absolute;
+  top: var(--top);
 }
 #chairBack {
   left: var(--space);
 }
-#chairCamera {
+#chairTools {
+  display: flex;
+  gap: 8px;
   right: var(--space);
+}
+#stage #chairSound {
+  padding: 0;
+  width: 45px;
+}
+@container (max-width:425px) {
+  #stage #chairBack span {
+    display: none;
+  }
+  #stage #chairBack {
+    width: 45px;
+    padding: 0;
+  }
 }
 #stage #chairDeck {
   position: absolute;
   bottom: var(--bottom);
   left: 50%;
   transform: translateX(-50%);
-  border-radius: 21px;
+  border-radius: 14px;
   padding: 17px 19px 13px;
   width: min(452px, calc(100% - 2 * var(--space)));
 }
@@ -750,13 +998,6 @@
   }
 }
 @container (max-width:1150px) {
-  #stage #modes {
-    position: static;
-    transform: none;
-  }
-  #stage #modes button {
-    padding-inline: 13px;
-  }
   #stage #dayPanel {
     left: var(--space);
   }
@@ -765,22 +1006,6 @@
   }
   #stage #fork {
     top: calc(var(--top) + 96px);
-  }
-}
-@container (max-width:990px) {
-  #stage #modes button {
-    font-size: 13px;
-    padding-inline: 12px;
-    gap: 5px;
-  }
-  #stage #modes button svg {
-    display: none;
-  }
-  #stage #brand {
-    font-size: 29px;
-  }
-  #stage #brand .mark {
-    width: 35px;
   }
 }
 @container (max-width:860px) or (max-height:740px) {
@@ -795,13 +1020,11 @@
   }
   #stage #departures {
     margin-top: 11px;
-    gap: 5px;
   }
   #stage #departures button {
     min-height: 54px;
     padding: 10px 13px;
     gap: 10px;
-    border-radius: 12px;
   }
   #stage .dayMajor,
   #stage .dayMinor {
@@ -830,7 +1053,7 @@
   #stage #dayGo {
     height: 51px;
     min-width: 185px;
-    font-size: 16px;
+    font-size: 20px;
     padding-inline: 18px;
   }
   #stage #daySettings {
@@ -847,39 +1070,7 @@
     padding: 13px;
   }
 }
-@container (655px < width <= 814px) or ((height <= 515px) and (516px <= width <= 655px)) {
-  #stage #brand .mark {
-    display: none;
-  }
-  #stage #modes button {
-    padding-inline: 10px;
-    gap: 4px;
-    font-size: 12px;
-  }
-  #stage #bar .tools {
-    gap: 4px;
-  }
-  #stage #bar .round {
-    width: 34px;
-    height: 34px;
-  }
-}
 @container (max-width:715px) and (min-height:516px) {
-  #stage #modes {
-    position: absolute;
-    top: 48px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  #stage #modes button {
-    padding-inline: 13px;
-  }
-  #stage #modes button svg {
-    display: block;
-  }
-  #stage #brand .mark {
-    display: block;
-  }
   #stage #dayStation {
     inset: calc(var(--top) + 104px) var(--space) calc(var(--bottom) + 24px);
   }
@@ -899,17 +1090,14 @@
   }
   #stage #dayPanel:before {
     inset: -80px -30% -120px -35%;
-    background: radial-gradient(closest-side at 38% 36%, #0924419c, #0c294200);
+    background: radial-gradient(ellipse 66% 36% at 38% 26%, #071d33d4 0%, #061e31a6 28%, #061e3100 75%);
   }
   #stage #dayEyebrow {
     font-size: 10px;
   }
-  #stage #dayEyebrow svg {
-    width: 19px;
-    height: 19px;
-  }
+
   #stage #dayHeight {
-    font-size: 11px;
+    font-size: 16px;
   }
   #stage #daySide {
     top: 0;
@@ -946,7 +1134,7 @@
     border: 1px solid #fff3;
     background: #0e283ecc;
     padding: 12px 15px;
-    border-radius: 26px;
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 630;
   }
@@ -1018,14 +1206,8 @@
     font-size: 12px;
     top: calc(var(--top) + 69px);
   }
-  #stage #modes button {
-    gap: 5px;
-  }
 }
 @container (max-width:445px) {
-  #stage #modes button {
-    padding-inline: 10px;
-  }
   #stage #departures button {
     gap: 8px;
     padding: 10px;
@@ -1078,7 +1260,6 @@
   }
 }
 @container (max-width:370px) {
-  #stage #modes button svg,
   #stage #dayLog svg:first-child,
   #stage #daySettings span,
   #stage #dayDirection svg {
@@ -1133,8 +1314,7 @@
     min-width: 78px;
   }
   #stage #departures {
-    margin-top: 5px;
-    padding-block: 4px;
+    margin-top: 7px;
   }
   #stage #departures button {
     min-height: 44px;
@@ -1155,8 +1335,9 @@
     height: 42px;
   }
   #stage #dayGo {
-    padding: 0 15px;
+    padding: 0 12px;
     min-width: 150px;
+    font-size: 17px;
   }
   #stage #daySettings {
     font-size: 12px;
@@ -1242,16 +1423,11 @@
   }
 }
 @container (max-height:515px) and (max-width:700px) {
-  #stage #daySettings span,
-  #stage #bar #helpBtn {
+  #stage #daySettings span {
     display: none;
   }
   #stage #daySettings {
     width: 42px;
-  }
-  #stage #modes button {
-    padding-inline: 7px;
-    font-size: 11px;
   }
 }
 @container (max-height:515px) and (max-width:515px) {
@@ -1286,7 +1462,6 @@
 }
 
 @container (max-width:365px) {
-  #stage #brand .mark,
   #stage #departures button > svg {
     display: none;
   }
@@ -1307,11 +1482,6 @@
   }
 }
 @container (max-height:515px) and (max-width:515px) {
-  #stage #brand .mark,
-  #stage #modes button svg,
-  #stage #bar .tools [data-action='records'] {
-    display: none;
-  }
   #stage #dayTitle {
     font-size: 25px;
     margin-bottom: 3px;

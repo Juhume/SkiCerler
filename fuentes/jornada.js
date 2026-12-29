@@ -4,6 +4,7 @@ import { DayLog, ENTRANCES, transfer } from './forfait.js';
 import { ChairTour } from './telesilla.js';
 import { speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
+import { visits, drawPostcard, savePostcard } from './postal.js';
 import { drawDayMap, openPlan } from './plano.js';
 import { clamp, wrap } from './dem.js';
 
@@ -110,6 +111,13 @@ export class DayMode {
       b.setAttribute('aria-pressed', String(log.stop === b.dataset.base));
     put($('#dayLog small'), km(log.meters) + ' · ↓ ' + descent(log.drop));
     put($('#dayLog em'), ' · ' + log.descents + (log.descents === 1 ? ' bajada' : ' bajadas'));
+    const reached = visits(log).size,
+      total = Object.keys(this.network.stops).length;
+    put($('#dayStamp'), reached + ' / ' + total + ' zonas');
+    $('#dayLog').setAttribute(
+      'aria-label',
+      'Mi jornada · ' + km(log.meters) + ' · ' + reached + ' de ' + total + ' zonas visitadas'
+    );
     const list = $('#departures');
     list.innerHTML = this.options.map((route) => this.option(route)).join('');
     list.scrollTop = 0;
@@ -348,6 +356,8 @@ export class DayMode {
   }
   pause(paused) {
     this.paused = paused;
+    if (paused) this.app.audio.update(null);
+    else if (this.app.audio.enabled) this.app.audio.init();
     this.app.lastFrame = performance.now();
     const b = $('#chairPause');
     b.innerHTML = this.app.data.icons[paused ? 'Play' : 'Pause'];
@@ -364,6 +374,7 @@ export class DayMode {
       if (!this.paused) {
         this.time = Math.min(ride.duration, this.time + dt * this.rate);
         if (this.time >= ride.duration) return this.arrive();
+        a.audio.chair(ride, this.time, this.rate);
         a.render.tune?.(dt, false);
       }
       ride.view(this);
@@ -403,8 +414,18 @@ export class DayMode {
     return steer + ' · Enlaza ' + this.goal + ' virajes' + (a.touch || a.input.active ? '' : ' · ↓ Frena');
   }
   coaching() {
-    if (!this.app.showTurns) return '';
+    const easing = this.app.input.active
+      ? 'Acerca la palanca al centro'
+      : this.app.touch
+        ? 'Acerca el dedo al punto de inicio'
+        : 'Añade Mayús mientras giras';
+    const control =
+      '<p>' +
+      easing +
+      ' para suavizar la curva y conservar velocidad. A cierta velocidad, gira fuerte mientras frenas para derrapar con los esquís en paralelo.</p>';
+    if (!this.app.showTurns) return control;
     return (
+      control +
       '<h3>Enlaza ' +
       this.goal +
       ' virajes</h3>' +
@@ -566,6 +587,7 @@ export class DayMode {
         Escape: 'chairBack',
         Enter: 'chairEnd',
         KeyF: 'chairSpeed',
+        KeyM: 'audio',
       }[code];
       if (code.startsWith('Arrow')) {
         this.manual = true;
@@ -611,6 +633,13 @@ export class DayMode {
       openPlan(a.dialog.panel, a.map, this.log, this.selected, this.returnTrip);
       return;
     }
+    if (name === 'dayCard' && this.log.descents && a.dialog.opened === 'dayLog') {
+      a.dialog.show('dayCard');
+      drawPostcard($('#dayPostcard'), a.map, this.log);
+      return;
+    }
+    if (name === 'dayDownload' && a.dialog.opened === 'dayCard' && !a.data.frame)
+      return savePostcard($('#dayPostcard'), (t) => a.message(t));
     if (name === 'dayLog' || name === 'daySettings' || name === 'dayConfirm') return a.dialog.show(name);
     if (!this.ride) return;
     if (name === 'chairBack') return this.hub(this.selected.key);
@@ -663,6 +692,34 @@ export class DayMode {
   summary() {
     const log = this.log;
     const line = (n, k) => '<div><b>' + n + '</b><span>' + k + '</span></div>';
+    const visited = visits(log);
+    const stops = Object.entries(this.network.stops);
+    const zones =
+      '<details id="dayZones"><summary>' +
+      this.app.data.icons.MapPin +
+      '<b>Zonas visitadas</b><span>' +
+      visited.size +
+      ' / ' +
+      stops.length +
+      '</span>' +
+      this.app.data.icons.ChevronDown +
+      '</summary><ul>' +
+      stops
+        .map(
+          ([id, name]) =>
+            '<li aria-label="' +
+            name +
+            (visited.has(id) ? ', visitada' : ', pendiente') +
+            '" class="' +
+            (visited.has(id) ? 'visited' : '') +
+            '">' +
+            (visited.has(id) ? this.app.data.icons.Check : this.app.data.icons.Circle) +
+            '<span>' +
+            name +
+            '</span></li>'
+        )
+        .join('') +
+      '</ul></details>';
     const list = log.entries
       .slice()
       .reverse()
@@ -698,6 +755,7 @@ export class DayMode {
           line(this.goal, 'Objetivo') +
           '</div>'
         : '') +
+      zones +
       (list.length ? '<h3>Últimos trayectos</h3><div id="dayHistory">' + list.join('') + '</div>' : '') +
       '<p>La jornada se guarda en este navegador en cada llegada. Los telesillas y los enlaces a pie quedan fuera de la distancia esquiada.</p>'
     );

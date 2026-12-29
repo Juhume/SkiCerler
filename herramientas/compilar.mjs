@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { CIRCUITS } from '../fuentes/circuitos.js';
 import { trajectories } from './trazadas.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -44,6 +45,8 @@ const glyphs = Object.fromEntries(
     'CableCar',
     'Route',
     'Ticket',
+    'Download',
+    'Image',
     'MountainSnow',
     'MapPin',
     'ArrowDownRight',
@@ -105,9 +108,32 @@ const [worker, passengers, snowWorker] = await Promise.all(
 );
 const daySnow = data('nieve_jornada');
 const args = process.argv.slice(2);
+// Solo estos cuatro ejes necesitan lectura interactiva a resolución de un metro.
+const profiles = data('perfiles');
+for (const { id, title } of CIRCUITS) {
+  const csv = read('datos/Perfil_' + title + '.csv')
+    .trim()
+    .split(/\r?\n/);
+  const samples = csv.slice(1).map((row) => {
+    const [plan, distance, , , elevation] = row.split(',').map(Number);
+    return [distance, plan, elevation].map((n) => Math.round(n * 100));
+  });
+  const p = profiles[id];
+  if (
+    !samples.length ||
+    Math.abs(samples.at(-1)[0] / 100 - p.distance) > 0.06 ||
+    samples.some(
+      (row, i) =>
+        !row.every(Number.isFinite) ||
+        (i > 0 && (row[0] <= samples[i - 1][0] || row[1] <= samples[i - 1][1]))
+    )
+  )
+    throw Error('Perfil incoherente de ' + title);
+  p.samples = samples;
+}
 const common = {
   ...data('referencias'),
-  profiles: data('perfiles'),
+  profiles,
   icons: glyphs,
   layers: data('ligero'),
   forest: data('copas'),

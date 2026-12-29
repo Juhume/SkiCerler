@@ -1,3 +1,4 @@
+import { previewProfile } from './perfil_pista.js';
 import { CIRCUITS } from './circuitos.js';
 import { raceTime, deltaTime, speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
@@ -195,12 +196,32 @@ export class Dialogs {
     }
     if (name === 'dayLog') {
       title = 'Mi jornada';
+      if (a.day.log.descents) headerAction = btn('dayCard', 'Postal', 'Image', 'cardButton');
       eyebrow = a.day.network.stops[a.day.log.stop];
       content =
         a.day.summary() +
         btn('dismiss', 'Continuar', 'Play', 'primary') +
         btn('home', 'Guardar y salir', 'Home') +
         (a.day.log.entries.length ? btn('dayConfirm', 'Terminar jornada', 'FlagTriangleRight') : '');
+    }
+    if (name === 'dayCard') {
+      const log = a.day.log;
+      title = 'Mi postal';
+      eyebrow = 'Un día en Cerler';
+      close = 'dayLog';
+      content =
+        '<canvas id="dayPostcard" role="img" width="1600" height="1000" aria-label="Itinerarios desde ' +
+        log.network.stops[log.start] +
+        ' hasta ' +
+        log.network.stops[log.stop] +
+        ', ' +
+        log.descents +
+        ' bajadas y ' +
+        log.lifts +
+        ' subidas"></canvas>' +
+        '<p>La postal muestra los itinerarios terminados. Se crea aquí, en tu navegador.</p>' +
+        (a.data.frame ? '' : btn('dayDownload', 'Descargar PNG', 'Download', 'primary')) +
+        btn('dayLog', 'Volver a mi jornada', 'ArrowLeft');
     }
     if (name === 'dayConfirm') {
       title = '¿Terminar la jornada?';
@@ -272,6 +293,7 @@ export class Dialogs {
                 '</small>'
               : '') +
             (active ? i.Check : i.ChevronRight) +
+            previewProfile(profile) +
             '</button>'
           );
         }).join('') +

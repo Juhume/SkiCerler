@@ -20,6 +20,7 @@ import { controls } from './control.js';
 import { RideInput } from './mando.js';
 import { SNOWS } from './dinamica.js';
 import { Dialogs } from './dialogos.js';
+import { HomeProfile } from './perfil_pista.js';
 import { Profiles } from './perfiles.js';
 import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
@@ -115,6 +116,7 @@ class App {
     this.photo = new Photo(this);
     this.watch = new Spectator(this);
     this.profiles = new Profiles(this);
+    this.homeProfile = new HomeProfile(this);
     this.mapSmall = this.stage.clientWidth < 850;
     this.stage.classList.toggle('map-small', this.mapSmall);
     this.state = { style: 1, paths: false, guide: 1, contours: false, skiing: false };
@@ -158,6 +160,10 @@ class App {
     const start = prof.points[0] / 10,
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
+    $('#courseIndex').textContent = String(CIRCUITS.indexOf(def) + 1).padStart(2, '0');
+    $('#courseSkill').textContent = def.skill;
+    $('#landing').dataset.course = def.slug;
+    this.homeProfile.select(this.course, prof);
     $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
     $('#coursesBtn .red').style.background = def.color;
     $('#courseDistance').innerHTML =
@@ -428,6 +434,9 @@ class App {
     this.watch.leave();
     this.view = name;
     this.stage.dataset.view = name;
+    if (name !== 'home') $('#profileBtn')?.setAttribute('aria-expanded', 'false');
+    this.homeProfile.panel.hidden = name !== 'home';
+    this.homeProfile.hidePin();
     for (const button of $$('#modes button'))
       button.setAttribute('aria-pressed', String(button.dataset.action === name));
     if (name !== 'explore') {
@@ -618,12 +627,30 @@ class App {
       if (name === 'savePhoto') return this.photo.save();
       return;
     }
+    if ((name === 'nextCourse' || name === 'prevCourse') && this.view === 'home') {
+      const current = CIRCUITS.indexOf(this.course.def);
+      const delta = name === 'nextCourse' ? 1 : -1;
+      const button = document.activeElement;
+      const focused = button?.id === name && button.matches(':focus-visible');
+      this.selectCourse(CIRCUITS[(current + delta + CIRCUITS.length) % CIRCUITS.length].id);
+      if (focused) button.focus({ preventScroll: true });
+      return;
+    }
+    if (name === 'homeProfile' && this.view === 'home') {
+      const button = $('#profileBtn');
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      if (!open) this.homeProfile.hidePin();
+      else if (button.matches(':focus-visible')) this.homeProfile.slider.focus({ preventScroll: true });
+      return;
+    }
     if (name === 'day') return this.day.enter();
     if (this.day.active && (name.startsWith('day') || name.startsWith('chair')))
       return this.day.action(name);
     if (name === 'dismiss') {
       if (d.opened === 'pause') return this.action('resume');
       if (d.opened === 'finish') return this.home();
+      if (d.opened === 'dayCard') return d.show('dayLog');
       if (d.opened === 'practiceEnd' || (d.opened === 'courses' && this.view === 'race'))
         return this.action('summary');
       if (d.opened) return d.hide();
@@ -719,11 +746,12 @@ class App {
     }
     if (name === 'audio') {
       const active = this.audio.set(!this.audio.enabled);
-      const b = $('#audioBtn');
-      b.innerHTML = this.data.icons[active ? 'Volume2' : 'VolumeX'];
-      b.title = active ? 'Silenciar sonido' : 'Activar sonido';
-      b.setAttribute('aria-label', b.title);
-      this.message(active ? 'Sonido de esquí activado' : 'Sonido desactivado', 1450);
+      for (const b of [$('#audioBtn'), $('#chairSound')]) {
+        b.innerHTML = this.data.icons[active ? 'Volume2' : 'VolumeX'];
+        b.title = active ? 'Silenciar sonido' : 'Activar sonido';
+        b.setAttribute('aria-label', b.title);
+      }
+      this.message(active ? 'Sonido activado' : 'Sonido desactivado', 1450);
     }
     if (name === 'full') {
       try {
@@ -1000,6 +1028,7 @@ class App {
       'E ' + (300500 + x).toFixed(1) + '  N ' + (4715250 - z).toFixed(1) + ' · EPSG:25831';
   }
   projectPins() {
+    this.homeProfile.project();
     const rig = this.rig;
     for (const [id, d] of [
       ['#topPin', 0],
