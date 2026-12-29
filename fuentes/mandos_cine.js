@@ -112,7 +112,7 @@ export class FilmControls {
     this.panel.hidden = false;
     this.scrubbing = false;
     $('Quality').value = this.app.quality;
-    this.show(7400);
+    this.show(7.4);
   }
   leave() {
     this.close();
@@ -125,8 +125,7 @@ export class FilmControls {
     $('Hint').hidden = $('Wait').hidden = true;
   }
   loading(leg) {
-    this.opening = true;
-    this.show();
+    this.show(5.7);
     this.nextUpdate = 0;
     this.panel.classList.remove('failed');
     $('Wait').hidden = true;
@@ -298,8 +297,8 @@ export class FilmControls {
     e.preventDefault();
     buttons[i < 0 ? (e.shiftKey ? n - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + n) % n]?.focus();
   }
-  show(ms = 4150) {
-    this.hideAt = performance.now() + ms;
+  show(seconds = 4.15) {
+    this.visibleFor = seconds;
     if (this.hidden) {
       this.hidden = false;
       this.app.stage.classList.remove('cleanFilm');
@@ -311,16 +310,12 @@ export class FilmControls {
     this.app.stage.focus({ preventScroll: true });
     this.app.stage.classList.add('cleanFilm');
   }
-  idle(now) {
-    // Comenzar la cuenta tras presentar el primer plano. La preparación
-    // de la nieve y el primer enlace de los shaders pueden tardar segundos.
-    if (this.opening) {
-      if (this.tour.fresh) return;
-      this.opening = false;
-      this.hideAt = now + 5700;
-    }
+  idle(dt) {
     if (this.hidden || this.opened || this.tour.paused || this.scrubbing || this.tour.reduced) return;
-    if (now >= this.hideAt && !this.panel.contains(document.activeElement)) this.hide();
+    // Usar el tiempo de la bajada. La carga de la nieve y los bloqueos
+    // al compilar shaders no deben agotar el plazo para tocar los mandos.
+    this.visibleFor -= dt;
+    if (this.visibleFor <= 0 && !this.panel.contains(document.activeElement)) this.hide();
   }
   save() {
     const a = this.app,

@@ -362,10 +362,10 @@ export class Journey {
     const { app: a } = this;
     if (document.hidden || this.pending || this.failure) return;
     a.input.poll();
-    this.ui.idle(now);
     if (this.paused && !a.dirty) return;
     a.dirty = false;
     const dt = this.paused || this.fresh ? 0 : elapsed;
+    this.ui.idle(dt);
     const done = this.ride ? this.liftStep(dt) : this.skiStep(dt, now);
     this.state.still = this.paused;
     this.state.cut = this.director.cut || this.fresh;

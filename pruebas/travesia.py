@@ -99,18 +99,24 @@ def run(browser):
     assert test("a.view==='cine'&&!a.day.active&&t.run===a.run")
     assert test("t.director.mode") == ("seguimiento" if opt.reducido else "cine")
     assert test("t.run.freeSki&&t.run.mode==='guia'")
-    # Agotar el plazo durante la carga de otro tramo. La cuenta empieza
-    # cuando se presenta el primer fotograma, incluso si se agotó antes.
+    # Una carga lenta y varios bloqueos al dibujar no deben esconder
+    # los mandos. El reloj de la visita limita cada paso a 120 ms.
     page.evaluate("""async () => {
         const t=cerler.journey;
         await t.go(1);
-        t.ui.hideAt=-1;
-        t.ui.idle(performance.now());
-        if (t.ui.hidden) throw Error('Controles ocultos antes del primer plano');
+        const start=performance.now();
+        t.frame(0.12,start+12000);
+        for(let i=1;i<=3;i++) t.frame(0.12,start+12000+i*4000);
+        if(t.ui.hidden || t.ui.visibleFor<5)
+            throw Error('Controles ocultos al arrancar');
+        if(!t.reduced){
+            for(let i=0;i<48;i++) t.ui.idle(.12);
+            if(!t.ui.hidden) throw Error('No se ocultaron los mandos');
+            t.ui.show();
+        }
     }""")
     leg(1)
-    wait("!t.ui.opening")
-    assert test("!t.ui.hidden&&t.ui.hideAt>performance.now()")
+    assert test("!t.ui.hidden")
     page.keyboard.press("PageUp")
     leg(0)
     wait("t.run.d>0.1")
