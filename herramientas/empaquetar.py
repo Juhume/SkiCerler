@@ -17,6 +17,9 @@ def assets():
     fixed = [
         "index.html",
         "Cerler-ligero.html",
+        "Travesia-Cerler.html",
+        "datos/altura.mp3",
+        "terreno/altura.mp3",
         "Jugar-con-NVIDIA.sh",
         "README.md",
         "VERSIONES.md",

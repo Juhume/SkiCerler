@@ -167,62 +167,65 @@ export class Photo {
   }
   save() {
     if (!this.active || this.app.data.frame) return;
-    // Leer el buffer antes de ceder el fotograma. WebGL puede descartarlo
-    // después de la composición. Se exporta sólo la escena y sus créditos.
-    const { render, w, h } = this.app,
-      canvas = render.canvas;
-    const pixels = Math.max(canvas.width * canvas.height, 2250000);
-    const file = document.createElement('canvas');
-    let c;
-    // Volver a rasterizar a tamaño de impresión. Un escalado de la imagen
-    // de juego perdería las ramas, los cantos y la rotulación de los carteles.
-    try {
-      render.exportScale = Math.min(Math.sqrt(pixels / (w * h)), 4096 / Math.max(w, h));
-      render.resize(w, h);
-      this.draw();
-      file.width = canvas.width;
-      file.height = canvas.height;
-      c = file.getContext('2d');
-      c.drawImage(canvas, 0, 0);
-    } finally {
-      render.exportScale = 0;
-      render.resize(w, h);
-      this.draw();
-    }
-    const size = Math.max(9, Math.round(Math.min(file.height * 0.014, file.width * 0.019)));
-    c.font = '500 ' + size + 'px Inter, sans-serif';
-    c.fillStyle = 'rgba(255,255,255,.92)';
-    c.shadowColor = '#061726';
-    c.shadowBlur = size * 0.42;
-    c.textAlign = 'right';
-    const credit = [
-      ['Cerler · IGN/PNOA · Copernicus GLO-30', '© OpenStreetMap · CHMv2 Meta/WRI'],
-      [
-        '© ESA WorldCover project 2021 / Contains modified',
-        'Copernicus Sentinel data (2021) processed by ESA WorldCover consortium',
-      ],
-    ];
-    const lines = [];
-    for (const [a, b] of credit) {
-      const full = a + (a.startsWith('Cerler') ? ' · ' : ' ') + b;
-      if (c.measureText(full).width < file.width - 24) lines.push(full);
-      else lines.push(a, b);
-    }
-    for (const [i, line] of lines.entries())
-      c.fillText(
-        line,
-        file.width - 12,
-        file.height - 10 - (lines.length - 1 - i) * 1.23 * size,
-        file.width - 24
-      );
-    const slug = this.app.course.def.slug;
-    file.toBlob((blob) => {
-      if (!blob) return;
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'Cerler-' + slug + '.png';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    }, 'image/png');
+    saveScene(this.app, this.app.course.def.slug, () => this.draw());
   }
+}
+
+export function saveScene(app, slug, draw) {
+  // Leer el buffer antes de ceder el fotograma. WebGL puede descartarlo
+  // después de la composición. Se exporta sólo la escena y sus créditos.
+  const { render, w, h } = app,
+    canvas = render.canvas;
+  const pixels = Math.max(canvas.width * canvas.height, 2250000);
+  const file = document.createElement('canvas');
+  let c;
+  // Volver a rasterizar a tamaño de impresión. Un escalado de la imagen
+  // de juego perdería las ramas, los cantos y la rotulación de los carteles.
+  try {
+    render.exportScale = Math.min(Math.sqrt(pixels / (w * h)), 4096 / Math.max(w, h));
+    render.resize(w, h);
+    draw();
+    file.width = canvas.width;
+    file.height = canvas.height;
+    c = file.getContext('2d');
+    c.drawImage(canvas, 0, 0);
+  } finally {
+    render.exportScale = 0;
+    render.resize(w, h);
+    draw();
+  }
+  const size = Math.max(9, Math.round(Math.min(file.height * 0.014, file.width * 0.019)));
+  c.font = '500 ' + size + 'px Inter, sans-serif';
+  c.fillStyle = 'rgba(255,255,255,.92)';
+  c.shadowColor = '#061726';
+  c.shadowBlur = size * 0.42;
+  c.textAlign = 'right';
+  const credit = [
+    ['Cerler · IGN/PNOA · Copernicus GLO-30', '© OpenStreetMap · CHMv2 Meta/WRI'],
+    [
+      '© ESA WorldCover project 2021 / Contains modified',
+      'Copernicus Sentinel data (2021) processed by ESA WorldCover consortium',
+    ],
+  ];
+  const lines = [];
+  for (const [a, b] of credit) {
+    const full = a + (a.startsWith('Cerler') ? ' · ' : ' ') + b;
+    if (c.measureText(full).width < file.width - 24) lines.push(full);
+    else lines.push(a, b);
+  }
+  for (const [i, line] of lines.entries())
+    c.fillText(
+      line,
+      file.width - 12,
+      file.height - 10 - (lines.length - 1 - i) * 1.23 * size,
+      file.width - 24
+    );
+  file.toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'Cerler-' + slug + '.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }, 'image/png');
 }

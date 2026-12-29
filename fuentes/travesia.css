@@ -1,0 +1,731 @@
+/* La entrada se sitúa fuera del selector de pistas y de los puntos del mapa. */
+#stage:not([data-view='home']) #cineStart,
+#stage[data-view='cine'] :is(#bar, #credits, #dragHint, #fade) {
+  display: none;
+}
+#stage #cineStart {
+  position: absolute;
+  right: var(--space);
+  bottom: calc(var(--bottom) + 60px);
+  gap: 12px;
+  padding: 9px 16px 9px 10px;
+  border: 1px solid #fff4;
+  border-radius: 36px;
+  background: #0a2334cf;
+  box-shadow: 0 6px 23px #07192333;
+  font-size: 15px;
+  font-weight: 690;
+  letter-spacing: -0.01em;
+  text-align: left;
+  backdrop-filter: blur(14px);
+}
+#stage #cineStart:hover {
+  background: #0b283bea;
+  transform: translateY(-2px);
+}
+#cineStart i {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  color: #112d3b;
+  background: white;
+}
+#stage #cineStart i svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+#cineStart small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #d4e4f0;
+  font-weight: 470;
+}
+#stage #cineStart kbd,
+#stage #cinema kbd {
+  font:
+    500 11px/1 Mono,
+    monospace;
+  color: #f1f8fe;
+  padding: 3px 4px;
+  border: 1px solid #fff8;
+  border-radius: 4px;
+  box-shadow: none;
+  background: none;
+}
+#stage.touch #cineStart kbd,
+#stage.touch #cinema kbd {
+  display: none;
+}
+
+#cinema {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --edge: max(3.9cqw, 26px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --orange: #ff6637;
+  --shade: #041523;
+  font-size: 14px;
+}
+#cinema button,
+#cinema input,
+#cinema select,
+#cinema aside {
+  pointer-events: auto;
+}
+#cineUI {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.55s;
+  text-shadow: 0 1px 9px #0a1623a3;
+  background:
+    linear-gradient(180deg, rgba(5, 20, 35, 0.58), transparent 19%),
+    linear-gradient(0deg, #041323ed, #091e34aa 13%, transparent 40%);
+}
+#stage.cleanFilm #cineUI,
+#stage.cleanFilm #cineHint {
+  opacity: 0;
+}
+#stage.cleanFilm #cineUI * {
+  pointer-events: none;
+}
+#stage.cleanFilm #vista {
+  cursor: none;
+}
+#cinema[data-sheet] #cineUI {
+  opacity: 0.25;
+}
+#cinema[data-sheet] #cineUI header,
+#cinema[data-sheet] :is(#cineCaption, #cineMeters, #cineTimeline) {
+  visibility: hidden;
+}
+#cinema[data-sheet] #cineUI * {
+  pointer-events: none;
+}
+#cineUI header,
+#cineUI footer {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+}
+#cineUI header,
+#cineControls,
+.cineTools,
+#cineCaption p,
+#cineMeters {
+  display: flex;
+  align-items: center;
+}
+#cineUI header {
+  top: var(--top);
+  gap: 17px;
+}
+#cineUI header > i,
+#cineMeters i {
+  width: 1px;
+  height: 18px;
+  background: #ffffff75;
+}
+#stage #cinema #cineExit {
+  font:
+    italic 800 29px/0.95 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  gap: 14px;
+  padding: 0;
+}
+#stage #cinema #cineExit svg {
+  width: 21px;
+  height: 21px;
+}
+#cineUI .cineWord,
+#cineCaption p,
+#cineLegs small,
+#cineMeters,
+#cinePosition,
+#cineList span {
+  font:
+    500 12px/1.35 Mono,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+#cineUI .cineWord,
+#cineCaption p {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#stage #cinema button {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 22px;
+  padding: 0 10px;
+  font-weight: 590;
+  font-size: 14px;
+  color: inherit;
+  text-shadow: inherit;
+}
+#stage #cinema button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.75;
+}
+#stage #cinema button:hover {
+  background: #ffffff24;
+}
+#stage #cinema button[aria-pressed='true'] {
+  color: #ffb490;
+}
+#stage #cinema #cineSound[aria-pressed='true'] {
+  color: white;
+}
+.cineTools {
+  gap: 5px;
+  margin-left: auto;
+}
+#stage #cinema #cineSky {
+  margin-right: 12px;
+  font:
+    500 13px/1 Mono,
+    monospace;
+}
+#cineUI footer {
+  bottom: calc(var(--bottom) + 8px);
+}
+#cineCaption {
+  width: fit-content;
+  max-width: 84%;
+  filter: drop-shadow(0 2px 6px #0001);
+}
+#cineCaption p {
+  gap: 12px;
+  margin-left: 4px;
+}
+#cineKind {
+  display: flex;
+  align-items: center;
+}
+#cineKind i,
+#cineLegs i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+}
+#stage #cineCaption p svg {
+  height: 16px;
+  width: 16px;
+}
+#stage #cineTitle {
+  font:
+    italic 800 clamp(52px, min(7.5cqw, 10cqh), 126px)/1.01 Barlow,
+    sans-serif;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  margin: 9px 0 0;
+  overflow-wrap: break-word;
+}
+#cineMeters {
+  position: absolute;
+  right: 4px;
+  bottom: 95px;
+  gap: 7px;
+  align-items: baseline;
+  color: #e5eff8;
+}
+#cineMeters i {
+  margin: 0 8px;
+  align-self: center;
+}
+#cineMeters span {
+  font:
+    italic 800 34px/1 Barlow,
+    sans-serif;
+  color: white;
+}
+#cineTimeline {
+  position: relative;
+  height: 39px;
+  margin: 6px 1px 3px;
+}
+#cineTape {
+  position: absolute;
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+  background: #ffffff56;
+  border-radius: 4px;
+}
+#cineTape i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pos, 0%);
+  background: var(--orange);
+}
+#cineTape b,
+#cineTape span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 8px;
+  border-radius: 5px;
+  background: #ffffffe3;
+}
+#cineTape b {
+  left: var(--pos, 0%);
+  border-radius: 50%;
+  background: white;
+  width: 13px;
+  height: 13px;
+  z-index: 1;
+  box-shadow: 0 1px 9px #020e1c91;
+}
+#stage #cineSeek {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#cineTimeline:has(input:focus-visible) {
+  outline: 2px solid #ffac80;
+  outline-offset: 3px;
+}
+#cineSeekTip,
+#cineHint,
+#cineWait {
+  color: white;
+  border-radius: 12px;
+  background: #051e31eb;
+  box-shadow: 0 5px 25px #0c193939;
+  font-size: 13px;
+  padding: 11px 15px;
+  line-height: 1.4;
+  text-align: center;
+}
+#cineSeekTip {
+  position: absolute;
+  bottom: 36px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  left: 50%;
+}
+#cineHint,
+#cineWait {
+  position: absolute;
+  max-width: min(88%, 410px);
+  width: max-content;
+  left: 50%;
+  top: max(14cqh, 77px);
+  transform: translateX(-50%);
+}
+#cineWait {
+  top: 46%;
+}
+#cineWait button {
+  background: #da421b !important;
+  margin-top: 12px !important;
+}
+#cineControls {
+  gap: 7px;
+}
+.cineSpacer {
+  flex: 1;
+}
+#stage #cinema #cinePause {
+  background: white;
+  color: var(--shade);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+#stage #cinema #cinePause svg {
+  fill: currentColor;
+  width: 18px;
+  height: 18px;
+}
+#stage #cinema #cineList {
+  gap: 12px;
+  margin-left: 16px;
+}
+#cinePosition {
+  color: #dae4ee;
+  display: inline-flex;
+  align-items: center;
+  gap: 17px;
+}
+#cinePosition::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  background: #ffffff61;
+}
+#stage #cinema #cineView {
+  min-width: 100px;
+}
+#stage #cinema :is(#cineTake, #cineClimb) {
+  padding: 0 17px;
+  border: 1px solid #ffffff73;
+  margin-right: 12px;
+  background: #e2f5ff0d;
+}
+#stage #cinema :is(#cineTake, #cineClimb):hover {
+  background: #ffffff35;
+}
+#stage #cinema #cineTake[aria-pressed='true'] {
+  background: #db4218;
+  border-color: #db4218;
+  color: white;
+}
+#stage #cinema #cineTake svg {
+  width: 22px;
+}
+#stage #cinema #cineTake kbd {
+  margin-left: 5px;
+}
+#stage #cinema.steering #cineCaption {
+  opacity: 0;
+}
+#stage #cinema.steering #cineTake:not([aria-pressed='true']) {
+  border-color: #ff9569;
+}
+
+#cinema .cineSheet {
+  position: absolute;
+  bottom: calc(var(--bottom) + 77px);
+  max-height: calc(100% - var(--top) - var(--bottom) - 93px);
+  border-radius: 20px;
+  background: #071e2df7;
+  border: 1px solid #ffffff2e;
+  color: white;
+  box-shadow: 0 16px 52px #05142366;
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  width: min(415px, 100% - 2 * var(--edge));
+  padding: 13px 10px;
+  overscroll-behavior: contain;
+}
+#cineIndex {
+  left: var(--edge);
+}
+#cineOptions {
+  right: var(--edge);
+}
+#cinema .cineSheet > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 12px;
+}
+#stage #cinema .cineSheet h2 {
+  font:
+    italic 800 31px/1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+#cineForm,
+#cineLegs {
+  overflow: auto;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+#stage #cineOverview,
+#stage #cineForm p {
+  font-size: 13px;
+  font-weight: 430;
+  line-height: 1.5;
+  color: #cbd9e4;
+}
+#stage #cineOverview {
+  margin: 3px 12px 12px;
+}
+#stage #cinema #cineLegs button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 26px 18px minmax(0, 1fr) max-content;
+  padding: 12px 10px;
+  border-radius: 11px;
+  text-align: left;
+  white-space: normal;
+  gap: 6px;
+  touch-action: pan-y;
+}
+#stage #cinema #cineLegs button[aria-current] {
+  background: #244153;
+}
+#stage #cinema #cineLegs button[aria-current] > small {
+  color: #ff9e74;
+}
+#stage #cinema #cineLegs svg {
+  height: 16px;
+  width: 16px;
+}
+#cineLegs small,
+#cineLegs em {
+  font:
+    500 11px/1.4 Mono,
+    monospace;
+  color: #c9d9e4;
+}
+#cineLegs span small {
+  display: block;
+  font:
+    480 11px/1.35 Inter,
+    sans-serif;
+  padding-top: 4px;
+}
+#cineForm {
+  padding: 0 12px;
+}
+#cineForm label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff20;
+}
+#stage #cineForm select {
+  padding: 7px;
+  background: #1a3849;
+  border-radius: 7px;
+  max-width: 57%;
+  font-size: 13px;
+  border: 0;
+}
+#cineForm input {
+  width: 32%;
+  accent-color: var(--orange);
+}
+#stage #cineForm p {
+  margin: 12px 0;
+}
+#cineForm dl {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  font-size: 13px;
+  gap: 7px;
+}
+#cineForm dd {
+  font:
+    500 12px Mono,
+    monospace;
+  text-align: right;
+}
+#stage.touch #cineForm dl {
+  display: none;
+}
+
+@container (width < 940px) {
+  #cinePosition,
+  #stage #cinema #cineTake kbd {
+    display: none;
+  }
+  #stage #cinema #cineList {
+    margin-left: 0;
+  }
+  #cineControls {
+    gap: 3px;
+  }
+  #stage #cinema :is(#cineTake, #cineClimb) {
+    margin-right: 0;
+  }
+}
+@container (width < 770px) {
+  #stage #cineStart {
+    bottom: auto;
+    top: calc(var(--top) + 112px);
+    right: var(--space);
+    padding: 5px 12px 5px 6px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  #stage #cineStart :is(kbd, small) {
+    display: none;
+  }
+  #cineStart i {
+    height: 30px;
+    width: 30px;
+  }
+  #stage #cineStart i svg {
+    height: 12px;
+    width: 12px;
+  }
+  #cinema {
+    --edge: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #cineUI header {
+    gap: 9px;
+  }
+  .cineTools {
+    gap: 0;
+  }
+  #stage #cinema #cineSky {
+    margin-right: 0;
+  }
+  #cineUI .cineWord,
+  #cineUI header > i,
+  #cineView span,
+  #cineTake span,
+  #cineClimb span {
+    display: none;
+  }
+  #stage #cinema #cineView {
+    min-width: 42px;
+  }
+  #stage #cinema :is(#cineTake, #cineClimb) {
+    padding: 0 10px;
+    border-color: transparent;
+    background: none;
+  }
+  #cineCaption p {
+    font-size: 10px;
+    letter-spacing: 0.087em;
+    gap: 7px;
+  }
+  #cineMeters {
+    bottom: 93px;
+    font-size: 10px;
+  }
+  #cineMeters span {
+    font-size: 24px;
+  }
+  #cineMeters i {
+    margin: 0 3px;
+  }
+}
+@container (width < 570px) {
+  #stage #cinema button {
+    padding: 0 7px;
+    min-width: 39px;
+  }
+  #stage #cinema #cineExit {
+    gap: 8px;
+    font-size: 24px;
+  }
+  #stage #cinema #cineList {
+    gap: 5px;
+  }
+  #stage #cinema #cineSky span {
+    display: none;
+  }
+  #stage #cinema #cineClimb,
+  #stage #cinema #cineTake {
+    padding: 0 7px;
+  }
+  #stage #cinema #cineView {
+    min-width: 39px;
+  }
+  #stage #cinema #cinePause {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  #stage #cineUI footer {
+    bottom: var(--bottom);
+  }
+  #cineMeters {
+    position: static;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  #cineMeters span {
+    font-size: 22px;
+  }
+  #cineCaption {
+    max-width: 100%;
+  }
+  #stage #cineTitle {
+    font-size: clamp(34px, 10.6cqw, 52px);
+    margin-top: 5px;
+  }
+  #cineCaption p {
+    letter-spacing: 0.045em;
+  }
+  #cineTimeline {
+    height: 34px;
+    margin: 2px 4px;
+  }
+  #cineControls {
+    gap: 0;
+  }
+  #stage #cinema #cineList span {
+    display: none;
+  }
+  #cineUI {
+    background:
+      linear-gradient(180deg, #06172fa1, transparent 17%),
+      linear-gradient(0deg, #041425f2, #091e349e 18%, transparent 40%);
+  }
+}
+@container (height < 570px) {
+  #stage #cineStart {
+    top: auto;
+    bottom: calc(var(--bottom) + 25px);
+    padding: 5px 11px 5px 6px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  #stage #cineStart :is(kbd, small),
+  #stage #dragHint {
+    display: none;
+  }
+  #cineStart i {
+    height: 28px;
+    width: 28px;
+  }
+  #stage #cineUI header {
+    top: max(5px, env(safe-area-inset-top));
+  }
+  #stage #cineUI footer {
+    bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #stage #cineTitle {
+    font-size: 34px;
+  }
+  #cineTimeline {
+    height: 23px;
+    margin: 1px 0;
+  }
+  #cineMeters {
+    bottom: 74px;
+  }
+  #cineCaption p {
+    display: none;
+  }
+  #stage #cinema #cinePause {
+    height: 38px;
+    min-height: 38px;
+    width: 38px;
+  }
+  #cinema .cineSheet {
+    bottom: 55px;
+    max-height: calc(100% - 65px);
+  }
+}
+@container (width < 350px) {
+  #stage #cinema #cineExit span {
+    display: none;
+  }
+  #stage #cinema button,
+  #stage #cinema #cineView {
+    min-width: 35px;
+    padding: 0 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cineUI,
+  #stage #cineStart {
+    transition: none;
+  }
+}

@@ -4,6 +4,7 @@ import { Rig, SPOTS } from './camara.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
 import { DayMode } from './jornada.js';
+import { Journey } from './travesia.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
 import { Photo } from './foto.js';
@@ -272,6 +273,7 @@ class App {
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
+    this.journey = new Journey(this);
     this.pressure = $$('.pressure i');
     this.progress = $('#progressBar b');
     this.runner = $('#progressBar em');
@@ -292,6 +294,7 @@ class App {
     );
     this.home();
     if (location.hash === '#jornada' && !this.data.frame) this.day.enter();
+    if (location.hash === '#travesia' || (this.data.cinema && !location.hash)) this.journey.enter();
     const liftTour = location.hash === '#telesilla';
     if (this.data.frame || location.hash === '#espectador' || liftTour) {
       this.explore(false);
@@ -615,6 +618,11 @@ class App {
     }
   }
   async action(name) {
+    if (name === 'cine') return this.journey.enter();
+    if (this.journey.active && name !== 'audio' && name !== 'full') {
+      if (name === 'home' || name === 'dismiss') return this.journey.leave();
+      return this.journey.ui.action(name);
+    }
     const d = this.dialog,
       rig = this.rig;
     if (name === 'watch' || name === 'tour') return this.watch.enter(false, name === 'tour');
@@ -1130,6 +1138,7 @@ class App {
     requestAnimationFrame((t) => this.tick(t));
     const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
+    if (this.journey.active) return this.journey.frame(dt, now);
     if (this.watch.active) return this.watch.frame(dt, now);
     if (this.photo.active) {
       if (this.dirty) this.photo.draw();

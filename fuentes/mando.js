@@ -29,7 +29,9 @@ export class RideInput {
   }
   capture(event) {
     const a = this.app;
-    if (a.view !== 'race' || a.dialog.opened) return;
+    const tour = a.journey;
+    const skiing = tour?.active && tour.run && !tour.paused && !tour.ui.opened;
+    if ((a.view !== 'race' && !skiing) || a.dialog.opened) return;
     const k = a.keys,
       down = (x, y) => k.has(x) || k.has(y);
     const fine = down('ShiftLeft', 'ShiftRight');
@@ -71,7 +73,7 @@ export class RideInput {
   }
   poll() {
     const a = this.app;
-    if (this.blocked || a.view !== 'race' || a.run?.completed) return;
+    if (this.blocked || (a.view !== 'race' && !a.journey?.active) || a.run?.completed) return;
     let pad;
     try {
       const list = navigator.getGamepads?.();

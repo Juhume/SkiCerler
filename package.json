@@ -7,8 +7,9 @@
   "scripts": {
     "build": "node herramientas/compilar.mjs",
     "historial": "node herramientas/historial.mjs",
-    "test": "node pruebas/dinamica.mjs && node pruebas/pendiente.mjs && node pruebas/portada.mjs && node pruebas/velocimetro.mjs && node pruebas/integracion.mjs && node pruebas/velocidad_visual.mjs && node pruebas/sonido.mjs && node pruebas/rendimiento.mjs && node pruebas/postura.mjs && node pruebas/articulacion.mjs && node pruebas/modelos.mjs && node pruebas/suspension.mjs && node pruebas/balancines.mjs && node pruebas/lotes.mjs && node pruebas/cubiertas.mjs && node pruebas/bases.mjs && node pruebas/sombras.mjs && node pruebas/estacion.mjs && node pruebas/fisica.mjs && node pruebas/validar_modelo.mjs && node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs",
+    "test": "node pruebas/dinamica.mjs && node pruebas/pendiente.mjs && node pruebas/portada.mjs && node pruebas/velocimetro.mjs && node pruebas/integracion.mjs && node pruebas/velocidad_visual.mjs && node pruebas/sonido.mjs && node pruebas/rendimiento.mjs && node pruebas/postura.mjs && node pruebas/articulacion.mjs && node pruebas/modelos.mjs && node pruebas/suspension.mjs && node pruebas/balancines.mjs && node pruebas/lotes.mjs && node pruebas/cubiertas.mjs && node pruebas/bases.mjs && node pruebas/sombras.mjs && node pruebas/estacion.mjs && node pruebas/fisica.mjs && node pruebas/validar_modelo.mjs && node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs && node pruebas/travesia.mjs",
     "test:jornada": "node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs && node pruebas/jornada.mjs dura && node pruebas/jornada.mjs suelta",
+    "test:travesia": "node pruebas/travesia.mjs --completa && node pruebas/travesia.mjs --completa --vertical",
     "pendientes": "node herramientas/pendientes.mjs --guardar",
     "web": "python pruebas/navegador.py"
   },

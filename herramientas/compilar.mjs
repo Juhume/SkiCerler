@@ -63,7 +63,13 @@ const fonts = {
   barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
   mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
 };
-const style = (read('fuentes/estilo.css') + '\n' + read('fuentes/jornada.css')).replace(
+const style = (
+  read('fuentes/estilo.css') +
+  '\n' +
+  read('fuentes/jornada.css') +
+  '\n' +
+  read('fuentes/travesia.css')
+).replace(
   /@(inter|barlow|mono)\b/g,
   (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
 );
@@ -78,6 +84,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
+  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
   .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({
@@ -170,9 +177,13 @@ const common = {
   map: img('mapa_min'),
   raster: fs.existsSync('datos/raster.wasm') ? b64('datos/raster.wasm') : null,
 };
-function write(name, mini, frame) {
+const detailed = () => ({ layers: data('niveles'), light: img('luz'), map: img('mapa') });
+function write(name, mini, frame, cinema = false) {
   const payload = JSON.stringify({
     ...common,
+    ...(cinema ? detailed() : {}),
+    cinema,
+    music: frame ? null : mini ? 'data:audio/mpeg;base64,' + b64('datos/altura.mp3') : 'terreno/altura.mp3',
     mini,
     frame,
     daySnow: mini ? daySnow : null,
@@ -196,16 +207,13 @@ function write(name, mini, frame) {
 if (!args.includes('--ligero')) {
   fs.mkdirSync('terreno', { recursive: true });
   fs.writeFileSync('terreno/jornada.js', 'window.cerlerSnow(' + JSON.stringify(daySnow) + ');\n');
+  fs.copyFileSync('datos/altura.mp3', 'terreno/altura.mp3');
   write('index.html', false, false);
 }
 write('Cerler-ligero.html', true, false);
+write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
 if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {
   fs.mkdirSync('terreno', { recursive: true });
-  fs.writeFileSync(
-    'terreno/base.js',
-    'window.cerlerBase(' +
-      JSON.stringify({ layers: data('niveles'), light: img('luz'), map: img('mapa') }) +
-      ');\n'
-  );
+  fs.writeFileSync('terreno/base.js', 'window.cerlerBase(' + JSON.stringify(detailed()) + ');\n');
 }
