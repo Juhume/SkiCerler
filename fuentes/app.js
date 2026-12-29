@@ -22,6 +22,7 @@ import { RideInput } from './mando.js';
 import { SNOWS } from './dinamica.js';
 import { Dialogs } from './dialogos.js';
 import { HomeProfile } from './perfil_pista.js';
+import { readPack, localTerrain } from './descarga.js';
 import { Profiles } from './perfiles.js';
 import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
@@ -150,6 +151,7 @@ class App {
   selectCourse(id) {
     const def = circuitById(id);
     if (!def) return;
+    this.requestTerrain();
     if (this.course.def !== def) {
       this.course = this.getCourse(def);
       this.rig.course = this.course;
@@ -299,10 +301,13 @@ class App {
     this.flight = new Flight(this);
     this.flight.start();
     this.lastFrame = performance.now();
-    this.tick(this.lastFrame);
-    this.stage.classList.add('ready');
-    playable(this.stage);
-    if (this.data.frame) $('#splash').hidden = true;
+    // La primera escena está lista bajo el remonte. El vuelo empieza
+    // al desaparecer la carátula, para que se vea el recorrido entero.
+    this.tick(this.lastFrame, false);
+    const action = await playable(this.stage, this.data.frame || this.view !== 'home');
+    this.lastFrame = performance.now();
+    if (action) this.action(action);
+    requestAnimationFrame((t) => this.tick(t));
     window.cerler = this;
     // Preparar las mallas en otro núcleo una vez visible la portada. La
     // lectura del relieve tiene su propia cola y puede continuar en paralelo.
@@ -312,40 +317,51 @@ class App {
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
-    if (!this.data.mini) {
-      const el = document.createElement('script');
-      window.cerlerBase = async (pack) => {
-        try {
-          const [img, map] = await Promise.all([
-            image(pack.light),
-            image(pack.map),
-            this.dem.upgrade(pack.layers, this.data.worker),
-          ]);
-          this.data.worker = null;
-          this.map = map;
-          this.full = true;
-          this.day.drawMap();
-          this.render.ground.dispose();
-          this.render.close?.dispose();
-          this.render.fast?.dispose();
-          this.preloadStart();
-          this.render.lightMap(img);
-          this.dirty = true;
-          this.initPlaces();
-        } catch (e) {
-          this.change('missing');
-          console.error(e);
-        }
-        el.remove();
-      };
-      el.src = 'terreno/base.js';
-      el.onerror = () => this.change('missing');
-      document.head.appendChild(el);
+    // El primer plano ya incluye las superficies de contacto de las cuatro
+    // pistas. El paquete general de 4 m se necesita al entrar en la estación.
+    if (location.protocol === 'file:' || this.view !== 'home' || this.quality === 'alta')
+      this.requestTerrain();
+  }
+  async requestTerrain() {
+    if (this.data.mini || this.full || this.loadingTerrain || !this.stage.classList.contains('ready'))
+      return;
+    this.loadingTerrain = true;
+    try {
+      // En la web los tres recursos viajan en paralelo. Aplazar el cambio de
+      // malla evita instalar solo parte del detalle si falta una imagen.
+      const pack = this.data.terrain ?? (await localTerrain());
+      const [img, map, layers] = await Promise.all([
+        image(pack.light),
+        image(pack.map),
+        pack.layers ?? readPack(pack.url),
+      ]);
+      await this.dem.upgrade(layers, this.data.worker);
+      this.data.worker = null;
+      this.map = map;
+      this.full = true;
+      this.day.drawMap();
+      this.render.ground.dispose();
+      this.render.close?.dispose();
+      this.render.fast?.dispose();
+      this.preloadStart();
+      this.render.lightMap(img);
+      this.dirty = true;
+      this.initPlaces();
+    } catch (e) {
+      this.change('missing');
+      console.error(e);
+    } finally {
+      this.loadingTerrain = false;
     }
   }
   change(type) {
     if (type === 'missing')
-      this.message('Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.', 6000);
+      this.message(
+        location.protocol === 'file:'
+          ? 'Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.'
+          : 'No se ha podido cargar el detalle del terreno. Puedes seguir jugando.',
+        6000
+      );
     this.dirty = true;
   }
   resize() {
@@ -371,6 +387,7 @@ class App {
   setQuality(q) {
     if (!['auto', 'alta', 'media', 'baja'].includes(q) || (q === 'auto' && !this.render.gpu)) return;
     this.quality = q;
+    if (q === 'alta') this.requestTerrain();
     for (const select of $$('[data-quality]')) select.value = q;
     this.render.setQuality(q);
     this.preloadStart();
@@ -435,7 +452,10 @@ class App {
     this.watch.leave();
     this.view = name;
     this.stage.dataset.view = name;
-    if (name !== 'home') $('#profileBtn')?.setAttribute('aria-expanded', 'false');
+    if (name !== 'home') {
+      this.requestTerrain();
+      $('#profileBtn')?.setAttribute('aria-expanded', 'false');
+    }
     this.homeProfile.panel.hidden = name !== 'home';
     this.homeProfile.hidePin();
     for (const button of $$('#modes button'))
@@ -1130,8 +1150,8 @@ class App {
     c.stroke();
     c.restore();
   }
-  tick(now) {
-    requestAnimationFrame((t) => this.tick(t));
+  tick(now, animate = true) {
+    if (animate) requestAnimationFrame((t) => this.tick(t));
     const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
     if (this.watch.active) return this.watch.frame(dt, now);
@@ -1200,7 +1220,7 @@ class App {
 }
 async function start() {
   const script = $('#dataset');
-  const data = JSON.parse(script.textContent);
+  const data = script.dataset.src ? await readPack(script.dataset.src) : JSON.parse(script.textContent);
   script.remove();
   const app = new App(data);
   await app.start();

@@ -385,7 +385,9 @@ export class Dialogs {
           ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los cuatro circuitos a 1 m.'
           : a.full
             ? 'Vista general a 4 m y detalle local hasta 0,50 m, según distancia y disponibilidad de las teselas.'
-            : 'Cargando datos locales. La vista inicial incluye las bases y terminales a 1 m.') +
+            : a.loadingTerrain
+              ? 'Cargando el relieve detallado. Las bases y terminales ya se ven a 1 m.'
+              : 'La portada incluye las bases y terminales a 1 m. Al elegir pista o entrar en la estación se carga el relieve de 4 m.') +
         ' Las montañas de fondo combinan el MDT05 del IGN y Copernicus GLO-30.</p>' +
         '<p>El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.</p>' +
         '<p>La nieve, las balizas y las puertas son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +

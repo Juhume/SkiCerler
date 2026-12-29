@@ -106,6 +106,11 @@ def state(expr):
 
 
 def startup():
+    if opt.url:
+        # La portada HTTP no descarga el detalle hasta que se elige una pista.
+        # Estas pruebas necesitan la malla de 4 m para comparar las escenas.
+        wait("window.cerler?.stage.classList.contains('ready')", 75000)
+        page.evaluate("window.cerler.requestTerrain?.()")
     wait("window.cerler && (window.cerler.full || window.cerler.data.mini)", 75000)
     if opt.calidad:
         page.locator("#quality").select_option(opt.calidad, force=True)

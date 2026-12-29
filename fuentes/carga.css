@@ -1,516 +1,136 @@
-/* El relieve queda medible durante el arranque, pero se puede enfocar sólo la carga. */
 #stage:not(.ready) > :not(#splash, noscript),
 #stage:not(.ready) > :not(#splash, noscript) * {
   visibility: hidden !important;
 }
 #stage #splash {
-  --snow: 0;
-  --left: max(clamp(25px, 6.8cqw, 180px), env(safe-area-inset-left));
-  --gap: max(7cqh, env(safe-area-inset-top), 18px);
-  --warm: #ff733a;
-  overflow: hidden;
-  isolation: isolate;
-  z-index: 9;
-  background: linear-gradient(to bottom, #0b2841 0%, #124061 52%, #0a1e35 100%);
-  transition:
-    opacity 0.28s,
-    visibility 0s 0.28s;
-  color: #f5fcff;
-  cursor: progress;
-}
-#stage.ready #splash {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-#stage #snowScene {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  translate: 0 -50%;
-  width: min(100cqw, 167cqh);
-  height: auto;
-  overflow: visible;
-}
-#splash::after {
-  content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 57% 43% at 4% 95%, #061b2ffa 23%, #061b2fd9 61%, transparent 92%),
-    linear-gradient(90deg, #061c32f7, #08243def 21%, #08233cd4 30%, #0926418c 34%, transparent 42.5%),
-    linear-gradient(to top, #0a203698, transparent 16%);
+  overflow: hidden;
+  z-index: 9;
+  background: #f5f8fa;
+  color: #172e45;
+  user-select: none;
+  transition:
+    opacity 0.32s ease,
+    visibility 0s 0.32s;
+  font:
+    500 15px/1.35 system-ui,
+    sans-serif;
+  letter-spacing: normal;
 }
-#splash .snowWordmark,
-#splash .snowTitle,
-#splash .snowStatus {
+#stage.ready #splash {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#stage #liftView,
+#liftView > div,
+#stage #liftView svg {
+  display: block;
   position: absolute;
-  left: var(--left);
-  z-index: 1;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
 }
-#splash .snowWordmark {
-  top: var(--gap);
+#splash .liftLogo,
+#splash .liftFoot {
   display: flex;
   align-items: center;
-  gap: 0.28em;
-  font:
-    italic 800 clamp(30px, min(3.1cqw, 5.2cqh), 62px)/0.87 Barlow,
-    Impact,
-    sans-serif;
-  letter-spacing: -0.02em;
+  justify-content: center;
+  position: absolute;
+  left: 0;
+  right: 0;
 }
-#splash .snowWordmark svg {
-  width: 1.42em;
-  height: auto;
-  color: #ff642f;
+#splash .liftLogo {
+  top: max(12%, calc(env(safe-area-inset-top) + 22px));
+  transform: translateY(-50%);
+  font-size: clamp(29px, min(6.6cqh, 11.3cqw), 76px);
 }
-#splash .snowWordmark small {
-  display: block;
-  font:
-    500 0.237em/1 Mono,
-    monospace;
-  color: #c3dceb;
-  margin-top: 0.86em;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+#stage .liftLogo svg {
+  width: 3.85em;
+  height: 0.77em;
 }
-#splash .snowTitle {
-  top: 45.7%;
-  translate: 0 -50%;
+#splash .liftFoot {
+  bottom: max(7%, calc(env(safe-area-inset-bottom) + 4px));
+  flex-direction: column;
+  color: #39536b;
+  font-size: clamp(13px, 1.75cqh, 18px);
 }
-#splash .snowTitle strong {
-  display: block;
-  font:
-    italic 800 clamp(42px, min(8.15cqw, 13.7cqh), 244px)/0.91 Barlow,
-    Impact,
-    sans-serif;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
-  margin-left: -0.015em;
-  white-space: nowrap;
-}
-#splash .snowTitle em {
-  display: block;
-  color: var(--warm);
-}
-#splash .snowTitle p {
-  margin-top: clamp(15px, 3cqh, 46px);
-  font-size: clamp(15px, min(1.47cqw, 2.4cqh), 35px);
-  font-weight: 520;
-  color: #e4f2fb;
-  text-shadow: 0 1px 5px #061b2f99;
-  letter-spacing: -0.007em;
-  text-wrap: balance;
-}
-#splash .snowStatus {
-  width: min(31cqw, 57cqh, 720px);
-  bottom: max(calc(3cqh + var(--gap)), env(safe-area-inset-bottom), 24px);
-}
-#splash .snowMessage {
+#splash .liftStage {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-#splash #boot {
-  color: #f7fcff;
-  font:
-    600 clamp(14px, min(1.21cqw, 2.33cqh), 27px)/1.3 Inter,
-    sans-serif;
+  justify-content: center;
+  gap: 0.84em;
+  min-height: 44px;
 }
 #splash #bootCount {
   font:
-    500 clamp(11px, 1cqw, 20px)/1.2 Mono,
+    500 0.88em/1.35 ui-monospace,
     monospace;
-  color: #e2f2ff;
-  white-space: nowrap;
+  color: #172e45;
+}
+#splash #bootCount:empty {
+  display: none;
 }
 #splash #bootMeter {
-  isolation: isolate;
-  margin: 16px 0 15px;
-  position: relative;
-  border-radius: 3px;
-  height: 3px;
-  background: #d5f1ff47;
-}
-#splash #bootMeter span {
   position: absolute;
-  inset: 0;
-  border-radius: 3px;
-  background: var(--warm);
-  transform: scaleX(var(--snow));
-  transform-origin: left;
-  transition: transform 0.28s cubic-bezier(0.27, 0.75, 0.39, 1);
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
-#splash #bootMeter svg {
-  color: #f8fdff;
-  position: absolute;
-  top: -3.3px;
-  left: calc(var(--snow) * 100%);
-  width: clamp(28px, 4cqh, 45px);
-  height: auto;
-  translate: -50% 0;
-  transition: left 0.28s cubic-bezier(0.27, 0.75, 0.39, 1);
+#stage #bootSkip {
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 -12px;
 }
-#stage #splash[data-phase='error'] {
-  cursor: auto;
+#stage #splash:has(#bootSkip:not([hidden])) {
+  cursor: pointer;
+}
+#stage #bootSkip svg {
+  width: 15px;
+  height: 15px;
 }
 #stage #bootRetry {
-  margin-top: 14px;
-  padding: 13px 20px;
+  font-weight: 650;
+  color: white;
+  padding: 0 20px;
+  background: #172e45;
+  border-radius: 22px;
   min-height: 44px;
-  font-weight: 720;
-  border-radius: 8px;
-  color: #071823;
-  background: var(--warm);
 }
-#stage #bootRetry:hover {
-  background: #ff9867;
+#stage #splash[data-phase='error'] .liftFoot {
+  bottom: max(3%, env(safe-area-inset-bottom));
+  background: white;
+  padding: 6px;
+  text-align: center;
 }
-#stage #bootRetry:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 3px;
-}
-#splash .snowLine {
-  transform: translateY(calc(-390px + var(--snow) * 390px));
-  transition: transform 0.36s ease-out;
-}
-#splash .snowBank {
-  transform: translateY(calc(102px - var(--snow) * 213px));
-  transition: transform 0.46s ease-out;
-}
-#splash .snowStream {
-  transform: translate(810px, 468px);
-}
-#splash .swJet {
-  transform: translate(-130px, -89px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  #splash .swJet {
-    animation: snowJet 1.35s var(--delay) linear infinite;
+@container (max-height:500px) {
+  #splash .liftFoot {
+    bottom: max(2%, env(safe-area-inset-bottom));
   }
-  #splash .snowPlume {
-    transform-origin: 811px 469px;
-    animation: snowPuff 1.15s ease-in-out infinite alternate;
+  #splash .liftLogo {
+    top: 11%;
   }
-  #splash .swDrift {
-    animation: snowDrift var(--speed) var(--delay) linear infinite;
-  }
-  #splash .snowFan {
-    animation: spinFan 0.84s linear infinite;
-  }
-  #splash .snowHead {
-    transform-origin: 0 45px;
-    animation: swNod 2.45s ease-in-out infinite;
-  }
-  #splash .snowPaw {
-    animation: swTap 2.45s ease-in-out infinite;
-  }
-  #splash .snowTurbo {
-    animation: swTap 2.45s ease-in-out infinite;
-  }
-  #splash .snowScarf {
-    transform-origin: 77px 40px;
-    animation: swWind 1.32s ease-in-out infinite alternate;
-  }
-  #splash .snowPom {
-    transform-origin: 54px -234px;
-    animation: swWind 0.65s ease-in-out infinite alternate;
-  }
-}
-#stage.ready #splash *,
-#stage #splash[data-phase='error'] * {
-  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  #stage #splash,
-  #stage #splash * {
-    transition: none !important;
-  }
-}
-@keyframes snowPuff {
-  to {
-    transform: scale(1.085, 0.94) skewX(4deg);
-  }
-}
-@keyframes snowJet {
-  0% {
-    transform: translate(0, 0) scale(0.43);
-    opacity: 0.2;
-  }
-  12% {
-    transform: translate(-51px, -38px) scale(0.89);
-    opacity: 0.96;
-  }
-  44% {
-    transform: translate(-159px, -122px) scale(1.22);
-    opacity: 0.95;
-  }
-  72% {
-    transform: translate(-226px, -144px) scale(1.78);
-    opacity: 0.88;
-  }
-  100% {
-    transform: translate(-288px, -93px) scale(2.44);
-    opacity: 0;
-  }
-}
-@keyframes snowDrift {
-  from {
-    translate: 21px -45px;
-    opacity: 0;
-  }
-  18%,
-  82% {
-    opacity: var(--mist);
-  }
-  to {
-    translate: -18px 48px;
-    opacity: 0;
-  }
-}
-@keyframes spinFan {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes swNod {
-  0%,
-  28%,
-  100% {
-    transform: rotate(-1deg);
-  }
-  40% {
-    transform: translateY(7px) rotate(2deg);
-  }
-  72% {
-    transform: translateY(-3px) rotate(-4deg);
-  }
-}
-@keyframes swWind {
-  from {
-    transform: rotate(3deg);
-  }
-  to {
-    transform: rotate(-6deg);
-  }
-}
-@keyframes swTap {
-  0%,
-  27%,
-  61%,
-  100% {
-    transform: translateY(0);
-  }
-  38%,
-  49% {
-    transform: translateY(7px);
-  }
-}
-@container (aspect-ratio >= 1.11) and (height <= 550px) {
-  #splash::after {
-    background:
-      radial-gradient(ellipse 62% 44% at 7% 94%, #061b2ffa 15%, #061b2fea 60%, transparent 91%),
-      linear-gradient(90deg, #061c32f7, #08243df5 21%, #08233cd9 30%, #09264199 36%, transparent 44%),
-      linear-gradient(to top, #0a203698, transparent 16%);
-  }
-  #splash .snowWordmark {
-    font-size: clamp(22px, 6.6cqh, 32px);
-  }
-  #splash .snowTitle {
-    top: 45.8%;
-  }
-  #splash .snowTitle p {
-    font-size: clamp(12px, 1.76cqw, 16px);
-    max-width: 32.5cqw;
-    margin-top: 3.3cqh;
-  }
-  #splash .snowStatus {
-    width: min(34.5cqw, 62cqh);
-    bottom: max(9.4cqh, 32px, env(safe-area-inset-bottom));
-  }
-  #splash #boot {
-    font-size: clamp(11.7px, 1.86cqw, 14px);
-  }
-  #splash #bootCount {
-    font-size: 10px;
-  }
-  #splash #bootMeter {
-    margin: 10px 0;
-  }
-  #splash[data-phase='error'] .snowTitle {
-    top: 37%;
-  }
-  #splash[data-phase='error'] .snowTitle p {
-    display: none;
-  }
-  #splash[data-phase='error'] .snowStatus {
-    bottom: max(7cqh, env(safe-area-inset-bottom), 17px);
-    width: min(40cqw, 65cqh);
-  }
-  #stage #bootRetry {
-    margin-top: 7px;
-    padding: 10px 13px;
-    font-size: 13px;
-  }
-}
-@container (aspect-ratio >= 1.11) and (aspect-ratio < 1.45) {
-  #splash .snowTitle p {
-    max-width: 30cqw;
-  }
-  #splash .snowTitle strong {
-    font-size: 8cqw;
-  }
-  #splash .snowStatus {
-    width: 33cqw;
-  }
-  #splash #boot {
-    font-size: clamp(11px, 2.1cqw, 18px);
-  }
-  #splash #bootCount {
-    font-size: clamp(10px, 1.65cqw, 15px);
-  }
-  #splash .snowMessage {
-    gap: 5px;
-  }
-}
-@container (aspect-ratio >= 1.11) and (height < 300px) {
-  #splash .snowTitle p {
-    display: none;
-  }
-  #splash .snowWordmark {
-    top: 11px;
-    font-size: 18px;
-  }
-  #splash .snowTitle strong {
-    font-size: min(8cqw, 12cqh);
-  }
-  #splash[data-phase='error'] .snowTitle {
-    top: 35%;
-  }
-  #stage #bootRetry {
-    min-height: 36px;
-  }
-}
-@container (aspect-ratio >= 1.11) and (width < 460px) {
-  #splash #bootCount {
-    font-size: 10px;
-  }
-  #splash .snowStatus {
-    width: 36cqw;
-  }
-  #splash .snowTitle p {
-    max-width: 29cqw;
-  }
-  #stage #bootRetry {
-    padding: 10px;
-  }
-}
-@container (aspect-ratio < 1.11) {
-  #stage #snowScene {
-    left: 50%;
-    top: 56%;
-    translate: -68% -50%;
-    width: min(176cqw, 107cqh);
-  }
-  #splash::after {
-    background:
-      linear-gradient(to top, #071c33 0%, #09243bed 10%, #14355499 18%, transparent 26%),
-      linear-gradient(to bottom, #061c32cc, #0b2b478c 23%, #0b2b4747 33%, transparent 41%);
-  }
-  #splash .snowWordmark,
-  #splash .snowTitle,
-  #splash .snowStatus {
-    left: 50%;
-    translate: -50% 0;
-  }
-  #splash .snowWordmark {
-    top: max(5.5cqh, env(safe-area-inset-top), 18px);
-    font-size: clamp(23px, min(7.6cqw, 4.2cqh), 49px);
-  }
-  #splash .snowTitle {
-    top: max(14cqh, env(safe-area-inset-top) + 60px);
-    text-align: center;
-    width: 96%;
-  }
-  #splash .snowTitle strong {
-    font-size: clamp(34px, min(18.9cqw, 8.35cqh), 132px);
-    line-height: 0.91;
-  }
-  #splash .snowTitle p {
-    margin-top: 1.66cqh;
-    font-size: clamp(12px, min(3.9cqw, 2.1cqh), 23px);
-    text-shadow: 0 1px 5px #0f2c46;
-  }
-  #splash .snowStatus {
-    bottom: max(7.5cqh, 32px, env(safe-area-inset-bottom) + 21px);
-    width: min(81cqw, 66cqh);
-  }
-  #splash #boot {
-    font-size: clamp(13px, 1.84cqh, 24px);
-  }
-  #splash #bootCount {
-    font-size: clamp(11px, 1.44cqh, 19px);
-  }
-  #splash #bootMeter {
-    margin: 1.6cqh 0 1.4cqh;
-  }
-  #stage #splash[data-phase='error'] .snowStatus {
-    bottom: max(3.5cqh, env(safe-area-inset-bottom), 12px);
-    text-align: center;
-  }
-  #splash[data-phase='error'] .snowMessage {
-    justify-content: center;
-  }
-  #splash[data-phase='error']::after {
-    background:
-      linear-gradient(to top, #071c33 0%, #09243bed max(12%, 85px), transparent max(30%, 164px)),
-      linear-gradient(to bottom, #061c32cc, #0b2b478c 23%, #0b2b4747 33%, transparent 41%);
-  }
-  #stage #bootRetry {
-    margin-top: 10px;
-  }
-}
-@container (aspect-ratio < 1.11) and (height < 460px) {
-  #splash .snowTitle p {
-    display: none;
-  }
-  #splash .snowTitle strong {
-    font-size: 8.7cqh;
-  }
-  #splash .snowWordmark {
-    top: max(3.2cqh, env(safe-area-inset-top), 8px);
-    font-size: 20px;
-  }
-  #splash .snowTitle {
-    top: max(13cqh, env(safe-area-inset-top) + 35px);
-    width: max-content;
-  }
-  #splash .snowStatus {
-    width: 77cqw;
-    bottom: max(30px, env(safe-area-inset-bottom) + 10px);
-  }
-  #stage #bootRetry {
-    min-height: 38px;
-    padding: 11px 15px;
-    margin-top: 6px;
-    font-size: 13px;
+  #stage #splash {
+    transition: none;
   }
 }
 @media (scripting: none) {
-  #stage #splash .snowStatus {
+  #stage #splash .liftFoot {
     display: none;
   }
-  #stage #splash * {
-    animation-play-state: paused;
-  }
   #stage noscript {
-    left: 4%;
-    bottom: 6%;
-    right: 4%;
-    padding: 14px 18px;
-    background: #08243df2;
-    text-align: center;
-    border-radius: 8px;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: 12;
+    background: white;
+    color: #172e45;
   }
 }

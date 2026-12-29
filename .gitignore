@@ -12,8 +12,10 @@ datos/aux_sierra.npy
 .cache/
 
 # El juego se reconstruye con npm run build
+/dist/
 /index.html
 /Cerler-ligero.html
+/Ver-remonte.html
 /datos/Vista.html
 /terreno/base.js
 /terreno/jornada.js

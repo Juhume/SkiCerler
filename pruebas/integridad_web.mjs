@@ -1,0 +1,56 @@
+// Compara los datos de las dos ediciones después de deshacer el empaquetado.
+// npm run build:web && node pruebas/integridad_web.mjs [directorio-de-referencia]
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { isDeepStrictEqual } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const previous = resolve(process.argv[2] || root);
+const old = (name) => fs.readFileSync(resolve(previous, name));
+const web = (name) => fs.readFileSync(resolve(root, 'dist', name));
+const decode = (path) => JSON.parse(inflateSync(web(path)));
+function dataset(raw) {
+  const block = raw
+    .toString()
+    .split('<script type="application/json" id="dataset">')[1]
+    .split('</script>')[0];
+  return JSON.parse(block);
+}
+function payload(file, func) {
+  const str = old('terreno/' + file + '.js')
+    .toString()
+    .trim();
+  const start = 'window.' + func + '(';
+  assert.ok(str.startsWith(start) && str.endsWith(');'));
+  return JSON.parse(str.slice(start.length, -2));
+}
+function compare(label, a, b) {
+  assert.ok(isDeepStrictEqual(a, b), 'Distinto contenido de ' + label);
+}
+const local = dataset(old('index.html'));
+const page = web('index.html').toString();
+assert.ok(page.includes('data-src="recursos/estacion.bin"'));
+assert.ok(!page.includes('data:image/webp;base64,'));
+assert.ok(!page.includes('/*DATA*/') && !page.includes('/*STYLE*/'));
+const { dayUrl, terrain: urls, ...initial } = decode('recursos/estacion.bin');
+const uri = (key) => 'data:image/webp;base64,' + web(key).toString('base64');
+const images = ['light', 'cover', 'horizon', 'pines', 'map'];
+for (const key of images) initial[key] = uri(initial[key]);
+for (const key of Object.keys(initial.materials)) initial.materials[key] = uri(initial.materials[key]);
+compare('la estación de inicio', local, initial);
+const terrain = { layers: decode(urls.url), light: uri(urls.light), map: uri(urls.map) };
+compare('las tres mallas de relieve, luz y mapa', payload('base', 'cerlerBase'), terrain);
+compare('la nieve de Jornada', payload('jornada', 'cerlerSnow'), decode(dayUrl));
+for (let j = -7; j < 7; j++)
+  for (let i = -8; i < 8; i++) {
+    const path = 'terreno/' + i + '_' + j + '.js';
+    assert.ok(web(path).equals(old(path)), path);
+  }
+console.log(
+  'Datos idénticos · ' +
+    (images.length + Object.keys(initial.materials).length) +
+    ' imágenes iniciales, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
+);

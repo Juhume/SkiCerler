@@ -12,7 +12,11 @@ Este juego independiente recrea el entorno de Cerler a escala real. Puedes encad
 
 En escritorio se pueden abrir los HTML directamente desde disco. Si el dispositivo abre una previsualización que impide ejecutar JavaScript, utiliza un navegador con JavaScript y WebGL 2 o WebAssembly. Para alojar el juego en una web estática basta copiar `index.html` y `terreno/` manteniendo sus nombres y rutas. La edición ligera se puede alojar sola. No se necesita un servicio de juego, una cuenta, un CDN ni un proceso de compilación para jugar.
 
-El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Al abrir Jornada por primera vez solicita también `terreno/jornada.js` (8,05 MiB antes de la compresión HTTP). Este archivo contiene la nieve de las bajadas. La edición ligera ya la lleva dentro. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
+La silla sube durante la preparación de la estación. Cuando aparece **Pistas listas**, los dos esquiadores se bajan. Para omitir la llegada puedes tocar la pantalla. **Intro** abre la bajada y **J** abre Jornada. Con movimiento reducido o un enlace directo el juego entra sin esperar al desembarque.
+
+Al abrir `index.html` desde el disco, la vista de inicio carga a continuación el detalle general de 4 m. En la web, la descarga espera hasta que elijas pista, entres en la estación o selecciones calidad Alta. Los puntos de contacto de las contrarrelojes ya están en la carga inicial. Las teselas de 50 cm se piden según la posición. Jornada carga su propia nieve al entrar. La edición de un solo archivo ya la lleva dentro.
+
+Si se mueve solo el `index.html` de la edición local, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
 
 **Portátiles Linux con NVIDIA PRIME.** Desde la carpeta descomprimida, `sh Jugar-con-NVIDIA.sh` abre el mismo juego web con Chrome o Chromium y solicita la tarjeta dedicada. El lanzador utiliza Python 3 para resolver la dirección local. Las marcas y preferencias se guardan en un perfil propio. Pulsa **I** durante una bajada para comprobar la gráfica detectada. El navegador y el sistema tienen la última palabra sobre la GPU disponible.
 
@@ -182,6 +186,15 @@ npm test
 ```
 
 El comando de compilación genera las dos ediciones, la vista incrustada, la base de terreno y la nieve de la jornada. Las teselas ya están hechas. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
+
+### Compilar la pantalla de carga y la web
+
+`npm run build:web -- --visor-carga` genera también dos salidas destinadas a usos distintos.
+
+- `Ver-remonte.html` incluye solo el dibujo y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
+- `dist/` contiene la web para servir mediante HTTP o HTTPS, incluida la cartografía. Conserva juntas las carpetas `recursos/` y `terreno/`. Las imágenes WebP y las fuentes viajan por separado. Los archivos `.bin` contienen JSON comprimido con zlib que descomprime el juego. Sírvelos como archivos binarios, sin añadirles manualmente una cabecera `Content-Encoding`. Para jugar desde disco se mantienen las dos ediciones anteriores.
+
+`node pruebas/integridad_web.mjs` compara los datos de las ediciones local y web, incluidas las 224 teselas. Con Playwright para Python, `python pruebas/visor_remonte.py` recorre los controles y las poses en seis tamaños. `python pruebas/inicio_web.py` comprueba en un navegador qué archivos carga la portada y verifica que el detalle se active al jugar. Usa rutas interceptadas y archivos locales. Admite `--motor firefox`, `--motor webkit`, `--caso jornada`, `--caso explora`, `--caso visita` y `--alternativo` para el lector sin descompresión nativa.
 
 ### Preparar las herramientas de Blender
 
