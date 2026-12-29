@@ -135,6 +135,10 @@ export class CloudLayer {
     u.skyVolume.value = enabled;
     if (!enabled) {
       this.lastLight = null;
+      if (this.buffers) {
+        this.buffers.forEach((b) => b.dispose());
+        this.buffers = this.u.history.value = u.clouds.value = null;
+      }
       return;
     }
     const ratio = Math.min(

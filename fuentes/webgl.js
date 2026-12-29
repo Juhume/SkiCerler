@@ -300,7 +300,11 @@ export class WebScene {
     u.glow.value.fromArray(light.glow);
     u.cloudiness.value = light.cloudy;
     u.mist.value = light.mist;
-    u.dome.value = this.skies[light.map];
+    const sky = this.skies[light.map];
+    // Las cuatro panorámicas no se mezclan. No retener la copia de GPU
+    // de otra hora del día en memoria compartida del móvil.
+    if (this.compact && u.dome.value !== sky) u.dome.value?.dispose();
+    u.dome.value = sky;
   }
   raceLine(course) {
     // Usar el eje redondeado en pantalla, manteniendo el trazado original en datos.
@@ -432,6 +436,7 @@ export class WebScene {
       if (this.race === live) this.resize(this.w, this.h);
     }
     if (this.race === live) return;
+    if (live && this.compact) this.ground.dispose();
     this.race = live;
     this.samples = this.elapsed = 0;
     if (this.budget) {
@@ -572,7 +577,9 @@ export class WebScene {
     const p = camera.position;
     const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
     const desired = live ? this.raceGround() : isNear ? this.close : this.ground;
-    const g = this.transition.select(desired, camera, live && this.budget && !this.countdown);
+    const continuous = live && this.wasLive && !state.cut;
+    this.wasLive = live;
+    const g = this.transition.select(desired, camera, continuous && this.budget && !this.countdown);
     const u = this.u;
     if (!live)
       g.range = isNear
@@ -645,6 +652,14 @@ export class WebScene {
     u.hasResort.value = this.resort.active;
     u.snowKind.value = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
     if (u.showLines.value) this.setupLines(g.above, state);
+    else if (live && this.lines) {
+      // La ruta de la portada usa un lienzo y una textura de 2048 o
+      // 4096 píxeles de lado. En pista las huellas usan su propio mapa.
+      u.tracks.value.dispose();
+      u.tracks.value = null;
+      this.lines.width = this.lines.height = 1;
+      this.lines = null;
+    }
     const uploaded =
       g.reused && this.lastGround === g
         ? { draws: this.stats.draws, changed: 0 }

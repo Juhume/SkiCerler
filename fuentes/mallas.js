@@ -20,6 +20,7 @@ import {
   LinearFilter,
   LessEqualCompare,
   NearestFilter,
+  RedFormat,
   UnsignedIntType,
 } from 'three';
 import { receiveSun, lightUniforms, lightSkier } from './sombras.js';
@@ -508,12 +509,18 @@ export class Batches {
     u.hasShade.value = enabled;
     if (!enabled) {
       this.shadowStats = null;
+      if (this.target && this.render.race && this.render.quality === 'baja') {
+        this.target.dispose();
+        this.target = u.sceneryDepth.value = null;
+      }
       return;
     }
     const dim = high ? 2048 : explore && !this.render.compact ? 1536 : 1024;
     if (!this.target || this.target.width !== dim) {
       this.target?.dispose();
       const target = (this.target = new WebGLRenderTarget(dim, dim, {
+        // Sólo se lee la profundidad de este mapa.
+        format: RedFormat,
         minFilter: NearestFilter,
         magFilter: NearestFilter,
         depthBuffer: true,

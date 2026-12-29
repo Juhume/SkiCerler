@@ -8,6 +8,7 @@ import {
   Matrix4,
   Mesh,
   OrthographicCamera,
+  RedFormat,
   Scene,
   ShaderMaterial,
   Vector3,
@@ -109,7 +110,7 @@ export class CharacterShadows {
       const depth = new DepthTexture(size, size);
       depth.minFilter = depth.magFilter = LinearFilter;
       depth.compareFunction = LessEqualCompare;
-      this.target = new WebGLRenderTarget(size, size, { depthTexture: depth });
+      this.target = new WebGLRenderTarget(size, size, { format: RedFormat, depthTexture: depth });
       u.bodyDepth.value = depth;
       u.bodyPixel.value = 1 / size;
     }
