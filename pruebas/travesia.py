@@ -101,6 +101,12 @@ def run(browser):
     assert test("a.view==='cine'&&!a.day.active&&t.run===a.run")
     assert test("t.director.mode") == ("seguimiento" if opt.reducido else "cine")
     assert test("t.run.freeSki&&t.run.mode==='guia'")
+    assert page.evaluate("""() => {
+        const a = cerler, ticks = a.run.ticks;
+        const resumed = a.lastFrame = performance.now();
+        a.tick(resumed - 180, false);
+        return a.lastFrame === resumed && a.run.ticks === ticks;
+    }""")
     page.keyboard.press("i")
     wait("!t.ui.meter.panel.hidden && /^\\d+ FPS/.test(t.ui.meter.rate.textContent)")
     wait(

@@ -50,6 +50,7 @@ def summarize(row):
     inputs = row["inputs"]
     sent = [k["sent"] for k in inputs if "sent" in k]
     return {
+        "prepareMs": round(row["prepareMs"], 2),
         "total": frames(stamps),
         "submitted": frames(row["submissions"]),
         "after3_5s": frames([t for t in stamps if t >= row["start"] + 3500]),
@@ -69,13 +70,15 @@ def exercise(page, opts, section, width, height):
     index, fraction = SECTIONS[section]
     mode = "guia" if section == "silla" else opts.control
     # El salto al punto de partida y la carga del tramo no son tiempo de bajada.
-    page.evaluate(
+    preparation = page.evaluate(
         """async ([i, f, quality])=>{
         const a=cerler,t=a.journey;
         t.pause(true);
         if(a.quality!==quality) a.setQuality(quality);
+        const start=performance.now();
         await t.go(i,f);
         if(t.failure) throw Error('No se pudo preparar el tramo.');
+        return performance.now()-start;
     }""",
         [index, fraction, opts.calidad],
     )
@@ -123,6 +126,7 @@ def exercise(page, opts, section, width, height):
     page.wait_for_timeout(max(0, (end - time.monotonic()) * 1000))
     row = page.evaluate("endSkiSample()")
     row["control"] = mode
+    row["prepareMs"] = preparation
     report = summarize(row)
     if mode != "guia":
         assert report["answered"] > 0, "No se registraron virajes"

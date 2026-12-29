@@ -599,8 +599,12 @@ export class WebScene {
     else if (prev === 2 && fps < 26) this.constrained = true;
     if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
   }
+  cinemaRange(camera, photo) {
+    const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
+    return Math.round(232 * zoom * (photo ? 1.19 : 1));
+  }
   raceGround() {
-    const { quality, slow } = this.budget?.fresh ? this.budget.initial : this;
+    const { quality, slow } = this.budget?.fresh ? this.budget.initial : (this.budget?.active ?? this);
     const g = quality === 'alta' ? this.close : this.fast;
     g.range = g === this.close ? 232 : slow === 2 || quality === 'baja' ? 71 : slow === 1 ? 83 : 96;
     return g;
@@ -690,8 +694,7 @@ export class WebScene {
     // Un teleobjetivo aumenta el tamaño en pantalla de los bloques del valle.
     // Conservar la pendiente medida al acercarnos y en las copias impresas.
     if (this.quality === 'alta' && g === this.close && (state.cinema || state.photo)) {
-      const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
-      g.range = Math.round(232 * zoom * (state.photo ? 1.19 : 1));
+      g.range = this.cinemaRange(camera, state.photo);
     }
     const blocks = g.update(camera, live && !state.cut);
     u.inv.value.copy(camera.projectionMatrixInverse);

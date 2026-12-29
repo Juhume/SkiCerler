@@ -1192,8 +1192,11 @@ class App {
   }
   tick(now, animate = true) {
     if (animate) requestAnimationFrame((t) => this.tick(t));
-    if (this.contextLost) return;
-    const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
+    // Tras una carga, una foto o una pausa puede quedar pendiente un
+    // refresco anterior a la reanudación. Retroceder el reloj aquí haría
+    // avanzar al jugador de golpe en el siguiente intervalo.
+    if (this.contextLost || now < this.lastFrame) return;
+    const dt = Math.min((now - this.lastFrame) / 1000, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
     if (this.journey.active) return this.journey.frame(dt, now);
     if (this.watch.active) return this.watch.frame(dt, now);

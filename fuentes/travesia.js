@@ -136,6 +136,33 @@ export class Journey {
     this.state.track = course;
     this.state.skiing = true;
   }
+  async prepareOpening(token) {
+    const { app: a } = this;
+    const r = a.render;
+    if (!r.gpu || document.hidden || a.contextLost) return;
+    // Calcular la vista de entrada sin dar un paso de física. Se puede
+    // cancelar la búsqueda mientras se construye el relieve de destino.
+    if (this.ride) this.liftStep(0);
+    else this.skiStep(0, performance.now());
+    const camera = a.rig.cam;
+    // Un enlace directo no ha tenido el tiempo de precarga de la portada.
+    r.prepareMaterials(camera, a.sports.player);
+    const g = r.raceGround();
+    const range = g === r.close ? r.cinemaRange(camera, false) : g.range;
+    const work = g.preload(camera, a.dem.snow, range);
+    let deadline = performance.now() + 8;
+    while (!work.next().done) {
+      if (performance.now() < deadline) continue;
+      await (window.scheduler?.yield?.() ?? nextFrame());
+      if (this.pending !== token || a.contextLost || document.hidden) return;
+      deadline = performance.now() + 8;
+    }
+    // El tramo queda listo al tener su primera vista en el lienzo.
+    // Los mandos y la física siguen detenidos durante la subida de las
+    // mallas y texturas. Se ve el contador de carga si tarda más de 340 ms.
+    this.drawScene(true);
+    return true;
+  }
   async go(index, fraction = 0) {
     if (!this.active) return;
     const a = this.app,
@@ -188,14 +215,17 @@ export class Journey {
         const shot = this.director.shots.findLast((p) => this.time >= p.start);
         if (shot && this.time >= shot.end) this.until = this.time + 8;
       }
+      const drawn = await this.prepareOpening(token);
+      if (this.pending !== token) return;
       this.pending = null;
       this.failure = false;
-      this.fresh = true;
+      this.fresh = !drawn;
       this.ui.caption();
       this.ui.transport();
       a.render.budget?.reset();
-      a.dirty = true;
+      a.dirty = !drawn;
       a.lastFrame = performance.now();
+      if (drawn) this.ui.update(a.lastFrame);
       // Anticipar una sola matriz. Pista y telesilla comparten la misma cola.
       for (let i = 1; i < legs.length; i++) {
         const next = legs[(this.leg.index + i) % legs.length].route;
@@ -360,6 +390,18 @@ export class Journey {
     a.sports.render(pose, null, external, dt);
     return s.completed;
   }
+  drawScene(cut) {
+    const { app: a } = this;
+    this.state.still = this.paused;
+    this.state.cut = cut;
+    const { p, cam } = a.rig;
+    // En pista manda la nieve de cada descenso. Las sillas sí usan
+    // las teselas de 50 cm cuando están disponibles.
+    if (this.ride) a.dem.request(p.x, p.z, p.y - a.dem.get(p.x, p.z), a.render.quality);
+    a.resort.prepare(cam, this.state);
+    a.render.render(cam, this.state);
+    if (this.run) a.sports.after(a.input);
+  }
   frame(elapsed, now) {
     const { app: a } = this;
     if (document.hidden || this.pending || this.failure) return;
@@ -369,21 +411,17 @@ export class Journey {
       return;
     }
     a.dirty = false;
-    const dt = this.paused || this.fresh ? 0 : elapsed;
+    const first = this.fresh;
+    const dt = this.paused || first ? 0 : elapsed;
     this.ui.idle(dt);
     const done = this.ride ? this.liftStep(dt) : this.skiStep(dt, now);
-    this.state.still = this.paused;
-    this.state.cut = this.director.cut || this.fresh;
     this.fresh = false;
     if (dt > 0) a.render.tune?.(dt, false);
-    const { p, cam } = a.rig;
-    // Igual que en Jornada, la nieve propia de la pista da la cota
-    // durante todo el descenso. Las sillas sí usan el terreno de 50 cm.
-    if (this.ride) a.dem.request(p.x, p.z, p.y - a.dem.get(p.x, p.z), a.render.quality);
-    a.resort.prepare(cam, this.state);
-    a.render.render(cam, this.state);
-    if (this.run) a.sports.after(a.input);
+    this.drawScene(this.director.cut || first);
     this.ui.update(now);
+    // El coste de crear el primer dibujo sigue en el contador de FPS.
+    // El jugador no debe avanzar a ciegas durante esa preparación.
+    if (first) a.lastFrame = performance.now();
     if (done && !this.paused) this.go(this.leg.index + 1);
   }
 }
