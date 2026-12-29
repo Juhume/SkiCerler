@@ -11,11 +11,14 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("dist", nargs="?", type=Path, default=Path("dist"))
 parser.add_argument(
+    "--url", help="Probar la entrega HTTPS del mismo dist/ con un perfil aislado."
+)
+parser.add_argument(
     "--motor", choices=("chromium", "firefox", "webkit"), default="chromium"
 )
 parser.add_argument(
     "--caso",
-    choices=("pista", "jornada", "visita", "explora", "anterior", "clasica"),
+    choices=("pista", "libre", "jornada", "visita", "explora", "anterior", "clasica"),
     default="pista",
 )
 parser.add_argument(
@@ -29,7 +32,9 @@ parser.add_argument("--reducir", action="store_true")
 opts = parser.parse_args()
 root = opts.dist.resolve()
 case = opts.caso
-base = "https://cerler.test/"
+base = opts.url.rstrip("/") + "/" if opts.url else "https://cerler.test/"
+if not base.startswith("https://"):
+    parser.error("Se esperaba un origen HTTPS.")
 requested = []
 errors = []
 files = {}
@@ -44,11 +49,89 @@ def serve(route):
         return route.abort()
     files[path] = file.stat().st_size
     requested.append(path)
-    route.fulfill(path=file)
+    if opts.url:
+        route.continue_()
+    else:
+        route.fulfill(path=file)
 
 
 def total():
     return sum(files[key] for key in requested)
+
+
+def free_run(page):
+    # La bajada usa la pista, física y detección de obstáculos reales.
+    # Un reloj controlado permite repetir las mismas pulsaciones en móvil.
+    status = page.evaluate("""() => {
+        const a = cerler;
+        a.selectCourse(1290234898);
+        a.mode = 'guia';
+        a.company = false;
+        a.freeSki = true;
+        a.play(true);
+        a.run.advance(3);
+        for(let i=0; i<6; i++) {
+            a.run.advance(.5, {steer: i%2 ? 1 : -1, digital: true});
+            a.run.advance(.5);
+        }
+        a.count = -1;
+        a.updateRide(0);
+        // Consultar el indicador antes de que otro fotograma pueda agotar
+        // la ventana de cuatro segundos para encadenar la curva siguiente.
+        const box=document.querySelector('#turnSeries'), el=box.getBoundingClientRect();
+        return [box.innerText, !box.hidden && getComputedStyle(box).visibility==='visible' &&
+            el.width>0 && el.height>0 && el.left>=0 && el.top>=0 &&
+            el.right<=innerWidth && el.bottom<=innerHeight, a.run.recovered,
+            a.challenge.goal, a.bestSeries, a.day.log.bestTurns];
+    }""")
+    assert "6 seguidos" in status[0] and "izquierda" in status[0], status
+    assert status[1:] == [True, 0, 3, 0, 0], status
+    series = page.locator("#turnSeries")
+    page.evaluate("cerler.run.advance(90)")
+    page.wait_for_function("cerler.dialog.opened==='finish'")
+    assert "Has enlazado 6 virajes" in page.locator("#dialog").inner_text()
+    assert page.evaluate("""() => {
+        const a=cerler;
+        return +localStorage.getItem('cerler.v1.'+a.seriesKey)===6 &&
+          !a.best && !a.day.log.bestTurns && !a.run.recovered;
+    }""")
+    page.get_by_role("button", name="Volver al inicio", exact=True).click()
+    assert "6 virajes" in page.locator("#homeBest").text_content()
+    page.locator('#bar [data-action="records"]').click()
+    assert "Mejor serie · 6 virajes" in page.locator("#dialog").inner_text()
+    page.locator('#dialog [data-action="play"]').click()
+    assert page.evaluate("cerler.challenge.goal===7 && cerler.run.turns.best===0")
+    page.locator("#pauseBtn").click()
+    toggle = page.locator('#dialog [data-toggle="turns"]')
+    if not toggle.is_visible():
+        page.locator("#dialog .prefs summary").click()
+    toggle.uncheck()
+    assert page.evaluate("!cerler.showTurns")
+    assert page.evaluate("""() => {
+        const a = cerler;
+        a.action('resume');
+        a.action('restart');
+        a.run.advance(3);
+        a.run.advance(.5, {steer: 1, digital: true});
+        a.updateRide(0);
+        return a.run.turns.total===1 && document.querySelector('#turnSeries').hidden;
+    }""")
+    assert page.evaluate("""() => {
+        const a=cerler;
+        a.turnBests.clear();
+        if (a.bestSeries!==6) return false;
+        a.surface='dura';
+        if (a.bestSeries) return false;
+        a.surface='pista';
+        a.mode='libre';
+        if (a.bestSeries) return false;
+        a.mode='guia';
+        a.freeSki=false;
+        a.play(true);
+        return !a.run.turns && !a.best && a.bestSeries===6;
+    }""")
+    assert series.is_hidden() and page.locator("#timer").is_visible()
+    print("Seis virajes en Ampriu, objetivo siguiente, ajustes y marcas independientes")
 
 
 with sync_playwright() as pw:
@@ -99,7 +182,7 @@ with sync_playwright() as pw:
         page.wait_for_function("document.getElementById('splash').hidden")
     if case == "anterior":
         page.wait_for_function("cerler.full")
-    if case in {"pista", "explora", "clasica", "anterior"}:
+    if case in {"pista", "libre", "explora", "clasica", "anterior"}:
         page.wait_for_function("!cerler.flight?.active")
         assert page.evaluate("cerler.view==='home'")
         print(
@@ -117,7 +200,9 @@ with sync_playwright() as pw:
                 assert len([k for k in requested if k.endswith(".webp")]) == 17, (
                     requested
                 )
-            if case == "explora":
+            if case == "libre":
+                free_run(page)
+            elif case == "explora":
                 page.locator("button[data-action='explore']").first.click()
                 page.wait_for_function("cerler.view==='explore'")
             else:

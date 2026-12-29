@@ -1242,7 +1242,9 @@ class App {
 }
 async function start() {
   const script = $('#dataset');
-  const data = script.dataset.src ? await readPack(script.dataset.src) : JSON.parse(script.textContent);
+  const data = script.dataset.src
+    ? await readPack(script.dataset.src, script.pending)
+    : JSON.parse(script.textContent);
   script.remove();
   const app = new App(data);
   await app.start();

@@ -33,6 +33,9 @@ function compare(label, a, b) {
 const local = dataset(old('index.html'));
 const page = web('index.html').toString();
 assert.ok(page.includes('data-src="recursos/estacion.bin"'));
+assert.equal(page.match(/id="dataset"/g)?.length, 1);
+assert.equal(page.match(/recursos\/estacion\.bin/g)?.length, 1);
+assert.ok(page.indexOf('id="dataset"') < page.indexOf('</head>'));
 assert.ok(!page.includes('data:image/webp;base64,'));
 assert.ok(!page.includes('/*DATA*/') && !page.includes('/*STYLE*/'));
 const { dayUrl, terrain: urls, ...initial } = decode('recursos/estacion.bin');

@@ -31,10 +31,13 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   for (const name of ['light', 'map', 'cover', 'pines', 'horizon'])
     initial[name] = image(name, startup[name]);
   const url = pack('recursos/estacion', initial);
-  // Mientras se dibuja la subida el navegador puede traer el relieve y
-  // las texturas grandes. El juego verificará cada imagen con Image.decode.
+  // Iniciar una sola petición al leer la cabecera. WebKit podía volver a
+  // descargar la estación al pasar de preload a fetch sin caché HTTP.
   const preloads = [
-    '<link rel="preload" as="fetch" crossorigin href="' + url + '">',
+    '<script id="dataset" data-src="' +
+      url +
+      '">' +
+      'document.currentScript.pending=fetch(document.currentScript.dataset.src).catch(()=>null)</script>',
     ...[initial.horizon, initial.cover, initial.light, initial.materials.sol_lejano].map(
       (src) => '<link rel="preload" as="image" fetchpriority="low" href="' + src + '">'
     ),
@@ -46,7 +49,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const html = template
     .replace('/*STYLE*/', () => compact.code)
     .replace('</head>', preloads + '\n</head>')
-    .replace('id="dataset">/*DATA*/', 'id="dataset" data-src="' + url + '">');
+    .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', html);
   for (let j = -7; j < 7; j++)
     for (let i = -8; i < 8; i++) {

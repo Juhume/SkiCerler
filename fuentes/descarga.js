@@ -2,8 +2,8 @@ import { unzlibSync } from 'fflate';
 
 // La distribución HTTP guarda JSON comprimido. El lector nativo descomprime
 // en flujo. El mismo decodificador que lee las cotas sirve en navegadores antiguos.
-export async function readPack(url) {
-  const response = await fetch(url);
+export async function readPack(url, pending) {
+  const response = (await pending) ?? (await fetch(url));
   if (!response.ok) throw Error('No se pudo cargar ' + url + ' (' + response.status + ')');
   if (response.body && typeof DecompressionStream !== 'undefined') {
     return new Response(response.body.pipeThrough(new DecompressionStream('deflate'))).json();
