@@ -2,6 +2,59 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.4.0
+
+29 de diciembre de 2026
+
+**Un día en Cerler.** Entra por [Jornada](https://skicerler.vercel.app/#jornada) o pulsa **J**. Puedes empezar en El Molino o Ampriu, combinar nueve telesillas y 41 itinerarios de descenso y volver a la última parada guardada en el navegador. Las cuatro contrarrelojes, la práctica, el esquí libre y la exploración siguen disponibles.
+
+- La [nueva portada](UX.md) explica los tres modos, muestra **Jornada en curso** cuando hay una llegada guardada y deja a la vista **Esquiar** en los ajustes de una pantalla horizontal pequeña.
+- Las flechas de portada recorren las cuatro pistas. El [perfil interactivo](fuentes/perfil_pista.js) enlaza los 4.468 puntos de los perfiles con el relieve. En móvil se puede alternar entre las cifras y el gráfico.
+- Al intervenir en **Jornada**, cada canto gana agarre con la distancia bajo carga. Los cambios de apoyo se aprecian en las manos y en las huellas. Prueba a añadir **Mayús** mientras giras. La frenada combina cuña y derrape en paralelo según tu dirección y velocidad. Las contrarrelojes conservan su modelo de referencia.
+- En **Mirador**, prueba el [reto de virajes](fuentes/virajes.js). Alterna izquierda y derecha para encadenar tres giros. El indicador propone superar tu mejor serie, se oculta en los cruces y se puede desactivar.
+- El [plano](fuentes/plano.js) muestra el trayecto elegido, los anteriores y las 15 zonas. Una lupa permite acercar la vista y recorrerla con el dedo, el ratón o las flechas. Los 41 itinerarios aprovechan 57 ejes de pista de OpenStreetMap. Hay tramos compartidos y combinaciones de varias pistas. Los enlaces a pie dentro de las 15 zonas se resuelven al iniciar el trayecto y su distancia es aproximada.
+- Para regresar al acceso de partida, abre el mapa y despliega **Vuelta a El Molino** o **Vuelta a Ampriu**. Puedes seguir la sugerencia o elegir otro desvío. Se recalcula en cada llegada.
+- En los cruces puedes girar hacia el ramal, elegirlo con **Q** o **E**, pulsar el destino o usar **LB** y **RB**. El cambio conserva el movimiento, las huellas y el tráfico. En el telesilla puedes viajar a bordo o desde fuera, acelerar y pasar directamente a la llegada.
+- Pulsa **M** o el altavoz del remonte para oír el paso por las pilonas, el cable y las terminales. Los impulsos se sincronizan con los 840 rodillos de subida representados en el modelo.
+- **Mi jornada** suma distancia recorrida en 3D, desnivel neto, tiempo en pista, número de bajadas y subidas y velocidad máxima. Solo se guardan trayectos completos. El contador de distancia excluye remontes, enlaces y recolocaciones.
+- El resumen indica cuáles de las 15 zonas has visitado. Tras la primera bajada, **Postal** prepara un PNG con tus cifras y los itinerarios sobre el relieve. Se genera en el navegador.
+- La web pide la [nieve de la jornada](datos/nieve_jornada.json) al entrar. La edición autónoma la incorpora. Se prepara la salida elegida por grupos de pistas y se reutiliza el detalle de pisado en una ventana de 320 × 320 m alrededor del esquiador. El motor y la simulación mantienen la [arquitectura web](DISENO.md#elección-de-tecnología-para-la-web).
+
+### Pruebas de recorrido
+
+La [comprobación de nieve](pruebas/nieve.mjs) compara los 1.828 bordes comunes de las 960 teselas y 3.250.468 alturas compartidas con las contrarrelojes. La [prueba física](pruebas/jornada.mjs) recorre las bajadas con guía y tráfico y contrasta el odómetro con las posiciones en cada paso. Prueba 37 cambios de ramal en cada modo y comprueba la detección por trayectoria en los 35 casos con separación suficiente a 24 m del cruce.
+
+La [prueba de navegador](pruebas/jornada.py) enlaza las 15 zonas, comprueba el zoom del plano y la serie de seis virajes de Mirador, recupera el objetivo de siete al recargar y regresa al crono. Su recorrido completo incluye nueve subidas y catorce bajadas. Se comprueba también la descarga de la postal, la selección de los cuatro perfiles y el acceso a los controles con la pantalla en horizontal. Para medir FPS se ejecuta por separado con `--medir`, sin adelantar el reloj de esquí.
+
+### Fluidez de Jornada
+
+Durante el primer ensayo se midieron dos compilaciones de desarrollo de la 1.4. La segunda prepara relieve mientras eliges la salida y da a Auto al menos seis imágenes en reposo al arrancar. Se utilizó Chrome 158.0.8127.107 sin ventana visible, WebGL 2, ventana virtual de 2560 × 1600, Auto, nieve pisada, primera persona y guía. Se empezó en El Molino y se eligió el desvío de Fontanals a Robellons. Los [resultados originales de salida y descenso](datos/jornada_14.json) incluyen los ajustes y los intervalos largos.
+
+| Trayecto y compilación | FPS | P95 en ms | P99 en ms | Máximo en ms | Intervalos de más de 50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mirador · inicial | 19,28 | 66,7 | 150,0 | 533,4 | 117 |
+| Mirador · preparación anticipada | 19,95 | 66,7 | 66,7 | 83,4 | 128 |
+| Robellons · inicial | 19,01 | 66,7 | 66,8 | 100,1 | 780 |
+| Robellons · preparación anticipada | 18,88 | 66,7 | 66,8 | 100,0 | 823 |
+
+La media de las dos bajadas fue de 19,06 y 19,07 FPS. En Mirador se redujo la mayor pausa en movimiento a cambio de ampliar la fase quieta de 0,75 a 1,64 s. Los intervalos de más de 50 ms aumentaron en las dos bajadas. El promedio global apenas cambió. Cada combinación se midió una vez.
+
+En este primer ensayo la RTX 4060 Laptop se mantuvo a 210 MHz y el controlador indicó `SW Thermal Slowdown` en las 296 muestras con actividad de GPU. El máximo entre los núcleos de CPU osciló entre 400 y 401 MHz. En la segunda tanda, Auto dibujó las dos bajadas a 903 × 564 internos. La resolución de la ventana y la de dibujo pueden ser distintas.
+
+### Con mayor frecuencia de CPU y GPU
+
+En las siguientes tandas, las frecuencias del equipo variaron y llegaron a 5 GHz en CPU y a más de 1,9 GHz en GPU. Se mantuvieron el mismo navegador y los ajustes de partida. La primera compilación reconstruía la malla de terreno en una imagen cuando cambiaba la calidad. La segunda preparaba la siguiente malla en varios pasos. La tercera incorporó la recuperación rápida de nitidez después de una caída breve.
+
+| Compilación | Descensos a tiempo real | FPS del conjunto | P99 más alto en ms | Máximo en ms | Intervalos de más de 50 ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Malla inmediata | Mirador y Robellons | 59,57 | 16,8 | 366,6 | 8 |
+| Malla gradual | Mirador, Cogulla, Robellons, Camino Les Pllanes y Les Pllanes | 59,61 | 16,8 | 200,0 | 29 |
+| Gradual y recuperación rápida | Mirador y Robellons | 60,00 | 16,8 | 16,8 | 0 |
+
+Los FPS del conjunto son el número de intervalos dividido por su duración total. En la tanda de cinco bajadas, los intervalos largos se concentraron en Robellons y Camino Les Pllanes. En la última tanda, Auto mantuvo 2560 × 1600 en Alta durante los dos descensos y no necesitó activar la recuperación rápida. Los [ensayos por bajada](datos/jornada_14.json) no aíslan el efecto de cada cambio porque varían tanto las frecuencias como el recorrido. La [prueba de Auto](pruebas/rendimiento.mjs) sí reproduce caídas y recuperaciones controladas.
+
+Para aislar la preparación del relieve, el [ensayo de cambio de malla](pruebas/cambio_malla.js) fuerza dos cambios en Robellons, a 361,07 y 388,02 m. En la [comparación de las dos implementaciones](datos/cambio_malla_14.json), el máximo de bloques generados en una imagen pasó de 754 a 61 en el primer tramo y de 79 a 28 en el segundo. Los picos de trabajo de JavaScript pasaron de 21,7 a 14,2 ms y de 21,0 a 12,5 ms. El intervalo máximo de pantalla fue 16,8 ms en las dos pruebas. Una repetición con el comando incluido en la entrega dio máximos de 53 y 38 bloques. El total incluye tanto la malla en preparación como el relieve nuevo visible al avanzar.
+
 ## v1.3.0
 
 28 de diciembre de 2026
@@ -101,14 +154,14 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.2.0..v1.3.0
+git diff --stat v1.3.0..v1.4.0
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
 
 ```sh
-git clone --no-hardlinks --branch v1.2.0 . ../Cerler-1.2.0
-cd ../Cerler-1.2.0
+git clone --no-hardlinks --branch v1.3.0 . ../Cerler-1.3.0
+cd ../Cerler-1.3.0
 npm ci
 npm run build
 npm test
@@ -118,11 +171,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.3.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.4.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.3.0.bundle.sha256
-git clone Cerler-v1.3.0.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.4.0.bundle.sha256
+git clone Cerler-v1.4.0.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -142,7 +195,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.3.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.4.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 

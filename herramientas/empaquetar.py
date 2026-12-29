@@ -23,6 +23,7 @@ def assets():
         "LICENCIAS.txt",
         "LEEME.md",
         "DISENO.md",
+        "UX.md",
         "DECISIONES.md",
         "Cuaderno-Cerler.html",
         "Mediciones-Cerler.html",
@@ -57,10 +58,10 @@ def assets():
         if f.is_file()
         and f.suffix in {".json", ".geojson", ".csv", ".webp", ".wasm", ".npz"}
     ]
-    scripts = ["terreno/base.js"] + [
+    scripts = ["terreno/base.js", "terreno/jornada.js"] + [
         f"terreno/{i}_{j}.js" for j in range(-7, 7) for i in range(-8, 8)
     ]
-    assert len(scripts) == 225
+    assert len(scripts) == 226
     return sorted([*fixed, *sources, *processed, *scripts])
 
 

@@ -1,16 +1,18 @@
-# Cerler 3D · Descenso y exploración
+# Cerler 3D · Descenso, jornada y exploración
 
-Este juego independiente recrea el entorno de Cerler a escala real. Se pueden esquiar cuatro pistas, en contrarreloj o en esquí libre, explorar toda la estación y subir en nueve telesillas. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
+Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 41 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
 ## Abrir el juego
 
+[Jugar en la web](https://skicerler.vercel.app/) · [Ir a Jornada](https://skicerler.vercel.app/#jornada)
+
 1. Si has recibido el ZIP, extrae su contenido. Abre [index.html](index.html) con un navegador moderno y conserva a su lado la carpeta `terreno`. Al acercarte al suelo, el visor carga el detalle de 50 cm alrededor de la cámara.
-2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye los cuatro descensos, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
+2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye la jornada, las cuatro contrarrelojes, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
 3. En **Cambiar pista** elige Debutante Ampriu, Labert, Cogulla o Marmotas. El botón junto a **Esquiar** abre la configuración de bajada. Elige contrarreloj o esquí libre, conducción, nieve y cámara. **Esquiar** inicia la bajada. El altavoz activa el viento y el roce de los dos esquís.
 
 En escritorio se pueden abrir los HTML directamente desde disco. Si el dispositivo abre una previsualización que impide ejecutar JavaScript, utiliza un navegador con JavaScript y WebGL 2 o WebAssembly. Para alojar el juego en una web estática basta copiar `index.html` y `terreno/` manteniendo sus nombres y rutas. La edición ligera se puede alojar sola. No se necesita un servicio de juego, una cuenta, un CDN ni un proceso de compilación para jugar.
 
-El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
+El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Al abrir Jornada por primera vez solicita también `terreno/jornada.js` (8,05 MiB antes de la compresión HTTP). Este archivo contiene la nieve de las bajadas. La edición ligera ya la lleva dentro. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
 
 **Portátiles Linux con NVIDIA PRIME.** Desde la carpeta descomprimida, `sh Jugar-con-NVIDIA.sh` abre el mismo juego web con Chrome o Chromium y solicita la tarjeta dedicada. El lanzador utiliza Python 3 para resolver la dirección local. Las marcas y preferencias se guardan en un perfil propio. Pulsa **I** durante una bajada para comprobar la gráfica detectada. El navegador y el sistema tienen la última palabra sobre la GPU disponible.
 
@@ -19,6 +21,43 @@ El visor arranca con los datos básicos y después incorpora la capa general de 
 En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada antes y después de los cambios de cámara, nieve y sonido. El [informe de las cuatro pistas](Mediciones-Cerler.html) detalla cómo se midieron el desnivel, la velocidad y la fluidez. En [Versiones](VERSIONES.md) se explica cómo recuperar cada entrega con Git.
 
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
+
+En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. En pantallas estrechas pulsa **Perfil**. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
+
+## Un día en Cerler
+
+Empieza en **Jornada** o pulsa **J**. Si tienes una jornada guardada, vuelves a la última llegada. Para cambiar el punto de partida, abre **Mi jornada → Terminar jornada** y confirma. Tus marcas de contrarreloj se conservan.
+
+**Para conocer la red.** En El Molino pulsa **Subir en telesilla**. Puedes mirar alrededor, sentarte con **A bordo** y saltar a **Ir a la llegada**. Baja por Mirador a Cota 2000. Elige Fontanals, cambia a Robellons al ver el desvío y regresa por Camino Les Pllanes y Les Pllanes. Si prefieres subir más, en Cota 2000 tienes Cogulla y Sarrau.
+
+**Para practicar el giro.** Prueba Mirador con guía y nieve pisada. Deja que los esquís cojan velocidad durante unos tres segundos. Mantén ← medio segundo, suelta otro medio segundo y repite hacia →. En móvil usa las flechas o desliza el dedo. En mando alterna la palanca. Aprovecha los tramos anchos y adapta el ritmo a cada curva.
+
+**Para conducir con el canto.** En Jornada, con o sin guía, entra en una curva amplia de Labert con la tecla de giro y, al notar el apoyo, añade **Mayús** sin soltar la dirección. Con mando, lleva la palanca suavemente hacia el centro. Al reducir la presión de giro los esquís pueden recuperar agarre y conservar más velocidad. Anticipa el cambio de canto en nieve dura. Para frenar recto y abrir la cuña, pulsa ↓. Para derrapar en paralelo a velocidad, combina la frenada con un giro decidido.
+
+El primer reto es enlazar tres virajes. La primera curva válida inicia la serie. Para seguirla, completa un giro hacia el otro lado en cuatro segundos de simulación. Una corrección breve conserva la serie. Recolocarte o dejar pasar el plazo la termina. La pausa congela el tiempo. Al acercarte a un cruce, las señales de dirección tienen prioridad. Al llegar se guardan el total y la mejor serie. La meta siguiente es mejorarla en un viraje, con un mínimo de tres. En los ajustes o en la pausa puedes desactivar **Mostrar el reto de virajes**. El resumen sigue contando los giros.
+
+**Para cruzar de valle.** Empieza en Ampriu. Sube por Basibé y elige Nou Fonts hasta Castanesa. Allí, sube en el telesilla Castanesa y regresa a Ampriu por Basibé. El plano pequeño encuadra la salida elegida. Ábrelo para ver dónde estás en la estación y qué tramos has recorrido. La lupa acerca el plano a la salida elegida. Arrastra con un dedo o con el ratón, o desplázate con las flechas. Vuelve a pulsar la lupa para recuperar la vista general.
+
+**Para volver a tu acceso.** Abre el mapa con **F** o pulsa **Mapa**. Despliega **Vuelta a El Molino** o **Vuelta a Ampriu**. Verás los tramos, sus llegadas y sus colores. **Seguir esta ruta** marca la salida que te acerca a la base, respetando tu elección de guía y nieve. Empiezas cada tramo cuando quieras. Si eliges otra pista, el juego vuelve a calcular el regreso en la llegada. Puedes desactivar la sugerencia desde el mismo plano. Se guarda junto a la jornada y se desactiva al llegar a la base.
+
+| Acción | Control |
+| --- | --- |
+| Elegir salida y empezar | Pulsa la opción y el botón naranja o usa ↑, ↓ e Intro |
+| Abrir el plano o el resumen desde la parada | F o J |
+| Cambiar la cámara de la silla | C o el botón de cámara |
+| Escuchar el cable, las terminales y los rodillos o silenciarlos | M o el altavoz de la silla |
+| Acelerar el viaje | F o el indicador de velocidad, en ciclos de 1×, 4× y 12× |
+| Pausar la silla, llegar o volver al embarque | P, Intro o Esc |
+| Elegir el ramal izquierdo o derecho | Q y E, 1 y 2, LB y RB o un toque en el destino |
+| Volver a la salida sin sumar la bajada en curso | Pausa → Volver a la salida |
+
+El aviso aparece entre 130 y 230 metros antes del desvío, según tu velocidad. Con guía, el juego prepara la curva entre 40 y 61 metros antes del cruce. También puedes indicar el lado esquiando hacia él. Si pulsas el destino, esa elección tiene prioridad. **Sin ayudas** decides hasta 6 m antes del cruce y tienes que hacer el giro. Si no elegiste un destino, el juego reconoce el otro ramal al entrar en él. La señal con el nombre se proyecta en la dirección elegida cuando el relieve permite verla.
+
+**Mi jornada** suma la distancia tridimensional que recorres sobre los esquís, el desnivel neto de cada bajada y el tiempo en pista. Excluye las subidas, las recolocaciones y los enlaces a pie. El desnivel y la distancia de cada tarjeta son referencias sobre el eje del terreno. Tu trazada y la nieve preparada pueden dar cifras distintas. Se guarda cada llegada de forma local. Salir a mitad de una bajada o de una subida te devuelve a la última parada al reanudar. Las versiones local y web guardan datos por separado.
+
+**Zonas y postal.** Abre **Mi jornada** y despliega la lista de zonas para ver cuáles has visitado. Se marcan el acceso de partida y las llegadas completadas. Desde la primera bajada, **Postal → Descargar PNG** guarda en tu dispositivo una imagen de 1.600 × 1.000 con el relieve, el recorrido y los totales. El plano dibuja los ejes de los itinerarios terminados una sola vez. Las cifras incluyen todas las repeticiones. La imagen se genera en tu navegador. La vista incrustada permite verla y las dos ediciones independientes permiten descargarla. Guarda la postal antes de terminar la jornada.
+
+Los 41 itinerarios reúnen 57 de los 131 ejes de pista del inventario y se solapan. Hay 15 zonas de conexión. Al elegir la siguiente salida se resuelve el traslado entre puntos de una misma zona. Si la separación alcanza 20 m, se indica la distancia horizontal en línea recta. El camino real puede ser más largo. El mapa, las dificultades, las señales y estos enlaces forman parte de la simulación.
 
 ## Esquiar
 
@@ -108,7 +147,7 @@ El botón de ruta junto a la lista de lugares abre los perfiles. También se pue
 - Las muestras están en los centros de celda. La primera está en E 296.500,25 y N 4.718.499,75. La separación de 50 cm describe el paso horizontal de la rejilla. La precisión del levantamiento es una cuestión distinta.
 - El visor completo combina una vista general central a 4 m y 224 teselas de 512 × 512 m, con un borde compartido y algo de margen exterior. Las teselas conservan el paso de 0,5 m. La geometría varía con la distancia a la cámara. El horizonte combina las hojas vecinas, 16 recortes del [MDT05 del IGN](datos/origen_sierra.json) y Copernicus GLO-30. La [comprobación en el solape](datos/control_sierra.json) compara ambos modelos del IGN a intervalos de 32 m antes de integrar la cordillera.
 - Las [comprobaciones de detalle](datos/control_detalle.json) comparan los 208 millones de valores codificados con el recorte original y los 418 bordes comunes. La altura de una tesela se guarda en pasos de 1/32 m. El error máximo añadido por esa codificación es de 0,015625 m. El error medio absoluto es de unos 0,0078 m. Estos valores se refieren a los nodos de detalle, antes de la interpolación y de la reducción de geometría con la distancia.
-- Las dos ediciones comparten la misma superficie de contacto en carrera, muestreada a 1 m tras suavizar el MDT con un filtro gaussiano de 1,2 m de desviación. La nieve, su espesor, las huellas, la luz y las puertas son interpretaciones para el juego.
+- Las dos ediciones comparten la misma superficie de contacto en carrera y en las bajadas de la jornada, muestreada a 1 m tras suavizar el MDT con un filtro gaussiano de 1,2 m de desviación. La nieve, su espesor, las huellas, la luz y las puertas son interpretaciones para el juego.
 - En 20 km² que incluyen los cuatro recorridos y los nueve telesillas se han procesado [20 recortes LiDAR de 2023](datos/vuelo.json) con 200.471.116 puntos. No se cargan los LAZ en el navegador.
 - El arbolado visible incluye 131.908 copas tras despejar edificios, tendidos y zonas de paso. 89.064 proceden de [máximos locales del vuelo](datos/alturas_laser.json) y 42.844 del [modelo de altura de copas CHMv2](datos/Alturas_copas_CHMv2.tif). La detección puede fusionar árboles o dividir una misma copa. La especie, la ramificación y la carga de nieve son aproximadas.
 - En Labert el [límite de la nieve pisada](datos/lindes.json) se ajusta a las copas del borde. Las balizas siguen ese estrechamiento sin modificar el eje ni la superficie física.
@@ -128,7 +167,7 @@ Puedes editar una copia en Blender y [llevar los cambios al juego](#pasar-un-ret
 
 ## Código y reconstrucción
 
-El [documento de diseño](DISENO.md) explica la dificultad, el movimiento, los saltos y las pruebas de calibración. El ZIP conserva los fuentes editables, los datos procesados y el resultado ya listo para abrir.
+El [documento de diseño](DISENO.md) explica la dificultad, el movimiento, los saltos y las pruebas de calibración. El [estudio de la interfaz](UX.md) recoge los cambios de portada y los ensayos con pantallas pequeñas. El ZIP conserva los fuentes editables, los datos procesados y el resultado ya listo para abrir.
 
 El [cuaderno de diseño](Cuaderno-Cerler.html) permite comparar las dos ediciones del juego. Arrastra la línea de separación entre las capturas o elige **Antes** y **Ahora**. Puedes buscar por palabras, filtrar por tema y saltar desde cada imagen a la elección relacionada. El [registro de decisiones](DECISIONES.md) reúne la misma lista en texto, con los motivos y las alternativas consideradas.
 
@@ -142,7 +181,7 @@ npm run build
 npm test
 ```
 
-El comando de compilación genera las dos ediciones, la vista incrustada y la base de terreno. Las teselas ya están hechas. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
+El comando de compilación genera las dos ediciones, la vista incrustada, la base de terreno y la nieve de la jornada. Las teselas ya están hechas. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
 
 ### Preparar las herramientas de Blender
 
@@ -210,6 +249,7 @@ python herramientas/coberturas.py
 python herramientas/bosque.py
 python herramientas/circuitos.py
 python herramientas/perfiles.py
+python herramientas/jornada.py
 python herramientas/malla.py
 sh herramientas/rasterizar.sh
 python pruebas/comprobar_alturas.py
@@ -221,6 +261,23 @@ npm test
 ```
 
 ### Pruebas y distribución
+
+`npm test` comprueba la red en nieve pisada y los virajes con distintos dispositivos y frecuencias de entrada. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
+
+```sh
+npm run test:jornada
+python pruebas/jornada.py --nvidia --completa
+python pruebas/jornada.py --incidencias
+python pruebas/jornada.py --ligero --movil --completa
+python pruebas/jornada.py --motor firefox --ligero
+python pruebas/jornada.py --motor webkit --movil --ligero
+python pruebas/jornada.py --nvidia --pantalla 2560 1600 --frecuencias --medir /tmp/cerler-jornada
+python pruebas/jornada.py --nvidia --pantalla 2560 1600 --cambio-malla /tmp/cerler-cambio.json
+```
+
+El ensayo `--cambio-malla` fuerza dos cambios de calidad en WebGL cerca de los metros 361 y 388 de Robellons. Guarda el trabajo de JavaScript y la construcción de bloques por imagen. Sus tiempos sirven para estudiar esa transición. La cadencia real se registra por separado.
+
+Con `--medir` se registran Mirador y una salida de Fontanals con desvío a Robellons. Añade `--completa` para incluir Cogulla, Camino Les Pllanes y Les Pllanes. En `pruebas/jornada.py` y `pruebas/navegador.py` se puede usar `--url https://skicerler.vercel.app/` para probar la publicación. Ambas pruebas usan un perfil aislado. En Chromium sin `--nvidia` la prueba de jornada fuerza la ruta de CPU. Para los demás motores instala sus binarios de Playwright. Las pruebas táctiles emulan la entrada y el tamaño de pantalla en el ordenador.
 
 Con `npm test` se comprueban también la continuidad de las cubiertas, los 13 recortes de terreno a 1 m, los cambios de detalle de la malla, la alineación y el giro de los rodillos, el balanceo de las sillas y las posturas de los viajeros. La prueba `node pruebas/estacion.mjs --detalle` comprueba el tendido y los accesos con las teselas de 50 cm. La opción `--paisaje` del navegador comprueba los ocho lugares a pie de pista, las capas, el seguimiento en las cuatro pistas, el rebobinado, el regreso a la cámara inicial y la descarga PNG sin avanzar el reloj. Con `--realismo` se comprueban las luces, los nueve telesillas, el enlace entre subida y descenso, la compañía en pista y el esquí libre.
 
@@ -256,6 +313,7 @@ Con `--medir` se genera un JSON por pista con la GPU, el lienzo real, el tiempo 
 
 Para reconstruir el [informe de fluidez](Mediciones-Cerler.html) con los datos guardados, ejecuta `python herramientas/mediciones.py`. En Fluidez, selecciona una pista y una tanda.
 
+- Los [ensayos de la 1.4](VERSIONES.md#fluidez-de-jornada) separan las bajadas a tiempo real de los cambios de calidad provocados. Los datos se guardan por pista con la resolución interna y la distribución de los intervalos entre imágenes.
 - La [primera tanda](datos/descensos_13.json) y la [segunda](datos/repeticion_13.json) de la 1.3 se comparan con [1.2 · Control](datos/control_12.json). El control se repitió en el mismo equipo. Los FPS de la cuenta atrás se calculan por separado.
 - La [tercera tanda de la 1.2](datos/prueba_fluidez.json) se compara con [1.1 · Control](datos/control_fluidez.json). Se conservan la [primera](datos/fluidez_carga.json) y la [segunda](datos/fluidez_segunda.json) de la 1.2, además de los datos iniciales de la [1.1](datos/prueba_velocidad.json) y la [1.0](datos/rendimiento.json).
 
