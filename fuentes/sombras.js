@@ -55,6 +55,21 @@ export function lightUniforms(u) {
   return Object.fromEntries(keys.map((k) => [k, u[k]]));
 }
 
+// Cada cuerpo tiene sus propias transformaciones. La cámara de luz y
+// la de la escena leen los mismos índices y la misma postura.
+export function articulatedShadow(rig) {
+  const mat = new ShaderMaterial({
+    uniforms: rig.uniforms,
+    vertexShader:
+      poseShader + 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(articulated(),1.); }',
+    fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
+    colorWrite: false,
+    side: DoubleSide,
+  });
+  mat.allowOverride = false;
+  return mat;
+}
+
 // Segundo frustum de 4,6 m, centrado en el esquiador. Un mapa de toda la
 // estación con el mismo paso que un bastón no cabría en un teléfono.
 export class CharacterShadows {
@@ -86,18 +101,9 @@ export class CharacterShadows {
       this.mesh.frustumCulled = false;
       this.scene.add(this.mesh);
     }
-    if (body.rigging) {
-      this.jointMaterial ??= new ShaderMaterial({
-        uniforms: body.rigging.uniforms,
-        vertexShader:
-          poseShader + 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(articulated(),1.); }',
-        fragmentShader: this.simpleMaterial.fragmentShader,
-        colorWrite: false,
-        side: DoubleSide,
-      });
-      this.jointMaterial.uniforms = body.rigging.uniforms;
-    }
-    this.mesh.material = body.rigging ? this.jointMaterial : this.simpleMaterial;
+    this.mesh.material = body.rigging
+      ? (body.rigging.shadow ??= articulatedShadow(body.rigging))
+      : this.simpleMaterial;
     this.mesh.geometry = body.geo;
   }
   draw(body) {

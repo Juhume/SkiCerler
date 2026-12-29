@@ -23,7 +23,8 @@ import {
   RedFormat,
   UnsignedIntType,
 } from 'three';
-import { receiveSun, lightUniforms, lightSkier } from './sombras.js';
+import { RiderRig } from './articulacion.js';
+import { articulatedShadow, receiveSun, lightUniforms, lightSkier } from './sombras.js';
 import { reflection, station, vegetation } from './acabados.js';
 
 export const iron = 0x465465,
@@ -246,14 +247,10 @@ export function intersectsInstance(a, i, bounds, planes) {
   return true;
 }
 
-function geometry(data, index, deformed) {
+function geometry(data, index) {
   const g = new InstancedBufferGeometry(),
     d = new InterleavedBuffer(data, 7);
   g.setIndex(new BufferAttribute(index, 1));
-  if (deformed) {
-    d.setUsage(DynamicDrawUsage);
-    g.index.setUsage(DynamicDrawUsage);
-  }
   g.setAttribute('position', new InterleavedBufferAttribute(d, 3, 0));
   g.setAttribute('paint', new InterleavedBufferAttribute(d, 4, 3));
   return g;
@@ -268,7 +265,7 @@ function extent(g) {
 // El hilo auxiliar usa los mismos atributos y el mismo cálculo de normales
 // que una pieza construida en la escena. El contexto WebGL se queda aquí.
 export function staticAttributes(v, i) {
-  const g = geometry(v, i, false);
+  const g = geometry(v, i);
   g.computeVertexNormals();
   return { normals: g.getAttribute('normal').array, extent: extent(g) };
 }
@@ -281,24 +278,29 @@ class Group {
     this.capacity = limit;
     this.arr = new Float32Array(12 * limit);
     if (!world.gpu) return;
-    const g = geometry(model.data, model.index, model.deformed);
-    if (shaded && !model.deformed) this.extent = model.extent ?? extent(g);
-    if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
-    else if (!model.deformed && !model.printed) g.computeVertexNormals();
-    this.mesh = new Mesh(g, model.printed ? world.print : world.material);
-    if (model.cable) this.mesh.material = world.wire;
     if (model.deformed) {
+      // Un único deportista por plaza. Su lote ya actualiza la parte
+      // flexible y las matrices de las prendas al resolver la postura.
+      this.mesh = model.mesh;
       model.enableMaterials();
-      for (const name of ['finish', 'seam']) g.setAttribute(name, model.geo.getAttribute(name));
-      this.mesh.material = model.mesh.material;
-      lightSkier(this.mesh, world.render.u, true);
+      const rig = (model.rigging = new RiderRig(model));
+      lightSkier(this.mesh, world.render.u, true, rig);
+      rig.shadow = articulatedShadow(rig);
+      this.clothing = this.mesh.material;
+      world.actors.push(this);
+    } else {
+      const g = geometry(model.data, model.index);
+      if (shaded) this.extent = model.extent ?? extent(g);
+      if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
+      else if (!model.printed) g.computeVertexNormals();
+      this.mesh = new Mesh(g, model.printed ? world.print : model.cable ? world.wire : world.material);
+      this.attach();
     }
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.mesh.matrixAutoUpdate = false;
     if (shaded) this.mesh.layers.enable(2);
     world.scene.add(this.mesh);
-    this.attach();
   }
   attach() {
     const d = (this.stream = new InstancedInterleavedBuffer(this.arr, 12, 1));
@@ -346,21 +348,8 @@ class Group {
   finish() {
     if (!this.mesh) return;
     this.mesh.visible = this.used > 0;
-    if (!this.used) return;
+    if (!this.used || this.model.deformed) return;
     this.mesh.geometry.instanceCount = this.used;
-    if (this.model.deformed) {
-      const g = this.mesh.geometry,
-        d = g.getAttribute('position').data;
-      g.setDrawRange(0, this.model.j);
-      for (const [attr, used] of [
-        [d, this.model.n * 7],
-        [g.index, this.model.j],
-      ]) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, used);
-        attr.needsUpdate = true;
-      }
-    }
     this.useData(this.arr, this.used);
   }
   useData(data, count) {
@@ -400,6 +389,7 @@ class Group {
 export class Batches {
   constructor(render) {
     this.groups = new Map();
+    this.actors = [];
     this.render = render;
     this.gpu = render.gpu;
     this.stats = {};
@@ -561,9 +551,11 @@ export class Batches {
     this.gpu.clear();
     this.scene.overrideMaterial = this.shade;
     try {
+      for (const actor of this.actors) actor.mesh.material = actor.model.rigging.shadow;
       this.shadowStats = this.clip(light, true);
       this.gpu.render(this.scene, light);
     } finally {
+      for (const actor of this.actors) actor.mesh.material = actor.clothing;
       this.restore();
       this.scene.overrideMaterial = null;
       this.gpu.setRenderTarget(last);

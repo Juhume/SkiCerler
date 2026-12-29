@@ -55,7 +55,9 @@ export class RiderRig {
     a[k + 15] = 1 / scale;
   }
   finish(body) {
+    const compact = !!(body.ghost || body.compact);
     if (
+      this.compact !== compact ||
       this.count !== this.parts.length ||
       this.base !== body.n ||
       this.start !== body.j ||
@@ -66,16 +68,20 @@ export class RiderRig {
     this.start = body.j;
     this.parts.length = this.count;
     this.filter = body.filter;
+    this.compact = compact;
     if (this.resetBody) {
       this.resetBody = false;
       this.segment.array.fill(0, 0, this.base);
       const positions = body.data,
         detail = body.appearance;
       for (let i = 0; i < this.parts.length; i++) {
-        const { vertices: v, index, count } = this.parts[i];
+        const part = this.parts[i];
+        const { vertices: v, index } = part;
+        const count = compact ? part.coarse[0] : part.count;
+        const faces = compact ? part.coarse[1] : index.length;
         const first = body.n;
         this.segment.array.fill(i + 1, first, first + count);
-        for (let j = 0, k = 7 * first; j < v.length; j += 10, k += 7) {
+        for (let j = 0, k = 7 * first; j < count * 10; j += 10, k += 7) {
           positions[k] = detail[k + 4] = v[j];
           positions[k + 1] = detail[k + 5] = v[j + 1];
           positions[k + 2] = detail[k + 6] = v[j + 2];
@@ -88,7 +94,7 @@ export class RiderRig {
           detail[k + 2] = v[j + 5];
           detail[k + 3] = v[j + 9] < 0 ? -1 + 0.259 * (this.filter || 0) : v[j + 9];
         }
-        for (let j = 0; j < index.length; j++) body.index[body.j++] = first + index[j];
+        for (let j = 0; j < faces; j++) body.index[body.j++] = first + index[j];
         body.n += count;
       }
       this.segment.needsUpdate = true;
