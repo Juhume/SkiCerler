@@ -2,7 +2,8 @@ import { kmh } from './esqui.js';
 
 // Objetivo de cadencia para el modo automático. Los tres primeros niveles
 // conservan las mallas, sombras y materiales de Alta. Sólo cambia el tamaño
-// del lienzo. Los demás son los perfiles del modo Equilibrada original.
+// del lienzo. Los dos últimos son para pantallas o equipos con muy poco
+// margen. Se mantienen los dos relieves, el cuerpo y su sombra móvil.
 export const levels = [
   { quality: 'alta', cap: 4096000, slow: 0 },
   { quality: 'alta', cap: 2304000, slow: 0 },
@@ -11,6 +12,8 @@ export const levels = [
   { quality: 'media', cap: 850000, slow: 1 },
   { quality: 'media', cap: 620000, slow: 2 },
   { quality: 'media', cap: 510000, slow: 2, constrained: true },
+  { quality: 'baja', cap: 356000, slow: 2, constrained: true },
+  { quality: 'baja', cap: 245000, slow: 2, constrained: true },
 ];
 
 export class FrameBudget {
@@ -18,15 +21,39 @@ export class FrameBudget {
     this.best = compact ? 3 : 0;
     this.level = this.best;
     this.target = 60;
-    this.guided = false;
+    this.fresh = true;
+    this.starting = false;
     this.idleCount = 0;
     this.idleTime = 0;
     this.retry = 12;
     this.lock = 0;
+    this.floorRate = 0;
     this.reset();
   }
   get active() {
     return levels[this.level];
+  }
+  // Antes de conocer el coste, evitar llenar la cola de la GPU con
+  // varios lienzos de 4 Mpx. Un descenso y sus siguientes remontes
+  // comparten el último nivel útil, incluidas las pausas para hacer fotos.
+  begin() {
+    this.reset();
+    if (!this.fresh) return;
+    this.fresh = false;
+    this.starting = true;
+    this.level = 5;
+  }
+  improve(pixels) {
+    if (this.level <= this.best) return;
+    this.floorRate = 0;
+    this.level--;
+    while (
+      this.level > this.best &&
+      this.active.cap >= pixels &&
+      levels[this.level - 1].quality === this.active.quality &&
+      levels[this.level - 1].slow === this.active.slow
+    )
+      this.level--;
   }
   reset() {
     this.stalled = 0;
@@ -39,33 +66,32 @@ export class FrameBudget {
     this.recovery = 0;
     this.warmup = 4;
     this.shortProbe = 0;
+    this.trialRate = 0;
+    this.firstRate = 0;
   }
   // En portada hay pulsos de pantalla sin trabajo 3D. Si un panel de
-  // 48 o 50 Hz marca el límite, perder resolución no dará más imágenes.
+  // 48 Hz o el ahorro de batería a 30 Hz marcan el límite, perder resolución
+  // no dará más imágenes. No confundir un salto aislado con la frecuencia.
   idle(dt) {
-    if (dt < 0.006 || dt > 0.022) {
+    if (dt < 0.0035 || dt > 0.035) {
       this.idleCount = this.idleTime = 0;
       return;
     }
+    if (this.idleCount && Math.abs((dt * this.idleCount) / this.idleTime - 1) > 0.08)
+      this.idleCount = this.idleTime = 0;
     this.idleTime += dt;
     if (++this.idleCount >= 32) {
-      this.target = Math.min(60, Math.round(this.idleCount / this.idleTime));
+      const target = Math.min(60, Math.round(this.idleCount / this.idleTime));
+      if (target !== this.target) this.reset();
+      this.target = target;
       this.idleCount = this.idleTime = 0;
     }
   }
-  sample(dt, pixels, countdown = false, guided = false) {
-    // En un recorrido guiado se conserva el detalle si la cámara sostiene
-    // 30 imágenes por segundo. El render sigue el refresco del dispositivo.
-    // Al tomar el mando se vuelve al presupuesto normal de una bajada.
-    if (this.guided !== guided) {
-      this.guided = guided;
-      this.lock = 0;
-      this.probing = false;
-      this.retry = 12;
-      this.reset();
-    }
-    const target = guided ? Math.min(this.target, 30) : this.target;
-    const severe = guided ? 19 : 38;
+  sample(dt, pixels, countdown = false) {
+    // Mismo objetivo en bajada manual, visita guiada y telesilla.
+    // Al pulsar una tecla no se descarta la medición del tramo anterior.
+    const target = this.target;
+    const severe = target * 0.63;
     // Cuatro dibujos consecutivos a menos de 10 FPS son carga sostenida.
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
@@ -76,6 +102,7 @@ export class FrameBudget {
     const extreme = stalled && countdown ? this.extreme + Number(Math.round(dt * target) >= 8) : 0;
     if (stalled >= 4 && this.level < levels.length - 1) {
       this.level = this.level < 3 && extreme < 3 ? 4 : levels.length - 1;
+      this.starting = false;
       this.lock = this.retry;
       this.probing = false;
       this.reset();
@@ -101,6 +128,37 @@ export class FrameBudget {
     this.longest = Math.max(this.longest, dt);
     if (dt > 1.125 / target) this.missed++;
     this.lock = Math.max(0, this.lock - dt);
+    // Durante el primer encuadre se mide la cadencia real. Si no alcanza
+    // el objetivo, saltar directamente al tamaño sostenible y evitar una
+    // sucesión de reservas. Un solo fotograma largo no basta para decidir.
+    if (this.starting && this.samples >= 10 && this.seconds >= 0.44) {
+      const rate = this.samples / this.seconds;
+      const delays = this.missed / this.samples;
+      if (rate < target * 0.86 && delays >= 0.13) {
+        const previous = this.level;
+        const affordable = (Math.min(pixels, this.active.cap) * rate) / target;
+        if (previous < 4) this.level++;
+        else {
+          do this.level++;
+          while (this.level < levels.length - 1 && this.active.cap > affordable * 1.16);
+        }
+        this.starting = false;
+        this.lock = this.retry;
+        this.reset();
+        return this.level !== previous;
+      }
+      if (
+        this.level > this.best &&
+        rate >= target * 0.985 &&
+        (delays < 0.024 || (rate >= 1.1 * target && this.longest <= 1.5 / target))
+      ) {
+        this.improve(pixels);
+        this.starting = this.level > this.best;
+        this.reset();
+        return true;
+      }
+      if (this.seconds >= 1) this.starting = false;
+    }
     // Tras una caída extrema la ventana de un segundo puede terminar ya en
     // marcha. Durante la cuenta atrás bastan ocho retrasos consecutivos
     // después del calentamiento si ni siquiera se alcanza el 45 % del objetivo.
@@ -119,6 +177,26 @@ export class FrameBudget {
     this.low = fps < target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
     this.recovery = (fps > target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
     const current = this.level;
+    // Si el sistema sale del ahorro de energía con la partida en curso,
+    // recuperar el objetivo sin esperar a que el jugador vuelva a portada.
+    if (target < 60 && fps > target * 1.12) this.target = Math.min(60, Math.round(fps));
+    // En el último escalón sólo cambia la resolución. Comparar dos ventanas
+    // con la anterior. Si el límite es de CPU o del compositor, conservar el
+    // lienzo más nítido hasta que cambie de verdad la carga del equipo.
+    if (this.trialRate) {
+      if (!this.firstRate) {
+        this.firstRate = fps;
+        return false;
+      }
+      const before = this.trialRate;
+      this.trialRate = 0;
+      if ((this.firstRate + fps) * 0.5 < Math.min(before * 1.07, target * 0.95)) {
+        this.floorRate = before * 0.76;
+        this.level--;
+        this.reset();
+        return true;
+      }
+    }
     // Un bache corto de CPU puede rebajar la media de un segundo aunque la
     // mayoría de sus imágenes lleguen a tiempo. Tras dos ventanas estables,
     // confirmar la caída antes de cambiar de malla. Conservar el arranque
@@ -155,30 +233,25 @@ export class FrameBudget {
       )
         next++;
       if (fps < severe && current < 3) next = 3;
-      // Si en la cuenta atrás el primer nivel reducido de Equilibrada
-      // sigue por debajo de 27 FPS, evitar reservar otro lienzo durante
-      // el arranque. Los dos últimos niveles comparten materiales y mallas.
+      // Una cuenta atrás muy lenta no debe gastar los primeros metros
+      // de la bajada en varios cambios de tamaño consecutivos.
       if (overloadedStart) next = levels.length - 1;
+      if (next === levels.length - 1 && current === next - 1 && this.floorRate && fps >= this.floorRate)
+        return false;
       if (next < levels.length) this.level = next;
       if (this.probing) this.retry = Math.min(120, this.retry * 2);
       this.probing = false;
       this.lock = this.retry;
     } else if (!this.lock && this.recovery >= 8 && this.level > this.best) {
       this.probing = true;
-      this.level--;
-      while (
-        this.level > this.best &&
-        this.active.cap >= pixels &&
-        levels[this.level - 1].quality === this.active.quality &&
-        levels[this.level - 1].slow === this.active.slow
-      )
-        this.level--;
+      this.improve(pixels);
     } else if (this.probing && this.recovery >= 6) {
       this.probing = false;
       this.retry = 12;
     }
     if (this.level === current) return false;
     this.reset();
+    if (current === levels.length - 2 && this.level === current + 1) this.trialRate = fps;
     return true;
   }
 }
@@ -188,7 +261,7 @@ const profile = { alta: 'Alta', media: 'Equilibrada', baja: 'Fluida' };
 
 // Se cuentan únicamente dibujos del juego que ya han sido enviados al
 // navegador, independientemente de cuántos pasos de física hayan necesitado.
-export class RideMeter {
+export class FrameMeter {
   constructor(panel, renderer, enabled, gpuName = '') {
     this.panel = panel;
     this.renderer = renderer;
@@ -210,9 +283,8 @@ export class RideMeter {
     this.last = null;
     this.rate.textContent = '— FPS · ' + this.source;
     this.size.textContent = '';
-    this.sensor.textContent = '';
   }
-  update(time, s, standing) {
+  update(time) {
     if (this.panel.hidden) return;
     const r = this.renderer;
     if (this.start === null) this.start = time;
@@ -227,6 +299,20 @@ export class RideMeter {
       this.last = time;
       const size = r.canvas.width + ' × ' + r.canvas.height + ' · ' + profile[r.quality];
       if (this.size.textContent !== size) this.size.textContent = size;
+      return true;
+    }
+    return false;
+  }
+}
+
+export class RideMeter extends FrameMeter {
+  reset() {
+    super.reset();
+    this.sensor.textContent = '';
+  }
+  update(time, s, standing) {
+    if (this.panel.hidden) return;
+    if (super.update(time)) {
       // Desnivel en la dirección del esquiador, en diez metros horizontales.
       // Es distinto de la máxima pendiente de la ladera, sobre todo al cruzar.
       const slope = -s.snow.grade(s.x, s.z, s.yaw, 5);

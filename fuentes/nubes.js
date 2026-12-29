@@ -108,6 +108,8 @@ export class CloudLayer {
       weatherPixel: { value: new Vector2() },
       retention: { value: 0 },
       phaseSky: { value: 0 },
+      refreshSky: { value: -1 },
+      elapsedSky: { value: 0 },
     });
     this.draw = new Scene();
     const material = new ShaderMaterial({
@@ -155,7 +157,14 @@ export class CloudLayer {
       camera.position.distanceToSquared(this.origin) < 1800 &&
       !state.photo &&
       !state.cut;
-    m.retention.value = valid ? 0.763 : 0;
+    // Rotar el cuarto de la cuadrícula que recibe rayos nuevos. Los
+    // bordes que entran al girar y el primer plano de cada corte siempre
+    // se integran por completo. Las fotos y las pausas conservan todos
+    // los rayos de la toma fija.
+    const streaming = valid && !state.still && (state.skiing || state.riding);
+    m.refreshSky.value = streaming ? (m.refreshSky.value + 1) % 4 : -1;
+    m.elapsedSky.value = valid ? time - this.lastTime : 0;
+    m.retention.value = streaming ? 0.36 : valid ? 0.763 : 0;
     m.phaseSky.value = renderer.exportOffset
       ? renderer.exportOffset[0] + 0.5
       : valid
@@ -167,7 +176,6 @@ export class CloudLayer {
     gpu.render(this.draw, camera);
     gpu.setRenderTarget(before);
     u.clouds.value = this.buffers[0].texture;
-    u.screenPixel.value.set(1 / canvas.width, 1 / canvas.height);
     m.previousSky.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.origin.copy(camera.position);
     this.lastTime = time;

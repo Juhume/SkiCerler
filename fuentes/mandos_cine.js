@@ -1,3 +1,4 @@
+import { FrameMeter } from './rendimiento.js';
 import { clamp } from './dem.js';
 import { speedText } from './esqui.js';
 import { LIGHTS } from './luz.js';
@@ -18,6 +19,7 @@ export class FilmControls {
     this.tour = tour;
     const a = (this.app = tour.app);
     const panel = (this.panel = document.getElementById('cinema'));
+    this.meter = new FrameMeter($('Stats'), a.render, false, a.gpuName);
     const { legs, total, down } = tour.route;
     const { icons } = a.data;
     const tape = $('Tape');
@@ -74,6 +76,7 @@ export class FilmControls {
       if (f === seek) this.commit();
       if (f === $('Day')) tour.light(+f.value);
       if (f === $('Quality')) a.setQuality(f.value);
+      if (f === $('Readings')) this.readings(f.value === '1');
       if (f === $('Duration')) {
         tour.whole = !!+f.value;
         this.transport();
@@ -108,8 +111,13 @@ export class FilmControls {
         if (name === 'pointerup') a.stage.focus({ preventScroll: true });
       });
   }
+  readings(visible) {
+    this.meter.toggle(visible);
+    $('Readings').value = visible ? '1' : '0';
+  }
   enter() {
     this.panel.hidden = false;
+    this.readings(this.app.showMeter);
     this.scrubbing = false;
     $('Quality').value = this.app.quality;
     this.show(7.4);
@@ -125,6 +133,7 @@ export class FilmControls {
     $('Hint').hidden = $('Wait').hidden = true;
   }
   loading(leg) {
+    this.meter.reset();
     this.show(5.7);
     this.nextUpdate = 0;
     this.panel.classList.remove('failed');
@@ -230,7 +239,8 @@ export class FilmControls {
     }, 2200);
   }
   update(now) {
-    if (now < this.nextUpdate) return;
+    if (!this.tour.paused) this.meter.update(now);
+    if (this.hidden || now < this.nextUpdate) return;
     this.nextUpdate = now + 91;
     const { run, ride, time, director, position, route, leg } = this.tour;
     const high = ride ? director.subject.y : run.y;
@@ -301,6 +311,8 @@ export class FilmControls {
     this.visibleFor = seconds;
     if (this.hidden) {
       this.hidden = false;
+      this.nextUpdate = 0;
+      this.app.dirty = true;
       this.app.stage.classList.remove('cleanFilm');
     }
   }
@@ -323,15 +335,20 @@ export class FilmControls {
     if (t.pending || t.failure) return;
     const state = { ...t.state, photo: true, cut: true };
     saveScene(a, 'travesia-' + t.leg.route.key, () => {
-      a.resort.prepare(a.rig.cam, state);
-      a.render.render(a.rig.cam, state);
+      // Al terminar la copia volver a dibujar el tramo a su tamaño real,
+      // incluso si el visitante ha detenido el reloj en este encuadre.
+      const current = a.render.exportScale ? state : t.state;
+      a.resort.prepare(a.rig.cam, current);
+      a.render.render(a.rig.cam, current);
     });
+    this.meter.reset();
     a.dirty = true;
     a.lastFrame = performance.now();
   }
   action(name) {
     const t = this.tour,
       a = this.app;
+    if (name === 'readings') return this.readings(this.meter.panel.hidden);
     if (name === 'hide') return this.hidden ? this.show() : this.hide();
     this.show();
     switch (name) {

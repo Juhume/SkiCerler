@@ -171,23 +171,4 @@ export class RideInput {
       this.buzz(Math.max(skid, surface), false, surface > skid);
     }
   }
-  draw(ctx) {
-    const d = this.drag;
-    if (!d) return;
-    ctx.save();
-    ctx.translate(d.x, d.y);
-    ctx.strokeStyle = '#f9ffffae';
-    ctx.fillStyle = '#12233335';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, d.r * 0.48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.fillStyle = '#ff5a37';
-    ctx.arc(d.angle * d.r * 0.48, -d.power * d.r * 0.48, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
 }

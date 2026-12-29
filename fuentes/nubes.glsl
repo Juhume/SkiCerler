@@ -2,7 +2,7 @@ uniform highp sampler3D vapourMap;
 uniform sampler2D history;
 uniform mat4 previousSky;
 uniform vec2 weatherPixel;
-uniform float retention,phaseSky;
+uniform float retention,phaseSky,elapsedSky,refreshSky;
 varying vec3 dir;
 
 // Manto de inversión con torres húmedas. Los dos últimos términos rompen
@@ -74,18 +74,29 @@ void main() {
         gl_FragColor=vec4(0.);
         return;
     }
-    float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+phaseSky);
-    vec4 now=cumulus(ray,offset,nearD,farD);
+    vec4 old=vec4(0.);
+    float weight=0.;
     if(retention>.0){
-        // Una nube está a kilómetros. Reproyectar su capa media en el
-        // plano anterior evita que las muestras sigan al horizonte al girar.
-        vec4 back=previousSky*vec4(cameraPosition+ray*mix(nearD,farD,.34),1.);
+        // Llevar el punto al instante anterior en la dirección del
+        // viento. Sólo se guarda vapor, sin personajes ni montañas.
+        vec3 previous=cameraPosition+ray*mix(nearD,farD,.34);
+        previous.xz-=vec2(4.7,-1.7)*elapsedSky;
+        vec4 back=previousSky*vec4(previous,1.);
         vec2 uv=back.xy/back.w*.5+.5;
         if(back.w>0. && all(lessThan(abs(uv-.5),.498-weatherPixel))){
-            vec4 old=textureLod(history,uv,0.);
-            float agreement=1.-smoothstep(.22,.74,abs(old.a-now.a));
-            now=mix(now,old,retention*agreement);
+            old=textureLod(history,uv,0.);
+            // Un grupo de píxeles contiguos toma la misma decisión para
+            // que los demás no esperen las 112 muestras de un único rayo.
+            vec2 tile=mod(floor(gl_FragCoord.xy/16.),2.);
+            if(refreshSky>=0. && dot(tile,vec2(1.,2.))!=refreshSky){
+                gl_FragColor=old;
+                return;
+            }
+            weight=retention;
         }
     }
-    gl_FragColor=now;
+    float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+phaseSky);
+    vec4 now=cumulus(ray,offset,nearD,farD);
+    float agreement=1.-smoothstep(.22,.74,abs(old.a-now.a));
+    gl_FragColor=mix(now,old,weight*agreement);
 }

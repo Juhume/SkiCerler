@@ -1,7 +1,6 @@
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D coverMap;
 uniform sampler2D horizonMap;
-uniform bool hasResort;
 uniform sampler2D tracks;
 uniform highp sampler2DArray trail;
 uniform highp sampler2DShadow canopyDepth;
@@ -13,11 +12,14 @@ uniform vec4 areaUV;
 uniform float passages;
 uniform sampler2D silhouette;
 uniform vec4 rider;
+#ifdef QUICK_SNOW
+const int style=1;
+const bool hasResort=true,descent=true,gridLines=false,showLines=false;
+#else
 uniform int style;
-uniform bool gridLines;
-uniform bool showLines;
+uniform bool hasResort,descent,gridLines,showLines;
+#endif
 uniform float guiding;
-uniform bool descent;
 uniform int snowKind;
 varying vec3 wp;
 varying vec3 nv;
@@ -204,8 +206,10 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         loose=snowKind==1?path:0.;
         ice=snowKind<0?path:0.;
         float lines=snowKind==1?.065:snowKind<0?.36:1.;
-        ribs=grooming(wp.xz,across,d,lines,cord)*groomed;
-        cord*=groomed;
+        if(groomed>0.){
+            ribs=grooming(wp.xz,across,d,lines,cord)*groomed;
+            cord*=groomed;
+        }
         float b=abs(across)-margin+.6+.68*(broad-.5)+.24*(grit-.5);
         bank=(-.063*exp(-b*b*1.62)+.047*exp(-square(b-.68)*2.8))*path;
     }else if(areaUV.w>.5 && d<54.){
@@ -232,7 +236,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         float structure=1.-.346*prepared+.82*loose-.16*ice;
         vec2 flow=(.416*a.xy+.615*(b.xy*r))*structure;
         grain=(.094*a.z+.132*b.z)*structure;
-        float dunes=noise2(planar*vec2(1.31,3.62))-.5;
+        float dunes=snowKind!=0?noise2(planar*vec2(1.31,3.62))-.5:0.;
         grain+=loose*(.023+.091*dunes);
         float bumps=1.-smoothstep(7.,60.,d);
         vec2 h=(flow*bumps+cord)*nearFade;
@@ -425,7 +429,7 @@ void main(){
                 bare=max(thaw,smoothstep(.338,.486,slope)*smoothstep(.552,.621,material));
                 n=normalize(n+relief.xyz*(.27*smoothstep(.338,.719,slope)));
             }
-            color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
+            if(bare<1.)color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
         }else relief=crag(n,broad,grit,d);
         if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
         if(hasResort && within>0.){

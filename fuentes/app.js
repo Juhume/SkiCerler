@@ -246,7 +246,13 @@ class App {
     const safe = location.hash === '#cpu';
     const gl =
       !safe &&
-      canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+      canvas.getContext('webgl2', {
+        alpha: false,
+        depth: false,
+        antialias: false,
+        desynchronized: true,
+        powerPreference: 'high-performance',
+      });
     if (gl) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
@@ -361,10 +367,6 @@ class App {
     this.h = h;
     this.render.resize(w, h);
     this.rig.resize(w, h);
-    const ratio = Math.min(2, devicePixelRatio || 1);
-    const fx = $('#efectos');
-    fx.width = Math.round(w * ratio);
-    fx.height = Math.round(h * ratio);
     if (this.view === 'home' && changed) {
       this.rig.home();
       this.preloadStart();

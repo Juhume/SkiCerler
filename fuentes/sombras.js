@@ -141,7 +141,12 @@ export class CharacterShadows {
 
 export const solar = `
 uniform vec3 sun,skylight,sunlight,glow,haze,lightChannel;
-uniform float cloudiness,mist,detailLevel,winter,windTime;
+uniform float cloudiness,mist,windTime;
+#ifdef QUICK_SNOW
+const float detailLevel=0.,winter=1.;
+#else
+uniform float detailLevel,winter;
+#endif
 uniform sampler2D dome;
 uniform sampler2D grain;
 const float TAU=6.28318530718;
@@ -261,10 +266,12 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   const mat = mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms));
   if (detailed) {
-    if (rig) Object.assign(mat.uniforms, rig.uniforms);
+    if (rig) Object.assign(mat.uniforms, rig.uniforms, { screenPixel: uniforms.screenPixel });
     mat.vertexShader =
       (rig ? poseShader + '\n#define ARTICULATED\n' : '') +
       `
+      uniform vec2 screenPixel;
+      uniform float detailLevel;
       attribute vec4 paint,finish;
       attribute vec3 seam;
       varying vec4 tone,fibre;
@@ -276,6 +283,15 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
         if(segment>.5){
           mat4 joint=joints[int(segment)];
           p=rigOrigin+(joint*vec4(position,1.)).xyz;
+          // Evitar huecos cuando la varilla ocupa menos de un píxel.
+          // Sólo se ajusta su contorno en pantalla. El apoyo, la sombra
+          // proyectada y el grosor en las fotos conservan la medida real.
+          if(detailLevel<.5 && joint[0].w>.5 && position.y<-.12 && position.y>-1.14) {
+            vec3 radius=mat3(joint)*vec3(position.x,0.,position.z);
+            float z=-(viewMatrix*vec4(p,1.)).z;
+            float limit=1.18*screenPixel.y*z/projectionMatrix[1].y;
+            p+=radius*clamp(limit/max(.001,length(radius))-1.,0.,.83);
+          }
           fibre.xyz=mat3(joint)*vec3(finish.x,finish.y*joint[3].w,finish.z);
         }
         #endif

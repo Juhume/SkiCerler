@@ -22,6 +22,8 @@ def run(browser):
     page = browser.new_page(
         viewport={"width": w, "height": h},
         has_touch=opt.movil,
+        is_mobile=opt.movil,
+        device_scale_factor=2 if opt.movil else 1,
         reduced_motion="reduce" if opt.reducido else "no-preference",
     )
     page.set_default_timeout(30000)
@@ -99,6 +101,11 @@ def run(browser):
     assert test("a.view==='cine'&&!a.day.active&&t.run===a.run")
     assert test("t.director.mode") == ("seguimiento" if opt.reducido else "cine")
     assert test("t.run.freeSki&&t.run.mode==='guia'")
+    page.keyboard.press("i")
+    wait("!t.ui.meter.panel.hidden && /^\\d+ FPS/.test(t.ui.meter.rate.textContent)")
+    assert test("t.ui.meter.size.textContent.startsWith(a.render.canvas.width+' × ')")
+    page.keyboard.press("i")
+    assert test("t.ui.meter.panel.hidden")
     # Una carga lenta y varios bloqueos al dibujar no deben esconder
     # los mandos. El reloj de la visita limita cada paso a 120 ms.
     page.evaluate("""async () => {
@@ -139,6 +146,9 @@ def run(browser):
     assert test("t.paused&&t.run.d===0&&t.leg.route.key==='cogulla'")
     click("#cineSettings")
     page.select_option("#cineDay", "2")
+    page.select_option("#cineReadings", "1")
+    assert test("!t.ui.meter.panel.hidden")
+    page.select_option("#cineReadings", "0")
     page.select_option("#cineQuality", "alta" if opt.nvidia else "baja")
     assert test("a.render.lighting.id===2")
     page.keyboard.press("Escape")
@@ -205,9 +215,34 @@ def run(browser):
     page.mouse.move(w * 0.45, h * 0.59)
     page.mouse.down()
     page.mouse.move(w * 0.55, h * 0.59, steps=3)
-    wait("t.run.mode==='libre'&&t.hold>0")
+    wait("t.run.mode==='libre'&&t.hold>0&&!a.sports.pad.hidden")
+    assert test("a.sports.overlay.hidden")
     page.mouse.up()
-    wait("t.run.mode==='guia'")
+    wait("t.run.mode==='guia'&&a.sports.pad.hidden")
+    if opt.movil:
+        session = page.context.new_cdp_session(page)
+        for width_px, height_px in ((w, h), (h, w)):
+            page.set_viewport_size({"width": width_px, "height": height_px})
+            wait(f"a.w==={width_px}&&a.h==={height_px}")
+            for event, pos in (("touchStart", 0.45), ("touchMove", 0.55)):
+                session.send(
+                    "Input.dispatchTouchEvent",
+                    {
+                        "type": event,
+                        "touchPoints": [
+                            {"x": width_px * pos, "y": height_px * 0.58, "id": 1}
+                        ],
+                    },
+                )
+            wait("a.input.drag?.angle>0.15&&!a.sports.pad.hidden&&t.run.mode==='libre'")
+            session.send(
+                "Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}
+            )
+            wait("!a.input.drag&&a.sports.pad.hidden&&t.run.mode==='guia'")
+        session.detach()
+        page.set_viewport_size({"width": w, "height": h})
+        wait(f"a.w==={w}&&a.h==={h}")
+        print("OK · Control táctil en vertical y apaisado", flush=True)
     page.evaluate("cerler.journey.ui.hide(); window.dispatchEvent(new Event('blur'))")
     wait("t.paused&&!t.ui.hidden&&t.ui.music.paused&&a.audio.silent")
     print("Cámara, foto", width, height, "sonido, música y control manual", flush=True)

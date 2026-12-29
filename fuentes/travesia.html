@@ -1,4 +1,5 @@
 <section id="cinema" aria-label="Travesía en Cerler" hidden>
+  <div id="cineStats" aria-label="Rendimiento y resolución interna" aria-live="off" hidden><span></span><span></span></div>
   <div id="cineUI">
     <header>
       <button data-film="exit" id="cineExit" title="Volver a Cerler · Esc" aria-label="Volver a Cerler">{{ArrowLeft}}<span>Cerler</span></button>
@@ -47,6 +48,7 @@
     <div id="cineForm">
       <label>Luz<select id="cineDay"></select></label>
       <label>Calidad<select id="cineQuality"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Equilibrada</option><option value="baja">Fluida</option></select></label>
+      <label>Rendimiento<select id="cineReadings"><option value="0">Oculto</option><option value="1">FPS y resolución</option></select></label>
       <label>Remontes<select id="cineDuration"><option value="0">En cuatro planos</option><option value="1">Completos</option></select></label>
       <label>Música · Aire de altura<input id="cineVolume" type="range" min="0" max="100" step="1" value="42" aria-label="Volumen de música"></label>
       <p>La vuelta se repite al llegar a Gallinero. Puedes saltar a cualquier tramo o esquiar sin alterar tu Jornada.</p>
@@ -59,6 +61,7 @@
         <dt>Cambiar cámara y luz</dt><dd>C · T</dd>
         <dt>Itinerario y pausa</dt><dd>L · P</dd>
         <dt>Fotografía y música</dt><dd>V · M</dd>
+        <dt>FPS y resolución</dt><dd>I</dd>
         <dt>Ocultar los controles</dt><dd>H</dd>
         <dt>Volver a Cerler</dt><dd>Esc</dd>
       </dl>

@@ -285,6 +285,7 @@ class Group {
     if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
     else if (!model.deformed && !model.printed) g.computeVertexNormals();
     this.mesh = new Mesh(g, model.printed ? world.print : world.material);
+    if (model.cable) this.mesh.material = world.wire;
     if (model.deformed) {
       model.enableMaterials();
       for (const name of ['finish', 'seam']) g.setAttribute(name, model.geo.getAttribute(name));
@@ -408,6 +409,45 @@ export class Batches {
         fragmentShader: frag,
         side: DoubleSide,
         uniforms,
+      });
+      // El diámetro lejano puede ser menor que un píxel. Proyectar los
+      // dos extremos y cubrir sólo la fracción de cada píxel atravesada.
+      // Se conserva la profundidad de cada vano, también en las curvas.
+      this.wire = new ShaderMaterial({
+        uniforms: { ...uniforms, pixel: render.u.screenPixel },
+        transparent: true,
+        side: DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true,
+        vertexShader: `
+          attribute vec4 site, axes, pitch;
+          uniform vec2 pixel;
+          varying vec2 profile;
+          varying float fog;
+          void main(){
+            vec4 a=projectionMatrix*viewMatrix*vec4(site.xyz,1.);
+            vec4 dir=projectionMatrix*viewMatrix*vec4(axes.z,pitch.y,axes.w,0.);
+            vec4 p=a+position.z*dir;
+            vec2 line=(a.xy*dir.w-dir.xy*a.w)/pixel;
+            vec2 normal=vec2(-line.y,line.x)*inversesqrt(max(dot(line,line),1.e-10));
+            float radius=.25*projectionMatrix[1][1]*length(axes.xy)/(pixel.y*max(.1,p.w));
+            float side=position.x*(radius+.75);
+            profile=vec2(side*p.w,radius);
+            fog=pitch.z;
+            p.xy+=2.*pixel*p.w*normal*side;
+            gl_Position=p;
+          }`,
+        fragmentShader: `
+          uniform vec3 haze;
+          uniform float mist;
+          varying vec2 profile;
+          varying float fog;
+          void main(){
+            float d=abs(profile.x*gl_FragCoord.w);
+            float r=profile.y;
+            float coverage=clamp(r+.5-d,0.,min(1.,2.*r));
+            gl_FragColor=vec4(mix(vec3(.107,.145,.16),haze,min(.66,fog*mist)),coverage);
+          }`,
       });
       this.print = new ShaderMaterial({
         vertexShader: printed,

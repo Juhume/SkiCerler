@@ -23,7 +23,9 @@ En Cerler hemos aplicado esos principios al motor local de Three.js y WebGL 2. L
 
 **Objetivo.** `fuentes/optica.js`, `fuentes/temporal.glsl` y `fuentes/contacto.glsl` ajustan exposición y contraste y estiman el movimiento a partir de la profundidad y de la cámara anterior. En Alta de escritorio, el color del paisaje se estabiliza entre imágenes. Se descartan las muestras al cambiar de plano, hora o profundidad. El desenfoque se atenúa junto al esquiador y se desactiva con movimiento reducido. Las capturas WebGL de escritorio en calidad media o alta promedian cuatro proyecciones subpíxel antes de añadir los créditos. El modo CPU mantiene la vuelta y las cámaras con un sombreado más sencillo.
 
-**Fluidez.** La calidad automática usa un umbral de 30 FPS en la visita guiada y vuelve al objetivo habitual de respuesta durante el control manual continuo. La frecuencia de dibujo puede superar ambos umbrales. En equipos limitados se reduce primero la resolución. La capa de cúmulos dispone de una pasada de menor coste antes de dar paso al cielo sencillo. El paso de la simulación se mantiene en 120 Hz.
+**Fluidez.** El objetivo de Automática es de 60 FPS en las bajadas guiadas, los remontes y el control manual. Los perfiles se eligen según el ritmo de dibujo y el refresco observado en portada. Al girar o frenar se conserva la frecuencia de simulación de 120 Hz. El indicador que se activa con **I** o en **Ajustes → Rendimiento** cuenta imágenes dibujadas por el juego. La pantalla o el compositor del navegador pueden mostrar menos.
+
+En marcha se reutilizan los bloques de relieve y los objetos estáticos mientras la cámara se mantenga dentro de un margen comprobado. El viento y la cámara permiten reproyectar el vapor entre imágenes. En el perfil ligero se suavizan los bordes al final y se estima la cobertura de cables y bastones finos. Se mantienen los apoyos, la flexión de los esquís, las huellas y la sombra en movimiento. Una foto vuelve a calcular el encuadre completo.
 
 ## Reproducir y comprobar
 

@@ -9,6 +9,7 @@ export class Sports {
     this.rendering = render;
     this.overlay = overlay;
     this.sign = document.getElementById('gateSign');
+    this.pad = document.getElementById('steerPad');
     this.course = course;
     this.rig = rig;
     this.ctx = overlay.getContext('2d');
@@ -66,6 +67,7 @@ export class Sports {
     if (!this.live) return;
     this.sign.hidden = true;
     this.overlay.hidden = true;
+    this.stick(null);
     this.live = false;
   }
   render(run, ghost, chase, dt, photo = false) {
@@ -140,6 +142,25 @@ export class Sports {
 
     return icon;
   }
+  // El dedo sólo desplaza un círculo. Evitar repintar el tamaño de la
+  // pantalla (varios millones de píxeles en un móvil) en cada viraje.
+  stick(d) {
+    if (this.drag !== d) {
+      this.drag = d;
+      this.pad.hidden = !d;
+      if (d) {
+        const radius = d.r * 0.48;
+        this.pad.style.width = this.pad.style.height = 2 * radius + 'px';
+        this.pad.style.transform = `translate3d(${d.x - radius}px,${d.y - radius}px,0)`;
+        this.turn = this.power = null;
+      }
+    }
+    if (!d || (this.turn === d.angle && this.power === d.power)) return;
+    this.turn = d.angle;
+    this.power = d.power;
+    const k = d.r * 0.48;
+    this.pad.firstElementChild.style.transform = `translate3d(${k * d.angle}px,${-k * d.power}px,0)`;
+  }
   after(input) {
     const c = this.ctx,
       s = this.run,
@@ -161,15 +182,14 @@ export class Sports {
     }
     this.sign.toggleAttribute('hidden', !visible);
     const jumping = !s.freeSki && (s.airborne || s.charge > 0.05);
-    this.overlay.toggleAttribute('hidden', !jumping && !input?.drag);
-    if (this.overlay.hidden) return;
-    const scale = this.overlay.width / r.w;
-    c.setTransform(scale, 0, 0, scale, 0, 0);
-    c.clearRect(0, 0, r.w + 2, r.h + 2);
+    this.stick(input?.drag ?? null);
+    this.overlay.toggleAttribute('hidden', !jumping);
     if (jumping) {
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.clearRect(0, 0, 240, 64);
       const value = s.airborne ? Math.min(1, s.airTime / 0.83) : Math.min(1, s.charge / 0.5);
-      const x = r.w * 0.5,
-        y = r.h * 0.735;
+      const x = 120,
+        y = 46;
       c.beginPath();
       c.roundRect(x - 48, y, 96, 6, 3);
       c.fillStyle = '#1a2e47a1';
@@ -191,6 +211,5 @@ export class Sports {
       );
       c.shadowColor = 'transparent';
     }
-    input?.draw(c);
   }
 }

@@ -68,6 +68,7 @@ export class Resort {
     return false;
   }
   prepare(camera, state) {
+    this.renderer.prepareView?.(state);
     state.crossing = null;
     this.active = state.resort && state.style < 2;
     this.groomed = false;

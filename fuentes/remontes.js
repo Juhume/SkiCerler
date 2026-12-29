@@ -85,6 +85,12 @@ function nameplates(w, l, a, yaw, key) {
     for (const dir of [-1, 1]) place(dir * (r + 1.38), -3.33, 0.623, 4.649, dir);
   }
 }
+function strand() {
+  const m = new Model();
+  m.cable = true;
+  m.face([-1, 0, 0], [1, 0, 0], [1, 0, -1], [-1, 0, -1], 0x263139);
+  return m;
+}
 function steelCable() {
   const m = new Model();
   m.bar([0, 0, 0], [0, 0, -1], 0.5, 0x263139, 10, 0.5, false);
@@ -874,7 +880,7 @@ export class SkiLifts {
     const n = l.data.seats;
     const far = n ? this.range * (w.near ? (w.cpu ? 0.51 : 0.609) : 0.89) : this.mid * 1.49;
     l.visible.length = 0;
-    let wire, closeWire;
+    let wire, closeWire, thinWire;
     for (const section of l.sections) {
       const { x, y, z, radius } = section;
       if (w.distance(x, y, z, radius, far + radius) < 0) continue;
@@ -890,9 +896,11 @@ export class SkiLifts {
           Math.min(w.near ? 0.76 : 1.04, d * (w.cpu ? 0.00153 : 0.000893))
         );
         const line =
-          d < (w.cpu ? 32 : 94)
-            ? (closeWire ??= g.use('acero', steelCable, 96))
-            : (wire ??= g.use('cable', () => beam(0x263139), 500));
+          !w.cpu && w.quality === 0 && !b.turn && d > 28
+            ? (thinWire ??= g.use('hilo', strand, 500))
+            : d < (w.cpu ? 32 : 94)
+              ? (closeWire ??= g.use('acero', steelCable, 96))
+              : (wire ??= g.use('cable', () => beam(0x263139), 500));
         // Los extremos del tramo son cortes verticales. La sección normal
         // al cable mantiene su diámetro incluso en las rampas más fuertes.
         const h = n && line === closeWire && b.run ? (k * len) / b.run : k;

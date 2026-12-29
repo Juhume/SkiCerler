@@ -134,7 +134,7 @@ export class WebScene {
     this.gpu = new WebGLRenderer({
       canvas,
       context,
-      antialias: true,
+      antialias: false,
       alpha: false,
       logarithmicDepthBuffer: false,
       powerPreference: 'high-performance',
@@ -200,11 +200,16 @@ export class WebScene {
       inv: { value: new Matrix4() },
       world: { value: new Matrix4() },
     });
-    this.mat = new ShaderMaterial({
+    // El compilador puede eliminar el modo topográfico, el material de
+    // verano y las ramas de detalle inactivas durante un descenso ligero.
+    // Ambas variantes leen el mismo relieve y las mismas texturas.
+    const terrain = {
       uniforms: values,
       vertexShader: vertex,
       fragmentShader: sunMap + atmosphere + surface,
-    });
+    };
+    this.mat = this.allSeasons = new ShaderMaterial(terrain);
+    this.fastSnow = new ShaderMaterial({ ...terrain, defines: { QUICK_SNOW: 1 } });
     this.sky = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
@@ -399,6 +404,7 @@ export class WebScene {
       Math.min(devicePixelRatio || 1.0, Math.sqrt(cap / (w * h)), this.compact ? 1.55 : 1.75);
     if (this.lastWidth !== w || this.lastHeight !== h || this.lastScale !== scale) {
       this.gpu.setDrawingBufferSize(w, h, scale);
+      this.u.screenPixel.value.set(1 / this.canvas.width, 1 / this.canvas.height);
       this.lastWidth = w;
       this.lastHeight = h;
       this.lastScale = scale;
@@ -407,10 +413,24 @@ export class WebScene {
   setQuality(q) {
     this.budget = q === 'auto' ? new FrameBudget(this.compact) : null;
     this.samples = this.elapsed = 0;
-    this.slow = 0;
-    this.constrained = false;
-    this.quality = this.budget?.active.quality ?? q;
+    if (this.race) this.budget?.begin();
+    this.profile(this.budget?.active || { quality: q });
+  }
+  profile({ quality, slow = 0, constrained = false }) {
+    this.quality = quality;
+    this.slow = slow;
+    this.constrained = constrained;
     this.resize(this.w, this.h);
+  }
+  prepareView(state) {
+    const live = !!(state.skiing || state.riding) && !state.photo;
+    if (this.race === live) return;
+    this.race = live;
+    this.samples = this.elapsed = 0;
+    if (this.budget) {
+      if (live) this.budget.begin();
+      this.profile(live ? this.budget.active : { quality: this.compact ? 'media' : 'alta' });
+    } else this.resize(this.w, this.h);
   }
   setupLines(clearance, state) {
     const size = this.compact ? 2048 : 4096;
@@ -443,7 +463,7 @@ export class WebScene {
     }
     this.u.tracks.value.needsUpdate = true;
   }
-  tune(dt, countdown, guided = false) {
+  tune(dt, countdown) {
     this.countdown = countdown;
     if (this.budget) {
       if (
@@ -451,15 +471,10 @@ export class WebScene {
         this.budget.sample(
           dt,
           this.w * this.h * Math.min(devicePixelRatio || 1, this.compact ? 1.55 : 1.75) ** 2,
-          countdown,
-          guided
+          countdown
         )
       ) {
-        const { quality, slow, constrained } = this.budget.active;
-        this.quality = quality;
-        this.slow = slow;
-        this.constrained = !!constrained;
-        this.resize(this.w, this.h);
+        this.profile(this.budget.active);
       }
       return;
     }
@@ -481,9 +496,9 @@ export class WebScene {
     if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
   }
   raceGround() {
-    const g = this.quality === 'alta' ? this.close : this.fast;
-    g.range =
-      g === this.close ? 232 : this.slow === 2 || this.quality === 'baja' ? 71 : this.slow === 1 ? 83 : 96;
+    const { quality, slow } = this.budget?.fresh ? { quality: 'media', slow: 2 } : this;
+    const g = quality === 'alta' ? this.close : this.fast;
+    g.range = g === this.close ? 232 : slow === 2 || quality === 'baja' ? 71 : slow === 1 ? 83 : 96;
     return g;
   }
   prepareMaterials(camera, body) {
@@ -508,6 +523,7 @@ export class WebScene {
       gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
+      gpu.compile(new Mesh(body.geo, this.fastSnow), camera, this.scene);
       gpu.compile(batches.scene, camera);
       gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);
       gpu.compile(this.characterShadows.scene, this.characterShadows.cam);
@@ -517,6 +533,7 @@ export class WebScene {
       target.dispose();
     }
     gpu.compile(this.contact.scene, camera);
+    gpu.compile(this.contact.edges, camera);
   }
   render(camera, state) {
     // Muestras subpíxel en el plano de proyección. Toda la escena, incluido
@@ -538,19 +555,12 @@ export class WebScene {
     }
   }
   draw(camera, state) {
-    const live = !!(state.skiing || state.riding) && !state.photo;
-    const moving = this.race && live;
-    if (this.race !== live) {
-      this.race = live;
-      this.budget?.reset();
-      this.resize(this.w, this.h);
-      this.samples = 0;
-      this.elapsed = 0;
-    }
+    this.prepareView(state);
+    const live = this.race;
     const p = camera.position;
     const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
     const desired = live ? this.raceGround() : isNear ? this.close : this.ground;
-    const g = this.transition.select(desired, camera, moving && this.budget && !this.countdown);
+    const g = this.transition.select(desired, camera, live && this.budget && !this.countdown);
     const u = this.u;
     if (!live)
       g.range = isNear
@@ -591,6 +601,19 @@ export class WebScene {
         : this.quality === 'baja' || (live && this.slow === 2)
           ? 0
           : 1;
+    const quick =
+      u.detailLevel.value === 0 &&
+      live &&
+      state.skiing &&
+      state.style === 1 &&
+      this.resort.active &&
+      !u.showLines.value &&
+      !state.contours;
+    const material = quick ? this.fastSnow : this.allSeasons;
+    if (material !== this.mat) {
+      this.mat = this.batches.material = material;
+      for (const { mesh } of this.batches.pages) mesh.material = material;
+    }
     // Conservar los dos relieves, la resolución de origen y las mipmaps.
     // En equipos lentos limitar las lecturas oblicuas sólo durante el
     // descenso. Las fotografías siempre recuperan el filtro completo.

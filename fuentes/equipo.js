@@ -1080,6 +1080,7 @@ function cuff() {
 }
 function stick() {
   const a = new Garment();
+  a.pole = true;
   a.rings(
     [
       [-1.24, 0.002, 0.002, black],

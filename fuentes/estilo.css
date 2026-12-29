@@ -137,8 +137,30 @@ body {
   pointer-events: none;
 }
 #efectos {
-  width: 100%;
-  height: 100%;
+  width: 240px;
+  height: 64px;
+  inset: calc(73.5% - 46px) auto auto 50%;
+  transform: translateX(-50%);
+}
+#steerPad,
+#steerPad i {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid #f9ffffae;
+  pointer-events: none;
+}
+#steerPad {
+  left: 0;
+  top: 0;
+  background: #12233335;
+}
+#steerPad i {
+  left: calc(50% - 8px);
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  background: #ff5a37;
+  will-change: transform;
 }
 #gateSign {
   position: absolute;
@@ -2304,7 +2326,7 @@ body {
 }
 
 /* Cámara orbital del deportista detenido. La imagen se guarda desde el lienzo. */
-#stage.photograph :is(#ride, #fade, #efectos, #gateSign, #notice) {
+#stage.photograph :is(#ride, #fade, #efectos, #steerPad, #gateSign, #notice) {
   display: none;
 }
 #photo {

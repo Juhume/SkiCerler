@@ -50,6 +50,8 @@ export class RiderRig {
       a[k + j + 8] = x * back.x + y * back.y + z * back.z;
       a[k + j + 12] = x * p.x + y * p.y + z * p.z + (m[j + 12] - Math.floor(m[j + 12]));
     }
+    // La última fila no participa en las tres coordenadas de posición.
+    a[k + 3] = part.pole ? 1 : 0;
     a[k + 15] = 1 / scale;
   }
   finish(body) {

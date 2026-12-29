@@ -190,7 +190,7 @@ export function saveScene(app, slug, draw) {
     // Rejilla rotada al guardar en WebGL. El promedio mantiene los cables
     // y las copas finas sin reservar un búfer cuatro veces más grande.
     const samples =
-      render.gpu && !render.compact && render.quality !== 'baja'
+      render.gpu && !render.compact && (render.budget || render.quality !== 'baja')
         ? [
             [-0.125, -0.375],
             [0.375, -0.125],

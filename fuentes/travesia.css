@@ -88,6 +88,35 @@
 #cinema aside {
   pointer-events: auto;
 }
+#cineStats {
+  position: absolute;
+  z-index: 1;
+  top: max(86px, calc(env(safe-area-inset-top) + 70px));
+  left: var(--edge);
+  font-size: 11px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: #dce8f1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #041523ce;
+}
+#cineStats span:first-child {
+  display: block;
+  font-size: 13px;
+  font-weight: 720;
+  color: white;
+}
+#cinema[data-sheet] #cineStats {
+  visibility: hidden;
+}
+@container (height < 470px) {
+  #cineStats {
+    top: max(59px, calc(env(safe-area-inset-top) + 50px));
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+}
 #cineUI {
   position: absolute;
   inset: 0;

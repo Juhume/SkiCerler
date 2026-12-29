@@ -230,6 +230,7 @@ export class Journey {
     if (!this.active) return;
     const a = this.app;
     this.paused = value;
+    this.ui.meter.reset();
     if (value) this.ui.show();
     this.director.drag = null;
     a.input.reset();
@@ -275,6 +276,7 @@ export class Journey {
       KeyV: 'photo',
       KeyC: 'camera',
       KeyH: 'hide',
+      KeyI: 'readings',
       KeyT: 'light',
       KeyP: 'pause',
       KeyM: 'music',
@@ -370,7 +372,7 @@ export class Journey {
     this.state.still = this.paused;
     this.state.cut = this.director.cut || this.fresh;
     this.fresh = false;
-    if (dt > 0) a.render.tune?.(dt, false, !!this.ride || !this.locked);
+    if (dt > 0) a.render.tune?.(dt, false);
     const { p, cam } = a.rig;
     // Igual que en Jornada, la nieve propia de la pista da la cota
     // durante todo el descenso. Las sillas sí usan el terreno de 50 cm.
