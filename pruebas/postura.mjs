@@ -252,3 +252,47 @@ assert.deepEqual(
   [36, 62, 115]
 );
 console.log('OK · Vibración opcional diferenciada para compresión, derrape y aterrizaje.');
+
+// Una misma curva con ambas cámaras. El brazo que inicia el giro se adelanta,
+// el otro sigue en su sitio y el codo sigue alcanzando la empuñadura.
+const model = new Athlete();
+model.journey = true;
+const practice = new SkiRun(
+  new Course(paths, new PreparedSnow(pack('circuitos')[CIRCUITS[2].id]), CIRCUITS[2]),
+  'libre'
+);
+for (const steer of [-1, 1]) {
+  practice.reset();
+  practice.place(42, 14);
+  let forward = 0;
+  for (let i = 0; i < 32; ++i) {
+    practice.advance(1 / 90, { steer });
+    const p = practice.visiblePose();
+    assert.ok(Number.isFinite(p.steer) && Math.abs(p.steer) <= 1);
+    athlete.pose(p, true);
+    model.pose(p, true);
+    for (const k of [3, 10]) {
+      near(model.joints[k + 2].distanceTo(model.joints[k + 3]), 0.3);
+      near(model.joints[k + 3].distanceTo(model.joints[k + 4]), 1.24);
+    }
+    const ahead = steer < 0 ? 6 : 13,
+      same = 19 - ahead;
+    forward = Math.max(forward, athlete.joints[ahead].z - model.joints[ahead].z);
+    near(athlete.joints[same].distanceTo(model.joints[same]), 0);
+    near(athlete.joints[2].distanceTo(model.joints[2]), 0);
+  }
+  assert.ok(forward > 0.05 && forward <= 0.11, forward);
+}
+
+tracks.journey = true;
+skier.left.weight = 0.5;
+const trackAt = (load) => tracks.section(skier.left, legs.tails[0], 0, 1, load);
+const marks = [0, 0.3, 1, 1.8].map(trackAt);
+assert.equal(marks[0].opacity, 0);
+for (let i = 1; i < marks.length; i++) {
+  const p = marks[i - 1],
+    q = marks[i];
+  assert.ok(q.opacity > p.opacity);
+  assert.ok(Math.abs(q.points[0] - legs.tails[0].x) > Math.abs(p.points[0] - legs.tails[0].x));
+}
+console.log('Jornada · dos cambios de apoyo, alcance de los dos bastones y cuatro cargas por huella');

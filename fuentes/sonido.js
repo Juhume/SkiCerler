@@ -20,6 +20,25 @@ function passSources(s, trails) {
   return points;
 }
 
+// Fase del cable cuando pasa la pinza sobre cada rueda del ramal de
+// subida. La geometría incluye los vanos de entrada y salida del balancín.
+export function rollerContacts(line) {
+  const events = [];
+  for (const tower of line.supports)
+    for (const train of tower.trains ?? []) {
+      if (!line.spans[train.k].up) continue;
+      for (const [i, wheel] of train.wheels.entries()) {
+        const span = line.spans[train.k - 1 + Math.floor(i / 2)];
+        const along =
+          (wheel.x - span.p.x) * span.dx + (wheel.y - span.p.y) * span.dy + (wheel.z - span.p.z) * span.dz;
+        const t = clamp(along / (span.len * span.len), 0, 1);
+        const distance = span.progress + t * span.interval;
+        if (distance >= line.mount && distance <= line.release) events.push(distance);
+      }
+    }
+  return events.sort((a, b) => a - b);
+}
+
 // Ruido filtrado generado localmente. La suela, los dos cantos, el viento y
 // la nieve removida son capas independientes y se mezclan en tiempo real.
 export class MountainAudio {
@@ -127,8 +146,53 @@ export class MountainAudio {
       burst(0.123, 1940, 0.22, 'bandpass', 0.52);
     } else burst(0.105, ok ? 2150 : 340, 0.24);
   }
+  // Sin crear nodos nuevos en la subida. El ruido de baja frecuencia de
+  // la máquina se queda en el andén. En el vano se oyen el aire y el cable.
+  chair(ride, time, rate = 1) {
+    if (!this.enabled || !this.layers) return;
+    const line = ride.line;
+    if (this.lift !== line) {
+      this.update(null);
+      this.lift = line;
+      this.rollers = rollerContacts(line);
+    }
+    const d = ride.start + time * line.speed;
+    const seconds = this.ctx.currentTime;
+    const station = 1 - smooth(Math.min(d - ride.start, ride.stop - d) / 31);
+    const inside = ride.onboard ? 1 : 0.64;
+    const wind = (0.045 + 0.009 * line.speed) * (1 - 0.64 * station);
+    const gust = Math.sin(d * 0.23) * 0.23 + Math.sin(d * 0.49) * 0.11;
+    const flow = 1 + gust;
+    let wheel = 0,
+      near = 0;
+    for (const phase of this.rollers) {
+      const offset = d - phase;
+      if (offset < -6) break;
+      if (offset > 6) continue;
+      near = Math.max(near, 1 - smooth(Math.abs(offset) / 6));
+      const gap = Math.abs(offset);
+      wheel = Math.max(wheel, 1 - smooth(gap / (0.19 + 0.021 * rate)));
+      if (this.lastContact < phase && d >= phase && d - this.lastContact < 1.8) wheel = 1;
+    }
+    this.lastContact = d;
+    this.silent = false;
+    const roller = (inside * wheel) / Math.sqrt(rate);
+    const ramp = (layer, level, hz, tau) => {
+      layer.v.gain.setTargetAtTime(level, seconds, tau);
+      layer.f.frequency.setTargetAtTime(hz, seconds, tau);
+    };
+    ramp(this.wind, wind * flow, 225 + 92 * flow, 0.12);
+    ramp(this.airL, wind * (0.39 + 0.41 * gust), 710 + 158 * flow, 0.09);
+    ramp(this.airR, wind * (0.39 - 0.41 * gust), 745 - 120 * gust, 0.09);
+    ramp(this.powder, 0.021 + 0.18 * station, 159 + line.speed * 22, 0.096);
+    ramp(this.glide, 0.019 + 0.03 * station + inside * 0.068 * near, 440 + line.speed * 33, 0.04);
+    ramp(this.left, 0.018 * near + 0.21 * roller, 235 + line.speed * 16, 0.014);
+    ramp(this.right, 0.01 * near + 0.075 * roller, 1020 + line.speed * 25, 0.011);
+  }
   update(s, trails) {
     if (!this.layers) return;
+    this.lift = null;
+    this.lastContact = undefined;
     const t = this.ctx.currentTime;
     if (!this.enabled || !s) {
       this.run = null;

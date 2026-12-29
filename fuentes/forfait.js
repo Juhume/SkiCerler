@@ -1,4 +1,5 @@
 import { SkiRun } from './esqui.js';
+import { EdgeControl } from './dinamica.js';
 import { clamp } from './dem.js';
 import { LinkedTurns, MIN_TURN_TIME } from './virajes.js';
 
@@ -93,6 +94,7 @@ export class DayRun extends SkiRun {
   place(d, speed) {
     super.place(d, speed);
     this.turns?.breakSeries();
+    this.edging = new EdgeControl();
   }
   get drop() {
     return Math.max(0, this.startY - this.y);

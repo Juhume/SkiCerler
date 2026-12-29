@@ -45,6 +45,7 @@ export class Sports {
     this.player.lighting = this.ghost.lighting = render.lighting;
     this.shadows = markerShadows(course, render.lighting);
     this.tracks = new Tracks(course.snow);
+    this.player.journey = this.tracks.journey = !!course.route;
     this.tracks.lighting = render.lighting;
     if (render.gpu) {
       lightSnow(this.shadows, render.u);

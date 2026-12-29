@@ -764,10 +764,27 @@ export class Athlete extends Batch {
       if (fullBody) this.outfit.trousers(this, side, ankle, knee, upper, pelvis);
       const root = shoulder.clone().addScaledVector(cross, side * 0.185);
       const plant = (outer ? 0 : 1) * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
+      // Al cambiar de apoyo, la mano del próximo giro se adelanta antes
+      // de que la cadera alcance la nueva inclinación. No desplaza el casco.
+      const reachAhead =
+        this.journey && !s.airborne
+          ? smooth((side * s.steer - 0.045) / 0.58) *
+            (1 - smooth((side * bank + 0.02) / 0.52)) *
+            (0.32 + 0.68 * smooth((s.fore - 0.445) / 0.095)) *
+            smooth((s.speed - 1.6) / 4.5) *
+            (1 - 0.72 * s.tuck) *
+            (1 - 0.55 * s.brake) *
+            (1 - swing)
+          : 0;
       const hand = vec(
         root.x + side * (0.205 + 0.1 * Math.abs(bank) - 0.2 * flex - 0.115 * swing) - 0.058 * turn,
-        hip.y + 0.098 + flex * 0.128 + (outer ? 0.045 : -0.065) * Math.abs(bank) - plant * 0.065,
-        hip.z - 0.41 - flex * 0.29 - side * turn * 0.115 + plant * 0.09
+        hip.y +
+          0.098 +
+          flex * 0.128 +
+          (outer ? 0.045 : -0.065) * Math.abs(bank) -
+          plant * 0.065 +
+          0.033 * reachAhead,
+        hip.z - 0.41 - flex * 0.29 - side * turn * 0.115 + plant * 0.09 - 0.109 * reachAhead
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
@@ -918,15 +935,26 @@ export class Tracks extends Batch {
     this.samples.length = 0;
     this.mesh.visible = false;
   }
-  section(k, tail, brake, soft) {
+  section(k, tail, brake, soft, load) {
     const sn = Math.sin(k.yaw),
       cs = Math.cos(k.yaw);
     const edge = Math.sin(k.edge);
     const skid = Math.min(1, Math.abs(k.slip) * 0.16 + 0.2 * brake);
     const wave = Math.sin(tail.x * 17.3 - tail.z * 14.7);
-    const radius = (0.053 - 0.026 * Math.abs(edge) + skid * (0.084 + soft * 0.049)) * (1 + 0.07 * wave);
+    // La carga es una fracción del peso total. En apoyo neutro cada
+    // patín sostiene la mitad. Al soltar un canto queda un surco más fino.
+    const imprint = this.journey ? Math.sqrt(clamp(load * k.weight * 2, 0, 2.25)) : 1;
+    const radius =
+      (0.053 - 0.026 * Math.abs(edge) + skid * (0.084 + soft * 0.049)) *
+      (1 + 0.07 * wave) *
+      (0.72 + 0.28 * imprint);
     const offset = 0.048 * edge;
-    const opacity = (0.127 + 0.221 * k.weight) * soft * (1 - 0.39 * skid) * (0.97 - 0.11 * wave);
+    const opacity =
+      (0.127 + 0.221 * k.weight) *
+      soft *
+      (1 - 0.39 * skid) *
+      (0.97 - 0.11 * wave) *
+      Math.min(1.19, imprint);
     const points = new Float32Array(7 * stripLength);
     for (let i = 0; i < stripLength; i++) {
       const lat = offset + furrow[i][0] * radius;
@@ -949,8 +977,8 @@ export class Tracks extends Batch {
         t: s.clock,
         broken: !previous || s.airborne || previous?.air || gap > 4.5,
         air: s.airborne,
-        left: this.section(s.left, body.tails[0], s.brake, soft),
-        right: this.section(s.right, body.tails[1], s.brake, soft),
+        left: this.section(s.left, body.tails[0], s.brake, soft, s.load),
+        right: this.section(s.right, body.tails[1], s.brake, soft, s.load),
       });
     } else if (visible && this.mesh.visible && s.clock - previous.t < 0.15) return;
     while (this.samples[0]?.t < s.clock - 2.7 || this.samples.length > historySize) this.samples.shift();

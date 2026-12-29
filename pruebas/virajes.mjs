@@ -5,6 +5,7 @@ import { snapshot, SNOWS, STEP } from '../fuentes/dinamica.js';
 import { SkiRun } from '../fuentes/esqui.js';
 import { DayLog, DayRun } from '../fuentes/forfait.js';
 import { RideInput } from '../fuentes/mando.js';
+import { Course } from '../fuentes/pista.js';
 import { TrailNetwork } from '../fuentes/red.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
@@ -31,11 +32,108 @@ function keyboard(s, hz) {
   };
 }
 
+// Sin intervención, la Jornada conserva el movimiento de referencia.
+for (const mode of ['guia', 'libre']) {
+  const s = new DayRun(mirador, mode);
+  const reference = new SkiRun(mirador, mode, undefined, 'pista', true);
+  for (let i = 0; i < (mode === 'guia' ? 45 : 6); i++) {
+    s.advance(1);
+    reference.advance(1);
+    assert.deepEqual(snapshot(s), snapshot(reference));
+    assert.equal(s.turns.total, 0);
+  }
+}
+
+// En una pendiente uniforme se puede aislar la transición entre dos
+// cantos, sin que un cambio de rasante altere la carga. Distancias en metros.
+function ramp(pitch) {
+  const grade = Math.tan(pitch * DEG);
+  const height = (_, z) => 2000 + z * grade;
+  const line = [
+    [0, 0],
+    [0, -500],
+  ];
+  const course = new Course(
+    [{ id: 0, line }],
+    { height, contactHeight: height, grade: (x, z, yaw) => -grade * Math.cos(yaw) },
+    { id: 0, gates: [], splits: [] }
+  );
+  course.forks = [];
+  return course;
+}
+const slope = ramp(12);
+function onSlope(speed, snow, course = slope) {
+  const s = new DayRun(course, 'libre', undefined, snow);
+  s.place(30, speed);
+  return s;
+}
+const energy = (s) => 9.81 * s.y + 0.5 * s.speed ** 2;
+// Al remontar, incluso la última fracción de paso tiene que disipar energía.
+const uphill = onSlope(8, 'pista', ramp(-12));
+while (uphill.speed && uphill.clock < 2) {
+  const before = energy(uphill);
+  uphill.step({ brake: true });
+  assert.ok(energy(uphill) <= before + 1e-6);
+}
+assert.equal(uphill.speed, 0);
+
+const braking = {};
+for (const snow of Object.keys(SNOWS)) {
+  const s = onSlope(16, snow);
+  s.advance(0.8, { steer: 1 });
+  assert.ok(s.edge > 0.8 && s.left.weight > 0.75 && s.fore < 0.5);
+  let lightest = 1,
+    heaviest = 1,
+    tip = 0,
+    flat,
+    support;
+  for (let i = 1; i <= 120; i++) {
+    const before = energy(s),
+      edge = s.edge;
+    s.step({ steer: -1 });
+    assert.ok(energy(s) <= before + 1e-6);
+    assert.ok(Math.abs(s.edge - edge) <= 6 * STEP);
+    assert.ok(Math.abs(s.left.weight + s.right.weight - 1) < 1e-10);
+    if (s.edge < 0) flat ??= i * STEP;
+    if (s.right.weight > 0.5) support ??= i * STEP;
+    lightest = Math.min(lightest, s.load);
+    heaviest = Math.max(heaviest, s.load);
+    tip = Math.max(tip, s.fore);
+  }
+  assert.ok(flat > 0.16 && flat < support && support < 0.33);
+  assert.ok(lightest < 0.8 && heaviest > 1.05 && tip > 0.6);
+  assert.ok(s.right.weight > 0.75 && s.fore < 0.5 && !s.airborne);
+  s.recover();
+  assert.equal(s.edging.active, 0);
+
+  // Lateral decidido y freno cierran la cuña. El movimiento de los dos
+  // esquís es simétrico a izquierda y derecha y frena en menos recorrido.
+  const wedge = onSlope(18, snow);
+  const left = onSlope(18, snow);
+  const right = onSlope(18, snow);
+  const rightKeys = keyboard(right, 60);
+  rightKeys(0.8, 'KeyD', 'KeyS');
+  left.advance(0.8, { steer: -1, brake: true });
+  wedge.advance(0.8, { brake: true });
+  assert.ok(Math.abs(left.x + right.x) < 1e-7 && Math.abs(left.speed - right.speed) < 1e-7);
+  assert.ok(right.wedge < DEG && right.skiAngle > 55 * DEG && right.skid > 0.9);
+  assert.ok(wedge.wedge > 8 * DEG && Math.abs(wedge.skiAngle) < 1e-7);
+  rightKeys(3.2, 'KeyD', 'KeyS');
+  wedge.advance(3.2, { brake: true });
+  assert.ok(!wedge.speed && !right.speed && right.meters < wedge.meters && !right.turns.total);
+  braking[snow] = right.meters;
+}
+assert.ok(braking.dura > braking.pista);
+const slow = onSlope(4);
+slow.advance(0.25, { brake: true });
+assert.ok(slow.wedge > 8 * DEG && !slow.turns.total);
+
 // Salida desde reposo. En Mirador se puede encadenar media docena de giros
-// soltando entre apoyos. La física de referencia no tiene contador.
+// soltando entre apoyos. El segundo esquiador lleva el contador desactivado.
 function six(snow, first, hz) {
   const s = new DayRun(mirador, 'guia', undefined, snow);
-  const reference = new SkiRun(mirador, 'guia', undefined, snow, true);
+  const reference = new DayRun(mirador, 'guia', undefined, snow);
+  reference.turns.step = () => {};
   const play = keyboard(s, hz);
   play(3);
   reference.advance(3);
@@ -68,6 +166,13 @@ for (const hz of [20, 60, 144]) assert.deepEqual(six('pista', -1, hz), first);
 for (const snow of Object.keys(SNOWS)) {
   six(snow, 1, 60);
   if (snow !== 'pista') six(snow, -1, 60);
+  // Arrastrar de un lado al otro sin pausa. La dirección pasa por el
+  // centro y las colas deben recuperar apoyo en cada nuevo arco.
+  const wave = new DayRun(mirador, 'guia', undefined, snow);
+  wave.advance(3);
+  const period = 0.8 / STEP;
+  for (let i = 0; i < 6 * period; i++) wave.step({ steer: Math.sin((i * Math.PI) / period) });
+  assert.deepEqual(score(wave), [6, 6, 6, 1]);
 }
 
 // Sin ayudas también se llega al primer objetivo con el giro fino de Mayús.
@@ -177,8 +282,27 @@ while (air.airborne && air.clock < 6) {
 }
 assert.ok(air.jumps === 1 && rotation > 0.5 && air.turns.total === 0);
 
-// En Labert, a 90 km/h el giro brusco derrapa aun sin pisar el freno.
 const labert = course('labert');
+// A 61 km/h en el mismo tramo, aliviar la flecha con Mayús permite que
+// las colas recuperen el surco. Medir salida y rumbo con los mandos de juego.
+for (const mode of ['libre', 'guia']) {
+  for (const snow of Object.keys(SNOWS)) {
+    const firm = new DayRun(labert, mode, undefined, snow);
+    const fine = new DayRun(labert, mode, undefined, snow);
+    for (const r of [firm, fine]) r.place(410, 17);
+    const start = fine.yaw;
+    keyboard(firm, 60)(1.2, 'KeyD');
+    const ease = keyboard(fine, 60);
+    ease(0.4, 'KeyD');
+    ease(0.8, 'KeyD', 'ShiftLeft');
+    assert.ok(fine.speed > firm.speed + 0.9 && fine.p.error < 6);
+    assert.ok(fine.skid < 0.12 && firm.skid > 0.6);
+    assert.ok(wrap(fine.yaw - start) > 18 * DEG && fine.turns.total === 1);
+    if (mode === 'libre') assert.ok(Math.abs(wrap(fine.yaw - firm.yaw)) < 5 * DEG);
+  }
+}
+
+// Al entrar aún más rápido, la flecha a fondo no basta para puntuar.
 const skid = new DayRun(labert, 'libre');
 skid.place(410, 25);
 const heading = skid.yaw;
@@ -257,5 +381,5 @@ for (const [turns, bestTurns] of [
   assert.equal(DayLog.load(network, data), null);
 }
 console.log(
-  'Virajes · Mirador en tres nieves · 20–144 Hz · teclado, puntero, cruce, recuperación y guardado'
+  'Virajes · tres nieves · 20–144 Hz · apoyos, frenada, teclado, puntero, cruce, recuperación y guardado'
 );

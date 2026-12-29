@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { MountainAudio } from '../fuentes/sonido.js';
+import { readFileSync } from 'node:fs';
+import { HaulRope } from '../fuentes/remontes.js';
+import { MountainAudio, rollerContacts } from '../fuentes/sonido.js';
 import { snowMarks, snowTextureSampler } from '../fuentes/huellas.js';
 import { SNOWS } from '../fuentes/dinamica.js';
 
@@ -136,3 +138,41 @@ assert.ok(silent());
 audio.update(s);
 assert.ok(silent());
 console.log('Nieve, mezcla estéreo, contacto, paso de balizas y puertas, vuelo y silencio verificados');
+
+// La pinza pasa sobre tres pares de rodillos por pilona. Los ejes están a
+// 222 mm de la línea del cable, también en las pilonas de compresión.
+const station = JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url)));
+let count = 0;
+for (const def of station.lifts.filter((l) => l.seats)) {
+  const line = new HaulRope(def);
+  const ride = { line, start: line.mount, stop: line.release, onboard: true };
+  const events = rollerContacts(line);
+  assert.equal(events.length, (line.supports.length - 2) * 6);
+  assert.ok(events.every((d, i) => d >= line.mount && d <= line.release && (!i || d > events[i - 1])));
+  const wheels = line.supports.flatMap(
+    (p) => p.trains?.filter((t) => line.spans[t.k].up).flatMap((t) => t.wheels) ?? []
+  );
+  for (const d of events) {
+    const p = line.position(d);
+    assert.ok(wheels.some((w) => Math.abs(Math.hypot(w.x - p.x, w.y - p.y, w.z - p.z) - 0.222) < 0.0001));
+    count++;
+  }
+  audio.set(true);
+  audio.chair(ride, 0);
+  const stationGain = gain(audio.powder);
+  const t = (events[6] - ride.start) / line.speed;
+  audio.chair(ride, t);
+  assert.ok(gain(audio.left) > 0.2);
+  assert.equal(gain(audio.passL) + gain(audio.passR), 0);
+  audio.chair(ride, t, 12);
+  assert.ok(gain(audio.left) < 0.1);
+  audio.chair(ride, (0.5 * (events[11] + events[12]) - ride.start) / line.speed);
+  assert.ok(gain(audio.powder) < stationGain);
+  assert.equal(gain(audio.left), 0);
+  audio.update(null);
+  assert.ok(silent());
+  audio.set(false);
+  audio.chair(ride, t);
+  assert.ok(silent());
+}
+console.log('Nueve remontes ·', count, 'rodillos del ramal de subida · avance rápido, pausa y silencio');

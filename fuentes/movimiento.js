@@ -38,6 +38,7 @@ const fields = [
   'skid',
   'slope',
   'stance',
+  'steer',
   'tuck',
   'turn',
   'wedge',

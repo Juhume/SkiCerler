@@ -260,7 +260,16 @@ function drag(s) {
 }
 
 function flexion(s) {
-  const target = clamp(0.103 * (s.load - 0.95) + 0.029 * Math.abs(s.bank) + 0.17 * s.impact, -0.082, 0.175);
+  // La flexión absorbe el esfuerzo transversal y recoge los pies al soltar el canto.
+  const legs = s.edging;
+  const extra = legs?.active
+    ? 0.035 * legs.active * smooth(Math.abs(s.left.force + s.right.force) / 11) + 0.045 * legs.retract
+    : 0;
+  const target = clamp(
+    0.103 * (s.load - 0.95) + 0.029 * Math.abs(s.bank) + 0.17 * s.impact + extra,
+    -0.082,
+    0.175
+  );
   // Muelle amortiguado que absorbe la carga, en m y m/s.
   s.flexRate += (300 * (target - s.flex) - 23 * s.flexRate) * STEP;
   s.flex += s.flexRate * STEP;
@@ -430,20 +439,90 @@ function distribute(s, k, weight) {
   k.rearLoad = ends - k.frontLoad;
 }
 
-function lean(s, v) {
+// Estado de los apoyos del jugador en Jornada. Se activa con los mandos
+// reales, antes de la asistencia. Una bajada automática y los cronos siguen
+// usando el modelo de referencia. Todos comparten las fuerzas y el integrador.
+export class EdgeControl {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.active = this.retract = this.settle = 0;
+    this.leftGrip = this.rightGrip = this.parallel = this.entry = 0;
+  }
+  engage(s, input) {
+    const steer = Math.abs(input.steer || 0);
+    const brake = clamp(Number(input.brake) || 0, 0, 1);
+    const demand = smooth(Math.max(steer, brake) / 0.5);
+    if (!demand && this.active < 0.0001) {
+      if (this.active) this.reset();
+      return null;
+    }
+    this.active = damp(this.active, demand, demand > this.active ? 19 : 7);
+    // Entrar en paralelo requiere velocidad, giro y freno. Al detenerse,
+    // mantener los dos mandos permite terminar con los esquís juntos.
+    const pace = smooth((s.speed - 3) / 7);
+    const sideways = smooth((steer - 0.2) / 0.65);
+    this.parallel = damp(this.parallel, Math.max(pace, this.parallel) * brake * sideways, 11);
+    return this;
+  }
+  // Cada canto necesita recorrer nieve bajo carga para trazar el surco
+  // (distancia característica de 2,5 m). Al cambiar de canto se pierde.
+  grip(s, k, tilt, support, slip) {
+    const side = k.side < 0 ? 'leftGrip' : 'rightGrip';
+    const seated = smooth(Math.abs(tilt) / 0.43) * smooth(support / 0.76) * smooth((k.weight - 0.12) / 0.5);
+    const grip = seated * (1 - smooth((Math.abs(slip) - 0.75) / 4.3)) * (1 - 0.75 * s.brake);
+    const prior = k.edge * tilt <= 0 ? 0 : this[side];
+    const rate = grip > prior ? Math.min(20, s.speed / 2.5) * s.condition.bite : 19;
+    this[side] = damp(prior, grip, rate);
+    return this[side];
+  }
+  roll(s, target, edge) {
+    // Dos respuestas al mismo gesto. Su diferencia descarga primero el
+    // apoyo y lo repone al extender las piernas, sin carga extra sostenida.
+    const opening = (s.edge - target) * Math.sign(s.edge);
+    const release = this.active * smooth(Math.abs(s.edge) / 0.5) * smooth(opening / 0.55);
+    this.retract = damp(this.retract, release, 24);
+    this.settle = damp(this.settle, release, 6);
+    s.load = clamp(s.load + 0.75 * (this.settle - this.retract), 0, 2.65);
+    // Máxima velocidad de cambio de canto (rad/s). Con el apoyo aligerado
+    // resulta más fácil pasar por plano incluso en una curva cerrada.
+    const rate = (5.6 - 1.65 * smooth((s.speed - 3) / 10) + 1.45 * release) * (1 - 0.12 * s.tuck);
+    const rolled = mix(edge, s.edge + limit(edge - s.edge, rate * STEP), this.active);
+    this.entry = smooth((Math.sign(target) * (target - rolled)) / 0.5);
+    return rolled;
+  }
+}
+
+function lean(s, v, legs) {
   const turn = s.steer;
   const edgeLimit = (0.51 + 0.45 * smooth(v / 11)) * (1 - 0.12 * s.tuck);
   const target = edgeLimit * turn * (1 - 0.28 * s.brake);
   const rate = s.condition.bite * (Math.sign(target) === Math.sign(s.edge) ? 10.9 : 15);
-  s.edge = damp(s.edge, target, rate);
+  const edge = damp(s.edge, target, rate);
+  s.edge = legs ? legs.roll(s, target, edge) : edge;
   const intensity = Math.abs(s.edge) / 0.96;
   s.lead = 0.115 * s.edge;
   s.stance = 0.18 + 0.029 * intensity + 0.148 * s.brake;
   s.wedge = 0.194 * s.brake * (1 - 0.75 * Math.abs(turn));
   // Adelantar la presión al entrar y descargarla al soltar el canto.
   const entry = limit((Math.abs(target) - Math.abs(s.edge)) * 1.6, 1);
-  s.fore = damp(s.fore, 0.525 + 0.135 * entry - 0.065 * intensity + 0.045 * s.tuck - 0.048 * s.brake, 9);
-  const outer = limit(0.54 * s.edge + 0.46 * turn, 1);
+  let fore = 0.525 + 0.135 * entry - 0.065 * intensity + 0.045 * s.tuck - 0.048 * s.brake;
+  let outer = limit(0.54 * s.edge + 0.46 * turn, 1);
+  if (legs) {
+    s.stance -= 0.125 * s.brake * legs.parallel;
+    s.wedge *= 1 - legs.parallel;
+    // El reparto de la carga sigue la reacción del paso anterior. Una
+    // orden opuesta por sí sola no cambia de golpe el esquí de apoyo.
+    const support = limit((s.left.force + s.right.force) / (G * Math.max(0.55, s.load)), 1);
+    outer = mix(outer, 0.47 * s.edge + 0.18 * turn + 0.35 * support, legs.active);
+    fore = mix(
+      fore,
+      0.515 + 0.21 * legs.entry - 0.085 * intensity + 0.045 * s.tuck - 0.065 * s.brake,
+      legs.active
+    );
+  }
+  s.fore = damp(s.fore, fore, 9);
   const relief = limit((s.right.bump - s.left.bump) * 3, 0.115);
   s.pressure = damp(s.pressure, clamp(0.5 + 0.413 * outer + relief, 0.055, 0.945), 13);
   distribute(s, s.left, s.pressure);
@@ -453,7 +532,7 @@ function lean(s, v) {
 // Reacción del canto de un esquí por kg de esquiador. El radio de cotas
 // establece un límite geométrico al arco limpio, la deformación depende de
 // la carga. Si se agota el agarre, la cola desliza y disipa energía.
-function react(s, k, sideGravity) {
+function react(s, k, sideGravity, legs) {
   const snow = s.condition,
     v = s.speed,
     w = k.weight;
@@ -467,49 +546,91 @@ function react(s, k, sideGravity) {
   const bend = clamp((0.59 + 0.54 * w) * Math.sqrt(support) * (1 + 0.61 * tip), 0, 1.17);
   const radius = SIDECUT * Math.cos(tilt);
   const engage = limit(tilt / 0.94, 1);
-  const carve = (v * v * engage * bend * snow.bite) / radius;
-  const parallel = Math.sin(angle) * v;
-  const pivot = clamp(parallel * 2.85, -13, 13);
+  const cos = Math.cos(angle);
+  let speed = v,
+    slip = Math.sin(angle) * v;
+  if (legs) {
+    // Proyección longitudinal para el radio y transversal para el derrape.
+    // Aproximar la velocidad de cada bota por la rotación del par en paralelo.
+    const rate = legs.active * s.turn * smooth(v / 2.5);
+    speed = Math.max(0, v * mix(1, cos, legs.active) - k.side * s.stance * rate);
+    slip -= k.side * s.lead * rate;
+  }
+  const carve = (speed * speed * engage * bend * snow.bite) / radius;
+  const pivot = clamp(slip * 2.85, -13, 13);
   const hold = 0.94 * snow.bite;
   const request = carve + pivot - sideGravity * hold;
   // El canto que arranca nieve ya no sostiene el mismo giro que uno que
   // deja un surco fino. Pérdida progresiva de apoyo a gran ángulo de ataque.
-  const shearing = smooth((Math.abs(parallel) - 1.2) / 5.5);
+  const shearing = smooth((Math.abs(slip) - 1.2) / 5.5);
   const grip = snow.grip * (1 - 0.28 * shearing * (1 - 0.65 * s.brake));
-  const capacity =
-    normal *
-    grip *
-    (0.35 + 0.91 * Math.abs(engage) + 0.49 * s.brake + 0.14 * smooth(Math.abs(parallel) / 3));
+  let capacity =
+    normal * grip * (0.35 + 0.91 * Math.abs(engage) + 0.49 * s.brake + 0.14 * smooth(Math.abs(slip) / 3));
+  if (legs) {
+    const groove = legs.grip(s, k, tilt, support, slip);
+    capacity *= 1 + legs.active * (1 - s.brake) * (0.32 * groove - 0.09 * Math.abs(engage));
+  }
   const force = limit(w * request, capacity);
   const slide = Math.abs(Math.sin(angle));
   // Trabajo de la fuerza transversal y resistencia de la nieve desplazada
   // por ambas colas en cuña. La segunda disminuye al pivotar en paralelo.
   const stop = 0.37 * s.brake * (1 - smooth(v / 14));
-  const plow = normal * snow.plow * s.brake * (0.58 - 0.39 * Math.abs(s.steer) + stop);
-  k.force = force * Math.cos(angle);
+  let plow = normal * snow.plow * s.brake * (0.58 - 0.39 * Math.abs(s.steer) + stop);
+  if (legs) plow *= 1 - 0.8 * legs.parallel * smooth(v / 8) * smooth((Math.abs(angle) - 0.38) / 0.63);
+  k.force = force * cos;
   k.drag = normal * (snow.mu + 0.011 * Math.abs(tilt)) + Math.abs(force) * slide + plow;
   k.attack = angle;
-  k.slip = parallel;
+  k.slip = slip;
   k.edge = tilt;
   k.bend = bend;
   k.excess = request - force / Math.max(0.05, w);
+  if (legs) {
+    // El pivote ya está en la reacción del esquí. Si volviera a alimentar
+    // la deriva, el esquiador no podría recuperar agarre al aflojar el giro.
+    const curve = carve - sideGravity * hold;
+    k.excess = mix(k.excess, curve - limit(curve, capacity / w), legs.active);
+  }
 }
 
-function glide(s, cf, sf, cr, sr) {
-  const v = s.speed;
-  lean(s, v);
-  const sideGravity = -G * cf * sr;
-  const l = s.left,
+function rotateSkis(s, legs) {
+  const v = s.speed,
+    l = s.left,
     r = s.right;
-  react(s, l, sideGravity);
-  react(s, r, sideGravity);
-  s.lateral = sideGravity + l.force + r.force;
   // El ángulo de deriva responde al exceso de fuerza, a la rotación de
   // los pies a baja velocidad y al pivote que acompaña a la frenada.
   const excess = l.excess * l.weight + r.excess * r.weight;
-  const pivot = 0.39 * (1 - smooth(v / 13)) + 0.59 * s.brake;
-  const attack = s.steer * pivot + 0.25 * Math.tanh(excess / 14) + 0.018 * s.edge;
-  s.skiAngle = damp(s.skiAngle, limit(attack, 0.99), 8 * s.condition.bite + 2.5);
+  const slow = 0.39 * (1 - smooth(v / 13));
+  const pivot = slow + 0.59 * s.brake;
+  let attack = s.steer * pivot + 0.25 * Math.tanh(excess / 14) + 0.018 * s.edge;
+  let max = 0.99;
+  if (legs) {
+    const hold = l.weight * legs.leftGrip + r.weight * legs.rightGrip;
+    const pace = smooth((v - 5) / 8);
+    const enter = 0.14 * legs.entry * pace;
+    const feet = slow * (1 - 0.55 * hold * pace) * (1 - legs.parallel) + enter;
+    const slide = 0.31 * Math.tanh(excess / 14) + 0.014 * s.edge;
+    const brake = s.brake * (0.58 + (0.18 + 0.38 * smooth(v / 9)) * legs.parallel);
+    const side = s.steer * (feet + brake);
+    attack = mix(attack, side + slide, legs.active);
+    max += 0.19 * s.brake * legs.active * legs.parallel;
+  }
+  const angle = damp(s.skiAngle, limit(attack, max), 8 * s.condition.bite + 2.5);
+  s.skiAngle = legs
+    ? mix(angle, s.skiAngle + limit(angle - s.skiAngle, (3.8 + legs.retract) * STEP), legs.active)
+    : angle;
+}
+
+function glide(s, cf, sf, cr, sr, input) {
+  const v = s.speed;
+  const legs = s.edging?.engage(s, input);
+  lean(s, v, legs);
+  const sideGravity = -G * cf * sr;
+  const l = s.left,
+    r = s.right;
+  react(s, l, sideGravity, legs);
+  react(s, r, sideGravity, legs);
+  s.lateral = sideGravity + l.force + r.force;
+  rotateSkis(s, legs);
   s.skid = damp(
     s.skid,
     clamp((Math.abs(l.slip) * l.weight + Math.abs(r.slip) * r.weight) / 5 + 0.52 * s.brake, 0, 1),
@@ -532,7 +653,10 @@ function glide(s, cf, sf, cr, sr) {
     limit(Math.atan2(l.force + r.force, G * Math.max(0.65, s.load)), 0.92) * smooth(travel / 4),
     8
   );
-  advanceOnSnow(s, travel * STEP, cf, yaw);
+  // Si el freno o la subida agotan la velocidad dentro del paso, el
+  // deslizamiento solo dura hasta la parada. Evita remontar ya sin inercia.
+  const moving = legs && !s.speed && v > 0 ? Math.min(STEP, -v / s.acceleration) : STEP;
+  advanceOnSnow(s, travel * moving, cf, yaw);
   survey(s);
   s.pitch = damp(s.pitch, s.slope, 13);
   s.roll = damp(s.roll, Math.atan(s.cross * Math.cos(s.slope)), 11);
@@ -569,8 +693,11 @@ export function simulate(s, input) {
     const cr = 1 / Math.hypot(1, s.cross * cf),
       sr = s.cross * cf * cr;
     if (support(s, cf, cf * cr)) launch(s, 0);
-    else glide(s, cf, sf, cr, sr);
+    else glide(s, cf, sf, cr, sr, input);
   }
-  if (s.airborne) fly(s);
+  if (s.airborne) {
+    if (s.edging?.active) s.edging.reset();
+    fly(s);
+  }
   flexion(s);
 }
