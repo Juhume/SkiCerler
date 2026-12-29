@@ -36,4 +36,14 @@ Tras `npm ci` y `npm run build`, abre `index.html#travesia` o el archivo autóno
 - `python pruebas/travesia.py --nvidia --vuelta` comprueba WebGL 2 en Chromium con NVIDIA PRIME. Incluye la búsqueda, los mandos, la foto, el sonido, cada tramo y la conservación de una jornada previa.
 - `python pruebas/travesia.py --archivo Cerler-ligero.html --movil --reducido` comprueba la edición autónoma con renderizado por CPU y emulación táctil. Ambas pruebas de navegador requieren Playwright.
 
+Para medir la fluidez en vez de simular un recorrido, Playwright puede enviar teclas y gestos de verdad a Chromium. Cada orden deja un JSON con los tiempos de cada dibujo, la resolución interna, las recuperaciones en pista y el tiempo desde el evento hasta el paso de física y la entrega al navegador.
+
+```sh
+python pruebas/fluidez.py --salida pc.json
+python pruebas/fluidez.py --movil --salida vertical.json
+python pruebas/fluidez.py --movil --pantalla 844 390 --salida horizontal.json
+```
+
+Por defecto se miden 18 segundos de Perdiz Blanca, Cogulla, Les Pllanes y el telesilla de Basibé. El primer dibujo y la preparación del tramo quedan fuera de los intervalos. La media principal incluye los cambios de calidad durante la bajada. El segundo cálculo parte del segundo 3,5 para identificar tirones de arranque. `--control guia` deja la bajada al asistente. `--nvidia` permite elegir NVIDIA PRIME en Linux. Para comparar, hay que mantener el equipo, la alimentación y el tamaño de pantalla. La emulación comprueba los eventos y el diseño de móvil con la GPU del ordenador. En un teléfono real, activa **Ajustes → Rendimiento** y repite el tramo tras varios minutos de uso para detectar si el calor reduce la cadencia.
+
 La música opcional **Aire de altura** está en `datos/altura.mp3`. La edición web la solicita al activarla. Las dos ediciones autónomas la incorporan directamente. El viento, las rodaduras y el contacto de los esquís con la nieve los sintetiza el propio juego.
