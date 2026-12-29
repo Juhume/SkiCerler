@@ -12,7 +12,7 @@ uniform vec4 areaUV;
 uniform float passages;
 uniform sampler2D silhouette;
 uniform vec4 rider;
-#ifdef QUICK_SNOW
+#ifdef PISTE_DETAIL
 const int style=1;
 const bool hasResort=true,descent=true,gridLines=false,showLines=false;
 #else

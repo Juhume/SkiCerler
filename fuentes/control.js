@@ -392,6 +392,25 @@ export function controls(a) {
     if (a.view === 'race' && !a.dialog.opened && !a.photo.active) a.action('pause');
   };
   window.addEventListener('blur', stop);
+  if (a.render.gpu) {
+    // Algunos móviles desalojan WebGL al cambiar de aplicación. Detener
+    // la partida igual que al perder el foco y dejar la reanudación al jugador.
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      a.contextLost = true;
+      stop();
+      a.render.suspend();
+      a.message('Recuperando la imagen…', 15000);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      a.render.restored();
+      a.contextLost = false;
+      a.lastFrame = performance.now();
+      a.dirty = true;
+      a.message('');
+      a.preloadStart();
+    });
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });

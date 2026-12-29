@@ -201,16 +201,18 @@ export class WebScene {
       inv: { value: new Matrix4() },
       world: { value: new Matrix4() },
     });
-    // El compilador puede eliminar el modo topográfico, el material de
-    // verano y las ramas de detalle inactivas durante un descenso ligero.
-    // Ambas variantes leen el mismo relieve y las mismas texturas.
+    // Durante el descenso el compilador puede descartar la topografía
+    // y el material de verano. Las variantes leen el mismo relieve y las
+    // mismas texturas. Alta y la fotografía usan el programa completo.
     const terrain = {
       uniforms: values,
       vertexShader: vertex,
       fragmentShader: sunMap + atmosphere + surface,
     };
     this.mat = this.allSeasons = new ShaderMaterial(terrain);
-    this.fastSnow = new ShaderMaterial({ ...terrain, defines: { QUICK_SNOW: 1 } });
+    this.snow = ['0.0', '1.0'].map(
+      (PISTE_DETAIL) => new ShaderMaterial({ ...terrain, defines: { PISTE_DETAIL } })
+    );
     this.sky = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
@@ -375,20 +377,30 @@ export class WebScene {
   // Preparar en paralelo una copia de 4 m para móviles, sin alterar
   // ninguna cota, la malla próxima, la iluminación solar ni la física.
   async compactLight(img) {
-    if (!this.compact || img.width <= 2049 || typeof createImageBitmap !== 'function') return;
-    try {
-      const bitmap = await createImageBitmap(img, {
-        resizeWidth: 2049,
-        resizeHeight: 2049,
-        resizeQuality: 'high',
-        premultiplyAlpha: 'none',
-        colorSpaceConversion: 'none',
-      });
-      if (bitmap.width === 2049 && bitmap.height === 2049) return bitmap;
-      bitmap.close?.();
-    } catch {
-      // Algunos motores permiten ImageBitmap pero no cambian su tamaño.
+    if (!this.compact || img.width <= 2049) return;
+    const size = Math.min(2049, this.gpu.capabilities.maxTextureSize);
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(img, {
+          resizeWidth: size,
+          resizeHeight: size,
+          resizeQuality: 'high',
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        });
+        if (bitmap.width === size && bitmap.height === size) return bitmap;
+        bitmap.close?.();
+      } catch {
+        // Algunos motores permiten ImageBitmap pero no cambian su tamaño.
+      }
     }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) return;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(img, 0, 0, size, size);
+    return canvas;
   }
   lightMap(img, compact) {
     const renewed = this.u.atlas.value.image !== img;
@@ -399,6 +411,51 @@ export class WebScene {
     this.u.atlas.value = full;
     this.u.lightSize.value = img.width;
     if (renewed) this.reflectionMaps();
+  }
+  suspend() {
+    // Three conserva los datos de las mallas. Desvincular sus antiguos
+    // búferes antes de reconstruir WebGL evita borrar un recurso de otro
+    // contexto al redimensionar un lote o cambiar de pista después.
+    const { lens } = this.contact;
+    const batches = this.resort.batches;
+    const resources = new Set([
+      batches.target,
+      this.characterShadows.target,
+      this.forestShadows?.target,
+      this.contact.buffer,
+      ...lens.buffers,
+      ...(this.cloudLayer.buffers ?? []),
+      ...Object.values(this.skies),
+      this.dayTrail,
+      this.raceMap,
+    ]);
+    for (const scene of [
+      this.scene,
+      this.objects,
+      batches.scene,
+      this.characterShadows.scene,
+      this.forestShadows?.scene,
+      this.cloudLayer.draw,
+      this.contact.scene,
+      this.contact.edges,
+      lens.reduce,
+      lens.measure,
+      lens.accumulate,
+    ])
+      scene?.traverse(({ geometry }) => {
+        if (geometry) resources.add(geometry);
+      });
+    for (const { value } of Object.values(this.u))
+      if (value?.isTexture && !value.isRenderTargetTexture && !value.isDepthTexture) resources.add(value);
+    lens.reset();
+    for (const resource of resources) resource?.dispose();
+  }
+  restored() {
+    // Volver a dibujar el cielo y las sombras, incluso con la cámara quieta.
+    if (this.forestShadows) this.forestShadows.base = null;
+    this.cloudLayer.lastLight = null;
+    this.budget?.reset();
+    this.wasLive = this.readyMaterials = false;
   }
   selectLight(full) {
     if (!this.lights) return;
@@ -570,7 +627,7 @@ export class WebScene {
       gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
-      gpu.compile(new Mesh(body.geo, this.fastSnow), camera, this.scene);
+      for (const snow of this.snow) gpu.compile(new Mesh(body.geo, snow), camera, this.scene);
       gpu.compile(batches.scene, camera);
       gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);
       gpu.compile(this.characterShadows.scene, this.characterShadows.cam);
@@ -656,15 +713,15 @@ export class WebScene {
         : this.quality === 'baja' || (live && this.slow === 2)
           ? 0
           : 1;
-    const quick =
-      u.detailLevel.value === 0 &&
+    const piste =
+      u.detailLevel.value < 2 &&
       live &&
       state.skiing &&
       state.style === 1 &&
       this.resort.active &&
       !u.showLines.value &&
       !state.contours;
-    const material = quick ? this.fastSnow : this.allSeasons;
+    const material = piste ? this.snow[u.detailLevel.value] : this.allSeasons;
     if (material !== this.mat) {
       this.mat = this.batches.material = material;
       for (const { mesh } of this.batches.pages) mesh.material = material;
@@ -672,7 +729,7 @@ export class WebScene {
     // Conservar los dos relieves, la resolución de origen y las mipmaps.
     // En equipos lentos limitar las lecturas oblicuas sólo durante el
     // descenso. Las fotografías siempre recuperan el filtro completo.
-    this.surfaceFilter.apply(live && u.detailLevel.value === 0);
+    this.surfaceFilter.apply(live && u.detailLevel.value === 0, live && this.slow === 1);
     const area = this.resort.grooming;
     if (this.resort.groomed && this.areaVersion !== area.version) {
       const texture = (u.skiArea.value ??= new DataTexture(area.data, area.size, area.size, RGBAFormat));

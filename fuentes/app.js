@@ -529,7 +529,7 @@ class App {
     const idle = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(fn, 16));
     let work;
     const prepare = (deadline) => {
-      if (this.warming !== token || this.view !== view || document.hidden) return;
+      if (this.warming !== token || this.view !== view || document.hidden || this.contextLost) return;
       if (!work) {
         const rig = new Rig(this.dem);
         const ride = new SkiRun(course, this.mode, undefined, this.surface, this.freeSki);
@@ -1192,6 +1192,7 @@ class App {
   }
   tick(now, animate = true) {
     if (animate) requestAnimationFrame((t) => this.tick(t));
+    if (this.contextLost) return;
     const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
     if (this.journey.active) return this.journey.frame(dt, now);

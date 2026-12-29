@@ -40,6 +40,13 @@ import { Texture } from 'three';
     ['roca', 4, 34, 8],
   ]);
   assert.equal(snow.version + rock.version, 0);
+  filter.apply(false, true);
+  filter.apply(false, true);
+  assert.deepEqual(calls.slice(4), [
+    ['nieve', 4, 34, 4],
+    ['roca', 4, 34, 4],
+  ]);
+  assert.equal(snow.version + rock.version, 0);
   handles.clear();
   filter.apply(true);
   assert.deepEqual([snow.anisotropy, rock.anisotropy, snow.version, rock.version], [1, 1, 1, 1]);

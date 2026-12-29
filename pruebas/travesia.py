@@ -67,9 +67,9 @@ def run(browser):
         assert test("a.sports.player.lighting===a.lighting")
         assert test("!a.dem.snow && !t.state && !t.ui.playMusic")
 
-    standalone = opt.archivo == "Travesia-Cerler.html"
     page.goto((ROOT / opt.archivo).as_uri(), timeout=100000)
     wait("a.data.mini||a.full")
+    standalone = test("!!a.data.cinema")
     print(opt.archivo, test("[a.render.mode,a.w,a.h,a.gpuName||'']"), flush=True)
     if opt.nvidia:
         assert test("/NVIDIA/.test(a.gpuName)&&!!a.render.gpu")
@@ -113,6 +113,24 @@ def run(browser):
         )
     page.keyboard.press("i")
     assert test("t.ui.meter.panel.hidden")
+    if opt.nvidia:
+        # Simular la retirada y devolución de WebGL sin recargar la página.
+        wait("!t.paused && t.run.d>0.2")
+        page.evaluate("""() => {
+            const gl = cerler.render.gpu.getContext();
+            window.simulateLoss = gl.getExtension('WEBGL_lose_context');
+            simulateLoss.loseContext();
+        }""")
+        wait("a.contextLost && t.paused && !a.input.drag")
+        paused_at = test("t.run.ticks")
+        page.wait_for_timeout(175)
+        page.evaluate("simulateLoss.restoreContext()")
+        wait("!a.contextLost && !a.dirty && t.paused")
+        assert test("t.run.ticks") == paused_at
+        assert test("a.render.gpu.getContext().getError()===0")
+        page.keyboard.press("p")
+        wait(f"!t.paused && t.run.ticks>{paused_at + 20}")
+        print("OK · Pausa y recuperación de WebGL en la misma pista", flush=True)
     # Una carga lenta y varios bloqueos al dibujar no deben esconder
     # los mandos. El reloj de la visita limita cada paso a 120 ms.
     page.evaluate("""async () => {

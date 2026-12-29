@@ -58,6 +58,20 @@
     gap: 0;
   }
 }
+/* En vertical los cuatro modos tienen su propia fila. Dar más ancho
+   a Jornada para conservar el recuento y el aviso de partida en curso. */
+@container ((width <= 715px) and (height > 515px)) or (width < 480px) {
+  #stage[data-view='home'] #bar #modes #dayDetail .linkedLifts,
+  #stage[data-view='home'] #bar #dayBtn.saved .resumeDay {
+    display: inline;
+  }
+  #stage[data-view='home'] #bar #dayBtn.saved #dayLabel::after {
+    content: none;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: clamp(2px, calc(8cqw - 25px), 10px);
+  }
+}
 #stage #cinema kbd {
   font:
     500 11px/1 Mono,

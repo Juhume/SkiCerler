@@ -149,8 +149,8 @@ export class CharacterShadows {
 export const solar = `
 uniform vec3 sun,skylight,sunlight,glow,haze,lightChannel;
 uniform float cloudiness,mist,windTime;
-#ifdef QUICK_SNOW
-const float detailLevel=0.,winter=1.;
+#ifdef PISTE_DETAIL
+const float detailLevel=PISTE_DETAIL,winter=1.;
 #else
 uniform float detailLevel,winter;
 #endif
