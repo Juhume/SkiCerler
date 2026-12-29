@@ -125,7 +125,8 @@ export class FilmControls {
     $('Hint').hidden = $('Wait').hidden = true;
   }
   loading(leg) {
-    this.show(5700);
+    this.opening = true;
+    this.show();
     this.nextUpdate = 0;
     this.panel.classList.remove('failed');
     $('Wait').hidden = true;
@@ -311,6 +312,13 @@ export class FilmControls {
     this.app.stage.classList.add('cleanFilm');
   }
   idle(now) {
+    // Comenzar la cuenta tras presentar el primer plano. La preparación
+    // de la nieve y el primer enlace de los shaders pueden tardar segundos.
+    if (this.opening) {
+      if (this.tour.fresh) return;
+      this.opening = false;
+      this.hideAt = now + 5700;
+    }
     if (this.hidden || this.opened || this.tour.paused || this.scrubbing || this.tour.reduced) return;
     if (now >= this.hideAt && !this.panel.contains(document.activeElement)) this.hide();
   }

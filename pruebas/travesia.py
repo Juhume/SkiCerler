@@ -99,6 +99,21 @@ def run(browser):
     assert test("a.view==='cine'&&!a.day.active&&t.run===a.run")
     assert test("t.director.mode") == ("seguimiento" if opt.reducido else "cine")
     assert test("t.run.freeSki&&t.run.mode==='guia'")
+    # Agotar el plazo durante la carga de otro tramo. La cuenta empieza
+    # cuando se presenta el primer fotograma, incluso si se agotó antes.
+    page.evaluate("""async () => {
+        const t=cerler.journey;
+        await t.go(1);
+        t.ui.hideAt=-1;
+        t.ui.idle(performance.now());
+        if (t.ui.hidden) throw Error('Controles ocultos antes del primer plano');
+    }""")
+    leg(1)
+    wait("!t.ui.opening")
+    assert test("!t.ui.hidden&&t.ui.hideAt>performance.now()")
+    page.keyboard.press("PageUp")
+    leg(0)
+    wait("t.run.d>0.1")
     click("#cinePause")
     wait("t.paused")
     frozen = test("t.run.ticks")
