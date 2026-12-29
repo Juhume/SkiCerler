@@ -4,9 +4,9 @@
 
 ## Prueba de juego
 
-| En la copia local | Qué observar |
+| En el juego | Qué observar |
 |---|---|
-| Abre [el juego](index.html), cambia de pista y recorre el perfil. | La cresta tapa parte del rótulo y el marcador del perfil localiza la pendiente en el terreno. El primer toque interrumpe el vuelo y la salida está disponible enseguida. |
+| Abre [el juego](https://skicerler.vercel.app/), cambia de pista y recorre el perfil. | La cresta tapa parte del rótulo y el marcador del perfil localiza la pendiente en el terreno. El primer toque interrumpe el vuelo y la salida está disponible enseguida. |
 | Pulsa **B**, selecciona **Gallinero**, marca la ruta a El Molino y sal. | Los puntos amarillos orientan. El esquiador responde a tus mandos. Puedes consultar la huella o quitar la ruta sin cambiar de posición. |
 | Alterna giros, sal de la franja pisada y vuelve. | Los cantos, el apoyo exterior y la resistencia responden a la nieve. Los virajes enlazados dan un objetivo para el siguiente tramo. |
 | Elige **Ampriu** en el mapa y frena en la explanada. | Puedes elegir dos telesillas, cambiar de cámara y acelerar la subida. Cancelar permite volver al sitio de embarque. |

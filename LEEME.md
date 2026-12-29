@@ -4,7 +4,7 @@ Este juego independiente recrea el entorno de Cerler a escala real. Puedes encad
 
 ## Abrir el juego
 
-[Jugar en la web](https://skicerler.vercel.app/) · [Ir a Jornada](https://skicerler.vercel.app/#jornada)
+[Jugar en la web](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia)
 
 1. Si has recibido el ZIP, extrae su contenido. Abre [index.html](index.html) con un navegador moderno y conserva a su lado la carpeta `terreno`. Al acercarte al suelo, el visor carga el detalle de 50 cm alrededor de la cámara.
 2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye la jornada, las cuatro contrarrelojes, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.

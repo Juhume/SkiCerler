@@ -1,16 +1,16 @@
 # Cerler en pista
 
-Juego de esquí y explorador 3D de Cerler para navegador. **Un día en Cerler** permite encadenar 41 itinerarios de descenso y nueve telesillas entre 15 zonas. Puedes competir en Ampriu, Labert, Cogulla y Marmotas, practicar las puertas o esquiar sin reloj.
+Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 41 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
 
-[Jugar en el navegador](https://skicerler.vercel.app/) · [Empezar la jornada](https://skicerler.vercel.app/#jornada) · [Novedades de la 1.5](VERSIONES.md#v150) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
+[Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Novedades de la 1.6](VERSIONES.md#v160) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 
-La web pública sigue en la **1.5.0**. Las instrucciones de Montaña libre y Travesía se refieren a esta copia local. Tras compilar o descomprimir el paquete puedes abrir [el juego](index.html) con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
+Para jugar sin conexión, compila el proyecto o descomprime el paquete y abre `index.html` con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
 
 ## Jugar
 
 En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para situar las pistas en el paisaje. En **Esquí libre** comprueba si pone **Con guía** o **Sin ayudas**. En contrarreloj, una bajada limpia puede mejorar uno de tus tres parciales aunque tardes más en llegar. Desde la meta puedes practicar el giro que te haya costado más.
 
-**Montaña libre** se abre con **B** o desde [el mapa de la copia local](index.html#montana). Elige una de las 15 salidas o toca directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
+**Montaña libre** se abre con **B** o desde [el mapa de la estación](https://skicerler.vercel.app/#montana). Elige una de las 15 salidas o toca directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
 
 **De la cima al valle.** En Montaña libre selecciona **Gallinero → Marcar ruta a El Molino → Bajar al valle**. Sigue los cinco puntos amarillos. La flecha indica el camino y tú eliges la trazada. El itinerario reconstruido mide unos 7,4 km. [Alcance de la reconstrucción y pruebas](AVANCE.md).
 

@@ -2,13 +2,13 @@
 
 **Revisión del 29 de diciembre de 2026.** Ya se puede recorrer la estación en el navegador y bajar sin interrupciones desde Gallinero hasta El Molino. La mayor incertidumbre está en la correspondencia entre la nieve del juego y las pistas de invierno. El siguiente paso que más aportaría sería contrastar una bajada completa con referencias de campo.
 
-**Para probarlo en dos minutos**, abre [el juego local](index.html), pulsa **B**, elige **Gallinero → Marcar ruta a El Molino → Bajar al valle**. **B** muestra dónde has pasado. **C** cambia la cámara para comparar el cuerpo y su sombra. Si quieres probar enseguida el viaje de vuelta, elige **Ampriu** en el mapa y frena junto al embarque. Allí hay dos telesillas.
+**Para probarlo en dos minutos**, abre [el mapa de Montaña libre](https://skicerler.vercel.app/#montana), elige **Gallinero → Marcar ruta a El Molino → Bajar al valle**. **B** muestra dónde has pasado. **C** cambia la cámara para comparar el cuerpo y su sombra. Si quieres probar enseguida el viaje de vuelta, elige **Ampriu** en el mapa y frena junto al embarque. Allí hay dos telesillas.
 
 ### Qué está disponible
 
-- La [web pública](https://skicerler.vercel.app/) corresponde a la [1.5.0](https://github.com/Juhume/SkiCerler/commit/c0cd8a5e184acaff0a05c0e8f4831faec6fc171a). Incluye las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
-- El [código de partida de esta revisión](https://github.com/Juhume/SkiCerler/commit/cbbe66cf5199217603161315666bf53cf6b42d73) también incluye Travesía, un recorrido de doce bajadas y nueve subidas que permite tomar el control.
-- La **copia local** añade Montaña libre, la ruta opcional al valle, la nueva portada, la sombra articulada en primera persona y las mejoras de control, marcas y rendimiento descritas en [Experiencia de esquí](EXPERIENCIA.md). Los enlaces relativos a archivos jugables se abren tras compilar o descomprimir el paquete.
+- La [versión 1.6.0](VERSIONES.md#v160) se puede [jugar en el navegador](https://skicerler.vercel.app/). Conserva las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
+- En [Travesía](https://skicerler.vercel.app/#travesia) puedes seguir doce bajadas y nueve subidas y tomar el control cuando quieras.
+- La versión 1.6.0 añade [Montaña libre](https://skicerler.vercel.app/#montana), la ruta opcional al valle, la nueva portada, la sombra articulada en primera persona y las mejoras de control, marcas y rendimiento descritas en [Experiencia de esquí](EXPERIENCIA.md). Los enlaces relativos a archivos jugables se abren tras compilar o descomprimir el paquete.
 
 ## Las cinco fases
 
