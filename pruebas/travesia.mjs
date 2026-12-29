@@ -49,9 +49,11 @@ let frames = 0,
 assert.equal(reel.legs.length, 21);
 assert.equal(new Set(reel.legs.map((l) => l.route.key)).size, 21);
 assert.equal(new Set(reel.legs.map((l) => l.route.from)).size, 15);
-assert.equal(reel.down, 18838);
-assert.equal(Math.round(reel.total), 31937);
-assert.equal(Math.round(reel.drop), 3474);
+// La vuelta incluye Mirador completo, desde el comienzo de la pista verde.
+assert.equal(reel.legs.find(leg => leg.route.key === 'mirador').length, 356.9);
+assert.equal(Math.round(reel.down * 10), 189429);
+assert.equal(Math.round(reel.total), 32042);
+assert.equal(Math.round(reel.drop), 3488);
 assert.deepEqual(locateLeg(reel, -1), { index: 0, fraction: 0 });
 assert.deepEqual(locateLeg(reel, reel.total + 5), { index: 20, fraction: 1 });
 

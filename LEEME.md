@@ -58,7 +58,7 @@ Pulsa **B** o toca el nombre de la pista durante la bajada para detener el reloj
 
 ## Travesía
 
-Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza 18,84 km de esquí y nueve remontes hasta regresar a Gallinero. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
+Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza 18,94 km de esquí y nueve remontes hasta regresar a Gallinero. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
 
 **Calidad del viaje.** Automática busca 60 FPS en la visita guiada, los telesillas y el control manual. Pulsa **I** o elige **Ajustes → Rendimiento → FPS y resolución** para consultar la cadencia de dibujo, la resolución interna y la calidad activa. El indicador se reinicia al pausar y al cambiar de tramo. Las fotografías se calculan aparte. En móvil se puede reducir la resolución de la luz precalculada del valle. Alta y las fotos utilizan el mapa completo cuando está disponible.
 
