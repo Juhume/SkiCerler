@@ -29,6 +29,8 @@ En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar d
 
 Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza 18,84 km de esquí y nueve remontes hasta regresar a Gallinero. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
 
+**Calidad del viaje.** En Automática, la vista guiada y los telesillas intentan conservar el detalle mientras se mantengan unos 30 FPS. Si el equipo puede dibujar más imágenes, el juego aprovecha el margen. Al fijar el control manual con **R**, el ajuste vuelve a buscar hasta 60 FPS. En Alta puedes ver el paisaje con la máxima calidad disponible aunque la imagen pierda fluidez.
+
 **Para empezar**, espera a que se oculten los controles. Cuando aparezca el cartel de Perdiz Blanca, arrastra por la mitad superior para mirar hacia las cumbres. Suelta y la cámara recuperará el encuadre. Para esquiar, gira con las flechas o arrastra por la mitad inferior. Al soltar, el guía vuelve a llevarte. Con **R** puedes seguir esquiando hasta que decidas devolverle el control.
 
 | Acción | Control |

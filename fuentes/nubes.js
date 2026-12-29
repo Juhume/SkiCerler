@@ -125,15 +125,19 @@ export class CloudLayer {
   render(renderer, camera, state) {
     const { gpu, u, canvas } = renderer;
     const high = u.detailLevel.value > 1;
-    const enabled = u.detailLevel.value > 0 && !u.cloudiness.value && state.style < 2;
+    // Antes de suprimir el volumen por completo, conservar el relieve
+    // de las nubes con una integración más pequeña en el perfil automático.
+    const economise = u.detailLevel.value === 0;
+    const sparse = !!(state.cinema && renderer.budget && !renderer.constrained);
+    const enabled = (!economise || sparse) && !u.cloudiness.value && state.style < 2;
     u.skyVolume.value = enabled;
     if (!enabled) {
       this.lastLight = null;
       return;
     }
     const ratio = Math.min(
-      high ? 0.58 : 0.41,
-      Math.sqrt((high ? 683000 : 238000) / (canvas.width * canvas.height))
+      high ? 0.58 : economise ? 0.295 : 0.41,
+      Math.sqrt((high ? 683000 : economise ? 79000 : 238000) / (canvas.width * canvas.height))
     );
     const width = Math.max(1, Math.round(canvas.width * ratio));
     const height = Math.max(1, Math.round(canvas.height * ratio));

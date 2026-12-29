@@ -28,7 +28,7 @@ vec3 skyColor(vec3 ray){
     vec3 domeColor=skySample(ray,0.);
     vec3 clear=mix(horizon,vec3(.101,.316,.661),1.-exp(-7.12*max(0.,ray.y+.043)));
     clear=mix(clear,glow,pow(c,5.)*.337);
-    float background=detailLevel<.5?.68:.185;
+    float background=skyVolume?.185:.68;
     vec3 sky=mix(clear,domeColor,background+.184*(.67-sun.y));
     sky=mix(sky,domeColor,cloudiness);
     sky=mix(horizon,sky,smoothstep(-.061,.132,ray.y));

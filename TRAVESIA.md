@@ -23,6 +23,8 @@ En Cerler hemos aplicado esos principios al motor local de Three.js y WebGL 2. L
 
 **Objetivo.** `fuentes/optica.js`, `fuentes/temporal.glsl` y `fuentes/contacto.glsl` ajustan exposición y contraste y estiman el movimiento a partir de la profundidad y de la cámara anterior. En Alta de escritorio, el color del paisaje se estabiliza entre imágenes. Se descartan las muestras al cambiar de plano, hora o profundidad. El desenfoque se atenúa junto al esquiador y se desactiva con movimiento reducido. Las capturas WebGL de escritorio en calidad media o alta promedian cuatro proyecciones subpíxel antes de añadir los créditos. El modo CPU mantiene la vuelta y las cámaras con un sombreado más sencillo.
 
+**Fluidez.** La calidad automática usa un umbral de 30 FPS en la visita guiada y vuelve al objetivo habitual de respuesta durante el control manual continuo. La frecuencia de dibujo puede superar ambos umbrales. En equipos limitados se reduce primero la resolución. La capa de cúmulos dispone de una pasada de menor coste antes de dar paso al cielo sencillo. El paso de la simulación se mantiene en 120 Hz.
+
 ## Reproducir y comprobar
 
 Tras `npm ci` y `npm run build`, abre `index.html#travesia` o el archivo autónomo. Los datos procesados se incluyen en el repositorio. Sólo hace falta ejecutar `python herramientas/canchales.py` si cambian las coberturas, las pistas o los edificios.

@@ -59,6 +59,17 @@ function play(budget, time, rate, pixels = native, countdown = false) {
   }
   return switches;
 }
+{
+  const budget = new FrameBudget(false);
+  for (let i = 0; i < 320; i++) budget.sample(1 / 30, native, false, true);
+  assert.equal(budget.level, 0, 'La cámara guiada conserva Alta a 30 FPS');
+  for (let i = 0; i < 78; i++) budget.sample(1 / 30, native);
+  assert.ok(budget.level >= 3, 'El control libre vuelve a priorizar la respuesta');
+  assert.equal(budget.target, 60);
+  const loaded = new FrameBudget(false);
+  for (let i = 0; i < 54; i++) loaded.sample(1 / 14, native, false, true);
+  assert.ok(loaded.level >= 3, 'Una panorámica que se atasca también debe perder resolución');
+}
 assert.equal(current.active.cap, native);
 for (const hz of [48, 50, 60, 90, 120, 144]) {
   for (let i = 0; i < 32; i++) current.idle(1 / hz);

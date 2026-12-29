@@ -18,6 +18,7 @@ export class FrameBudget {
     this.best = compact ? 3 : 0;
     this.level = this.best;
     this.target = 60;
+    this.guided = false;
     this.idleCount = 0;
     this.idleTime = 0;
     this.retry = 12;
@@ -52,7 +53,19 @@ export class FrameBudget {
       this.idleCount = this.idleTime = 0;
     }
   }
-  sample(dt, pixels, countdown = false) {
+  sample(dt, pixels, countdown = false, guided = false) {
+    // En un recorrido guiado se conserva el detalle si la cámara sostiene
+    // 30 imágenes por segundo. El render sigue el refresco del dispositivo.
+    // Al tomar el mando se vuelve al presupuesto normal de una bajada.
+    if (this.guided !== guided) {
+      this.guided = guided;
+      this.lock = 0;
+      this.probing = false;
+      this.retry = 12;
+      this.reset();
+    }
+    const target = guided ? Math.min(this.target, 30) : this.target;
+    const severe = guided ? 19 : 38;
     // Cuatro dibujos consecutivos a menos de 10 FPS son carga sostenida.
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
@@ -60,7 +73,7 @@ export class FrameBudget {
     // Con cuatro retrasos seguidos, comprobar que al menos tres consuman
     // ocho intervalos objetivo. El redondeo absorbe la cuantización de rAF.
     // Incluso a 4,1 Mpx, un octavo ya corresponde al último perfil.
-    const extreme = stalled && countdown ? this.extreme + Number(Math.round(dt * this.target) >= 8) : 0;
+    const extreme = stalled && countdown ? this.extreme + Number(Math.round(dt * target) >= 8) : 0;
     if (stalled >= 4 && this.level < levels.length - 1) {
       this.level = this.level < 3 && extreme < 3 ? 4 : levels.length - 1;
       this.lock = this.retry;
@@ -86,13 +99,12 @@ export class FrameBudget {
     this.seconds += Math.min(0.08, dt);
     this.samples++;
     this.longest = Math.max(this.longest, dt);
-    if (dt > 1.125 / this.target) this.missed++;
+    if (dt > 1.125 / target) this.missed++;
     this.lock = Math.max(0, this.lock - dt);
     // Tras una caída extrema la ventana de un segundo puede terminar ya en
     // marcha. Durante la cuenta atrás bastan ocho retrasos consecutivos
     // después del calentamiento si ni siquiera se alcanza el 45 % del objetivo.
-    const overloadedStart =
-      countdown && this.level === 4 && this.samples < this.seconds * this.target * 0.45;
+    const overloadedStart = countdown && this.level === 4 && this.samples < this.seconds * target * 0.45;
     const early = overloadedStart && this.samples >= 8 && this.missed === this.samples;
     if (!early && (this.seconds < 1 || this.samples < 12)) return false;
     const fps = this.samples / this.seconds,
@@ -100,12 +112,12 @@ export class FrameBudget {
     // A 90 Hz una imagen de dos refrescos dura 22,2 ms. Incluso a 75 FPS
     // habrá varias por segundo. Permitir recuperar detalle con un margen
     // sostenido del 10 % y sin tirones de más de 25 ms (objetivo de 60).
-    const spare = fps >= this.target * 1.1 && this.longest <= 1.5 / this.target;
+    const spare = fps >= target * 1.1 && this.longest <= 1.5 / target;
     this.seconds = this.samples = this.missed = this.longest = 0;
     const steady = this.recovery >= 2;
     const nativeMargin = this.recovery >= 8 && this.level === 0 && pixels > levels[2].cap;
-    this.low = fps < this.target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
-    this.recovery = (fps > this.target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
+    this.low = fps < target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
+    this.recovery = (fps > target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
     const current = this.level;
     // Un bache corto de CPU puede rebajar la media de un segundo aunque la
     // mayoría de sus imágenes lleguen a tiempo. Tras dos ventanas estables,
@@ -115,7 +127,7 @@ export class FrameBudget {
     // Si ocho segundos a resolución nativa van seguidos de una caída brusca,
     // conservar el relieve y los materiales de Alta durante la primera prueba.
     // Una carga duradera conserva la reducción y la histéresis habituales.
-    if (!countdown && nativeMargin && fps < 38 && !this.probing) {
+    if (!countdown && nativeMargin && fps < severe && !this.probing) {
       this.level = 2;
       this.lock = this.retry;
       this.reset();
@@ -132,7 +144,7 @@ export class FrameBudget {
         return true;
       }
     }
-    if (this.low >= 2 || fps < this.target * 0.77) {
+    if (this.low >= 2 || fps < target * 0.77) {
       let next = current + 1;
       // Evitar saltos entre dos topes que corresponden al mismo lienzo.
       while (
@@ -142,7 +154,7 @@ export class FrameBudget {
         levels[next].cap >= pixels
       )
         next++;
-      if (fps < 38 && current < 3) next = 3;
+      if (fps < severe && current < 3) next = 3;
       // Si en la cuenta atrás el primer nivel reducido de Equilibrada
       // sigue por debajo de 27 FPS, evitar reservar otro lienzo durante
       // el arranque. Los dos últimos niveles comparten materiales y mallas.

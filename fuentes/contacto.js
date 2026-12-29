@@ -50,7 +50,8 @@ export class Contact {
     const use =
       (r.resort.near || state.skiing || state.riding || (high && state.style === 1)) &&
       state.style < 2 &&
-      (high || (!r.compact && r.quality !== 'baja' && !(r.race && r.slow))) &&
+      (high ||
+        (!r.compact && r.quality !== 'baja' && (!r.race || !r.slow || (state.cinema && r.slow === 1)))) &&
       w * h <= (r.compact ? 1340000 : high ? 4096000 : 2500000) &&
       w > 0 &&
       h > 0;

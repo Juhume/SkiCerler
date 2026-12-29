@@ -443,7 +443,7 @@ export class WebScene {
     }
     this.u.tracks.value.needsUpdate = true;
   }
-  tune(dt, countdown) {
+  tune(dt, countdown, guided = false) {
     this.countdown = countdown;
     if (this.budget) {
       if (
@@ -451,7 +451,8 @@ export class WebScene {
         this.budget.sample(
           dt,
           this.w * this.h * Math.min(devicePixelRatio || 1, this.compact ? 1.55 : 1.75) ** 2,
-          countdown
+          countdown,
+          guided
         )
       ) {
         const { quality, slow, constrained } = this.budget.active;
