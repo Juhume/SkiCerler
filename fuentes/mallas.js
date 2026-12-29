@@ -52,6 +52,7 @@ export const SURFACE = Object.freeze({
   shell: 11,
   rope: 12,
   smoked: 13,
+  schist: 14,
 });
 const finishFor = (col) =>
   col === 0x263139
@@ -635,7 +636,7 @@ export class DistantTrees {
        siteWorld=vec3(p.x,h,p.y)-cameraPosition;
        gl_Position=projectionMatrix*viewMatrix*vec4(p.x,h,p.y,1.);
        coord=vec2(info.w*256.+128.+position.x*(126.-252.*position.z),1532.-position.y*506.)/2048.;
-       ink=vec3(1.019+.326*info.z,min(.62,d*.000173),-2.);
+       ink=vec3(1.019+.326*info.z,min(.56,d*.000078),-2.);
     }`,
         fragmentShader: printColor,
       })

@@ -1,3 +1,4 @@
+import { vapour, CloudLayer } from './nubes.js';
 import { Contact } from './contacto.js';
 import { DepthLayer } from './profundidad.js';
 import { SurfaceFilter } from './filtro.js';
@@ -171,6 +172,11 @@ export class WebScene {
       shadePixel: { value: 1 / 1024 },
       lightSize: { value: light.width },
       grain: { value: grain },
+      vapourMap: { value: vapour() },
+      clouds: { value: null },
+      screenPixel: { value: new Vector2() },
+      skyVolume: { value: false },
+      windTime: { value: 0 },
       style: { value: 0 },
       winter: { value: 0 },
       trail: { value: null },
@@ -262,6 +268,7 @@ export class WebScene {
     this.surfaceFilter = new SurfaceFilter(this.gpu, values.snowMap, values.rockMap);
     this.characterShadows = new CharacterShadows(this);
     this.contact = new Contact(this);
+    this.cloudLayer = new CloudLayer(this, solar, this.sky.material.vertexShader);
     this.reflectionMaps();
   }
   reflectionMaps() {
@@ -494,6 +501,9 @@ export class WebScene {
     try {
       gpu.setRenderTarget(target);
       gpu.compile(this.objects, camera);
+      gpu.compile(this.cloudLayer.draw, camera);
+      gpu.compile(this.contact.lens.reduce, camera);
+      gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
       gpu.compile(batches.scene, camera);
@@ -542,6 +552,7 @@ export class WebScene {
     u.world.value.copy(camera.matrixWorld);
     u.lod.value.set(g.range, g.vertical);
     u.style.value = state.style;
+    u.windTime.value = state.seconds || 0;
     u.winter.value = state.style === 1 ? 1 : 0;
     u.gridLines.value = state.contours;
     u.showLines.value = state.paths || !!state.focusPath;
@@ -588,6 +599,7 @@ export class WebScene {
     this.wakeLayer.show(state.wake?.scene);
     this.crossingLayer.show(state.crossing?.scene);
     this.riderLayer.show(state.skiing && this.objects);
+    this.cloudLayer.render(this, camera, state);
     this.contact.begin(camera, state);
     this.gpu.clear();
     // Los pinos situados detrás del jugador ya han proyectado su sombra.

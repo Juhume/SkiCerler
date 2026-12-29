@@ -573,6 +573,7 @@ class App {
       resort: !exp || $('#resort').checked,
       track: this.course,
       skiing,
+      stable: this.stable,
       surface: this.surface,
     };
     if (this.view === 'day') {

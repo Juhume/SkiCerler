@@ -1,5 +1,6 @@
 import { Catalogue } from './taller.js';
 import { Batches } from './mallas.js';
+import { Scree } from './canchales.js';
 import { Forest } from './bosque.js';
 import { SkiLifts } from './remontes.js';
 import { Lodges } from './refugios.js';
@@ -17,6 +18,7 @@ export class Resort {
     this.batches = new Batches(render);
     this.cards = new Labels(this.batches, data, pines);
     this.forest = new Forest(data.forest);
+    this.scree = !this.cpu && data.scree ? new Scree(data.scree) : null;
     this.lifts = new SkiLifts(data.resort.lifts, data.resort.houses);
     this.lodges = new Lodges(data.resort.houses);
     this.trails = new TrailSigns(data);
@@ -96,6 +98,7 @@ export class Resort {
     if (this.groomed) this.grooming.update(p.x, p.z, !this.cpu && state.skiing);
     this.batches.clear();
     this.forest.place(this);
+    this.scree?.place(this);
     this.lifts.place(this);
     this.lodges.place(this);
     this.trails.place(this);

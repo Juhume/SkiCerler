@@ -23,7 +23,7 @@ export class SnowSpray {
     const high = capacity > 100;
     // Incluso en paralelo las colas levantan una estela fina al acelerar.
     // En derrape ya hay nieve arrancada por los cantos y prevalece esa nube.
-    const wake = smooth((s.speed - 6) / 17) * s.condition.spray * (high ? 1.84 : 0.61);
+    const wake = smooth((s.speed - 6) / 17) * s.condition.spray * (high ? 2.73 : 0.61);
     let count = 0;
     for (const a of flakes) {
       a.age += dt;
@@ -47,7 +47,7 @@ export class SnowSpray {
       );
       const shear = volume * s.condition.spray * Math.sqrt(k.weight);
       const trail = wake * (1 - smooth(volume * 4));
-      this.debt[j] += dt * s.speed * (0.24 + trail + shear * (high ? 18 : 6));
+      this.debt[j] += dt * s.speed * (0.24 + trail + shear * (high ? 24 : 6));
       const n = s.airborne ? 0 : Math.min(16, Math.floor(this.debt[j]), capacity - count);
       this.debt[j] %= 1;
       for (let m = 0; m < n && flakes.length < capacity; m++) {
@@ -56,18 +56,18 @@ export class SnowSpray {
         const lat = side * (0.04 + roll() * 0.1);
         const vx = side * (0.42 + 0.19 * s.speed * roll()) * (0.44 + volume);
         const vf = s.speed * (0.18 + 0.31 * roll());
-        const cloud = roll() < (volume < 0.1 ? 0.23 : 0.38);
+        const cloud = roll() < (volume < 0.1 ? 0.34 : 0.49);
         flakes.push({
           x: mix(prev.x, now.x, t) + cs * lat,
           y: mix(prev.y, now.y, t) + 0.028,
           z: mix(prev.z, now.z, t) + sn * lat,
           vx: cs * vx + sn * vf,
           vz: sn * vx - cs * vf,
-          vy: 0.65 + roll() * (0.65 + 1.47 * volume) + vf * s.grade + vx * s.cross,
+          vy: 0.61 + roll() * (0.81 + 2.17 * volume) + vf * s.grade + vx * s.cross,
           age: 0,
           duration: 0.19 + roll() * 0.32,
           radius: cloud
-            ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
+            ? (0.094 + roll() * 0.164) * (0.63 + 0.54 * smooth(3 * volume))
             : 0.007 + roll() * 0.02,
           cloud,
         });

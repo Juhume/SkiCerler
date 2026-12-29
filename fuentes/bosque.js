@@ -173,7 +173,9 @@ export class Forest {
           : 350
         : 2350
       : quality === 2 || !near
-        ? 2600
+        ? quality === 2
+          ? 4270
+          : 3290
         : quality === 0
           ? 1140
           : 1750;

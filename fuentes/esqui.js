@@ -231,6 +231,7 @@ export function ghostAt(history, t) {
     y: at(1),
     z: at(2),
     yaw: a[3] + wrap(b[3] - a[3]) * k,
+    speed: 10 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
     pitch: at(4),
     bank: at(5),
     crouch: at(6),

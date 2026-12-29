@@ -110,7 +110,7 @@ draw.padY = Math.hypot(1, draw.tanY);
 let saved = 0;
 const visited = new Set();
 for (const quality of [0, 1, 2]) {
-  const cap = [1140, 1750, 2600][quality];
+  const cap = [1140, 1750, 4270][quality];
   draw.quality = quality;
   for (let k = 0; k < 8; k++) {
     camera.position.copy(p);

@@ -10,35 +10,55 @@ float fbm(vec2 p) {
     return h+.08*noise2(p);
 }
 vec3 horizonColor(vec3 ray){
-    vec3 neutral=mix(vec3(.8,.87,.94),vec3(.77,.823,.876),cloudiness);
-    float glowAmount=pow(max(0.,dot(ray,sun)),3.);
-    neutral+=vec3(.058,.002,-.027)*(.67-sun.y);
-    return mix(neutral,glow,.86*glowAmount);
+    vec3 neutral=mix(vec3(.738,.831,.944),vec3(.764,.808,.864),cloudiness);
+    float toward=max(.0,dot(ray,sun));
+    neutral+=vec3(.162,.018,-.133)*(.67-sun.y);
+    return mix(neutral,glow,.875*toward*toward*toward);
 }
 #ifdef VIEW_SKY
+uniform sampler2D clouds;
+uniform vec2 screenPixel;
+uniform bool skyVolume;
 vec3 skyColor(vec3 ray){
-    // Sólo el hemisferio superior de la panorámica. La línea de cumbres
-    // pertenece por completo al modelo digital. Sin costura de azimut.
-    vec3 sky=skySample(ray,0.);
-    sky=mix(horizonColor(ray),sky,smoothstep(-.075,.136,ray.y));
+    float rnd=fract(52.982*.9999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
     float c=max(dot(ray,sun),0.);
+    vec3 horizon=horizonColor(ray);
+    // El domo conserva sus cirros y su luz a las tres horas solares.
+    // Atenuar el rojo a medida que se reduce la columna de aire.
+    vec3 domeColor=skySample(ray,0.);
+    vec3 clear=mix(horizon,vec3(.097,.292,.621),1.-exp(-5.88*max(0.,ray.y+.034)));
+    clear=mix(clear,glow,pow(c,5.)*.337);
+    float background=detailLevel<.5?.68:.295;
+    vec3 sky=mix(clear,domeColor,background+.184*(.67-sun.y));
+    sky=mix(sky,domeColor,cloudiness);
+    sky=mix(horizon,sky,smoothstep(-.061,.132,ray.y));
     float radius=length(ray-sun);
     float halo=.114*pow(c,19.)+.274*pow(c,408.);
+    sky+=(1.-cloudiness)*glow*halo;
     float sunDisk=1.-smoothstep(.0041,.0054,radius);
-    sky+=(1.-cloudiness)*(sunDisk+glow*halo);
-    // Dithering fijo en pantalla, útil al codificar en ocho bits.
-    float dith=fract(52.982*.9999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    return min(sky,vec3(1.))+(dith-.5)/245.;
+    sky+=(1.-cloudiness)*sunDisk;
+    if(skyVolume && ray.y>0.){
+        vec2 uv=gl_FragCoord.xy*screenPixel;
+        vec2 stepUV=vec2(.73)/vec2(textureSize(clouds,0));
+        vec4 cloud=(texture2D(clouds,uv+stepUV)+texture2D(clouds,uv-stepUV)
+            +texture2D(clouds,uv+vec2(-stepUV.x,stepUV.y))
+            +texture2D(clouds,uv+vec2(stepUV.x,-stepUV.y))
+            +texture2D(clouds,uv)*2.)/6.;
+        float aerial=1.-exp(-.000061*max(.0,(3710.-cameraPosition.y)/ray.y-1500.));
+        sky=sky*(1.-cloud.a)+mix(cloud.rgb,horizon*cloud.a,aerial*.78);
+    }
+    return min(sky,vec3(1.))+(rnd-.5)/245.;
 }
 #endif
 vec3 fogColor(vec3 raw,vec3 ray,float d,float height){
-    // Extinción más intensa en los valles. Sobre la línea de cumbres
-    // domina la dispersión azul del cielo, a contraluz la aureola solar.
-    float low=1.-smoothstep(1220.,2830.,height*.72+cameraPosition.y*.28);
-    float density=mix(.75,1.61,low)*mist;
-    float distanceFactor=d*.000093;
-    float f=1.-exp(-distanceFactor*(.61+.56*sqrt(distanceFactor))*density);
-    vec3 air=airTint(ray);
-    air=mix(air,horizonColor(ray),smoothstep(5800.,25000.,d));
-    return mix(raw,air,max(f,smoothstep(20800.,28100.,d)));
+    // Aproximar la integral de una capa de aerosoles que se acumula en el
+    // valle. El aire de cumbre deja leer la nieve de las crestas lejanas.
+    float valley=1.-smoothstep(900.,2490.,.74*height+.26*cameraPosition.y);
+    float sunward=max(0.,dot(ray,sun));
+    float t=d*.000054*mist;
+    float tau=t*(.584+1.88*valley+.314*t+.32*pow(sunward,6.)+.51*cloudiness);
+    vec3 air=mix(airTint(ray),horizonColor(ray),smoothstep(5700.,24600.,d));
+    // Más dispersión en el azul en la parte próxima de la columna.
+    vec3 f=1.-exp(-tau*mix(vec3(.873,1.,1.24),vec3(1.),cloudiness));
+    return mix(raw,air,max(f,vec3(smoothstep(18300.,28100.,d))));
 }

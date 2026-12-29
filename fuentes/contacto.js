@@ -9,6 +9,7 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import shader from './contacto.glsl';
+import { Lens } from './optica.js';
 
 // La fotometría y las sombras métricas se resuelven en cada material.
 // Esta pasada recupera la luz ambiente que ocluyen los objetos próximos.
@@ -28,6 +29,7 @@ export class Contact {
       amount: { value: 1 },
       taps: { value: 16 },
     });
+    this.lens = new Lens(render, u);
     const screen = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
@@ -46,7 +48,7 @@ export class Contact {
     const high = state.photo || r.quality === 'alta';
     const { width: w, height: h } = r.canvas;
     const use =
-      (r.resort.near || state.skiing) &&
+      (r.resort.near || state.skiing || state.riding || (high && state.style === 1)) &&
       state.style < 2 &&
       (high || (!r.compact && r.quality !== 'baja' && !(r.race && r.slow))) &&
       w * h <= (r.compact ? 1340000 : high ? 4096000 : 2500000) &&
@@ -57,6 +59,7 @@ export class Contact {
       if (this.buffer) {
         this.buffer.dispose();
         this.buffer = null;
+        this.lens.reset();
         this.uniforms.frame.value = this.uniforms.rangeMap.value = null;
       }
       return;
@@ -80,11 +83,13 @@ export class Contact {
     u.lens.value = p[5] * h * 0.5;
     u.taps.value = high ? 20 : r.race ? 10 : 14;
     u.amount.value = r.lighting.cloudy ? 1.04 : 0.895;
+    this.lens.begin(camera, state);
     r.gpu.setRenderTarget(this.buffer);
   }
   end(camera) {
     if (!this.active) return;
     const gpu = this.render.gpu;
+    this.lens.develop(camera);
     gpu.setRenderTarget(null);
     gpu.render(this.scene, camera);
   }

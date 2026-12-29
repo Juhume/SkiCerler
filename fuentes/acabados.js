@@ -65,7 +65,7 @@ vec3 brushed(float gloss,vec3 ray){
 `;
 
 export const station = `
- uniform sampler2D timberMap,wallMap,snowMap,barkMap;
+ uniform sampler2D timberMap,wallMap,snowMap,barkMap,rockMap;
  varying vec3 rgb;
  varying vec3 smoothN;
  varying vec2 faceUV;
@@ -81,6 +81,19 @@ export const station = `
     vec3 albedo=rgb;
     float gloss=.025;
     float veins=0.;
+    if(kind==14){
+      // La veta se prolonga entre caras contiguas. Nieve únicamente
+      // en repisas orientadas hacia arriba y en sus grietas.
+      vec2 uv=vec2(dot(p.xz,vec2(.736,.642))+.19*p.y,-p.y+.204*p.x-.21*p.z);
+      uv=mix(uv,p.xz,smoothstep(.57,.91,n.y));
+      vec3 slab=texture2D(rockMap,uv/4.7).rgb-.5;
+      vec3 grit=texture2D(rockMap,uv.yx/1.49).rgb-.5;
+      float mineral=slab.z+.59*grit.z;
+      albedo*=clamp(.984+mineral*2.13,.436,1.62);
+      float cap=smoothstep(.527,.843,n.y+.49*slab.y-.43*mineral);
+      snowLoad=max(snowLoad,winter*cap);
+      n=normalize(n+vec3(slab.x,slab.y,-slab.x*.84)*.93*(1.-snowLoad));
+    }
     if(fine>0.){
       if(kind==1||kind==2){
         vec2 st=(faceUV+vec2(.07,.66))/(kind==1?vec2(2.84,2.08):vec2(3.74,2.93));
@@ -237,7 +250,7 @@ export const vegetation = `
     vec3 p=siteWorld+cameraPosition;
     float d=length(siteWorld);
     vec3 viewDir=siteWorld/max(.01,d);
-    float sky=directAt(p.xz-.25);
+    float sky=directAt(p.xz-.25)*cloudSun(p);
     float fog=min(.78,ink.y*mist);
     bool tree=ink.z < -1.5;
     if(tree){
@@ -336,11 +349,16 @@ void main(){
     vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
     if(d<11. && detailLevel>.5){
        mat=fabricWeight*fabric(uv,d);
-       mat+=.062*thread(uv*vec2(.121,.037))*fabricWeight;
+       mat+=.081*thread(uv*vec2(.121,.037))*fabricWeight;
+       // Pliegues anchos en coordenadas de la prenda. Viajan con cada
+       // articulación y el microtejido desaparece al alejar la cámara.
+       vec2 crease=uv*vec2(.059,.174)+pattern.z*vec2(.042,.073);
+       float wrinkle=thread(crease+.0018*thread(uv*.031));
+       mat+=fabricWeight*(.141*wrinkle-.063*exp(-154.*square(wrinkle+.249)));
     }
     float rim=fifth(1.-cosine);
     float ao=normalMap(p.xz-.25).b;
-    vec3 bounce=vec3(.273,.267,.273)*(1.-n.y);
+    vec3 bounce=vec3(.251,.265,.286)*(1.-n.y);
     vec3 ambient=skylight*(1.015+.37*n.y)+bounce;
     ambient=(ambient+.046)*(.756+.309*ao);
     vec3 key=sunlight*lit*(.067+.967*max(0.,facing));

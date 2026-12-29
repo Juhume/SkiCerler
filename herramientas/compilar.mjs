@@ -146,6 +146,7 @@ const common = {
     ...data('canones'),
     ...data('pinos'),
   },
+  scree: data('canchales'),
   cover: img('ambiente'),
   pines: img('coniferas'),
   horizon: img('horizonte'),

@@ -724,12 +724,18 @@ export class Athlete extends Batch {
     const phase = 1 - s.pole;
     const swing = smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
     const push = smooth((phase - 0.04) / 0.5);
+    // La postura de deslizamiento se comprime antes de llegar al huevo
+    // de velocidad. Anticipar el apoyo del canto con las manos, sin mover
+    // las botas ni alterar la integración física de las dos piernas.
+    const glide = smooth(((s.speed ?? 0) - 3) / 17) * (1 - swing) * (1 - s.crouch);
+    const loading = Math.min(1, Math.abs(bank) * 1.31 + Math.abs(pressure));
+    const riding = s.airborne ? 0 : (0.368 - 0.183 * loading) * glide + 0.073 * loading;
     const flex = clamp(
-      s.crouch + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
+      s.crouch + riding + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
       0,
       1.22
     );
-    const lean = clamp(0.53 * Math.sin(bank) + 0.18 * pressure, -0.53, 0.53);
+    const lean = clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.56, 0.56);
     const hip = vec(
       lean,
       0.962 - 0.22 * flex - 0.125 * Math.abs(bank),
@@ -738,8 +744,8 @@ export class Athlete extends Batch {
     const lowerTwist = 0.37 * angle - 0.16 * turn;
     const pelvis = vec(Math.cos(lowerTwist), -0.19 * bank, Math.sin(lowerTwist)).normalize();
     const incline = 0.355 + 0.61 * flex + 0.09 * s.brake + 0.08 * Math.abs(bank) + 0.31 * swing * push;
-    const along = vec(0.15 * bank - 0.2 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
-    const twist = -0.29 * turn + 0.18 * angle;
+    const along = vec(0.093 * bank - 0.29 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
+    const twist = -0.362 * turn + 0.206 * angle;
     const cross = vec(Math.cos(twist), -0.19 * bank, Math.sin(twist)).normalize();
     for (const i of [-1, 1]) {
       const ankle = key[i === -1 ? 3 : 10];
@@ -776,15 +782,16 @@ export class Athlete extends Batch {
             (1 - 0.55 * s.brake) *
             (1 - swing)
           : 0;
+      const reachForward = side * (0.124 * turn + 0.078 * pressure);
       const hand = vec(
-        root.x + side * (0.205 + 0.1 * Math.abs(bank) - 0.2 * flex - 0.115 * swing) - 0.058 * turn,
+        root.x + side * (0.222 + 0.142 * Math.abs(bank) - 0.205 * flex - 0.115 * swing) - 0.068 * turn,
         hip.y +
           0.098 +
           flex * 0.128 +
           (outer ? 0.045 : -0.065) * Math.abs(bank) -
           plant * 0.065 +
           0.033 * reachAhead,
-        hip.z - 0.41 - flex * 0.29 - side * turn * 0.115 + plant * 0.09 - 0.109 * reachAhead
+        hip.z - 0.415 - flex * 0.358 - reachForward + plant * 0.082 - 0.109 * reachAhead
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
@@ -854,7 +861,7 @@ export class Powder extends Batch {
       const depth = -((a.x - eye.x) * m[8] + (a.y - eye.y) * m[9] + (a.z - eye.z) * m[10]);
       if (depth < 0.42 || depth > 32) continue;
       const t = a.age / a.duration;
-      const alpha = clamp((depth - 0.42) * 2, 0, 1) * (1 - t) * (a.cloud ? 0.398 : 0.91);
+      const alpha = clamp((depth - 0.42) * 2, 0, 1) * (1 - t) * (a.cloud ? 0.46 : 0.88);
       if (alpha < 0.016) continue;
       const radius = a.radius * (a.cloud ? 1.13 + 1.62 * t : 1.04);
       // Los cristales se alargan en la dirección del movimiento proyectado.
