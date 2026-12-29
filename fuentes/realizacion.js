@@ -47,6 +47,9 @@ export function skiShots(length, { index: leg, route: { key } }) {
     const desired = start + lens.length;
     const end = desired > length - 66 ? length : desired;
     let mirror = (Math.floor(index / 3) + leg) % 2 ? -1 : 1;
+    // Con la salida completa de Mirador el plano lateral alcanza la
+    // zona de obstáculos de los últimos metros. Filmar por el lado libre.
+    if (key === 'mirador' && type === 'perfil') mirror *= -1;
     // Al pasar junto a las pilonas, colocar el brazo en el lado
     // despejado del Barranco, Cogulla, Epic Trail y las Ardillas.
     if (

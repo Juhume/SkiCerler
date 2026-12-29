@@ -398,5 +398,6 @@ Revisión de la física posterior a la 1.6.0. El criterio de juego es poder prev
 | Mapa | Distinguir entre las 74 pistas, el itinerario Cibollés, los tramos cartográficos y las 76 combinaciones de Jornada. Conservar una lista buscable para ejes superpuestos. | Contar cada segmento como una pista o reducir la estación a los cuatro circuitos cronometrados. |
 | Fidelidad del terreno | Señalar tres ejes estimados, dos nombres dudosos y dos coberturas parciales. Representar el final compartido de La Olla y mantener nieve natural en Cibollés. | Ocultar los casos inciertos o afirmar una precisión topográfica que los datos disponibles no permiten. |
 | Navegación | Mantener acceso a los modos permitidos en la edición abierta, conservar la pantalla anterior, su posición y el foco al volver. | Reiniciar siempre en portada o mostrar únicamente los modos cercanos al actual. |
+| Plano de Mirador | Grabar el perfil desde el lado libre del tramo recuperado para que la cámara mantenga visible al esquiador. | Acortar la toma o situar la cámara directamente detrás. |
 
 [Referencias del equipo](REFERENCIAS_EQUIPO.md) · [Inventario y pruebas por pista](PISTAS.md) · [Geometría de esquís](https://www.rei.com/learn/expert-advice/downhill-skis.html) · [Giro sobre los cantos](https://eprints.whiterose.ac.uk/id/eprint/168379/1/carving.pdf).
