@@ -14,6 +14,9 @@ function row(h, k, t) {
 export const SNOW_EDGE = 56;
 export class PreparedSnow {
   constructor(a) {
+    // Las mallas guardan solo la identidad de la nieve. Los bloques lejanos
+    // de la caché no deben retener toda la matriz del descenso anterior.
+    this.tag = Symbol();
     this.x = a.x + 0.25;
     this.z = a.z + 0.25;
     this.w = a.w;
@@ -21,7 +24,7 @@ export class PreparedSnow {
     this.step = a.step;
     this.maxX = this.x + (a.w - 1) * a.step;
     this.maxZ = this.z + (a.l - 1) * a.step;
-    this.h = inflate(a.h, a.w, a.base, a.scale, a.l);
+    this.h = a.values ?? inflate(a.h, a.w, a.base, a.scale, a.l);
     a.h = '';
   }
   inside(x, z, inset = 0) {
@@ -71,7 +74,8 @@ export class Course {
   constructor(paths, prepared, def = DEFAULT) {
     this.def = def;
     this.snow = prepared;
-    const way = paths.find((p) => p.id === def.id).line;
+    const path = paths.find((p) => p.id === def.id);
+    const way = path.line;
     this.path = way;
     const s = [0];
     for (let i = 1; i < way.length; i++)
@@ -108,7 +112,16 @@ export class Course {
     this.splits = [...def.splits, this.length];
     this.line = this.nodes
       .filter((_, i) => !(i % 3) || i === this.n)
-      .map((p) => [p.x, p.z, edgeAt(def.id, p.d, -1), edgeAt(def.id, p.d, 1)]);
+      .map((p) => {
+        let id = def.id,
+          d = p.d;
+        if (path.widths) {
+          const segment = path.widths.findLast((part) => s[part.index] <= p.d);
+          id = segment.id;
+          d = segment.origin + (p.d - s[segment.index]);
+        }
+        return [p.x, p.z, edgeAt(id, d, -1), edgeAt(id, d, 1)];
+      });
     this.ideal = this.nodes
       .filter((_, i) => !(i % 2) || i === this.n)
       .map((p) => {

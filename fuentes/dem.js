@@ -234,6 +234,9 @@ export class Survey {
         } else if (!this.pending.has(key) && !this.failed.has(key))
           q.push({ i, j, key, d: gap + Math.hypot(dx, dz) * 0.01 });
       }
+    // Se puede bajar de Alta a Auto sin llegar a insertar otra tesela.
+    // Ordenar primero las que rodean la cámara y después liberar las viejas.
+    this.trimTiles(this.limit);
     this.wanted = q.sort((a, b) => a.d - b.d);
     this.pump();
   }
@@ -265,9 +268,17 @@ export class Survey {
       document.head.appendChild(tag);
     }
   }
+  trimTiles(limit) {
+    // Una petición en curso puede terminar después de entrar en pista.
+    this.limit = limit;
+    if (this.tiles.size <= limit) return;
+    while (this.tiles.size > limit) this.tiles.delete(this.tiles.keys().next().value);
+    this.revision++;
+    this.onChange('tile');
+  }
   put(i, j, values) {
     this.tiles.set(j * 32 + i, values);
-    if (this.tiles.size > this.limit) this.tiles.delete(this.tiles.keys().next().value);
+    while (this.tiles.size > this.limit) this.tiles.delete(this.tiles.keys().next().value);
     this.revision++;
     this.onChange('tile', i, j);
   }

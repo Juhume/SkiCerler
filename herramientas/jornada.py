@@ -1,0 +1,268 @@
+"""Itinerarios de la jornada. Los empalmes se hacen en vértices comunes de OSM."""
+
+import json
+from collections import defaultdict
+
+import numpy as np
+import rasterio
+from comun import CORE, DATA, E, N, dumps
+from preparar import compress
+from scipy.ndimage import gaussian_filter, map_coordinates
+
+# Cada línea asciende del primer punto al segundo. Los enlaces entre una llegada
+# y otro embarque dentro de la misma zona se indican por separado en la interfaz.
+LIFTS = [
+    (19138503, "molino", "mirador"),
+    (19138392, "cota", "cogulla"),
+    (19138537, "cota", "sarrau"),
+    (19138365, "robellons", "cota"),
+    (27153584, "rincon", "cielo"),
+    (24307927, "ampriu", "collado"),
+    (19138545, "ampriu", "basibe"),
+    (19200708, "gallinero", "pico"),
+    (991503599, "castanesa", "alto"),
+]
+STOPS = {
+    "molino": "El Molino",
+    "mirador": "El Mirador",
+    "cota": "Cota 2000",
+    "rincon": "Pie de Rincón",
+    "cielo": "Rincón del Cielo",
+    "robellons": "Robellons",
+    "cogulla": "Cogulla",
+    "sarrau": "Sarrau",
+    "collado": "Collado de Ampriu",
+    "gallinero": "Pie de Gallinero",
+    "pico": "Gallinero",
+    "ampriu": "Ampriu",
+    "basibe": "Basibé",
+    "castanesa": "Castanesa",
+    "alto": "Alto de Castanesa",
+}
+
+# Un mismo nombre de pista puede designar varios ways. Se usan identificadores
+# estables, nunca posiciones en el listado ni empalmes por mera proximidad.
+PLLANES, ABEDULES, PILONAS = 23320153, 27153751, 27153822
+FONTANALS, ROBELLONS = 27153770, [1580171294, 1580010768]
+LABERT, PINAR, RINCON = 27153891, [27153873, 192306834], 27154010
+DIAGONAL, COGULLA = 27154208, 27160513
+BARRANCO, RETORNO = [27160467, 702032987], [702032989, COGULLA]
+SARRAU, SOLANA, CANTAL = 27160570, 98598456, 1503666201
+AMPRIU, CRUCE, FALDA = 27160859, 1580171282, 27161510
+CANAL, CODORNICES = 27161256, 27161462
+PERDIZ, BLANCA, PASO = 1560605893, 27161384, 702032988
+BASIBE, ENLACE, LLANO = 1512217857, 24307899, 639787867
+NOU_FONTS = [1578015127, 1580171292, 1581608280, 1580171293, 1553393004]
+
+# Origen, destino, identificador de juego, rótulo, ejes recorridos. Al pasar
+# dos veces por las mismas vías se toma el último cruce disponible al volver.
+ROUTES = [
+    ("mirador", "cota", "mirador", "Mirador", [1548589528]),
+    ("mirador", "rincon", "moixardons", "Moixardóns", [27153914, LABERT]),
+    (
+        "cota",
+        "robellons",
+        "fontanals",
+        "Fontanals",
+        [*ROBELLONS, FONTANALS, 1580171297],
+    ),
+    ("cota", "rincon", "ardillas", "Ardillas", [*ROBELLONS, FONTANALS, 27153715]),
+    (
+        "cota",
+        "robellons",
+        "robellons",
+        "Robellons",
+        [*ROBELLONS, 231241161, 231241024, 27153839],
+    ),
+    ("robellons", "rincon", "camino", "Camino Les Pllanes", [1516572286, 208557278]),
+    ("robellons", "molino", "pilonas", "Pilonas", [1516572286, PILONAS, PLLANES]),
+    (
+        "robellons",
+        "molino",
+        "abedules",
+        "Abedules",
+        [1512201170, ABEDULES, PILONAS, PLLANES],
+    ),
+    ("rincon", "molino", "pllanes", "Les Pllanes", [PLLANES]),
+    (
+        "rincon",
+        "molino",
+        "pilonas-baja",
+        "Pilonas inferior",
+        [PLLANES, PILONAS, PLLANES],
+    ),
+    ("cielo", "rincon", "labert", "Labert", [LABERT]),
+    ("cielo", "rincon", "pinar", "Pinar", [LABERT, *PINAR]),
+    ("cielo", "cota", "farnuserals", "Farnuserals", [RINCON, 27154139, 1580010769]),
+    ("cielo", "rincon", "rincon", "Rincón del Cielo", [RINCON, LABERT]),
+    ("cogulla", "cota", "cogulla", "Cogulla", [COGULLA]),
+    ("cogulla", "cota", "tubo-cogulla", "Tubo del Cogulla", [27160488]),
+    ("cogulla", "rincon", "royero", "Diagonal del Royero", [DIAGONAL, LABERT]),
+    ("cogulla", "cota", "barranco", "Barranco", [*BARRANCO, *RETORNO]),
+    (
+        "cogulla",
+        "ampriu",
+        "barranco-sur",
+        "Barranco a Ampriu",
+        [*BARRANCO, PASO, AMPRIU],
+    ),
+    ("sarrau", "collado", "sarrau", "Sarrau", [SARRAU]),
+    ("sarrau", "cota", "tubo", "El Tubo", [SARRAU, 49343139, 27160688]),
+    ("sarrau", "ampriu", "solana", "La Solana", [SOLANA, CANTAL]),
+    ("sarrau", "ampriu", "olla", "La Olla", [27160813, SOLANA, CANTAL]),
+    ("collado", "ampriu", "ampriu", "Ampriu", [AMPRIU]),
+    ("collado", "gallinero", "gallinero", "Enlace Gallinero", [AMPRIU, CRUCE]),
+    ("collado", "ampriu", "ixarsos", "Ixarsos", [27160972, AMPRIU]),
+    ("collado", "cota", "barranco-oeste", "Barranco inferior", RETORNO),
+    ("collado", "cota", "camino-sarrau", "Camino del Sarrau", [1548589535, 27160688]),
+    ("gallinero", "ampriu", "falda", "Falda Gallinero", [FALDA, CODORNICES, AMPRIU]),
+    ("pico", "ampriu", "perdiz", "Perdiz Blanca", [PERDIZ, BLANCA, PASO, AMPRIU]),
+    ("pico", "cota", "perdiz-oeste", "Perdiz y Barranco", [PERDIZ, BLANCA, *RETORNO]),
+    ("pico", "gallinero", "canal", "Canal del Gallinero", [PERDIZ, CANAL]),
+    (
+        "pico",
+        "ampriu",
+        "codornices",
+        "Las Codornices",
+        [PERDIZ, CANAL, CODORNICES, AMPRIU],
+    ),
+    ("pico", "gallinero", "marmotas", "Marmotas", [27161171, 27161036, AMPRIU, CRUCE]),
+    ("basibe", "ampriu", "aguilas", "Águilas", [37721116, ENLACE, LLANO]),
+]
+for origin, head in [("basibe", []), ("alto", [1512217858])]:
+    start = [*head, BASIBE]
+    ROUTES += [
+        (origin, "ampriu", origin + "-azul", "Basibé", [*start, ENLACE, LLANO]),
+        (origin, "castanesa", origin + "-nou", "Nou Fonts", [*start, *NOU_FONTS]),
+        (
+            origin,
+            "ampriu",
+            origin + "-epic",
+            "Epic Trail",
+            [*start, ENLACE, LLANO, 208556334, LLANO],
+        ),
+    ]
+
+
+def splice(paths, ids):
+    line, sections = [], []
+    start = 0
+    for i, key in enumerate(ids):
+        way = paths[key]["line"]
+        last = len(way) - 1
+        if i + 1 < len(ids):
+            following = paths[ids[i + 1]]["line"]
+            joins = [
+                (k, following.index(q))
+                for k, q in enumerate(way)
+                if k > start and q in following
+            ]
+            assert joins, (ids, key, start)
+            # Pilonas → Les Pllanes y Falda → Codornices tienen varios cruces.
+            last, after = joins[-1 if key in (PILONAS, FALDA, 27161036) else 0]
+        if i:
+            assert line[-1] == way[start]
+        line.extend(way[start + int(bool(i)) : last + 1])
+        sections.append([key, start, last])
+        start = after if i + 1 < len(ids) else 0
+    return np.array(line), sections
+
+
+def inward(p, q, distance):
+    assert np.linalg.norm(q - p) > distance
+    return np.round(p + (q - p) * distance / np.linalg.norm(q - p), 3)
+
+
+def profile(line, dem):
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    assert np.diff(s).min() > 0
+    d = np.r_[np.arange(0, s[-1], 1.0), s[-1]]
+    x, z = (np.interp(d, s, q) for q in line.T)
+    h = map_coordinates(dem, [(z + 3249.75) * 2, (x + 3999.75) * 2], order=1)
+    assert h.min() > 1100 and h[0] > h[-1]
+    return {
+        "distance": round(float(np.hypot(np.diff(d), np.diff(h)).sum()), 1),
+        "drop": round(float(h[0] - h[-1]), 1),
+    }
+
+
+# Un bloque por posición, compartido por los dos sentidos de una jornada y
+# todos los desvíos de la zona. Un único muestreo de cada punto de nieve.
+SIDE = 128
+
+
+def snow_blocks(bounds, terrain):
+    blocks = {}
+    for x0, z0, x1, z1 in bounds:
+        for z in range(z0, z1, SIDE):
+            for x in range(x0, x1, SIDE):
+                key = f"{x},{z}"
+                if key in blocks:
+                    continue
+                left, top = 2 * (4000 + x), 2 * (3250 + z)
+                native = terrain[
+                    top - 16 : top + SIDE * 2 + 17, left - 16 : left + SIDE * 2 + 17
+                ]
+                assert native.shape == (SIDE * 2 + 33, SIDE * 2 + 33)
+                snow = gaussian_filter(native, 2.4)[16:-16:2, 16:-16:2]
+                base = int(snow.min() // 128) * 128
+                blocks[key] = [base, compress(snow, base, 64)]
+    return blocks
+
+
+def main():
+    paths = {
+        p["id"]: p for p in json.loads((DATA / "referencias.json").read_text())["paths"]
+    }
+    with rasterio.open(CORE) as d:
+        assert d.transform.c == E - 4000 and d.transform.f == N + 3250
+        dem = d.read(1)
+    routes = []
+    patches = defaultdict(list)
+    for origin, target, key, name, ids in ROUTES:
+        line, sections = splice(paths, ids)
+        # Los ejes de estas pistas llegan al eje mecánico de la terminal.
+        # Situar la salida ya fuera de la rueda y detenerse antes del embarque.
+        if origin in ("basibe", "alto"):
+            line[0] = inward(line[0], line[1], 13)
+        if target == "castanesa":
+            line[-1] = inward(line[-1], line[-2], 12)
+        group = str(ids[0])
+        patches[group].append(line)
+        routes.append(
+            {
+                "from": origin,
+                "to": target,
+                "key": key,
+                "name": name,
+                "group": group,
+                "sections": sections,
+                "entry": line[0].tolist(),
+                "exit": line[-1].tolist(),
+                **profile(line, dem),
+            }
+        )
+    bounds = {}
+    for group, lines in patches.items():
+        points = np.concatenate(lines)
+        lo = np.floor((points.min(0) - 112) / SIDE)
+        hi = np.ceil((points.max(0) + 112) / SIDE)
+        bounds[group] = (np.r_[lo, hi] * SIDE).astype(int).tolist()
+    data = {
+        "stops": STOPS,
+        "lifts": LIFTS,
+        "routes": routes,
+        "bounds": bounds,
+        "side": SIDE,
+    }
+    (DATA / "jornada.json").write_text(dumps(data))
+    blocks = snow_blocks(bounds.values(), dem)
+    packed = dumps(blocks)
+    (DATA / "nieve_jornada.json").write_text(packed)
+    print(
+        f"{len(routes)} recorridos · {len(blocks)} bloques · {len(packed) / 2**20:.2f} MiB"
+    )
+
+
+if __name__ == "__main__":
+    main()

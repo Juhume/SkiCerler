@@ -187,13 +187,25 @@ function controls(s, input) {
   if (s.mode === 'guia' && !s.airborne) {
     const ahead = clamp(5 + v * 1.18, 10, 30),
       pos = s.p;
-    const target = s.course.at(pos.d + ahead);
+    const d = pos.d + ahead;
+    const target = s.course.at(d, s.course.aimAt?.(d));
     const aim =
       pos.d + ahead > s.course.length
         ? target.yaw - Math.atan2(pos.offset, ahead)
         : Math.atan2(target.x - s.x, s.z - target.z);
     const arc = wrap(target.yaw - pos.yaw);
     automatic = clamp((Math.abs(arc) * v - 5.8) * 0.16 + (v - 18.2) * 0.24, 0, 0.94);
+    if (s.course.tightBends) {
+      // La llegada es una zona de encuentro. Soltar velocidad antes del cruce.
+      const stop = Math.sqrt(5.5 + 4.25 * Math.max(0, s.course.length - pos.d - 3));
+      automatic = Math.max(automatic, clamp(0.42 * (v - stop), 0, 1));
+      for (const turn of s.course.tightBends) {
+        const remaining = turn.d - pos.d;
+        if (remaining < -5 || remaining > 48) continue;
+        const safe = Math.sqrt(23 + 3.75 * Math.max(0, remaining - 7));
+        automatic = Math.max(automatic, clamp(0.39 * (v - safe), 0, 0.96));
+      }
+    }
     assist = limit((wrap(aim - s.yaw) * 1.95 - s.turn * 0.22) / clamp(11.6 / Math.max(3, v), 0.36, 1.3), 1);
   }
   const brake = clamp(Number(input.brake) || 0, 0, 1);
