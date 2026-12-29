@@ -344,6 +344,7 @@ export class DayMode {
     if (!this.ride) return;
     if (this.app.mountain?.active) return this.app.mountain.arrive(true);
     this.log.add({ key: this.selected.key });
+    this.app.season.lift(this.selected.key);
     this.hub();
     this.persist();
   }
@@ -580,10 +581,11 @@ export class DayMode {
       return;
     }
     if (name === 'dayCard' && this.log.descents && a.dialog.opened === 'dayLog') {
-      a.dialog.show('dayCard');
+      a.dialog.showChild('dayCard');
       drawPostcard($('#dayPostcard'), a.map, this.log);
       return;
     }
+    if (name === 'dayLog' && a.dialog.opened === 'dayCard') return a.dialog.back();
     if (name === 'dayDownload' && a.dialog.opened === 'dayCard' && !a.data.frame)
       return savePostcard($('#dayPostcard'), (t) => a.message(t));
     if (name === 'dayLog' || name === 'daySettings' || name === 'dayConfirm') return a.dialog.show(name);

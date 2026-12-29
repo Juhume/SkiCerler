@@ -1,0 +1,121 @@
+{
+  "": {
+    "pista": {
+      "kmh": 78.01,
+      "radioM": 16.78,
+      "cambioMs": 342
+    },
+    "dura": {
+      "kmh": 81.89,
+      "radioM": 22.7,
+      "cambioMs": 367
+    },
+    "suelta": {
+      "kmh": 67.43,
+      "radioM": 21.48,
+      "cambioMs": 367
+    }
+  },
+  "arista": {
+    "pista": {
+      "kmh": 77.17,
+      "radioM": 17.64,
+      "cambioMs": 392
+    },
+    "dura": {
+      "kmh": 80.23,
+      "radioM": 24.64,
+      "cambioMs": 417
+    },
+    "suelta": {
+      "kmh": 74.92,
+      "radioM": 22.73,
+      "cambioMs": 417
+    }
+  },
+  "bruma": {
+    "pista": {
+      "kmh": 76.33,
+      "radioM": 14.2,
+      "cambioMs": 308
+    },
+    "dura": {
+      "kmh": 80.51,
+      "radioM": 19.31,
+      "cambioMs": 333
+    },
+    "suelta": {
+      "kmh": 69.18,
+      "radioM": 17.5,
+      "cambioMs": 333
+    }
+  },
+  "umbra": {
+    "pista": {
+      "kmh": 82.43,
+      "radioM": 18.43,
+      "cambioMs": 358
+    },
+    "dura": {
+      "kmh": 84.34,
+      "radioM": 24.67,
+      "cambioMs": 383
+    },
+    "suelta": {
+      "kmh": 63,
+      "radioM": 24.4,
+      "cambioMs": 383
+    }
+  },
+  "ritmo": {
+    "pista": {
+      "kmh": 79.4,
+      "radioM": 24.8,
+      "cambioMs": 275
+    },
+    "dura": {
+      "kmh": 82.43,
+      "radioM": 32.87,
+      "cambioMs": 292
+    },
+    "suelta": {
+      "kmh": 59.69,
+      "radioM": 32.2,
+      "cambioMs": 292
+    }
+  },
+  "duna": {
+    "pista": {
+      "kmh": 73.78,
+      "radioM": 29.17,
+      "cambioMs": 333
+    },
+    "dura": {
+      "kmh": 78.57,
+      "radioM": 38.42,
+      "cambioMs": 358
+    },
+    "suelta": {
+      "kmh": 62.1,
+      "radioM": 37.44,
+      "cambioMs": 358
+    }
+  },
+  "orbita": {
+    "pista": {
+      "kmh": 74.92,
+      "radioM": 25.15,
+      "cambioMs": 317
+    },
+    "dura": {
+      "kmh": 79.68,
+      "radioM": 33.3,
+      "cambioMs": 333
+    },
+    "suelta": {
+      "kmh": 65.08,
+      "radioM": 32.72,
+      "cambioMs": 333
+    }
+  }
+}

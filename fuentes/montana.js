@@ -4,6 +4,7 @@ import { mountainTraffic } from './grupo.js';
 import { MountainSnow } from './nieve_abierta.js';
 import { MountainCourse, MountainRun, boardingOptions, canBoard, BOARD_RADIUS } from './libre.js';
 import { atlas } from './atlas.js';
+import { catalogo, grados, precision, salida, sectores, medidas } from './catalogo.js';
 import { valleyRoute, ValleyRun } from './valle.js';
 
 const $ = (s) => document.querySelector(s);
@@ -48,6 +49,8 @@ export class Mountain {
     this.save = save;
     this.active = false;
     this.network = app.day.network;
+    this.trails = catalogo(app.data.paths);
+    this.byKey = new Map(this.trails.map(t=>[t.key,t]));
     this.stops = departures(this.network);
     this.route = valleyRoute(app.data);
     this.stamps = new Set(
@@ -66,8 +69,13 @@ export class Mountain {
     const options = [...this.stops.keys()]
       .map((id) => '<option value="' + id + '">' + this.network.stops[id] + '</option>')
       .join('');
+    const pistes = sectores.map(sector=>{
+      const part = this.trails.filter(t=>t.sector===sector).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+      return '<optgroup label="'+sector+' · '+part.length+'">'+part.map(t=>
+        '<option value="pista-'+t.key+'">'+t.name+'</option>').join('')+'</optgroup>';
+    }).join('');
     const a = this.app;
-    const desc = this.active ? distance(this.total + a.run.meters) + ' esquiados' : 'Elige dónde empezar';
+    const desc = this.active ? distance(this.total + a.run.meters) + ' esquiados' : 'Elige una pista o un remonte';
     const badges = this.network.lifts
       .map(
         (l) =>
@@ -76,14 +84,15 @@ export class Mountain {
       .join('');
     return (
       '<div class="atlasLayout"><div class="atlasPaper">' +
-      '<canvas id="atlas" width="1600" height="1300" role="img" aria-label="Plano de Cerler. Las líneas discontinuas son telesillas. Puedes elegir una salida con el selector."></canvas>' +
+      '<canvas id="atlas" width="1600" height="1300" role="img" aria-label="Plano de Cerler. Toca una línea para elegir pista o elige la salida con el selector. Los telesillas se dibujan a trazos."></canvas>' +
+      '<button data-action="mountainZoom" id="atlasZoom" aria-controls="atlas" hidden></button>'+
       '<div class="atlasLegend"><span><i></i>Pistas</span><span>Remontes</span><span>Salida</span></div></div>' +
       '<section class="atlasSide"><div class="atlasPlace"><label for="openStop">' +
       desc +
       '</label>' +
       '<select id="openStop">' +
       (this.active ? '<option value="here">Mi posición</option>' : '') +
-      options +
+      '<optgroup label="Estaciones y remontes">'+options+'</optgroup>'+pistes+
       '<option hidden value="pin">Punto del mapa</option></select>' +
       '<div id="atlasInfo" aria-live="polite"></div></div>' +
       '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button></div>' +
@@ -101,9 +110,9 @@ export class Mountain {
       '</div></section></div>'
     );
   }
-  show() {
+  show(trail) {
     const a = this.app;
-    if (a.day.ride || (!this.active && a.view !== 'home')) return;
+    if (a.day.ride || (!this.active && !a.modeBarAvailable && !['modes','season'].includes(a.dialog.opened))) return;
     if (!this.active) {
       // Si se omitió el vuelo, usar el mismo arranque que en Travesía
       // en escritorio. Respetar cualquier medida previa y el perfil móvil.
@@ -115,15 +124,15 @@ export class Mountain {
       a.flight?.stop();
       a.warming = null;
     }
-    this.fromPause = a.dialog.opened === 'pause';
     if (this.active) {
       this.selectCurrent();
       a.run.wasHeld = false;
       a.run.charge = 0;
       a.audio.update(null);
     }
+    if (trail) this.point=this.fromTrail(trail);
     a.hidePop();
-    a.dialog.show('mountain');
+    a.dialog.showChild('mountain');
     const select = $('#openStop');
     select.onchange = () => this.select(select.value);
     if (!this.course) this.prepare();
@@ -161,8 +170,13 @@ export class Mountain {
     if (a.dialog.opened === 'mountain' && document.hasFocus() && document.activeElement === document.body)
       $('#openGo').focus({ preventScroll: true });
   }
+  fromTrail(trail) {
+    this.overview=false;
+    return {...salida(trail), trail, name:trail.name };
+  }
   select(id) {
     if (id === 'here' && this.active) this.selectCurrent();
+    else if (id.startsWith('pista-') && this.byKey.has(id.slice(6))) this.point=this.fromTrail(this.byKey.get(id.slice(6)));
     else this.point = this.stops.get(id) ?? this.point;
     this.refresh();
     if (!this.active) this.app.preloadStart();
@@ -176,11 +190,14 @@ export class Mountain {
     if (this.app.dialog.opened !== 'mountain') return;
     const p = this.point;
     const button = $('#openGo');
-    $('#openStop').value = p.stop ?? (p.current ? 'here' : 'pin');
+    const zoom=$('#atlasZoom');
+    zoom.hidden=!p.trail;
+    if(p.trail) put(zoom,this.overview?'Ver pista':'Ver estación');
+    $('#openStop').value = p.stop ?? (p.current ? 'here' : p.trail?'pista-'+p.trail.key:'pin');
     const status = $('#atlasInfo');
     const snow = this.course?.snow;
     const y = snow?.height(p.x, p.z) ?? this.app.dem.base(p.x, p.z);
-    const label = p.base
+    const label = p.trail ? grados[p.trail.level]+' · '+p.trail.sector : p.base
       ? 'Embarque'
       : (p.name ?? (this.course ? place(this.course.locate(p.x, p.z)) : 'Salida'));
     put(
@@ -198,6 +215,12 @@ export class Mountain {
       toggle,
       p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length + ' km'
     );
+    let hint = 'Toca una línea para elegir pista o un punto libre para salir desde allí.';
+    if(p.trail) {
+      const {distancia,desnivel}=medidas(p.trail);
+      const note=precision(p.trail);
+      hint=distance(distancia)+' · '+Math.round(desnivel)+' m de desnivel'+(note?' · '+note:'');
+    }
     put(
       $('#atlasHint span'),
       p.valley
@@ -206,7 +229,7 @@ export class Mountain {
             ? 'Paso ' + (progress.count + 1) + ' de 5 · ' + progress.next.name
             : 'El Molino · 5 de 5 pasos completados'
           : 'Sigue los cinco puntos amarillos hasta el valle. Tú controlas los esquís.'
-        : 'Elige un punto del mapa. Frena junto al telesilla para subir.'
+        : p.base?'Frena junto al telesilla para subir.':hint
     );
     button.disabled = !!this.pending;
     button.setAttribute('aria-busy', String(!!this.pending));
@@ -228,12 +251,12 @@ export class Mountain {
   }
   close(resume = false) {
     const a = this.app;
-    if (this.fromPause && !resume) return a.dialog.show('pause');
-    a.dialog.hide();
+    const back = !resume && a.dialog.back();
+    if (!back) a.dialog.hide(!this.active);
     if (!this.active) {
       this.leave();
       a.preloadStart();
-    } else {
+    } else if (!back) {
       a.meter.reset();
       a.render.budget?.reset();
       if (a.audio.enabled) a.audio.init();
@@ -271,6 +294,9 @@ export class Mountain {
     const spawn = this.spawn(p);
     if (!spawn) return false;
     if (!this.active) {
+      // Hasta confirmar una salida válida el mapa sólo es una vista previa.
+      // Cancelarlo conserva tanto la parada como la bajada en pausa.
+      a.day.leave();
       this.saved = { course: a.course, freeSki: a.freeSki };
       this.bestTurns = this.elapsed = this.total = 0;
       this.active = true;
@@ -282,6 +308,7 @@ export class Mountain {
     this.toValley = !!p.valley;
     this.base = !!p.base;
     this.startName = p.name;
+    this.startTrail = p.trail;
     a.play(false);
     return true;
   }
@@ -412,6 +439,7 @@ export class Mountain {
       this.elapsed += day.tour.duration;
       const fresh = !this.stamps.has(lift.id);
       this.stamps.add(lift.id);
+      a.season.lift(lift.key);
       const persisted = this.save([...this.stamps]);
       if (this.start(this.stops.get(lift.to))) {
         if (fresh)
@@ -470,8 +498,9 @@ export class Mountain {
     }
     if (
       e.code === 'KeyB' &&
-      (a.view === 'home' || this.active) &&
-      (!a.dialog.opened || ['mountain', 'pause'].includes(a.dialog.opened))
+      (a.modeBarAvailable ||
+        a.dialog.opened === 'mountain' ||
+        (this.active && a.view === 'race' && (!a.dialog.opened || a.dialog.opened === 'pause')))
     ) {
       e.preventDefault();
       if (!e.repeat) a.dialog.opened === 'mountain' ? this.close() : this.show();
@@ -487,6 +516,10 @@ export class Mountain {
   action(name) {
     if (name === 'mountain') return this.show();
     if (name === 'mountainGo') return this.go();
+    if (name==='mountainZoom') {
+      this.overview=!this.overview;
+      return this.refresh();
+    }
     if (name === 'mountainValley') {
       this.point = { ...this.point, valley: !this.point.valley };
       return this.refresh();

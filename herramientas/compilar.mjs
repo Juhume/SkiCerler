@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { CIRCUITS } from '../fuentes/circuitos.js';
+import { piezas } from '../fuentes/coleccion.js';
 import { trajectories } from './trazadas.mjs';
 import { classify } from './inventario.mjs';
+import { ejes, perfiles } from '../fuentes/catalogo.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -43,6 +45,11 @@ const list =
 const glyphs = Object.fromEntries(
   [
     ...list,
+    'Shirt',
+    'Backpack',
+    'LockKeyhole',
+    'LockKeyholeOpen',
+    'Rotate3d',
     'ZoomIn',
     'ZoomOut',
     'CableCar',
@@ -51,6 +58,9 @@ const glyphs = Object.fromEntries(
     'Download',
     'Image',
     'MountainSnow',
+    'Map',
+    'Medal',
+    'Search',
     'MapPin',
     'ArrowDownRight',
     'Orbit',
@@ -79,6 +89,10 @@ const styleTemplate =
   read('fuentes/montana.css') +
   '\n' +
   read('fuentes/portada.css') +
+  '\n' +
+  read('fuentes/probador.css') +
+  '\n' +
+  read('fuentes/temporada.css') +
   '\n' +
   ascent.css;
 const style = styleTemplate.replace(
@@ -129,7 +143,7 @@ const [worker, passengers, snowWorker] = await Promise.all(
 const daySnow = data('nieve_jornada');
 const args = process.argv.slice(2);
 // Solo estos cuatro ejes necesitan lectura interactiva a resolución de un metro.
-const profiles = data('perfiles');
+const profiles = perfiles(data('perfiles'));
 for (const { id, title } of CIRCUITS) {
   const csv = read('datos/Perfil_' + title + '.csv')
     .trim()
@@ -152,12 +166,13 @@ for (const { id, title } of CIRCUITS) {
   p.samples = samples;
 }
 const references = data('referencias');
-const paths = classify(references.paths);
+const paths = ejes(classify(references.paths));
 const common = {
   ...references,
   paths,
   profiles,
   icons: glyphs,
+  wardrobe: Object.fromEntries(['all',...Object.keys(piezas),'glasses'].filter(p => fs.existsSync('datos/equipo-'+p+'.webp')).map(p=>[p,img('equipo-'+p)])),
   layers: data('ligero'),
   forest: data('copas'),
   visitors: trajectories(paths, data('circuitos')),

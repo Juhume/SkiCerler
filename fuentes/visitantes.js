@@ -9,10 +9,15 @@ const v = (x, y, z) => new Vector3(x, y, z);
 let actor;
 // Hornear una sola vez cada postura cercana. Comparte las prendas y los
 // esquís articulados del protagonista sin simular otro cuerpo en cada paso.
-function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1) {
-  b.outfit.dress(id);
+function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1, kit = null) {
+  if(kit) {
+    if(b.choice!==kit)b.equip(kit);
+  }else{
+    b.outfit.dress(id);
+    b.filter = ((id + 1) % 3) - 1;
+  }
+  b.choice=kit;
   const live = clock !== null;
-  b.filter = ((id + 1) % 3) - 1;
   const breath = live ? Math.sin(clock * 1.69 + 2.9 * id) : 0;
   const glance = live ? 0.43 * Math.sin(clock * 0.51 + id) + 0.215 * Math.sin(clock * 0.913 + 2.8 * id) : 0;
   const seated = role === 'silla' || role === 'mesa',
@@ -61,6 +66,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1)
       );
       ankle = foot.clone().add(v(0, 0.184, 0));
       b.limb(foot.clone().add(v(0, 0.07, 0)), ankle.clone().add(v(0, 0.114, 0)), 0.092, 0.078, 0x293d54);
+    } else if(kit){
+      const {ankle:footJoint,transform}=ski(b,foot,0,angle,0,0,0,sign,true,false);
+      ankle=b.outfit.boot(b,sign,transform,footJoint,knee);
     } else {
       ankle = ski(b, foot, 0, angle, 0, 0, 0, sign, true).ankle;
     }
@@ -162,14 +170,14 @@ export function chairGuest(w, id, pose = 1) {
 // En la silla seguida los tres ocupantes conservan normales, texturas
 // y reflejos. El resto de la línea comparte posturas instanciadas.
 export class SeatedRider extends Athlete {
-  constructor() {
-    super();
+  constructor(detail=false) {
+    super(false,detail);
     this.deformed = true;
   }
   freeze() {
     return this;
   }
-  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0) {
+  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0,kit=null) {
     this.lighting = w.renderer.lighting;
     this.reset();
     this.compact = settled < 1 || (w.cpu && !w.state.still);
@@ -179,6 +187,6 @@ export class SeatedRider extends Athlete {
     this.localViewer = this.eye.copy(w.camera.position).applyMatrix4(this.inverse).clone();
     this.eye.sub(v(0, 0.84, 0)).normalize();
     if (w.cpu) this.exposure = w.renderer.api.visibility(x, z);
-    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled);
+    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled,kit);
   }
 }

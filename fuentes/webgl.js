@@ -28,6 +28,7 @@ import {
 } from 'three';
 import { ForestShadows } from './sombras_bosque.js';
 import { snowMarks } from './huellas.js';
+import { generaTejido } from './tejido.js';
 import { Ground, GroundSwitch } from './relieve.js';
 import { TerrainBatches } from './lotes.js';
 import { stamp } from './pisado.js';
@@ -37,8 +38,8 @@ import vertex from './vert.glsl';
 import atmosphere from './atmosfera.glsl';
 import surface from './suelo.glsl';
 
-function grainTexture() {
-  const map = new DataTexture(snowMarks(), 256, 256, RGBAFormat, UnsignedByteType);
+function grainTexture(pixels = snowMarks()) {
+  const map = new DataTexture(pixels, 256, 256, RGBAFormat, UnsignedByteType);
   map.wrapS = map.wrapT = RepeatWrapping;
   map.generateMipmaps = true;
   map.minFilter = LinearMipmapLinearFilter;
@@ -63,7 +64,7 @@ function trailTexture(course, { x: originX, y: originZ, z: w, w: h }) {
   return map;
 }
 
-export const palette = { novice: '#32d085', easy: '#398ff7', intermediate: '#ff5441', advanced: '#202836' };
+export const palette = { novice: '#32d085', easy: '#398ff7', intermediate: '#ff5441', advanced: '#202836', itinerary:'#9b45a8' };
 export function drawPaths(ctx, paths, size, lineSize) {
   ctx.clearRect(0, 0, size, size);
   const k = size / 8192;
@@ -172,6 +173,7 @@ export class WebScene {
       shadePixel: { value: 1 / 1024 },
       lightSize: { value: light.width },
       grain: { value: grain },
+      loom: { value: grainTexture(generaTejido()) },
       vapourMap: { value: vapour() },
       clouds: { value: null },
       screenPixel: { value: new Vector2() },

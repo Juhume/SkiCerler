@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Cerler · Descenso, jornada y exploración en los Pirineos</title>
   <meta name="theme-color" content="#f5f8fa">
-  <meta name="description" content="Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 41 itinerarios y compite en cuatro contrarrelojes desde tu navegador.">
+  <meta name="description" content="Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en cuatro contrarrelojes desde tu navegador.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E">
   <style>/*STYLE*/</style>
 </head>
@@ -30,13 +30,13 @@
         <span id="descentLabel">{{FlagTriangleRight}}Descenso</span>
         <small id="descentDetail">4 pistas<span> con o sin reloj</span></small>
       </button>
-      <button data-action="mountain" id="mountainBtn" title="Montaña libre · B" aria-keyshortcuts="B" aria-label="Montaña libre" aria-describedby="mountainDetail">
+      <button data-action="mountain" id="mountainBtn" title="Montaña libre · B" aria-keyshortcuts="B" aria-label="Montaña libre" aria-describedby="mountainDetail" aria-haspopup="dialog">
         <span id="mountainLabel">{{MountainSnow}}<span>Montaña<span class="modeFree"> libre</span></span><kbd aria-hidden="true">B</kbd></span>
         <small id="mountainDetail">Sin meta</small>
       </button>
       <button data-action="day" id="dayBtn" title="Un día en Cerler" aria-keyshortcuts="J" aria-labelledby="dayLabel" aria-describedby="dayDetail">
         <span id="dayLabel">{{CableCar}}<span>Jornada<span class="resumeDay"> en curso</span></span><kbd aria-hidden="true">J</kbd></span>
-        <small id="dayDetail">41 itinerarios<span class="linkedLifts"> y 9 remontes</span></small>
+        <small id="dayDetail">76 itinerarios<span class="linkedLifts"> y 9 remontes</span></small>
       </button>
       <button data-action="explore" id="exploreBtn" title="Explorar la estación · 1" aria-keyshortcuts="1" aria-labelledby="exploreLabel" aria-describedby="exploreDetail">
         <span id="exploreLabel">{{Orbit}}Explorar</span>
@@ -48,8 +48,9 @@
       </button>
     </nav>
     <div class="tools">
+      <button id="wardrobeBtn" data-action="wardrobe" aria-label="Vestuario" aria-haspopup="dialog" aria-keyshortcuts="U" title="Vestuario · U">{{Shirt}}<span>Vestuario</span></button>
       <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" aria-keyshortcuts="T"></select></label>
-      <button class="round" data-action="records" title="Mis marcas" aria-label="Mis marcas">{{Trophy}}</button>
+      <button class="round" data-action="records" title="Mis marcas y temporada" aria-label="Mis marcas y temporada">{{Trophy}}</button>
       <button class="round" id="audioBtn" data-action="audio" aria-label="Activar sonido" title="Activar sonido">{{VolumeX}}</button>
       <button class="round" id="helpBtn" data-action="help" title="Controles y créditos" aria-label="Controles y créditos">{{CircleHelp}}</button>
       <button class="round fs" data-action="full" title="Pantalla completa" aria-label="Pantalla completa">{{Maximize}}</button>
@@ -101,8 +102,8 @@
   </div>
   <section id="explore">
     <div id="places">
-      <button class="glass pill" id="placeBtn" data-action="places">{{MapPin}}<span>Toda la estación</span>{{ChevronDown}}</button>
-      <button id="profBtn" class="glass round" data-action="profiles" aria-expanded="false" title="Perfiles de pistas y remontes" aria-label="Perfiles de pistas y remontes">{{Route}}</button>
+      <button class="glass pill" id="placeBtn" data-action="places" aria-controls="placeList" aria-expanded="false">{{MapPin}}<span>Toda la estación</span>{{ChevronDown}}</button>
+      <button id="profBtn" class="glass round" data-action="profiles" aria-controls="profPanel" aria-expanded="false" title="Perfiles de pistas y remontes" aria-label="Perfiles de pistas y remontes">{{Route}}</button>
       <div class="sheet popover" id="placeList" hidden></div>
     </div>
     <div id="profPin" hidden></div>
@@ -128,7 +129,7 @@
       <button id="skiFromMap" class="primary" data-action="skiFromMap" hidden>Ir a la salida {{ArrowUpRight}}</button>
     </div>
     <div id="mapTools">
-      <button class="glass round" data-action="layers" id="layerBtn" aria-label="Capas y representación" title="Capas y representación">{{Layers}}</button>
+      <button class="glass round" data-action="layers" id="layerBtn" aria-controls="layers" aria-expanded="false" aria-label="Capas y representación" title="Capas y representación">{{Layers}}</button>
       <button class="glass round" data-action="north" id="northBtn" title="Orientar al norte" aria-label="Orientar al norte">
         <span id="compass"><b>N</b><svg viewBox="0 0 28 28"><path d="M14 1 7 15l7-2 7 2Z" fill="#ff613b"/><path d="m14 27 7-12-7 2-7-2Z" fill="currentColor"/></svg></span>
       </button>
@@ -264,7 +265,7 @@
     <div id="raceActions">
       <button data-action="camera" class="round" title="Cambiar cámara · C" aria-label="Cambiar cámara">{{Camera}}</button>
       <button data-action="restart" class="round" title="Reiniciar · R" aria-label="Reiniciar">{{RotateCcw}}</button>
-      <button data-action="pause" id="pauseBtn" class="round" title="Pausa · Esc" aria-label="Pausa">{{Pause}}</button>
+      <button data-action="pause" id="pauseBtn" class="round" title="Pausa y modos de juego · Esc" aria-label="Pausa" aria-haspopup="dialog" aria-keyshortcuts="Escape P">{{Pause}}</button>
     </div>
     <div id="raceInfo"><span id="stageName">Primer tramo</span><span id="nextText"></span><span id="comparison" hidden></span></div>
     <div id="direction" hidden>{{ArrowRight}}</div>

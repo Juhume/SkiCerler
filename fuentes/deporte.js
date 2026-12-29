@@ -14,7 +14,7 @@ export class Sports {
     this.rig = rig;
     this.ctx = overlay.getContext('2d');
     this.powder = new Powder();
-    this.player = new Athlete();
+    this.player = new Athlete(false, !!render.gpu);
     this.player.anticipate = true;
     this.player.survey = rig.survey;
     this.player.castShadow = true;

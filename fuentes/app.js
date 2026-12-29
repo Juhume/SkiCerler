@@ -10,8 +10,9 @@ import { TurnChallenge, supportLabel } from './reto.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
 import { Mountain } from './montana.js';
+import { Temporada } from './temporada.js';
 import { MountainRun } from './libre.js';
-import { SplitBests } from './parciales.js';
+import { SplitBests, referenciaTramo } from './parciales.js';
 import { Photo } from './foto.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
@@ -25,6 +26,7 @@ import { MountainAudio } from './sonido.js';
 import { controls } from './control.js';
 import { RideInput } from './mando.js';
 import { SNOWS } from './dinamica.js';
+import { conjunto, seleccion } from './coleccion.js';
 import { Dialogs } from './dialogos.js';
 import { HomeProfile } from './perfil_pista.js';
 import { readPack, localTerrain } from './descarga.js';
@@ -77,6 +79,7 @@ class App {
     this.stage.classList.toggle('touch', this.touch);
     this.audio = new MountainAudio();
     this.options = readData('options', {});
+    this.kit = seleccion(readData('equipo', conjunto('arista')));
     this.showMeter = this.options.showMeter === true;
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
     this.chase = !!this.options.chase;
@@ -224,6 +227,19 @@ class App {
     $('#trackSelect').value = def.id;
     $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
   }
+  setKit(choice) {
+    this.kit = seleccion(choice);
+    this.resort.kit = this.kit;
+    // En crono el corredor mantiene las tablas de salida hasta cruzar
+    // la meta. La siguiente salida, también en práctica, utiliza la selección.
+    const paused=this.view==='race' && !this.run?.completed && this.run;
+    if(paused?.drill?.sector!=null)this.trialQueued=paused.ski.id!==this.kit.skis;
+    if(paused && paused.freeSki)paused.setSkis(this.kit.skis);
+    this.sports.player.equip(paused && !paused.freeSki?{...this.kit,skis:paused.ski.id}:this.kit);
+    this.sports.captured = false;
+    this.dirty = true;
+    return storeData('equipo', this.kit);
+  }
   saveOptions() {
     const saved = this.day?.saved ?? this.mountain?.saved;
     storeData('options', {
@@ -263,9 +279,10 @@ class App {
       ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
       : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
     const b = $('#homeBest');
-    b.hidden = this.freeSki ? !this.showTurns || this.bestSeries < 2 : !this.best;
-    if (!b.hidden)
-      b.querySelector('span').textContent = this.freeSki
+    const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
+    b.hidden=false;
+    b.dataset.action=showRecord?'records':'season';
+    b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
         ? 'Mejor serie · ' + this.bestSeries + ' virajes'
         : 'Mejor marca  ' + raceTime(this.best.time);
   }
@@ -323,10 +340,16 @@ class App {
     this.render.setLighting(this.lighting);
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
+    this.resort.kit = this.kit;
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.sports.player.equip(this.kit);
     this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
     this.mountain = new Mountain(this, readData('remontes', []), (data) => storeData('remontes', data));
+    this.season=new Temporada(this.mountain.trails,this.day.network,readData('temporada',null),data=>storeData('temporada',data));
+    this.season.restoreLifts(this.mountain,this.day.log);
+    window.addEventListener('pagehide',()=>this.season.flush());
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.season.flush()});
     this.journey = new Journey(this);
     this.pressure = $$('.pressure i');
     this.progress = $('#progressBar b');
@@ -511,7 +534,21 @@ class App {
     const spot = SPOTS.find((s) => s.name === name);
     this.currentLift = spot?.lift || name;
   }
+  get modeBarAvailable() {
+    return (
+      !this.dialog.opened &&
+      !this.watch.active &&
+      !this.day.ride &&
+      ['home', 'day', 'explore'].includes(this.view)
+    );
+  }
+  get currentMode() {
+    if (this.mountain.active) return 'mountain';
+    if (this.day.active) return 'day';
+    return this.view === 'race' ? 'home' : this.view;
+  }
   setView(name) {
+    this.season?.flush();
     this.flight?.clear();
     this.warming = null;
     this.watch.leave();
@@ -524,7 +561,12 @@ class App {
     this.homeProfile.panel.hidden = name !== 'home';
     this.homeProfile.hidePin();
     for (const button of $$('#modes button'))
-      button.setAttribute('aria-pressed', String(button.dataset.action === name));
+      button.setAttribute('aria-pressed', String(button.dataset.action === this.currentMode));
+    // Los números eligen salidas en Jornada y ramales en los cruces.
+    const explore = $('#exploreBtn');
+    explore.title = name === 'day' ? 'Explorar la estación' : 'Explorar la estación · 1';
+    if (name === 'day') explore.removeAttribute('aria-keyshortcuts');
+    else explore.setAttribute('aria-keyshortcuts', '1');
     if (name !== 'explore') {
       this.dem.active = false;
       this.dem.wanted.length = 0;
@@ -554,7 +596,7 @@ class App {
     const view = this.view;
     if (!this.render?.gpu || this.data.frame) return;
     this.warming = null;
-    const map = view === 'home' && this.dialog.opened === 'mountain';
+    const map = !this.mountain.active && this.dialog.opened === 'mountain';
     const course = map
       ? this.mountain.course
       : view === 'home'
@@ -626,6 +668,8 @@ class App {
     this.stage.dataset.mode = mode;
     this.hidePop();
     if (mode !== 'orbit' && this.touch) {
+      // El perfil se abre en órbita y ocupa el espacio de la palanca táctil.
+      if (this.profiles.current) this.profiles.hide();
       this.mapSmall = true;
       this.stage.classList.add('map-small');
     }
@@ -691,9 +735,12 @@ class App {
     $$('[data-style]').forEach((b) => b.classList.toggle('active', Number(b.dataset.style) === this.style));
     this.dirty = true;
   }
-  hidePop() {
-    $('#placeList').hidden = true;
-    $('#layers').hidden = true;
+  hidePop(restore = false) {
+    if (!this.pop) return;
+    const button = $('[aria-controls="' + this.pop + '"]');
+    $('#' + this.pop).hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (restore) button.focus({ preventScroll: true });
     this.pop = null;
   }
   togglePop(id) {
@@ -701,7 +748,11 @@ class App {
     this.hidePop();
     if (closed) {
       this.pop = id;
-      $('#' + id).hidden = false;
+      const panel = $('#' + id);
+      panel.hidden = false;
+      const button = $('[aria-controls="' + id + '"]');
+      button.setAttribute('aria-expanded', 'true');
+      if (button.matches(':focus-visible')) panel.querySelector('button').focus();
     }
   }
   syncFull() {
@@ -713,7 +764,6 @@ class App {
     }
   }
   async action(name) {
-    if (name === 'cine') return this.journey.enter();
     if (this.journey.active && name !== 'audio' && name !== 'full') {
       if (name === 'home' || name === 'dismiss') return this.journey.leave();
       return this.journey.ui.action(name);
@@ -748,6 +798,23 @@ class App {
       else if (button.matches(':focus-visible')) this.homeProfile.slider.focus({ preventScroll: true });
       return;
     }
+    if (name === 'wardrobe' && (d.opened === 'pause' || this.view === 'home')) {
+      this.hidePop();
+      return d.show('wardrobe');
+    }
+    if(name==='season'||name==='personalMap'){
+      this.hidePop();
+      d.seasonTab=name==='personalMap'?'map':'goals';
+      return d.showChild('season');
+    }
+    if (name === 'modes' && ['pause', 'finish', 'practiceEnd'].includes(d.opened))
+      return d.showChild('modes');
+    if (name === 'switchMode' && d.opened === 'modes') {
+      const destination = d.panel.querySelector('#modeChoices [aria-pressed="true"]')?.dataset.destination;
+      if (!destination || destination === this.currentMode) return d.back();
+      return this.action(destination);
+    }
+    if (name === 'cine') return this.journey.enter();
     if (name.startsWith('mountain')) return this.mountain.action(name);
     if (name === 'day') {
       this.mountain.leave();
@@ -756,18 +823,29 @@ class App {
     if ((this.day.active || this.day.ride) && (name.startsWith('day') || name.startsWith('chair')))
       return this.day.action(name);
     if (name === 'dismiss') {
+      if (d.opened === 'wardrobe') {
+        const w=d.wardrobe;
+        if(w.compare && document.activeElement?.closest('.wTest')) {
+          w.compare=false;
+          w.update();
+          return w.find('[data-ward=compare]').focus({preventScroll:true});
+        }
+        return w.leave();
+      }
       if (d.opened === 'mountain') return this.mountain.close();
+      if (d.back()) return;
       if (d.opened === 'pause') return this.action('resume');
       if (d.opened === 'finish') return this.home();
-      if (d.opened === 'dayCard') return d.show('dayLog');
-      if (d.opened === 'practiceEnd' || (d.opened === 'courses' && this.view === 'race'))
-        return this.action('summary');
-      if (d.opened) return d.hide();
-      if (this.pop) return this.hidePop();
-      if (this.profiles.current) return this.profiles.hide();
+      if (d.opened === 'practiceEnd') return this.action('summary');
+      if (d.opened) return d.hide(true);
+      if (this.pop) return this.hidePop(true);
+      if (this.profiles.current) return this.action('hideProfile');
       if (this.view === 'race') return this.action('pause');
       if (this.view === 'explore') return this.home();
-      this.home();
+      if ($('#profileBtn').getAttribute('aria-expanded') === 'true') {
+        this.action('homeProfile');
+        $('#profileBtn').focus({ preventScroll: true });
+      } else if (this.flight?.mapped) this.flight.routes(false);
       return;
     }
     if (name === 'home') {
@@ -775,13 +853,15 @@ class App {
       this.home();
       if (again) this.flight.start();
     }
-    if (name === 'explore') this.explore();
+    if (name === 'explore' && this.view !== 'explore') this.explore();
     if (name === 'reset') {
       if (this.view === 'home') this.home();
       else this.goto(0);
     }
     if (name === 'summary') {
       this.run = this.finishedRun;
+      this.sectionReference=null;
+      this.sports.player.equip({...this.kit,skis:this.run.ski.id});
       this.resetCamera = true;
       this.prior = this.previous;
       this.refTimes = referenceTimes(this.prior, this.course.length);
@@ -796,6 +876,10 @@ class App {
       const index = Number($('#practiceGate').value);
       this.play(true, this.finishedRun.entries[index]);
     }
+    if(name==='repeatSection' && d.opened==='finish') {
+      const entry=this.finishedRun?.sectors?.[this.splitReport?.goal.index];
+      if(entry)return this.play(true,entry);
+    }
     if (d.opened === 'records' && (name === 'compete' || name === 'play')) {
       this.mode = d.category.mode;
       this.surface = d.category.surface;
@@ -807,8 +891,15 @@ class App {
       this.saveOptions();
       return this.play(false);
     }
-    if (name === 'play' || name === 'restart')
-      this.play(name === 'restart', name === 'restart' ? this.run?.drill : null);
+    if (name === 'play' || name === 'restart'){
+      const entry=name==='restart'?this.run?.drill:null;
+      let skis;
+      if(entry?.sector!=null) {
+        skis=d.opened==='practiceEnd'?$('#trialPair')?.value:this.run.ski.id;
+        if(this.trialQueued)skis=this.kit.skis;
+      }
+      this.play(name==='restart',entry,skis);
+    }
     if (name === 'pause' && this.view === 'race' && !this.run.completed) {
       // El menú suelta los controles, incluso al cambiar de pestaña o
       // desconectar el mando. Cancelar la carga evita saltar al reanudar.
@@ -839,18 +930,28 @@ class App {
       this.saveOptions();
       this.message(this.chase ? 'Cámara de seguimiento' : 'Primera persona', 1200);
     }
-    if (name === 'skiFromMap') return this.selectCourse(this.profiles.current?.id);
+    if (name === 'skiFromMap') {
+      const p=this.profiles.current;
+      if (p?.key) return this.mountain.show(p);
+      return this.selectCourse(p?.id);
+    }
     if (['help', 'about', 'records', 'settings', 'courses'].includes(name)) {
       this.hidePop();
-      d.show(name);
+      d.showChild(name);
     }
     if (name === 'layers') this.togglePop('layers');
     if (name === 'places') this.togglePop('placeList');
     if (name === 'profiles') {
-      if (this.profiles.current) this.profiles.hide();
-      else this.profiles.show(Number($('#trackSelect').value));
+      if (this.profiles.current) return this.action('hideProfile');
+      this.profiles.show($('#trackSelect').value);
+      if ($('#profBtn').matches(':focus-visible')) $('#trackSelect').focus();
+      return;
     }
-    if (name === 'hideProfile') this.profiles.hide();
+    if (name === 'hideProfile') {
+      this.profiles.hide();
+      $('#profBtn').focus({ preventScroll: true });
+      return;
+    }
     if (name === 'peak') this.profiles.peak();
     if (name === 'north') {
       rig.interrupt();
@@ -894,7 +995,7 @@ class App {
         m.hidden = true;
       }, delay);
   }
-  play(restart, entry = null) {
+  play(restart, entry = null, skis = this.kit.skis) {
     if (restart && this.mountain.active) this.mountain.account();
     this.setView('race');
     this.rig.motion = null;
@@ -905,6 +1006,9 @@ class App {
       : this.day.active
         ? new DayRun(this.course, this.mode, emit, this.surface)
         : new SkiRun(this.course, this.mode, emit, this.surface, this.freeSki);
+    this.trialQueued=false;
+    this.run.setSkis(skis);
+    this.sports.player.equip(skis===this.kit.skis?this.kit:{...this.kit,skis});
     this.challenge.begin(
       open
         ? this.mountain.bestTurns
@@ -937,11 +1041,16 @@ class App {
     this.prior = this.freeSki ? null : this.best;
     this.count = this.freeSki ? 0.58 : restart ? 1.15 : 3;
     this.stoppedAt = null;
+    this.sectionReference=null;
     if (entry) {
       this.run.startDrill(entry);
+      if(entry.sector!=null)this.sectionReference=referenciaTramo(this.finishedRun,this.last,this.best,entry);
       this.prior = null;
       this.count = 1.6;
-    } else this.finishedRun = null;
+    } else {
+      this.finishedRun = null;
+      this.season.start(this.run);
+    }
     this.syncLayer();
     this.refTimes = referenceTimes(this.prior, this.course.length);
     this.lastFrame = performance.now();
@@ -1028,6 +1137,7 @@ class App {
       this.dirty = true;
     }
     if (type === 'finish') {
+      this.season.flush();
       if (this.day.active) return;
       this.finishedRun = s;
       this.previous = this.prior;
@@ -1079,9 +1189,10 @@ class App {
     const pose = s.visiblePose();
     this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
     this.resetCamera = false;
-    const reference = s.drill ? this.last : this.prior;
+    const ref=this.sectionReference;
+    const reference = ref?.record ?? (s.drill ? this.last : this.prior);
     const ghost =
-      this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (s.drill?.clock || 0)) : null;
+      this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
     this.sports.render(pose, ghost, this.chase, dt);
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
@@ -1107,7 +1218,7 @@ class App {
       if (comparison.className !== style) comparison.className = style;
     }
     showText($('#passed'), s.pass);
-    showText($('#gateScore small'), '/ ' + (s.drill ? 1 : this.course.gates.length));
+    showText($('#gateScore small'), '/ ' + (s.drill ? s.drill.count??1 : this.course.gates.length));
     showText($('#timer'), raceTime(pose.clock));
     $('#splitTag').toggleAttribute('hidden', !s.penalty);
     showText($('#splitTag'), '+' + s.penalty + ' s');
@@ -1118,15 +1229,16 @@ class App {
     showText(
       $('#stageName'),
       s.drill
-        ? 'Práctica · ' + this.course.def.title
+        ? 'Práctica · ' + (this.course.def.sections[s.drill.sector]??this.course.def.title)
         : this.course.def.sections[Math.min(2, s.splitTimes.length)] +
             ' · ' +
             (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas')
     );
-    const gate = this.course.gates[s.next] || this.course.finish;
+    const end=s.drill?.sector!=null && s.next===s.drill.index+s.drill.count && s.drill.sector<2;
+    const gate = end ? this.course.at(this.course.splits[s.drill.sector]) : this.course.gates[s.next] || this.course.finish;
     showText(
       $('#nextText'),
-      (gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1)) +
+      (end?'Fin del tramo':gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1)) +
         '  ·  ' +
         Math.round(Math.max(0, gate.d - s.d)) +
         ' m'
@@ -1158,7 +1270,7 @@ class App {
         : this.touch
           ? 'Mantén Impulso para avanzar'
           : 'Mantén ↑ para impulsarte';
-    else if (s.drill) text = 'Práctica · Cruza la puerta ' + (s.drill.index + 1);
+    else if (s.drill) text = s.drill.sector!=null?'Tramo '+(s.drill.sector+1)+' · '+s.drill.count+' puertas':'Práctica · Cruza la puerta ' + (s.drill.index + 1);
     else if (this.mountain.active)
       text = this.input.active
         ? 'Palanca para girar · LT Freno · RT Impulso · LB / RB Telesilla'

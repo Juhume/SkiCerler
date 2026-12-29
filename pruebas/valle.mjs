@@ -53,11 +53,12 @@ export function checkValley({ data, snow, stops, start, traffic, space, full }) 
     route.stops.map((p) => p.name),
     expected
   );
-  assert.equal(gaps.length, 1);
-  assert.equal(gaps[0].index, route.stops[0].end + 1);
-  assert.ok(gaps[0].meters > 81 && gaps[0].meters < 82);
+  assert.deepEqual(gaps, []);
+  const cut = route.stops[0].end;
+  assert.deepEqual(line[cut], [-1395.24,985.05]);
+  assert.ok(line.slice(cut,cut+24).some(([x,z])=>x===-1399.5 && z===959.08));
   const distance = snowDistance(line, snow);
-  assert.ok(distance > 7432 && distance < 7433);
+  assert.ok(distance > 7432 && distance < 7435, String(distance));
   assert.equal(Math.round(route.meters / 100), Math.round(distance / 100));
   const trial = new ValleyRun(route);
   const probe = { ...route.stops[4], event: () => assert.fail('Fuera de orden') };
@@ -82,9 +83,7 @@ export function checkValley({ data, snow, stops, start, traffic, space, full }) 
     line.length,
     'vértices ·',
     distance.toFixed(1),
-    'm sobre nieve · enlace sin eje de',
-    gaps[0].meters.toFixed(1),
-    'm · giro y freno independientes del mapa'
+    'm sobre nieve · cinco tramos continuos · giro y freno independientes del mapa'
   );
   if (!full) return;
 

@@ -104,11 +104,11 @@ export class CharacterShadows {
       this.mesh.geometry = body.geo;
     }
   }
-  draw(body) {
+  draw(body, focus = null, span = 4.6) {
     const { gpu, u, compact } = this.render;
     u.hasBody.value = !!body;
     if (!body) return;
-    const size = u.detailLevel.value > 1 ? 1024 : compact || !u.detailLevel.value ? 384 : 512;
+    const size = u.detailLevel.value > 1 ? 1024 : focus ? 768 : compact || !u.detailLevel.value ? 384 : 512;
     if (!this.target || this.target.width !== size) {
       this.target?.dispose();
       const depth = new DepthTexture(size, size);
@@ -132,7 +132,17 @@ export class CharacterShadows {
         tip = body.tips[i];
       (i ? u.bootB : u.bootA).value.set(tail.x, tail.z, tip.x, tip.z);
     }
-    target.y += 0.77;
+    if (focus) {
+      // Encuadrar el producto en vez de perder la sombra de las hebillas
+      // por cubrir los 4,6 m de todo el personaje al abrir el probador.
+      target.set(...focus);
+      c.right=c.top=span*.5;
+      c.left=c.bottom=-c.right;
+      c.near=12-span;
+      c.far=12+span;
+      c.updateProjectionMatrix();
+      u.shadowSpan.value=span;
+    } else target.y += 0.77;
     c.position.copy(target).addScaledVector(u.sun.value, 12);
     c.lookAt(target);
     c.updateMatrixWorld(true);
@@ -251,16 +261,23 @@ export const receiveSun =
   sunMap +
   `
 varying vec3 siteWorld;
+#ifdef STUDIO
+uniform float shadowSpan;
+#endif
 vec3 geometricNormal(){
     // Derivar posiciones relativas al ojo para retener precisión milimétrica.
     vec3 slope=cross(dFdx(siteWorld),dFdy(siteWorld));
     return slope*inversesqrt(max(dot(slope,slope),1e-16));
 }
 float siteLight(vec3 p,vec3 n,float cosine) {
+    #ifdef STUDIO
+      return 1.-.81*bodyShade(p+n*shadowSpan*bodyPixel*.79,bodyPixel*(.11+.32*(1.-abs(cosine))));
+    #else
     float bias=.000073+shadePixel*(.046+.264*(1.-abs(cosine)));
     float coarse=stationShade(p+n*.021,bias);
     float close=bodyShade(p+n*.0034,.00005+bodyPixel*.146*(1.-abs(cosine)));
     return directAt(p.xz-.25)*cloudSun(p)*(1.-max(coarse,close));
+    #endif
 }
 vec3 daylight(vec3 base,float directional){
     vec3 p=siteWorld+cameraPosition;
@@ -283,6 +300,8 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   const mat = mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms));
   if (detailed) {
+    mat.uniforms.loom = uniforms.loom;
+    if(uniforms.shadowSpan) mat.uniforms.shadowSpan = uniforms.shadowSpan;
     if (rig) Object.assign(mat.uniforms, rig.uniforms, { screenPixel: uniforms.screenPixel });
     mat.vertexShader =
       (rig ? poseShader + '\n#define ARTICULATED\n' : '') +
@@ -299,7 +318,7 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
         #ifdef ARTICULATED
         if(segment>.5){
           mat4 joint=joints[int(segment)];
-          p=rigOrigin+(joint*vec4(position,1.)).xyz;
+          p=rigOrigin+(joint*vec4(bent(joint),1.)).xyz;
           // Evitar huecos cuando la varilla ocupa menos de un píxel.
           // Sólo se ajusta su contorno en pantalla. El apoyo, la sombra
           // proyectada y el grosor en las fotos conservan la medida real.
@@ -309,7 +328,9 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
             float limit=1.18*screenPixel.y*z/projectionMatrix[1].y;
             p+=radius*clamp(limit/max(.001,length(radius))-1.,0.,.83);
           }
-          fibre.xyz=mat3(joint)*vec3(finish.x,finish.y*joint[3].w,finish.z);
+          if(joint[0].w<0. && position.y > -joint[0].w)
+            fibre.y-=dot(finish.xz,vec2(joint[1].w,joint[2].w));
+          fibre.xyz=mat3(joint)*vec3(finish.x,fibre.y*joint[3].w,finish.z);
         }
         #endif
         siteWorld=p-cameraPosition;

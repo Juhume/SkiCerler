@@ -1,5 +1,4 @@
-/* Cartel de Cerler. Todo salvo el acceso exclusivo al mapa vive en inicio. */
-#stage:not([data-view='home']) #bar #modes #mountainBtn,
+/* El cartel es exclusivo del inicio. La navegación se comparte con la estación. */
 #stage:not([data-view='home']) #alpineSky {
   display: none;
 }
@@ -45,7 +44,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   align-items: center;
-  gap: clamp(15px, 2.4cqw, 76px);
+  gap: clamp(15px, 1.65cqw, 52px);
 }
 #stage[data-view='home'] #bar #brand {
   gap: clamp(9px, 0.8cqw, 18px);
@@ -84,7 +83,7 @@
 }
 #stage[data-view='home'] #bar #modes button {
   align-items: center;
-  padding: 0 clamp(4px, 0.6cqw, 20px);
+  padding: 0 clamp(4px, 0.45cqw, 16px);
   height: clamp(54px, 7cqh, 82px);
   gap: 6px;
   font-size: clamp(14px, 1.22cqw, 23px);
@@ -1111,7 +1110,7 @@
     --bar-side: 6px;
   }
   #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
-    display: none;
+    display: block;
   }
   #stage[data-view='home'] #bar #modes {
     display: flex;

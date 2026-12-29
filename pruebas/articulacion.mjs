@@ -11,6 +11,7 @@ import { SkiRun } from '../fuentes/esqui.js';
 import { Rig } from '../fuentes/camara.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
+import { conjunto } from '../fuentes/coleccion.js';
 
 // Referencia independiente de la GPU. El lote optimizado reúne al principio
 // las piezas deformables y después cada pieza rígida. Reconstruimos el orden
@@ -75,17 +76,20 @@ function verify(cpu, gpu) {
       to = vs[j] * 7;
     const p = gpu.data,
       t = gpu.appearance;
+    const offset = m && a[m+3]<0 ? Math.max(0, p[from+1]+a[m+3]) : 0;
+    const x = p[from] + offset*a[m+7], z = p[from+2]+offset*a[m+11];
+    const ny = t[from+1] - (offset ? (a[m+7]*t[from] + a[m+11]*t[from+2]) : 0);
     for (let k = 0; k < 3; k++) {
       const pos = !m
         ? p[from + k]
         : o[k] +
-          a[m + k] * p[from] +
+          a[m + k] * x +
           a[m + 4 + k] * p[from + 1] +
-          a[m + 8 + k] * p[from + 2] +
+          a[m + 8 + k] * z +
           a[m + 12 + k];
       const n = !m
         ? t[from + k]
-        : a[m + k] * t[from] + a[m + 4 + k] * t[from + 1] * a[m + 15] + a[m + 8 + k] * t[from + 2];
+        : a[m + k] * t[from] + a[m + 4 + k] * ny * a[m + 15] + a[m + 8 + k] * t[from + 2];
       error = Math.max(error, Math.abs(cpu.data[to + k] - pos));
       // Las superficies con acabado -2 emplean la normal geométrica de la cara.
       if (cpu.appearance[to + 3] > -1.5) normal = Math.max(normal, Math.abs(cpu.appearance[to + k] - n));
@@ -196,7 +200,9 @@ const sports = new Sports(render, { getContext: () => null }, course, snow);
 delete globalThis.document;
 const { player } = sports,
   rig = player.rigging;
-const foreground = new Athlete();
+// Las dos cámaras de WebGL comparten guante anatómico y giro de muñeca.
+// La vía ligera se comprueba por separado contra su silueta de WebAssembly.
+const foreground = new Athlete(false, true);
 foreground.anticipate = true;
 foreground.enableMaterials();
 foreground.rigging = new RiderRig(foreground);
@@ -209,6 +215,9 @@ const {instance}=await WebAssembly.instantiate(readFileSync(new URL('../datos/ra
 const nativeMask=Silhouette.fromWasm(instance.exports);
 let divergence = 0;
 for (const [i, light] of LIGHTS.entries()) {
+  const choice = conjunto(['', 'bruma', 'duna', 'arista'][i]);
+  player.equip(choice);
+  foreground.equip(choice);
   run.reset();
   run.place(43, 16);
   run.advance(0.19, [{ steer: -1 }, { tuck: true }, { brake: true }, { steer: 0.9 }][i]);

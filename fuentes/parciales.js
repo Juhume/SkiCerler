@@ -45,6 +45,16 @@ function faster(a, b) {
   return a.map((t, i) => Math.min(t, b[i]));
 }
 
+// Para una repetición solo sirve una trazada que se pueda reproducir.
+// Los mejores tiempos de distintos intentos no forman un fantasma real.
+export function referenciaTramo(run,last,best,entry) {
+  const i=entry.sector;
+  const record=cleanTimes(run,best) && best.frames?.length ? best : last;
+  const offset=record===last ? entry.clock : record.splits[i-1]??0;
+  const end=record===last ? run.sectors[i+1]?.clock??record.clock : record.splits[i];
+  return {record,offset,time:end-offset,personal:record!==last};
+}
+
 // La puerta más ajustada de ese tramo queda preparada en «Practicar».
 function nextGoal(run, result, times, best) {
   const { course, outcomes } = run;

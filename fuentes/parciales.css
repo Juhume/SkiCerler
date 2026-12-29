@@ -115,3 +115,45 @@
     margin-top: 8px;
   }
 }
+#stage #dialog .nextGoal:has(.sectionRetry) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  font-size:14px;
+  line-height:1.35;
+}
+#stage #dialog .nextGoal small{
+  display:block;
+  font:500 10px/1.5 Mono,monospace;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  margin-bottom:3px;
+  color:#ffac80;
+}
+#stage #dialog .sectionRetry {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:auto;
+  margin:0;
+  height:42px;
+  padding:0 12px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:690;
+  gap:6px;
+  color:#11263b;
+  background:#f9fbfe;
+}
+#stage #dialog .sectionRetry:hover{background:#ffdfca}
+#stage #dialog .sectionRetry svg {width:16px;height:16px;color:inherit}
+#stage #dialog .trialSkis{display:grid;gap:7px;line-height:1.3;padding-block:12px;}
+#stage #dialog .trialSkis select{min-width:0;width:100%;max-width:none;min-height:44px}
+@container (width <= 450px) {
+  #stage #dialog .nextGoal:has(.sectionRetry){
+    grid-template-columns:minmax(0,1fr);
+    gap:9px;
+  }
+}

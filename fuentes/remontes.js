@@ -941,7 +941,12 @@ export class SkiLifts {
     let distant;
     for (const b of l.visible) {
       const d = b.range;
-      const j = Math.ceil((b.progress - offset) / step);
+      // En una unión el cociente puede redondearse a cualquier lado del
+      // entero (llegada de Castanesa). Comparar las distancias del cable
+      // mantiene cada silla en un solo tramo [progress, until).
+      let j = Math.ceil((b.progress - offset) / step);
+      if (offset + (j - 1) * step >= b.progress) j--;
+      else if (offset + j * step < b.progress) j++;
       const distance = offset + j * step;
       if (distance >= b.until) continue;
       const index = mod(j - first, l.amount);
@@ -1038,7 +1043,10 @@ export class SkiLifts {
               u = (i - (n - 1) * 0.5) * 0.535;
             const [X, Y, Z] = anchor(p, u, -3.151, -0.079, pitch);
             if (selected) {
-              const rider = g.use('companero' + i, () => new SeatedRider(), 1, true, true);
+              // La plaza que coincide con la cámara a bordo es la del
+              // jugador. El resto de ocupantes conserva su propio material.
+              const kit=i===n-1 ? w.kit : null;
+              const rider = g.use(kit?'viajeroPropio':'companero' + i, () => new SeatedRider(!!kit && !!w.renderer.gpu), 1, true, true);
               rider.model.ride(
                 w,
                 id,
@@ -1049,7 +1057,8 @@ export class SkiLifts {
                 yaw,
                 armAngle(b, t, load),
                 1,
-                pitch
+                pitch,
+                kit
               );
               rider.add(0, 0, 0);
             } else {

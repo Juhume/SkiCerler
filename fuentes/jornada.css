@@ -1510,6 +1510,16 @@
   }
 }
 
+/* En pantallas bajas de menos de 480 px la barra usa dos filas. */
+@container (height <= 515px) and (width < 480px) {
+  #stage #daySide {
+    top: calc(var(--top) + 99px);
+  }
+  #stage #dayPanel {
+    max-height: calc(100% - var(--top) - var(--bottom) - 117px);
+  }
+}
+
 /* El extremo del indicador está unido a la rama seleccionada, en el terreno. */
 #stage #turnMarker {
   position: absolute;

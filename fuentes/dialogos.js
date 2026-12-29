@@ -1,9 +1,14 @@
+import { Probador } from './probador.js';
 import { previewProfile } from './perfil_pista.js';
 import { CIRCUITS } from './circuitos.js';
 import { raceTime, deltaTime, speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
 import { turnGoal } from './reto.js';
+import { coleccion, modelo } from './coleccion.js';
+import { patin } from './patines.js';
+import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
+const skiName=id=>modelo(id)?.name??'Original';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
@@ -28,7 +33,81 @@ export class Dialogs {
     this.panel = document.getElementById('dialog');
     this.modal = document.getElementById('modal');
     this.opened = null;
+    this.parents = [];
     this.icon = app.data.icons;
+  }
+  // Conservar los controles reales al abrir una segunda hoja. Así se
+  // recuperan la puerta elegida, el desplazamiento y el foco al volver.
+  showChild(name) {
+    if (this.opened)
+      this.parents.push({
+        name: this.opened,
+        nodes: [...this.panel.childNodes],
+        focus: document.activeElement,
+        top: this.panel.scrollTop,
+        season:this.season,
+      });
+    this.show(name);
+  }
+  back() {
+    const parent = this.parents.pop();
+    if (!parent) return false;
+    this.season?.stop();
+    this.season=parent.season;
+    this.opened = parent.name;
+    this.panel.classList.toggle('mountainSheet',parent.name==='mountain');
+    this.panel.replaceChildren(...parent.nodes);
+    this.season?.resume();
+    this.panel.scrollTop = parent.top;
+    if (document.hasFocus()) {
+      const target = this.panel.contains(parent.focus) ? parent.focus : this.panel.querySelector('.close');
+      target.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  modeChoices() {
+    // Los destinos, el orden y las descripciones salen del menú real.
+    // La edición incrustada, por ejemplo, no ofrece Travesía.
+    return [...document.querySelectorAll('#modes button:not([hidden])')]
+      .map((source) => {
+        const label = source.querySelector('span').cloneNode(true);
+        label.querySelectorAll('kbd, .resumeDay').forEach((el) => el.remove());
+        const name = source.dataset.action;
+        const current = name === this.app.currentMode;
+        return (
+          '<button data-destination="' +
+          name +
+          '" aria-pressed="' +
+          current +
+          '">' +
+          source.querySelector('svg').outerHTML +
+          '<span><b>' +
+          label.textContent.trim() +
+          '</b><small>' +
+          (current ? 'Modo actual' : source.querySelector('small').textContent) +
+          '</small></span>' +
+          this.icon.Check +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+  chooseMode(name) {
+    if (this.opened !== 'modes') return;
+    const submit = this.panel.querySelector('[data-action="switchMode"]');
+    for (const button of this.panel.querySelectorAll('[data-destination]')) {
+      const selected = button.dataset.destination === name;
+      button.setAttribute('aria-pressed', String(selected));
+      if (selected)
+        submit.textContent =
+          name === this.app.currentMode
+            ? this.parents.at(-1).name === 'pause'
+              ? 'Volver a la pausa'
+              : 'Volver al resultado'
+            : name === 'mountain'
+              ? 'Abrir mapa de Montaña libre'
+              : 'Ir a ' + button.querySelector('b').textContent;
+    }
   }
   choose(kind, value) {
     const a = this.app;
@@ -58,6 +137,19 @@ export class Dialogs {
     }
   }
   show(name) {
+    // Abrir un panel cancela una salida que aún espera la nieve. Una
+    // descarga tardía no debe arrancar la bajada al cerrar el panel.
+    const day = this.app.day;
+    if (day?.pending) day.select(day.selected);
+    if (!this.opened) this.opener = document.activeElement;
+    this.season?.stop();
+    this.season=null;
+    this.app.season?.flush();
+    this.releaseWardrobe();
+    if (name === 'wardrobe') {
+      this.wardrobe = new Probador(this);
+      return;
+    }
     const a = this.app,
       i = this.icon;
     if (name === 'records' && this.opened !== 'records') this.category = a.category(a.mode, a.surface);
@@ -153,7 +245,7 @@ export class Dialogs {
           ? ''
           : setting(
               'ghost',
-              a.run?.drill && name === 'pause' ? 'Ver mi intento original' : 'Ver mi mejor bajada',
+              a.run?.drill && name === 'pause' && !a.sectionReference?.personal ? 'Ver mi intento original' : 'Ver mi mejor bajada',
               a.ghostEnabled
             ) + setting('line', 'Línea de referencia visual', a.guide)) +
         (vibration ? setting('vibration', 'Vibración del mando', a.vibration) : '')
@@ -220,6 +312,24 @@ export class Dialogs {
       eyebrow = '',
       headerAction = '',
       close = 'dismiss';
+    if (['pause', 'finish', 'practiceEnd'].includes(name))
+      headerAction =
+        '<button class="modeShortcut" data-action="modes" aria-label="Modos de juego">Modos' +
+        i.ChevronRight +
+        '</button>';
+    if (name === 'modes') {
+      title = 'Modos de juego';
+      content =
+        '<div id="modeChoices" role="group" aria-label="Elegir modo">' +
+        this.modeChoices() +
+        '</div>' +
+        (this.opened === 'pause'
+          ? '<p>Cambiar de modo termina la bajada actual.' +
+            (a.day.active ? ' Se conservan los trayectos ya completados.' : '') +
+            '</p>'
+          : '') +
+        btn('switchMode', 'Volver', '', 'primary');
+    }
     if (name === 'mountain') {
       eyebrow = 'Cerler · Sin ayudas';
       title = 'Montaña libre';
@@ -373,10 +483,16 @@ export class Dialogs {
         '</details>' +
         btn('play', 'Esquiar', 'Play', 'primary');
     }
+    if (name === 'season') {
+      title='Mi temporada';
+      eyebrow='Cerler · '+(a.season.durable?'En este navegador':'Solo esta sesión');
+      headerAction='<div class="sTabs" role="group" aria-label="Mi temporada"><button data-sview="goals">'+i.Medal+'Retos</button><button data-sview="map">'+i.Map+'Mi mapa</button></div>';
+      content='<div id="seasonBody"></div>';
+    }
     if (name === 'records') {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
-      content = difficulty + snow;
+      content = enlacesTemporada(a) + difficulty + snow;
       const { record: best, turns, prior, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
@@ -424,6 +540,10 @@ export class Dialogs {
     if (name === 'help') {
       title = 'Controles';
       content =
+        '<p>En pista, abre la pausa para cambiar de modo o entrar en el vestuario. En la portada y en pausa también puedes pulsar <kbd>U</kbd> para vestirte.</p>' +
+        '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
+        (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
+        ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
         controlBlocks() +
         '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
         '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
@@ -480,10 +600,13 @@ export class Dialogs {
         (a.mountain?.active ? 'Sin ayudas' : a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
       close = 'resume';
       content =
+        '<div class="pauseActions">' +
         btn('resume', 'Continuar', 'Play', 'primary') +
-        (a.mountain?.active ? btn('mountain', 'Mapa de la estación', 'MountainSnow') : '') +
         btn('photo', 'Modo foto', 'Camera') +
-        btn('restart', a.run.drill ? 'Repetir giro' : 'Reiniciar', 'RotateCcw') +
+        btn('wardrobe', 'Vestuario', 'Shirt') +
+        btn('season', 'Temporada', 'Medal') +
+        btn('help', 'Controles', 'CircleHelp') +
+        btn('restart', a.run.drill?.sector!=null?'Repetir tramo':a.run.drill ? 'Repetir giro' : 'Reiniciar', 'RotateCcw') +
         (a.run.drill
           ? btn('summary', 'Volver al resultado', 'Trophy')
           : btn(
@@ -495,6 +618,13 @@ export class Dialogs {
                   : 'Volver a pista · +3 s',
               'Navigation2'
             )) +
+        btn('home', 'Salir al inicio', 'Home') +
+        (a.mountain?.active ? btn('mountain', 'Mapa de la estación', 'MountainSnow') : '') +
+        (a.day.active ? btn('dayReturn', 'Volver a la salida', 'MapPin') : '') +
+        '</div>' +
+        (a.day.active
+          ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>'
+          : '') +
         '<h3>Cámara</h3>' +
         camera +
         preferences() +
@@ -503,13 +633,30 @@ export class Dialogs {
           ? 'Desliza para graduar el giro o usa las flechas. Mantén Salto y suelta para despegar.'
           : 'Toca ← o → para corregir y mantén para girar. Frena con ↓, agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
         '</p>' +
-        (a.freeSki ? a.challenge.coaching() : '') +
-        (a.day.active
-          ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>' +
-            btn('dayReturn', 'Volver a la salida', 'MapPin')
-          : btn('home', 'Salir al inicio', 'Home'));
+        (a.freeSki ? a.challenge.coaching() : '');
     }
-    if (name === 'practiceEnd') {
+    if (name==='practiceEnd' && a.run.drill.sector!=null) {
+      const {success,clock,speed,missed}=a.practiceResult;
+      const {drill,ski,pass}=a.run;
+      const {record,time,personal}=a.sectionReference;
+      const delta=(Math.round(clock*100)-Math.round(time*100))/100;
+      const ref=personal?'tu mejor bajada':'la bajada original';
+      eyebrow=course.title+' · Tramo '+(drill.sector+1)+' · '+course.sections[drill.sector];
+      title=success?(delta<0?'¡Tramo mejorado!':'Tramo completado'):(missed!=null?'Puerta '+(missed+1)+' perdida':'Fuera del trazado');
+      close='summary';
+      const info=success?
+        '<div class="bigTime">'+raceTime(clock)+'</div><p><strong class="'+(delta<0?'positive':delta>0?'negative':'')+'">'+
+        (delta===0?'Mismo tiempo':deltaTime(delta))+'</strong> frente a '+ref+' con '+skiName(record.skis)+' ('+raceTime(time)+').</p>':
+        '<p>'+pass+' de '+drill.count+' puertas superadas. '+(missed!=null?'Anticipa el giro para cruzar entre los banderines.':'Prueba a frenar antes de entrar en la curva.')+'</p>';
+      const options=[...coleccion.map(c=>c.design),''].map(id=>'<option value="'+id+'" '+(ski.id===id?'selected':'')+'>'+skiName(id)+' · '+patin(id).title+'</option>').join('');
+      content=info+
+        '<p class="fine">'+skiName(ski.id)+' · Entrada a '+speedText(drill.motion.speed)+' km/h'+(success?' · Salida a '+speedText(speed)+' km/h':'')+'</p>'+
+        '<label class="trialSkis">Esquís para repetir este tramo<select id="trialPair">'+options+'</select></label>'+
+        btn('restart','Repetir tramo','RotateCcw','primary')+
+        btn('play','Bajada completa con '+skiName(a.kit.skis),'Play')+
+        btn('summary','Ver resultado original','Trophy')+
+        '<p class="fine">La práctica conserva tu marca y tu equipación.</p>';
+    } else if (name === 'practiceEnd') {
       const res = a.practiceResult,
         run = a.run,
         idx = run.drill.index;
@@ -573,6 +720,7 @@ export class Dialogs {
             turnGoal(a.bestSeries) +
             ' seguidos.</p>'
           : '') +
+        noticia(a) +
         btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
         btn('home', 'Volver al inicio', 'Home');
@@ -616,6 +764,7 @@ export class Dialogs {
         this.training(report?.goal.gate) +
         this.splits(res, report) +
         this.stats(res) +
+        noticia(a)+
         (report?.saved === false
           ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
           : '') +
@@ -641,12 +790,20 @@ export class Dialogs {
       content;
     this.modal.hidden = false;
     this.panel.scrollTop = scroll;
+    if (name === 'modes') this.chooseMode(a.currentMode);
+    if(name==='season') {
+      this.season=new MiTemporada(this);
+      this.season.mount();
+    }
     this.app.input.reset();
     // Pausar por pérdida de foco debe dejar el teclado en la página activa.
-    if (document.hasFocus())
-      (this.panel.querySelector('.primary') || this.panel.querySelector('.close'))?.focus({
-        preventScroll: true,
-      });
+    if (document.hasFocus()) {
+      const first = this.panel.querySelector('#modeChoices [aria-pressed="true"], .primary');
+      const box = first?.getBoundingClientRect();
+      const area = this.panel.getBoundingClientRect();
+      const visible = box && box.top >= area.top && box.bottom <= area.bottom;
+      (visible ? first : this.panel.querySelector('.close')).focus({ preventScroll: true });
+    }
   }
   stats(r) {
     return (
@@ -658,7 +815,8 @@ export class Dialogs {
       speedText(r.maxSpeed) +
       ' km/h</b><span>Máxima</span></div><div><b>' +
       fmt(r.maxJump) +
-      ' m</b><span>Mejor salto</span></div></div>'
+      ' m</b><span>Mejor salto</span></div></div>'+
+      '<p class="fine">Esquís · '+skiName(r.skis)+' · '+patin(r.skis).title+'</p>'
     );
   }
   splits(r, report) {
@@ -743,23 +901,36 @@ export class Dialogs {
     } else {
       cue = 'Repite el tramo en ' + raceTime(target / 100) + ' o menos.';
     }
+    const loss=this.app.splitReport?.gains?.[index];
+    const detail=loss<0?'A '+(-loss/100).toFixed(2).replace('.',',')+' s de tu mejor tramo. ':'';
+    const retry=run.sectors?.[index]?
+      '<button class="sectionRetry" data-action="repeatSection" aria-describedby="splitGoal">'+this.icon.RotateCcw+'Repetir tramo</button>':'';
     return (
       '<div class="nextGoal" id="splitGoal">' +
-      this.icon.FlagTriangleRight +
-      '<span><b>' +
+      '<span><small>Otra bajada</small><b>' +
       run.course.def.sections[index] +
       ' · Puerta ' +
       (gate + 1) +
       '</b><br>' +
-      cue +
-      '</span></div>'
+      detail + cue +
+      '</span>'+retry+'</div>'
     );
   }
-  hide() {
+  releaseWardrobe() {
+    this.wardrobe?.dispose();
+    this.wardrobe = null;
+  }
+  hide(restore = false) {
     if (!this.opened) return;
+    this.season?.stop();
+    this.season=null;
+    this.releaseWardrobe();
+    this.parents.length = 0;
     this.modal.hidden = true;
-    if (this.opened === 'mountain') this.panel.replaceChildren();
+    if (this.opened === 'mountain' || this.opened==='season') this.panel.replaceChildren();
     this.opened = null;
-    if (document.hasFocus()) this.app.stage.focus({ preventScroll: true });
+    const target = restore && this.opener?.getClientRects().length ? this.opener : this.app.stage;
+    this.opener = null;
+    if (document.hasFocus()) target.focus({ preventScroll: true });
   }
 }

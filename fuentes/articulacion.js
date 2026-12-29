@@ -8,9 +8,17 @@ export const poseShader = `
 attribute float segment;
 uniform mat4 joints[${slots}];
 uniform vec3 rigOrigin;
+vec3 bent(mat4 joint){
+    // Sólo las botas guardan el pivote negativo y la inclinación de la caña
+    // en la fila libre. Usar lo mismo en el mapa de sombra y en color.
+    vec3 v=position;
+    if(joint[0].w<0.)v.xz+=max(0.,v.y+joint[0].w)*vec2(joint[1].w,joint[2].w);
+    return v;
+}
 vec3 articulated(){
     if(segment<.5)return position;
-    return rigOrigin+(joints[int(segment)]*vec4(position,1.)).xyz;
+    mat4 joint=joints[int(segment)];
+    return rigOrigin+(joint*vec4(bent(joint),1.)).xyz;
 }
 `;
 
@@ -39,7 +47,7 @@ export class RiderRig {
   endHand() {
     this.viewSlot = 0;
   }
-  place(body, part, p, right, up, back, sign, scale) {
+  place(body, part, p, right, up, back, sign, scale, flex) {
     const i = this.viewSlot ? this.viewSlot++ : ++this.count;
     if (i >= slots) throw Error('Capacidad de articulaciones excedida');
     const m = body.transform.elements;
@@ -63,7 +71,9 @@ export class RiderRig {
       a[k + j + 12] = x * p.x + y * p.y + z * p.z + (m[j + 12] - Math.floor(m[j + 12]));
     }
     // La última fila no participa en las tres coordenadas de posición.
-    a[k + 3] = part.pole ? 1 : 0;
+    a[k + 3] = part.pole ? 1 : flex ? -flex.pivot : 0;
+    a[k + 7] = flex?.x ?? 0;
+    a[k + 11] = flex?.z ?? 0;
     a[k + 15] = 1 / scale;
   }
   finish(body) {

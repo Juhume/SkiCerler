@@ -281,7 +281,7 @@ body {
 #stage :is(#modes, #dock) button svg {
   width: 17px;
 }
-#stage :is(#modes, #dock) button:hover {
+#stage:where(:not(.touch)) :is(#modes, #dock) button:hover {
   background: #ffffff1a;
 }
 #stage #modes button > span {
@@ -1422,6 +1422,168 @@ body {
 #stage #dialog .secondary:hover {
   background: #fff3;
 }
+/* Cambiar de modo se confirma en una hoja separada de la pausa o la meta. */
+#stage #dialog:has(.pauseActions) header {
+  margin-bottom: 12px;
+}
+#stage #dialog .pauseActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#stage #dialog .pauseActions button {
+  min-height: 44px;
+  height: auto;
+  padding: 6px;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
+}
+#stage #dialog .pauseActions .primary {
+  font-size: 16px;
+  min-height: 49px;
+  background: #ff713b;
+  color: #071d30;
+}
+#stage #dialog .pauseActions :is(.primary, [data-action='home']:last-child) {
+  grid-column: 1/-1;
+}
+@container (height <= 515px) and (width >= 440px) {
+  #stage #dialog:has(.pauseActions) {
+    width: min(660px, calc(100% - 24px));
+    padding: 13px 15px;
+    max-height: calc(100% - 18px);
+  }
+  #stage #dialog .pauseActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #stage #dialog .pauseActions :is([data-action='mountain'], [data-action='dayReturn']) {
+    grid-column: span 2;
+  }
+}
+#stage #dialog header:has(.modeShortcut) {
+  gap: 8px;
+}
+#stage #dialog .modeShortcut {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 9px 0 13px;
+  gap: 4px;
+  background: #fff2;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 650;
+}
+#stage #dialog .modeShortcut svg {
+  width: 15px;
+  color: #ffac80;
+}
+#stage #dialog .modeShortcut:hover,
+#stage #modeChoices button:hover {
+  background: #ffffff29;
+}
+#stage #dialog:has(#modeChoices) {
+  max-height: calc(100% - 18px);
+  padding: clamp(14px, 3cqh, 24px);
+}
+#stage #dialog:has(#modeChoices) header {
+  margin-bottom: 12px;
+}
+#stage #modeChoices {
+  display: grid;
+  gap: 6px;
+}
+#stage #modeChoices button {
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 12px;
+  background: #ffffff0d;
+  padding: 9px 14px;
+  gap: 13px;
+  min-height: 48px;
+}
+#stage #modeChoices button span {
+  display: grid;
+  gap: 4px;
+}
+#stage #modeChoices button small {
+  font-size: 12px;
+  color: #c3d4de;
+}
+#stage #modeChoices button svg:last-child {
+  visibility: hidden;
+  margin-left: auto;
+}
+#stage #modeChoices button[aria-pressed='true'] {
+  background: #ff773321;
+  box-shadow: inset 0 0 0 1px #ff895c;
+}
+#stage #modeChoices button[aria-pressed='true'] svg {
+  visibility: visible;
+  color: #ff9868;
+}
+#stage #dialog [data-action='switchMode'] {
+  color: #071d30;
+  background: #ff713b;
+  padding-inline: 8px;
+}
+@container (height <= 510px) and (width >= 440px) {
+  #stage #dialog:has(#modeChoices) {
+    width: min(558px, calc(100% - 20px));
+    padding-block: 10px;
+  }
+  #stage #dialog:has(#modeChoices) header {
+    margin-bottom: 8px;
+  }
+  #stage #modeChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #stage #modeChoices button {
+    min-height: 42px;
+    padding: 6px 11px;
+    gap: 8px;
+  }
+  #stage #modeChoices button small {
+    display: none;
+  }
+}
+@container (height <= 510px) {
+  #stage #dialog:has(#modeChoices) p {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+  #stage #dialog [data-action='switchMode'] {
+    margin-top: 8px;
+    height: 42px;
+  }
+}
+@container (width < 400px) {
+  #stage #dialog:has(.modeShortcut) {
+    padding: 14px;
+    width: calc(100% - 20px);
+  }
+  #stage #dialog:has(.modeShortcut) h2 {
+    font-size: 21px;
+  }
+  #stage #dialog .modeShortcut {
+    padding-inline: 9px;
+  }
+  #stage #dialog .modeShortcut svg {
+    display: none;
+  }
+  #stage #dialog:has(#modeChoices) {
+    width: calc(100% - 18px);
+  }
+  #stage #modeChoices button {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+}
 #stage #dialog .choice {
   display: flex;
   gap: 5px;
@@ -1832,7 +1994,8 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #stage * {
+  #stage *,
+  #stage #modes button::before {
     transition: none !important;
   }
 }
@@ -2726,7 +2889,8 @@ body {
   transform: scaleX(0) skewX(-26deg);
   transition: transform 0.18s ease-out;
 }
-#stage #modes button:is(:hover, :focus-visible, [aria-pressed='true'])::before {
+#stage:not(.touch) #modes button:hover::before,
+#stage #modes button:is(:focus-visible, [aria-pressed='true'])::before {
   transform: scaleX(1) skewX(-26deg);
 }
 #stage #modes button[aria-pressed='true']::before {
@@ -3000,6 +3164,141 @@ body {
 @container (716px <= width <= 760px) {
   #stage #bar #brand .mark {
     display: none;
+  }
+}
+/* Los cinco destinos comparten la fila disponible entre marca y herramientas.
+   En vertical pasan juntos a la segunda fila, sin carrusel ni menú oculto. */
+#stage[data-view='home'] #bar #modes:has(> button[hidden]) {
+  /* El visor incrustado no debe reservar una columna vacía para Travesía. */
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+#stage:is([data-view='day'], [data-view='explore']) #bar {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+#stage:not([data-view='home']) #bar #modes {
+  justify-self: center;
+  justify-content: space-evenly;
+  width: 100%;
+  max-width: 930px;
+  gap: 2px;
+}
+#stage:not([data-view='home']) #bar #modes button {
+  flex: 1 0 auto;
+  padding-inline: 3px;
+  font-size: clamp(13px, 1.33cqw, 17px);
+}
+@container (width < 1320px) {
+  #stage:not([data-view='home']) #bar #modes kbd {
+    display: none;
+  }
+}
+@container (width < 1220px) {
+  #stage:not([data-view='home']) #bar #modes button svg {
+    display: none;
+  }
+}
+@container (716px <= width <= 850px) or ((height <= 515px) and (480px <= width <= 850px)) {
+  #stage:not([data-view='home']) #bar #brand span {
+    display: none;
+  }
+  #stage:not([data-view='home']) #bar #brand .mark {
+    display: block;
+  }
+}
+@container ((width <= 715px) and (height > 515px)) or (width < 480px) {
+  #stage:not([data-view='home']) #bar {
+    --bar-side: max(2.6cqw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #stage:not([data-view='home']) #bar #modes button {
+    height: 44px;
+    padding: 0 1px 3px;
+    font-size: clamp(11.5px, 3.35cqw, 15px);
+  }
+}
+@container (height <= 515px) and (480px <= width <= 715px) {
+  #stage:not([data-view='home']) #bar {
+    --bar-side: max(7px, env(safe-area-inset-left), env(safe-area-inset-right));
+    column-gap: 5px;
+  }
+  #stage:not([data-view='home']) #bar #modes button {
+    padding-inline: 1px;
+    font-size: clamp(11px, 2.12cqw, 13px);
+  }
+  #stage:not([data-view='home']) #bar :is(#helpBtn, [data-action='records']) {
+    display: inline-flex;
+  }
+}
+@container (width < 425px) or ((height <= 515px) and (width < 550px)) {
+  #stage:not([data-view='home']) #bar #modes .modeFree {
+    display: block;
+  }
+}
+@container (width < 380px) {
+  #stage #placeBtn {
+    max-width: calc(100cqw - 2 * var(--space) - 102px);
+    padding-inline: 10px;
+    gap: 5px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@container (width < 320px) {
+  #stage #bar #brand span,
+  #stage[data-view='home'] #bar .tools #wardrobeBtn span {
+    display: none;
+  }
+  #stage #bar #brand .mark {
+    display: block;
+  }
+  #stage[data-view='home'] #bar .tools #wardrobeBtn {
+    width: var(--tool-size);
+    padding: 0;
+  }
+  #stage[data-view='home'] #bar #modes button[data-action] {
+    font-size: 11px;
+  }
+  #stage[data-view='home'] #landing #coursesBtn :is(#levelLabel, i) {
+    display: none;
+  }
+  #stage #dock button {
+    padding-inline: 5px;
+  }
+  #stage #explore #reading {
+    padding-inline: 6px;
+    column-gap: 4px;
+  }
+}
+/* Al desplazarse a pie o en vuelo, dejar libre la palanca aunque se vuelva
+   a abrir el mapa. En horizontal bajo hay sitio a su derecha. */
+#stage.touch:not([data-mode='orbit']) #explore #minimap {
+  bottom: 198px;
+}
+@container (height <= 570px) {
+  #stage.touch[data-mode='fly'] #elevator {
+    right: calc(var(--space) + 46px);
+  }
+}
+@container (height <= 515px) and (width < 480px) {
+  #stage #explore #mapTools {
+    gap: 6px;
+  }
+  #stage.touch #explore #minimap canvas {
+    width: 124px;
+  }
+}
+@container (height <= 515px) and (width >= 480px) {
+  #stage.touch:not([data-mode='orbit']) #explore #minimap {
+    left: calc(var(--space) + 108px);
+    bottom: 85px;
+  }
+  #stage #explore #profPanel {
+    top: 110px;
+    bottom: auto;
+    max-height: calc(100cqh - 182px);
+    width: 260px;
+    padding: 12px;
   }
 }
 /* Deja libre la fila de cámara incluso en horizontal muy bajo. */

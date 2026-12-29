@@ -57,7 +57,7 @@ NOU_FONTS = [1578015127, 1580171292, 1581608280, 1580171293, 1553393004]
 # Origen, destino, identificador de juego, rótulo, ejes recorridos. Al pasar
 # dos veces por las mismas vías se toma el último cruce disponible al volver.
 ROUTES = [
-    ("mirador", "cota", "mirador", "Mirador", [1548589528]),
+    ("mirador", "cota", "mirador", "Mirador", [1548589528, 1548589529]),
     ("mirador", "rincon", "moixardons", "Moixardóns", [27153914, LABERT]),
     (
         "cota",
@@ -143,6 +143,195 @@ for origin, head in [("basibe", []), ("alto", [1512217858])]:
         ),
     ]
 
+# Extensiones de Jornada. Empalmes exactos en nodos de OSM.
+ROUTES += [
+    (
+        "cogulla",
+        "cota",
+        "quebrantahuesos",
+        "Quebrantahuesos",
+        [27160467, 702032987, 49343132, 702032989, 27160513],
+    ),
+    (
+        "cogulla",
+        "cota",
+        "cabanera",
+        "La Cabanera",
+        [27160467, 702032987, 37747537, 702032989, 27160513],
+    ),
+    (
+        "cogulla",
+        "collado",
+        "barranco-collado",
+        "Barranco a Colladeta",
+        [27160467, 702032987],
+    ),
+    (
+        "cogulla",
+        "cota",
+        "chinebros",
+        "Chinebros",
+        [27160513, 37853818, 702032989, 27160513],
+    ),
+    ("cogulla", "cota", "urogallo", "Urogallo", [27160513, 37747539, 27154139, 1580010769]),
+    ("cogulla", "cota", "esparbe", "Esparbé", [27160513, 37747539, 37747480, 1580010769]),
+    (
+        "cogulla",
+        "cota",
+        "pitarroy",
+        "Pitarroy",
+        [27160513, 37747539, 37747480, 1512201171, 1580010769],
+    ),
+    (
+        "cogulla",
+        "cota",
+        "abelles",
+        "Les Abelles",
+        [27160513, 37747539, 37747480, 37747481, 1580010765, 27154139, 1580010769],
+    ),
+    (
+        "cielo",
+        "cota",
+        "royero-esparbe",
+        "El Royero por Esparbé",
+        [27154020, 1580010774, 37747480, 1580010769],
+    ),
+    ("cielo", "cota", "liebre", "La Liebre", [27154020, 27160488]),
+    ("cielo", "rincon", "rabosa", "Rabosa", [27154010, 37721031, 27153891]),
+    (
+        "cielo",
+        "rincon",
+        "estad-chrono",
+        "Estadium y Cronoslalom",
+        [27153891, 27161946, 1580010763, 27153891],
+    ),
+    ("cielo", "rincon", "guelles", "Güelles", [27153891, 1580010767, 1580010771, 27153891]),
+    ("sarrau", "cota", "muidors", "Muidors", [98598456, 121391564]),
+    ("sarrau", "ampriu", "ibon", "El Ibón", [27160813, 208556005, 98598456, 1503666201]),
+    (
+        "collado",
+        "ampriu",
+        "cantal",
+        "Cantal por Ixarsos",
+        [27160972, 1503666202, 1503666201],
+    ),
+    (
+        "pico",
+        "gallinero",
+        "edelweiss",
+        "Edelweiss",
+        [1560605893, 27161256, 49342358, 27161256],
+    ),
+    (
+        "pico",
+        "gallinero",
+        "barraina",
+        "Barraina",
+        [1560605893, 27161256, 49342358, 1580171281, 27161256],
+    ),
+    ("pico", "gallinero", "fuina", "La Fuina", [1560605893, 27161256, 27161514, 27161256]),
+    ("pico", "gallinero", "tempestades", "Tempestades", [1560605893, 27161384, 208556845]),
+    ("pico", "ampriu", "canal-amplla", "Canal Amplla", [1560605893, 27161256, 49342425]),
+    (
+        "pico",
+        "ampriu",
+        "els-falcons",
+        "Els Falcons",
+        [1560605893, 27161256, 27161491, 27161510, 27161462, 27160859],
+    ),
+    (
+        "pico",
+        "ampriu",
+        "padellasos",
+        "Padellasos",
+        [1560605893, 27161384, 49342920, 27161036, 27160859],
+    ),
+    (
+        "pico",
+        "cota",
+        "torcaces",
+        "Las Torcaces",
+        [1560605893, 27161384, 37747578, 702032987, 702032989, 27160513],
+    ),
+    (
+        "pico",
+        "ampriu",
+        "cresta",
+        "Cresta",
+        [27161171, 27161255, 27161384, 702032988, 27160859],
+    ),
+    (
+        "rincon",
+        "molino",
+        "abedules-azul",
+        "Abedules desde Les Pllanes",
+        [23320153, 192306857, 27153751, 27153822, 23320153],
+    ),
+    (
+        "cota",
+        "robellons",
+        "bosque-encantado",
+        "Bosque Encantado",
+        [1580171294, 1580010768, 231241161, 231241024, 1516572290, 986702925, 1291740600, 27153830],
+    ),
+    (
+        "cota",
+        "robellons",
+        "snowspeed",
+        "Snowspeed",
+        [1580171294, 1580010768, 231241161, 231241024, 27153839, 1516572289, 27153811],
+    ),
+    (
+        "basibe",
+        "castanesa",
+        "pala-dreta",
+        "Pala Dreta",
+        [1512217857, 1011462803, 1578015127, 1580171292, 1581608280, 1580171293, 1553393004],
+    ),
+    (
+        "basibe",
+        "castanesa",
+        "els-fallas",
+        "Els Fallas",
+        [1512217857, 1011462804, 1578015127, 1580171292, 1581608280, 1580171293, 1553393004],
+    ),
+    (
+        "basibe",
+        "castanesa",
+        "salineras",
+        "Els Salineras",
+        [1512217857, 1578015127, 1581608279, 1011462802, 1580171293, 1553393004],
+    ),
+    (
+        "basibe",
+        "ampriu",
+        "fetiella",
+        "La Fetiella",
+        [1512217857, 24307899, 49342518, 208556334, 639787867],
+    ),
+    (
+        "basibe",
+        "ampriu",
+        "pasolobino",
+        "Pasolobino",
+        [1512217857, 24307899, 37747615, 49342518, 208556334, 639787867],
+    ),
+    (
+        "basibe",
+        "ampriu",
+        "boardercross",
+        "Boardercross",
+        [1512217857, 24307899, 27161585, 126352104, 639787867],
+    ),
+    (
+        "basibe",
+        "ampriu",
+        "funny-track",
+        "Funny Track",
+        [1512217857, 24307899, 639787867, 1580171291, 639787867],
+    ),
+]
+
 
 def splice(paths, ids):
     line, sections = [], []
@@ -158,8 +347,8 @@ def splice(paths, ids):
                 if k > start and q in following
             ]
             assert joins, (ids, key, start)
-            # Pilonas → Les Pllanes y Falda → Codornices tienen varios cruces.
-            last, after = joins[-1 if key in (PILONAS, FALDA, 27161036) else 0]
+            # Conservar el tramo inferior de El Tubo hasta su segundo cruce.
+            last, after = joins[-1 if key in (PILONAS, FALDA, 27161036, 49343139) else 0]
         if i:
             assert line[-1] == way[start]
         line.extend(way[start + int(bool(i)) : last + 1])
@@ -228,7 +417,10 @@ def main():
         if target == "castanesa":
             line[-1] = inward(line[-1], line[-2], 12)
         group = str(ids[0])
-        patches[group].append(line)
+        # Para estas dos ramas basta un borde de 96 y 76 m respectivamente.
+        # Así se aprovechan las teselas actuales. La simulación exige 60 m libres.
+        margin = {"rabosa": 96, "abedules-azul": 76}.get(key, 112)
+        patches[group].extend((line.min(0) - margin, line.max(0) + margin))
         routes.append(
             {
                 "from": origin,
@@ -244,9 +436,9 @@ def main():
         )
     bounds = {}
     for group, lines in patches.items():
-        points = np.concatenate(lines)
-        lo = np.floor((points.min(0) - 112) / SIDE)
-        hi = np.ceil((points.max(0) + 112) / SIDE)
+        points = np.asarray(lines)
+        lo = np.floor(points.min(0) / SIDE)
+        hi = np.ceil(points.max(0) / SIDE)
         bounds[group] = (np.r_[lo, hi] * SIDE).astype(int).tolist()
     data = {
         "stops": STOPS,

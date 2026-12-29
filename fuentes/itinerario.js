@@ -129,7 +129,9 @@ export function carving(course, space) {
   path.aimAt = (d) => {
     const u = clamp(d / interval, 0, n);
     const i = Math.min(n - 1, Math.floor(u));
-    return course.aimAt(d) + mix(turns[i], turns[i + 1], u - i);
+    const crossing=course.route.key === 'alto-epic' ? 1.8*smooth(1-Math.abs(d-223)/46) : 0;
+    const landing=course.route.key === 'perdiz'?0.95*smooth(1-Math.abs(d-(length-66))/63):0;
+    return course.aimAt(d) + mix(turns[i], turns[i + 1], u - i) + crossing+landing;
   };
   return path;
 }

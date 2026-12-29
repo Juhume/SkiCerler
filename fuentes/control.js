@@ -40,7 +40,7 @@ export function controls(a) {
       a.touch = true;
       stage.classList.add('touch');
     }
-    if (!e.target.closest('button,input,select,a')) stage.focus({ preventScroll: true });
+    if (!e.target.closest('button,input,select,a,[tabindex="0"]')) stage.focus({ preventScroll: true });
     const key = e.target.closest('button[data-key]');
     if (key) {
       e.preventDefault();
@@ -217,6 +217,7 @@ export function controls(a) {
       if (e.detail) a.stage.focus({ preventScroll: true });
     }
     if (t.mode) a.setMode(t.mode);
+    if (t.destination) a.dialog.chooseMode(t.destination);
     if (t.circuit) a.selectCourse(Number(t.circuit));
     if (t.place) a.goto(Number(t.place));
     if (t.style) a.setStyle(Number(t.style));
@@ -289,7 +290,7 @@ export function controls(a) {
         !(e.target.id === 'openStop' && e.code === 'KeyB') &&
         !(
           e.target === a.homeProfile.slider &&
-          ['Enter', 'KeyJ', 'KeyL', 'KeyM', 'KeyB', 'KeyG', 'Digit1'].includes(e.code)
+          ['Enter', 'KeyJ', 'KeyL', 'KeyM', 'KeyB', 'KeyG', 'KeyU', 'Digit1'].includes(e.code)
         ) &&
         !(a.photo.active && e.target.matches('[data-light]') && ['KeyV', 'KeyP'].includes(e.code)))
     )
@@ -297,7 +298,12 @@ export function controls(a) {
     const code = e.code;
     if (a.data.frame && document.activeElement !== stage && !stage.contains(document.activeElement)) return;
     if (a.journey.active) return a.journey.key(e);
-    if (code === 'KeyG' && a.view === 'home' && !a.dialog.opened) {
+    if (code === 'KeyU' && ((a.view === 'home' && !a.dialog.opened) || a.dialog.opened === 'pause')) {
+      e.preventDefault();
+      if (!e.repeat) a.action('wardrobe');
+      return;
+    }
+    if (code === 'KeyG' && a.modeBarAvailable && !a.data.frame) {
       e.preventDefault();
       if (!e.repeat) a.action('cine');
       return;
@@ -318,7 +324,7 @@ export function controls(a) {
       const pos = items.indexOf(document.activeElement);
       if (pos < 0 || (e.shiftKey ? pos === 0 : pos === items.length - 1)) {
         e.preventDefault();
-        items[e.shiftKey ? items.length - 1 : 0]?.focus({ preventScroll: true });
+        items[e.shiftKey ? items.length - 1 : 0]?.focus();
       }
       return;
     }
@@ -428,6 +434,7 @@ export function controls(a) {
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       a.contextLost = true;
+      a.dialog.wardrobe?.suspend();
       stop();
       a.render.suspend();
       a.message('Recuperando la imagen…', 15000);
@@ -437,6 +444,7 @@ export function controls(a) {
       a.contextLost = false;
       a.lastFrame = performance.now();
       a.dirty = true;
+      a.dialog.wardrobe?.draw();
       a.message('');
       a.preloadStart();
     });

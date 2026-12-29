@@ -92,8 +92,11 @@ def exercise(page, options):
 
     def outside(view):
         wait(f"a.view==='{view}'")
-        for selector in ("#landing", "#mountainBtn", "#alpineSky", "#endpoints"):
+        for selector in ("#landing", "#alpineSky", "#endpoints"):
             assert not page.locator(selector).is_visible(), (selector, view)
+        assert page.locator("#modes button:visible").count() == (
+            5 if view in ("day", "explore") else 0
+        ), view
         assert page.locator("#flightLabels .flightName").count() == 0
 
     page.goto(
@@ -108,7 +111,7 @@ def exercise(page, options):
         page.locator("#modes [aria-pressed=true]").get_attribute("id") == "descentBtn"
     )
     assert page.locator("#mountainBtn").get_attribute("aria-keyshortcuts") == "B"
-    assert "41 itinerarios y 9 remontes" in page.locator("#dayDetail").inner_text()
+    assert "76 itinerarios y 9 remontes" in page.locator("#dayDetail").inner_text()
     layout = "movil" if options.movil else "escritorio"
     seen = set()
     for _ in range(4):

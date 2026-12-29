@@ -28,9 +28,9 @@ const world = {
 };
 const space = new Walkways(world);
 const stops = Object.keys(network.stops);
-assert.equal(network.routes.length, 41);
+assert.equal(network.routes.length, 76);
 assert.equal(network.lifts.length, 9);
-assert.equal(network.byKey.size, 50);
+assert.equal(network.byKey.size, 85);
 assert.equal(stops.length, 15);
 assert.deepEqual(
   new Set(network.lifts.map((l) => l.id)),
@@ -131,6 +131,7 @@ for (const family of network.sectors.values()) {
       const idx = f.choices.indexOf(c),
         other = f.choices[1 - idx];
       assert.ok(idx >= 0 && other.snow === c.snow);
+      assert.ok(f.d < Math.min(c.length, other.length) - 0.02, key + ' sin cruce tras la llegada');
       const s = new DayRun(c, 'guia', undefined, snow);
       s.fork = f;
       s.place(f.d - 105, 15);
@@ -227,7 +228,7 @@ for (const family of network.sectors.values()) {
     count++;
   }
 }
-assert.ok(nearest > 0.73 && controls === 37 && manual >= 25);
+assert.ok(nearest > 0.73 && controls === 156 && manual >= 25);
 const run = new DayRun(network.prepare('pllanes', blocks).get('pllanes'), 'libre');
 run.place(400);
 run.step();

@@ -31,6 +31,8 @@ def assets():
         "TRAVESIA.md",
         "UX.md",
         "DECISIONES.md",
+        "REFERENCIAS_EQUIPO.md",
+        "PISTAS.md",
         "Cuaderno-Cerler.html",
         "Mediciones-Cerler.html",
         "Velocidad-Cerler.html",

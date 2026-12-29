@@ -68,9 +68,9 @@ for (const [sector, { pistas, variantes, pendientes }] of Object.entries(invento
   );
 }
 assert.deepEqual(results, {
-  Cerler: [39, 33, 3, 3, 20],
-  Ampriu: [31, 25, 3, 3, 13],
-  Castanesa: [4, 1, 3, 0, 1],
+  Cerler: [39, 33, 3, 3, 36],
+  Ampriu: [31, 25, 3, 3, 27],
+  Castanesa: [4, 1, 3, 0, 4],
 });
 assert.deepEqual(total, { novice: 10, easy: 20, intermediate: 29, advanced: 15 });
 assert.deepEqual([...names].filter((name) => !matched.has(name)).sort(), ['Ansils', 'Zona Snowy']);
@@ -78,9 +78,10 @@ const network = (data) => new TrailNetwork({ paths: data, profiles, resort });
 const routes = (data) => network(data).routes.map((r) => [r.key, r.level]);
 assert.deepEqual(
   routes(paths),
-  routes(references.paths),
+  routes(references.paths).map(([key,level])=>[key,key==='boardercross'?2:level]),
   'Revisar el nivel máximo de los itinerarios combinados'
 );
+assert.equal(network(paths).byKey.get('boardercross').level,2,'BoarderCross es roja en el parte de Cerler');
 assert.equal(paths.filter((p) => p.lift).length, 19);
 assert.ok(day.lifts.every(([id]) => paths.some((p) => p.lift && p.id === id)));
 assert.equal(day.lifts.length, 9);

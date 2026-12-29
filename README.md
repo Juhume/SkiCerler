@@ -1,6 +1,17 @@
 # Cerler en pista
 
-Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 41 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
+Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 76 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
+
+## Probar la edición local
+
+Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. Los enlaces públicos corresponden a la versión publicada.
+
+- En **Montaña libre**, abre el selector de salidas para esquiar las [74 pistas y el itinerario Cibollés](PISTAS.md). Desde Cogulla, sigue Barranco hacia Colladeta. Para llegar a la base de Batisielles, continúa hacia Ampriu.
+- En **Vestuario**, elige una pieza o un conjunto. Prueba **Botas → Cierres** y compara los esquís en los tres tipos de nieve. Guarda para usarlos en pista.
+- Abre **Mi temporada** desde la portada, las marcas o la pausa. El mapa permite buscar por nombre y ver la salida. Los objetivos y recorridos se guardan en este navegador si admite almacenamiento local.
+- Al acabar una contrarreloj, repite un parcial y compara el tiempo con otro par de esquís. La práctica conserva la marca de carrera.
+
+[Decisiones de diseño y alternativas](DECISIONES.md) · [Referencias del equipo](REFERENCIAS_EQUIPO.md)
 
 [Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Novedades de la 1.6](VERSIONES.md#v160) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 

@@ -18,6 +18,9 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   };
   const initial = {
     ...startup,
+    // Las nueve vistas de catálogo se piden de una en una al entrar en
+    // Vestuario. Nunca se descargan para arrancar una bajada normal.
+    wardrobe: Object.fromEntries(Object.entries(startup.wardrobe??{}).map(([name,src])=>[name,image('equipo-'+name,src)])),
     materials: Object.fromEntries(
       Object.entries(startup.materials).map(([name, src]) => [name, image(name, src)])
     ),

@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { classify } from '../herramientas/inventario.mjs';
+import { ejes } from '../fuentes/catalogo.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
@@ -44,10 +45,12 @@ const uri = (key) => 'data:image/webp;base64,' + web(key).toString('base64');
 const images = ['light', 'cover', 'horizon', 'pines', 'map'];
 for (const key of images) initial[key] = uri(initial[key]);
 for (const key of Object.keys(initial.materials)) initial.materials[key] = uri(initial.materials[key]);
+assert.equal(Object.keys(initial.wardrobe).length,9);
+for (const key of Object.keys(initial.wardrobe)) initial.wardrobe[key]=uri(initial.wardrobe[key]);
 compare('la estación de inicio', local, initial);
 compare(
   'los trazados y las dificultades',
-  classify(JSON.parse(fs.readFileSync(resolve(root, 'datos/referencias.json'))).paths),
+  ejes(classify(JSON.parse(fs.readFileSync(resolve(root, 'datos/referencias.json'))).paths)),
   initial.paths
 );
 assert.ok(web(initial.music).equals(old(local.music)), 'Música opcional de Travesía');
@@ -62,5 +65,5 @@ for (let j = -7; j < 7; j++)
 console.log(
   'Datos idénticos · ' +
     (images.length + Object.keys(initial.materials).length) +
-    ' imágenes iniciales, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
+    ' imágenes iniciales, nueve hojas de vestuario, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
 );

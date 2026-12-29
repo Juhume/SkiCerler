@@ -1,3 +1,5 @@
+import { lentes } from './lentes.js';
+
 // Superficies opacas y reflectantes. Las lecturas de cota sólo se hacen
 // en fragmentos de vidrio cercanos, incluidos los de las gafas.
 export const reflection = `
@@ -281,35 +283,49 @@ export const vegetation = `
 // El casco, la lente y los tejidos se dibujan en una única llamada por
 // deportista. El último componente de la normal codifica el tipo de acabado.
 export const equipment = `
+uniform sampler2D loom;
 varying vec4 fibre;
 varying vec3 pattern;
 varying vec4 tone;
 float thread(vec2 uv) {return texture2D(grain,uv).r-.5;}
-vec3 visor(vec3 p,vec3 r,float facing,float lit){
-    float above;
-    vec3 env=environmentColor(p,r,.43,above);
-    float tilt=smoothstep(-.743,.153,r.y);
-    float edge=fifth(1.-facing);
-    // Filtro multicapa azulado. Cambio a cobre y violeta en la parte
-    // superior y más transmisión cerca del borde inferior.
-    vec3 lower=mix(vec3(.045,.191,.315),vec3(.11,.738,.925),tilt);
-    vec3 upper=mix(vec3(1.,.486,.115),vec3(.588,.107,.342),smoothstep(.068,.58,r.y));
-    if(fibre.w< -1.12){
-      lower=mix(vec3(.335,.122,.054),vec3(1.,.625,.119),tilt);
-      upper=mix(vec3(.939,.195,.065),vec3(.329,.036,.328),smoothstep(.067,.58,r.y));
-    }else if(fibre.w>-.88){
-      lower=mix(vec3(.172,.092,.331),vec3(.515,.445,.929),tilt);
-      upper=mix(vec3(.931,.183,.471),vec3(.371,.084,.524),smoothstep(.067,.58,r.y));
-    }
-    vec3 tint=mix(lower,upper,above);
-    vec3 c=tint*(.153+env*.994);
-    c+=.205*pow(max(env,vec3(0.)),vec3(3.));
-    float spec=max(0.,dot(r,sun));
-    c+=glow*(.618*pow(spec,112.)+1.85*pow(spec,1154.))*lit*(1.-cloudiness);
-    c=mix(c,env*vec3(.85,.892,1.),.095+.695*edge);
-    float seal=smoothstep(.039,.052,abs(pattern.y));
-    return c*(1.-.24*seal);
+#ifdef STUDIO
+// Paneles del estudio reflejados en la lente, herrajes y laca.
+vec3 softboxes(vec3 r,float gloss){
+    vec3 a=mat3(viewMatrix)*r;
+    float blur=.152-.127*gloss;
+    vec2 h=abs(a.xy-vec2(-.65,.4))-vec2(.155,.393);
+    vec2 l=abs(a.xy-vec2(.87,.07))-vec2(.066,.59);
+    float key=1.-smoothstep(-blur,blur,max(h.x,h.y));
+    float window=1.-smoothstep(-blur,blur,max(l.x,l.y));
+    float top=smoothstep(.72,.925,a.y);
+    vec3 panels=key*vec3(1.,.945,.862)+window*vec3(.69,.806,1.);
+    return panels*smoothstep(-.19,.1,a.z)+top*vec3(.66,.728,.79);
 }
+// Ventanas verticales, banderas negras de contraste y el rebote del suelo.
+// En los redondeos submilimétricos ensanchar el reflejo evita dientes al girar.
+vec3 metalRoom(vec3 r,vec3 panels,float rough,float footprint) {
+    vec3 v=mat3(viewMatrix)*r;
+    float blur=rough*rough*.66+min(footprint,.16);
+    float strip=1.-smoothstep(.043-blur,.056+blur,abs(v.x-.363-.078*v.y));
+    float side=1.-smoothstep(.115-blur,.12+blur,abs(v.x+.87-.12*v.y));
+    float flag=1.-smoothstep(.047-blur,.069+blur,abs(v.y+.231+v.x*.09));
+    vec3 base=mix(vec3(.029,.044,.061),vec3(.49,.54,.64),smoothstep(.08,.84,v.y));
+    base+=vec3(.54,.54,.52)*(1.-smoothstep(-.56,-.11,v.y));
+    base*=1.-flag*.90;
+    vec3 streaks=(vec3(1.,.945,.84)*strip+vec3(.73,.84,1.)*side)*smoothstep(-.81,.15,v.y);
+    return base+panels*1.72+streaks*1.47;
+}
+
+vec4 triplanarThread(vec3 p){
+    vec3 g=abs(cross(dFdx(p),dFdy(p)));
+    g/=max(1.e-16,max(g.x,max(g.y,g.z)));
+    g*=g;
+    g*=g;
+    g/=max(.001,g.x+g.y+g.z);
+    return texture2D(loom,p.zy/.064)*g.x+texture2D(loom,p.xz/.064)*g.y+texture2D(loom,p.xy/.064)*g.z;
+}
+#endif
+${lentes}
 float fabric(vec2 uv,float distanceToEye){
     vec2 weave=uv*vec2(383.,413.);
     vec2 size=fwidth(weave);
@@ -325,7 +341,12 @@ float fabric(vec2 uv,float distanceToEye){
 void main(){
     vec3 p=siteWorld+cameraPosition;
     float d=max(.001,length(siteWorld));
+    #ifdef STUDIO
+    vec3 eye=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
+    d=clamp(920.*max(length(dFdx(siteWorld)),length(dFdy(siteWorld))),.35,5.);
+    #else
     vec3 eye=-siteWorld/d;
+    #endif
     vec3 flatN=geometricNormal();
     bool rigid=fibre.w< -1.5;
     bool lens=fibre.w<-.5 && !rigid;
@@ -334,13 +355,28 @@ void main(){
       n=fibre.xyz*inversesqrt(max(.0000001,dot(fibre.xyz,fibre.xyz)));
       if(dot(n,eye)<0.)n=-n;
     }
-    float gloss=rigid?.116:clamp(fibre.w,.0,.92);
-    float hard=smoothstep(.061,.227,gloss);
-    float fabricWeight=rigid||lens?0.:1.-smoothstep(.053,.108,gloss);
+    float kind=floor(max(0.,fibre.w)+.00001);
+    float gloss=rigid?(fibre.w< -2.005?min(.92,-2.-fibre.w):.116):clamp(fibre.w-kind,.0,.92);
+    float hard=smoothstep(.061,.247,gloss);
+    bool lacquer=kind==5.;
+    float fabricWeight=rigid||lens||lacquer?0.:kind>0.?.92:1.-smoothstep(.053,.108,gloss);
     float mat=0.;
     vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
+    #ifdef STUDIO
+    vec4 fibres=triplanarThread(pattern);
+    #endif
     if(d<25. && detailLevel>.5 && fabricWeight>0.){
-       mat=fabricWeight*fabric(uv,d);
+       // En el patrón del fabricante cada mosaico cubre 64 mm. Los cuatro
+       // relieves comparten una lectura filtrada y sus niveles de detalle.
+       #ifdef STUDIO
+       vec4 loomSample=fibres;
+       #else
+       vec4 loomSample=texture2D(loom,uv/.064);
+       #endif
+       float relief=kind==1.?loomSample.g-.52:kind==2.?loomSample.b-.5:kind==3.?loomSample.a-.5:
+                    kind==4.?loomSample.g-.52:loomSample.r-.5;
+       float height=kind==1.?.00042:kind==2.?.00054:kind==3.?.00034:kind==4.?.00027:.000185;
+       mat=fabricWeight*(fabric(uv,d)*.58+relief*(kind==2.?.48:.31));
        // Altura en metros sobre la pieza antes de articularla. Los pliegues
        // largos se curvan al envolver el codo y cambian de dirección en la
        // cara opuesta. Las costuras finas se atenúan con la huella del píxel.
@@ -351,7 +387,7 @@ void main(){
        float wrinkle2=thread(crease*vec2(.67,1.94)+.41);
        float wear=1.-smoothstep(8.,25.,d);
        float pinch=exp(-116.*square(wrinkle+.296));
-       float h=(.00448*wrinkle+.00138*wrinkle2-.00161*pinch)*fabricWeight*wear;
+       float h=((.00225*wrinkle+.00085*wrinkle2-.00098*pinch)*(kind>0.?.43:1.) + height*relief)*fabricWeight*wear;
        // Derivada de superficie en el espacio del mundo. La inclinación
        // del tejido modifica la luz directa y el brillo a ras de la prenda.
        vec3 dx=dFdx(siteWorld), dy=dFdy(siteWorld);
@@ -359,8 +395,19 @@ void main(){
        float det=dot(dx,a);
        vec3 grad=(a*dFdx(h)+b*dFdy(h))*sign(det)/max(1.e-10,abs(det));
        n=normalize(n-grad*min(1.,.51/max(.0001,length(grad))));
-       mat+=fabricWeight*wear*(.071*bend+.125*wrinkle-.111*pinch);
+       mat+=fabricWeight*wear*(.029*bend+.061*wrinkle-.045*pinch);
     }
+    #ifdef STUDIO
+    // Grano muy fino del polímero inyectado. En la calota barnizada sólo
+    // modifica la reflexión y deja la pintura uniforme.
+    float grainMask=(1.-smoothstep(.6,1.9,d))*hard;
+    float grainHeight=(fibres.g-.513)*grainMask*(lacquer?.000017:.000068);
+    vec3 dp=dFdx(siteWorld),dq=dFdy(siteWorld);
+    vec3 ba=cross(dq,n),bb=cross(n,dp);
+    float determinantUV=dot(dp,ba);
+    vec3 tiltN=(ba*dFdx(grainHeight)+bb*dFdy(grainHeight))*sign(determinantUV)/max(1.e-10,abs(determinantUV));
+    n=normalize(n-tiltN*min(1.,.068/max(.0001,length(tiltN))));
+    #endif
     float cosine=clamp(dot(n,eye),0.,1.);
     float facing=dot(n,sun);
     float lit=siteLight(p,n,facing);
@@ -370,7 +417,11 @@ void main(){
       return;
     }
     float rim=fifth(1.-cosine);
+    #ifdef STUDIO
+    float ao=.89;
+    #else
     float ao=normalMap(p.xz-.25).b;
+    #endif
     vec3 bounce=vec3(.251,.265,.286)*(1.-n.y);
     vec3 ambient=skylight*(1.015+.37*n.y)+bounce;
     ambient=(ambient+.046)*(.756+.309*ao);
@@ -379,7 +430,10 @@ void main(){
     vec3 radiance=albedo*albedo*(ambient+key);
     // Lóbulo especular de microfacetas dieléctricas (GGX y Fresnel de Schlick).
     vec3 h=normalize(eye+sun);
-    float rough=mix(.674,.284,hard);
+    float metal=smoothstep(.345,.624,gloss);
+    float rough=mix(.657,.304,smoothstep(.047,.326,gloss));
+    if(lacquer) rough=mix(.358,.219,smoothstep(.183,.245,gloss));
+    rough=mix(rough,.197,metal);
     float a2=square(square(rough));
     float cs=max(.0,dot(n,h));
     float k=square(rough+1.)*.125;
@@ -388,11 +442,25 @@ void main(){
     float nl=max(0.,facing);
     float visibility=nl/(4.*mix(nl,1.,k)*mix(cosine,1.,k));
     radiance+=sunlight*min(2.,spec*visibility*F)*lit*(1.-cloudiness);
+    #ifdef STUDIO
+    float footprint=max(length(dFdx(r)),length(dFdy(r)));
+    if(hard>.001){
+      vec3 panels=softboxes(r,clamp(1.46-rough*3.1,0.,.94));
+      vec3 room=metalRoom(r,panels,rough,footprint);
+      float fresnel=(lacquer?.049:.032)+.57*rim;
+      vec3 finish=room*mix(vec3(.22,.24,.27),albedo*albedo,.88);
+      vec3 glaze=panels*(.67+.78*hard)+room*.196;
+      radiance=mix(radiance,glaze,fresnel*hard);
+      radiance=mix(radiance,finish*(.46+.76*lit),.854*metal);
+    }
+    vec3 col=expose(radiance);
+    #else
     vec3 col=expose(radiance);
     if(hard>.001){
       vec3 refl=brushed(3.38,r);
-      col=mix(col,refl,(.127+.42*rim)*hard);
+      col=mix(col,refl*mix(vec3(1.),.42+.69*albedo,metal),(.106+.328*rim+.351*metal)*hard);
     }
+    #endif
     // El reflejo rasante de las fibras suaviza el borde de mangas y muslos.
     col+=fabricWeight*(.063+.11*lit)*pow(1.-cosine,3.)*vec3(.784,.881,1.);
     gl_FragColor=vec4(clamp(col,0.,1.),1.);

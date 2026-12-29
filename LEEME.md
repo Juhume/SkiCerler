@@ -1,6 +1,17 @@
 # Cerler 3D · Descenso, montaña libre, jornada, exploración y travesía
 
-Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 41 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
+Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
+
+## Probar la edición local
+
+Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. Los enlaces públicos corresponden a la versión publicada.
+
+- En **Montaña libre**, abre el selector de salidas para esquiar las [74 pistas y el itinerario Cibollés](PISTAS.md). Desde Cogulla, sigue Barranco hacia Colladeta. Para llegar a la base de Batisielles, continúa hacia Ampriu.
+- En **Vestuario**, elige una pieza o un conjunto. Prueba **Botas → Cierres** y compara los esquís en los tres tipos de nieve. Guarda para usarlos en pista.
+- Abre **Mi temporada** desde la portada, las marcas o la pausa. El mapa permite buscar por nombre y ver la salida. Los objetivos y recorridos se guardan en este navegador si admite almacenamiento local.
+- Al acabar una contrarreloj, repite un parcial y compara el tiempo con otro par de esquís. La práctica conserva la marca de carrera.
+
+[Decisiones de diseño y alternativas](DECISIONES.md) · [Referencias del equipo](REFERENCIAS_EQUIPO.md)
 
 ## Abrir el juego
 
@@ -109,7 +120,7 @@ El aviso aparece entre 130 y 230 metros antes del desvío, según tu velocidad. 
 
 **Zonas y postal.** Abre **Mi jornada** y despliega la lista de zonas para ver cuáles has visitado. Se marcan el acceso de partida y las llegadas completadas. Desde la primera bajada, **Postal → Descargar PNG** guarda en tu dispositivo una imagen de 1.600 × 1.000 con el relieve, el recorrido y los totales. El plano dibuja los ejes de los itinerarios terminados una sola vez. Las cifras incluyen todas las repeticiones. La imagen se genera en tu navegador. La vista incrustada permite verla y las dos ediciones independientes permiten descargarla. Guarda la postal antes de terminar la jornada.
 
-Los 41 itinerarios reúnen 57 de los 131 ejes de pista del inventario y se solapan. Hay 15 zonas de conexión. Al elegir la siguiente salida se resuelve el traslado entre puntos de una misma zona. Si la separación alcanza 20 m, se indica la distancia horizontal en línea recta. El camino real puede ser más largo. El mapa, las dificultades, las señales y estos enlaces forman parte de la simulación.
+Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas de conexión. Al elegir la siguiente salida se resuelve el traslado entre puntos de una misma zona. Si la separación alcanza 20 m, se indica la distancia horizontal en línea recta. El camino real puede ser más largo. El mapa, las dificultades, las señales y estos enlaces forman parte de la simulación.
 
 ## Esquiar
 

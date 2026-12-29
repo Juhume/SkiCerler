@@ -132,7 +132,7 @@ export class Grooming {
     this.feet = resort ? new Footprints(resort) : null;
     const selected = new Set(CIRCUITS.map((c) => c.id));
     this.tracks = paths
-      .filter((p) => !p.lift)
+      .filter((p) => !p.lift && p.type!=='itinerary')
       .map((p) => ({
         line: verges(p.id, p.line),
         radius: selected.has(p.id) ? 17 : p.level === 'advanced' ? 8.8 : 11.5,

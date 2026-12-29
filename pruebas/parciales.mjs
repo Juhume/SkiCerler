@@ -20,6 +20,7 @@ function attempt([a, b, c], def = CIRCUITS[0], mode = 'guia', surface = 'pista')
     course,
     mode,
     surface,
+    ski: { id: '' },
     outcomes,
     completed: true,
     recovered: 0,
@@ -162,7 +163,7 @@ function summary(run, report, prior = previous) {
       mode: run.mode,
       surface: run.surface,
       splitReport: report,
-      data: { icons: { X: '', FlagTriangleRight: '', RotateCcw: '' } },
+      data: { icons: new Proxy({}, { get: () => '' }) },
       input: { reset() {} },
     });
     dialogs.show('finish');
@@ -170,6 +171,7 @@ function summary(run, report, prior = previous) {
     dialogs.show('finish');
     assert.equal(panel.innerHTML, html);
     assert.doesNotMatch(html, /undefined|NaN|Infinity/);
+    assert.match(html, /data-action="modes"/);
     assert.match(html, /aria-describedby="finishTime splitGoal"/);
     return html;
   } finally {

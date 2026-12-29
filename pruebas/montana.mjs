@@ -23,10 +23,12 @@ import { Walkways } from '../fuentes/paseo.js';
 import { Lodges } from '../fuentes/refugios.js';
 import { SNOWS } from '../fuentes/dinamica.js';
 import { checkValley } from './valle.mjs';
+import { ejes, perfiles } from '../fuentes/catalogo.js';
+import { classify } from '../herramientas/inventario.mjs';
 
 const get = (f) => JSON.parse(readFileSync(new URL('../datos/' + f + '.json', import.meta.url)));
-const { paths } = get('referencias'),
-  profiles = get('perfiles'),
+const paths = ejes(classify(get('referencias').paths)),
+  profiles = perfiles(get('perfiles')),
   resort = get('estacion');
 const data = { paths, profiles, resort },
   network = new TrailNetwork(data);
@@ -46,7 +48,14 @@ const space = new Walkways({
 const traffic = await mountainTraffic(network, snow);
 const stops = departures(network);
 assert.equal(stops.size, 15);
-assert.equal(c.family.size, 131);
+assert.equal(c.family.size, paths.filter(p=>!p.lift && p.type!=='itinerary').length);
+for(const p of paths.filter(p=>p.type==='itinerary')){
+  assert.ok(!c.family.has(p.id));
+  const sample=c.locate(...p.line[Math.floor(p.line.length/2)]);
+  assert.equal(sample.path.id,p.id);
+  assert.ok(sample.onPiste && sample.mix===1);
+}
+assert.ok(c.family.size >= 158);
 assert.ok(grid.values.byteLength + grid.index.byteLength + grid.bases.byteLength < 32 * 1024 * 1024);
 await assert.rejects(openGrid({ '123,0': [0, ''] }), /Tesela/);
 assert.equal(

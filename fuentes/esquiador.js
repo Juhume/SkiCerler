@@ -1,5 +1,6 @@
 import { bootLift } from './cuerpo.js';
 import { Equipment } from './equipo.js';
+import { customBoard } from './tablas.js';
 import { DEFAULT_LIGHT } from './luz.js';
 import {
   BufferGeometry,
@@ -28,18 +29,33 @@ const white = 0xfafff7,
   red = 0xe83720,
   blue = 0x1b5bde;
 
+function dynamic(buffer) {
+  // La primera creación en WebGL también envía todo el búfer.
+  return buffer.setUsage(DynamicDrawUsage).onUpload(() => buffer.clearUpdateRanges());
+}
+
+// Encuadrar una foto puede requerir dos posturas antes de dibujar. Todas
+// las escrituras empiezan en cero. Conservar un solo intervalo por atributo
+// hasta que Three lo envíe, incluso si la segunda postura sólo mueve esquís.
+function updatePrefix(buffer, count) {
+  if (!count) return;
+  const pending = buffer.updateRanges[0];
+  if (pending) pending.count = Math.max(pending.count, count);
+  else buffer.addUpdateRange(0, count);
+  buffer.needsUpdate = true;
+}
+
 // Lote de mallas de color por vértice, compartido por WebGL y la ruta de CPU.
 // Un deportista es una llamada de dibujo. En local +Y apunta al casco y -Z hacia delante.
 class Batch {
   constructor(capacity, transparent = false) {
     this.data = new Float32Array(7 * capacity);
-    this.index = new Uint16Array(capacity * 7);
+    this.index = capacity>65535 ? new Uint32Array(capacity*7) : new Uint16Array(capacity*7);
     this.geo = new BufferGeometry();
-    this.stream = new InterleavedBuffer(this.data, 7);
-    this.stream.setUsage(DynamicDrawUsage);
+    this.stream = dynamic(new InterleavedBuffer(this.data, 7));
     this.geo.setAttribute('position', new InterleavedBufferAttribute(this.stream, 3, 0));
     this.geo.setAttribute('paint', new InterleavedBufferAttribute(this.stream, 4, 3));
-    this.geo.setIndex(new BufferAttribute(this.index, 1).setUsage(DynamicDrawUsage));
+    this.geo.setIndex(dynamic(new BufferAttribute(this.index, 1)));
     this.geo.setDrawRange(0, 0);
     this.transform = new Matrix4();
     this.lighting = DEFAULT_LIGHT;
@@ -173,20 +189,10 @@ class Batch {
     if (this.n > this.data.length / 7 || this.j > this.index.length)
       throw Error('Capacidad de geometría excedida');
     this.geo.setDrawRange(0, this.j);
-    this.stream.clearUpdateRanges();
-    this.stream.addUpdateRange(0, (this.rigging?.upload ?? this.n) * 7);
-    this.stream.needsUpdate = true;
-    if (this.appearanceStream) {
-      this.appearanceStream.clearUpdateRanges();
-      this.appearanceStream.addUpdateRange(0, (this.rigging?.upload ?? this.n) * 7);
-      this.appearanceStream.needsUpdate = true;
-    }
-    const faces = this.rigging?.faces ?? this.j;
-    if (faces) {
-      this.geo.index.clearUpdateRanges();
-      this.geo.index.addUpdateRange(0, faces);
-      this.geo.index.needsUpdate = true;
-    }
+    const components = (this.rigging?.upload ?? this.n) * 7;
+    updatePrefix(this.stream, components);
+    if (this.appearanceStream) updatePrefix(this.appearanceStream, components);
+    updatePrefix(this.geo.index, this.rigging?.faces ?? this.j);
     this.mesh.visible = true;
   }
 }
@@ -444,6 +450,30 @@ function joint(a, b, bend, l1, l2) {
     .addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - reach * reach)));
 }
 
+// Abrir la muñeca a medida que el mango se acerca al puño. Proyectar el
+// bastón en el cono admisible conserva la longitud y la dirección de salida.
+// Hay holgura tanto para la punta del mango como para el tubo bajo la mano.
+function plantPole(elbow, hand, direction, floor = -Infinity) {
+  const axis = elbow.clone().sub(hand).normalize();
+  const length = direction.length();
+  const alignment = axis.dot(direction) / length;
+  const d = Math.abs(alignment);
+  if(d>.485){
+    // Transición cuadrática con velocidad continua en los dos extremos.
+    const limit = Math.sign(alignment) * (.55-.065*Math.max(0,1-(d-.485)/.13)**2);
+    direction.addScaledVector(axis,-alignment*length)
+      .setLength(length*Math.sqrt(1-limit*limit)).addScaledVector(axis,length*limit);
+    if(hand.y+direction.y<floor){
+      const y = floor - hand.y;
+      const span = Math.sqrt(Math.max(0,length*length-y*y));
+      direction.y=0;
+      direction.setLength(span);
+      direction.y=y;
+    }
+  }
+  return direction.add(hand);
+}
+
 // La sección, los colores y los índices de cada tabla son fijos. Guardar
 // sus cotas locales una vez, antes de aplicar el canto y la flexión de
 // este instante. La suela y la decoración se deforman con la misma curva.
@@ -538,7 +568,43 @@ function boardProfile(accent, tip, side, fullBody, ghost) {
   return { vertices: new Float64Array(vertices), faces: new Uint16Array(faces) };
 }
 
-export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
+// En un par ya vestido sólo varían las posiciones. Combinar el marco del
+// esquiador con el apoyo, el giro y la flexión deja cuatro términos por eje
+// (x, y, longitud y longitud²) y evita recalcular los colores en cada pose.
+function bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc) {
+  const m = b.transform.elements,
+    out = b.data;
+  const rx = m[0] * cos + m[8] * sin,
+    ry = m[1] * cos + m[9] * sin,
+    rz = m[2] * cos + m[10] * sin;
+  const xx = rx * cr + m[4] * sr,
+    xy = ry * cr + m[5] * sr,
+    xz = rz * cr + m[6] * sr;
+  const yx = m[4] * cr - rx * sr,
+    yy = m[5] * cr - ry * sr,
+    yz = m[6] * cr - rz * sr;
+  const dx = m[0] * sin - m[8] * cos + m[4] * rise,
+    dy = m[1] * sin - m[9] * cos + m[5] * rise,
+    dz = m[2] * sin - m[10] * cos + m[6] * rise;
+  const ax = rx * arc + m[4] * bow,
+    ay = ry * arc + m[5] * bow,
+    az = rz * arc + m[6] * bow;
+  const ox = m[0] * at.x + m[4] * at.y + m[8] * at.z + m[12],
+    oy = m[1] * at.x + m[5] * at.y + m[9] * at.z + m[13],
+    oz = m[2] * at.x + m[6] * at.y + m[10] * at.z + m[14];
+  for (let i = 0, q = b.n * 7; i < v.length; i += 5, q += 7) {
+    const x = v[i],
+      y = v[i + 1],
+      d = v[i + 2],
+      dd = d * d;
+    out[q] = ox + xx * x + yx * y + dx * d + ax * dd;
+    out[q + 1] = oy + xy * x + yy * y + dy * d + ay * dd;
+    out[q + 2] = oz + xz * x + yz * y + dz * d + az * dd;
+  }
+  b.n += v.length / 5;
+}
+
+export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, withBoot = fullBody) {
   const b = batch,
     cos = Math.cos(toeAngle),
     sin = Math.sin(toeAngle);
@@ -554,32 +620,71 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
     );
   };
   const id = ((b.outfit?.ski ?? -1) + 1) * 8 + (side > 0 ? 1 : 0) + (fullBody ? 2 : 0) + (b.ghost ? 4 : 0);
-  let board = boards.get(id);
+  const style = b.outfit?.boardStyle;
+  let board = style ? customBoard(style, side, !!fullBody) : boards.get(id);
   if (!board) {
     board = boardProfile(accent, b.outfit?.ski ?? red, side, fullBody, b.ghost);
     boards.set(id, board);
   }
-  const { vertices: v, faces } = board;
+  const { vertices: v, faces, finish, normals } = board;
+  const appearance = finish && b.appearance;
   const base = b.n;
-  for (let i = 0; i < v.length; i += 5) {
-    const x = v[i],
-      y = v[i + 1],
-      len = v[i + 2];
-    const u = x * cr - y * sr + arc * len * len;
-    b.pt(
-      at.x + u * cos + len * sin,
-      at.y + y * cr + x * sr + len * (rise + bow * len),
-      at.z + u * sin - len * cos,
-      v[i + 3],
-      v[i + 4]
-    );
+  const rig = b.rigging;
+  if (rig?.segment && rig.boardStyle !== style) {
+    rig.boardStyle = style;
+    rig.resetBody = true;
   }
-  // El jugador articulado conserva los mismos índices en ambas cámaras.
-  if (b.castShadow && b.rigging?.indices) b.j += faces.length;
+  const same = b.castShadow && rig?.indices && !rig.resetBody;
+  if (same && appearance && !normals) bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc);
+  else {
+    for (let i = 0; i < v.length; i += 5) {
+      const x = v[i],
+        y = v[i + 1],
+        len = v[i + 2];
+      const u = x * cr - y * sr + arc * len * len;
+      const index = b.pt(
+        at.x + u * cos + len * sin,
+        at.y + y * cr + x * sr + len * (rise + bow * len),
+        at.z + u * sin - len * cos,
+        v[i + 3],
+        v[i + 4]
+      );
+      if (appearance) {
+        // Brillo por pieza y coordenadas locales incluso al cantear o flexar.
+        const q = index * 7;
+        appearance[q + 3] = finish[index - base];
+        appearance[q + 4] = x;
+        appearance[q + 5] = y;
+        appearance[q + 6] = len;
+        if (normals && appearance[q + 3] > 0) {
+          // En el probador se suavizan también las curvas del metal. Aplicar
+          // a la normal la inversa transpuesta de la flexión antes de girar.
+          const k = 3 * (index - base),
+            m = b.transform.elements;
+          const nx = normals[k] * cr - normals[k + 1] * sr;
+          const ny = normals[k] * sr + normals[k + 1] * cr;
+          const nd = normals[k + 2] - 2 * len * arc * nx - (rise + 2 * bow * len) * ny;
+          const vx = nx * cos + nd * sin,
+            vz = nx * sin - nd * cos;
+          appearance[q] = m[0] * vx + m[4] * ny + m[8] * vz;
+          appearance[q + 1] = m[1] * vx + m[5] * ny + m[9] * vz;
+          appearance[q + 2] = m[2] * vx + m[6] * ny + m[10] * vz;
+        }
+      }
+    }
+  }
+  // Sólo cambiar de tabla exige rehacer estos índices. Ambas cámaras comparten
+  // el mismo par y sus herrajes aunque no cambien ni las botas ni la ropa.
+  if (same) b.j += faces.length;
   else for (let i = 0; i < faces.length; i++) b.index[b.j++] = base + faces[i];
-  if (fullBody) b.outfit.boot(b, side, transform);
+  if (withBoot) b.outfit.boot(b, side, transform);
   const ankle = transform(0, 0.17, -0.02);
-  return { ankle, tail: transform(0, 0, -0.8), nose: transform(0, 0, 1.04) };
+  return {
+    ankle,
+    transform,
+    tail: transform(0, 0, board.tail ?? -0.8),
+    nose: transform(0, 0, board.nose ?? 1.04),
+  };
 }
 
 // Máscara para snowPass de WebAssembly. Al esquiar de frente sólo las
@@ -599,8 +704,8 @@ export class Silhouette {
   constructor(data = new Uint8Array(512 * 512 * 4), scratch = new Float32Array(2 * 16384)) {
     this.data = data;
     this.pixels = new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
-    this.u = scratch.subarray(0, 16384);
-    this.v = scratch.subarray(16384, 32768);
+    this.u = scratch.subarray(0, scratch.length/2);
+    this.v = scratch.subarray(scratch.length/2);
   }
   begin(s, light, photo = false) {
     this.run = s;
@@ -634,7 +739,7 @@ export class Silhouette {
         pixels[out++] = Math.min(255, sum * 64) << 24;
       }
   }
-  place(body, part, p, right, up, back, sign, scale) {
+  place(body, part, p, right, up, back, sign, scale, flex) {
     const { u, v, run: s, side: width, ray } = this;
     const m = body.transform.elements,
       unit = width * ray.z;
@@ -657,9 +762,9 @@ export class Silhouette {
       vz = bx * back.x + by * back.y + bz * back.z;
     const a = part.vertices;
     for (let i = 0, j = 0; i < part.count; i++, j += 10) {
-      const x = a[j],
-        y = a[j + 1],
-        z = a[j + 2];
+      const y = a[j + 1], bend = flex && y > flex.pivot ? y - flex.pivot : 0;
+      const x = bend ? a[j] + bend * flex.x : a[j],
+        z = bend ? a[j+2] + bend * flex.z : a[j + 2];
       u[i] = x0 + ux * x + uy * y + uz * z;
       v[i] = y0 + vx * x + vy * y + vz * z;
     }
@@ -709,23 +814,29 @@ export class Athlete extends Batch {
   enableMaterials() {
     if (this.appearance) return;
     this.appearance = new Float32Array(this.data.length);
-    const stream = (this.appearanceStream = new InterleavedBuffer(this.appearance, 7));
-    stream.setUsage(DynamicDrawUsage);
+    const stream = (this.appearanceStream = dynamic(new InterleavedBuffer(this.appearance, 7)));
     this.geo.setAttribute('finish', new InterleavedBufferAttribute(stream, 4, 0));
     this.geo.setAttribute('seam', new InterleavedBufferAttribute(stream, 3, 4));
   }
-  constructor(ghost = false) {
-    super(15400, ghost);
-    this.outfit = new Equipment();
+  constructor(ghost = false, detail = false, studio = false) {
+    // Uint16 comparte las piezas rígidas en ambas cámaras. El rasterizador
+    // de terreno WebAssembly conserva sus búferes originales de 16k.
+    super(ghost ? 15400 : detail ? studio ? 156000 : 64000 : 16384, ghost);
+    this.outfit = new Equipment(!ghost && detail, studio);
     this.eye = vec(0, 0.2, 1);
     this.joints = Array.from({ length: 17 }, () => vec());
     this.inverse = new Matrix4();
+    this.feet = [null,null];
     this.tails = [vec(), vec()];
     this.tips = [vec(), vec()];
   }
+  equip(choice, display = null) {
+    this.outfit.equip(choice, display);
+    this.filter = this.outfit.filter;
+  }
   // En la ruta de CPU la misma proyección sirve para las fotos de cerca.
   photoShadow(s) {
-    const mask = (this.mask ??= new Silhouette());
+    const mask = (this.mask ??= new Silhouette(undefined, new Float32Array(2*this.data.length/7)));
     mask.begin(s, this.lighting, true);
     mask.project(this);
     return mask;
@@ -767,7 +878,8 @@ export class Athlete extends Batch {
       }
       foot.y += 0.052 * Math.abs(Math.sin(edge));
       const arc = inFlight ? 0 : Math.sin(edge) * 0.03 * (contact?.bend ?? 1);
-      const { ankle, tail, nose } = ski(this, foot, -edge, angle, rise, bow, arc, i, fullBody);
+      const { ankle, tail, nose, transform } = ski(this, foot, -edge, angle, rise, bow, arc, i, fullBody, false);
+      this.feet[i < 0 ? 0 : 1] = transform;
       this.joints[k].copy(ankle);
       this.joints[k + 5].copy(tail);
       this.joints[k + 6].copy(nose);
@@ -795,8 +907,9 @@ export class Athlete extends Batch {
       .add(vec(0.089 * side + 0.39 * bend.x, -0.14 + 0.38 * bend.y, 0.145 + 0.36 * bend.z).setLength(0.3));
     const local = (p) => p.applyMatrix4(cam.matrixWorld).applyMatrix4(this.inverse);
     const palm = local(anchor);
-    const pole = tip.clone().sub(hand);
-    this.outfit.hand(this, side, local(upper), palm, palm.clone().add(pole));
+    const joint = local(upper);
+    const pole = plantPole(joint, palm, tip.clone().sub(hand));
+    this.outfit.hand(this, side, joint, palm, pole);
   }
   pose(s, external, cam) {
     this.reset();
@@ -817,7 +930,7 @@ export class Athlete extends Batch {
     this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam);
     this.skiFaces = this.j;
     const skiVertices = this.n;
-    // Las botas se fijan antes de resolver la cadera. La pierna exterior
+    // Las suelas se fijan antes de resolver la cadera. La pierna exterior
     // se alarga, la interior se recoge, el tronco mira hacia la salida.
     const key = this.joints,
       angle = s.skiAngle + (s.airTurn || 0),
@@ -833,8 +946,8 @@ export class Athlete extends Batch {
     const lean = s.balance ?? clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.54, 0.54);
     const hip = vec(
       lean,
-      1.015 - 0.258 * flex - 0.118 * Math.abs(lean),
-      0.036 + 0.164 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
+      1.019 - 0.23 * flex - 0.118 * Math.abs(lean),
+      0.047 + 0.237 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
     );
     const twist = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
     const lowerTwist = mix(angle, twist, 0.54);
@@ -872,7 +985,10 @@ export class Athlete extends Batch {
       const bend = vec(Math.sin(kneeYaw) + 0.2 * turn, 0, -Math.cos(kneeYaw));
       const knee = joint(ankle, upper, bend, 0.447, 0.461);
       key[k + 1].copy(knee);
-      if (fullBody) this.outfit.trousers(this, side, ankle, knee, upper, pelvis);
+      if (fullBody) {
+        const hem = this.outfit.boot(this, side, this.feet[side < 0 ? 0 : 1], ankle, knee);
+        this.outfit.trousers(this, side, hem, knee, upper, pelvis);
+      }
       const root = shoulder.clone().addScaledVector(cross, side * 0.185);
       const plant = inside * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
       // Preparar el brazo interior durante el cambio de apoyo. Ambos gestos
@@ -907,21 +1023,23 @@ export class Athlete extends Batch {
           0.065 * spread
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
-      hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
+      hand.z = mix(hand.z, hip.z - 0.54 + 0.61 * push, swing);
       const reach = hand.clone().sub(root).clampLength(0, 0.596);
       hand.copy(root).add(reach);
-      const elbow = joint(root, hand, vec(side * 0.8, -0.52, 0.9), 0.306, 0.3);
+      // Asociar la apertura de los codos al tronco, que sigue con cierto
+      // retraso a las piernas al despegar y amortiguar la recepción.
+      const compact = smooth((incline - 0.18) / 0.77);
+      const elbow = joint(root, hand, vec(side * (0.8 + 0.3*swing + .18*compact), -0.52 + 0.81*compact, 0.9), 0.306, 0.3);
       if (fullBody) this.outfit.sleeve(this, side, root, elbow);
       const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant + 0.064 * spread);
-      const clearance = mix(
-        0.161 + 0.19 * flex + 0.045 * Math.abs(bank) + 0.092 * flight,
+      const clearance = s.planted ? 0 : mix(
+        0.161 + 0.085 * flex + 0.045 * Math.abs(bank) + 0.092 * flight,
         -0.006,
         Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
-      const tip = hand
-        .clone()
-        .add(vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2))));
+      const tip = plantPole(elbow,hand,
+        vec(width,-vertical,Math.sqrt(Math.max(.01,1.24**2-width**2-vertical**2))),-.006);
       key[k + 2].copy(elbow);
       key[k + 3].copy(hand);
       key[k + 4].copy(tip);
@@ -941,8 +1059,8 @@ export class Athlete extends Batch {
         shoulder,
         chin,
         [
-          [-0.11, 0.141, 0.135, red],
-          [0.25, 0.134, 0.139, orange],
+          [-0.11, 0.141, 0.135, this.outfit.style?.coat ?? red],
+          [0.25, 0.134, 0.139, this.outfit.style?.shoulder ?? orange],
           [0.38, 0.128, 0.123, night],
           [0.543, 0.115, 0.11, navy],
           [0.622, 0.114, 0.11, ink],

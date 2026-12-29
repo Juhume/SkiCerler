@@ -5,7 +5,7 @@ export const MIN_TURN_TIME = 0.25;
 
 // Interpolar el borde del lado que se esquía, como al dibujar la nieve.
 // Course.line toma un nodo de cada tres y siempre incluye el último.
-function onPiste({ course, p }) {
+export function onPiste({ course, p }) {
   if (course.open) return p.onPiste;
   const { line, interval, length } = course;
   const span = 3 * interval;

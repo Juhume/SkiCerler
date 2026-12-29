@@ -1,0 +1,667 @@
+/* Acceso desde la portada. El nombre acompaña al icono donde hay espacio. */
+#stage #bar #wardrobeBtn {
+  display:none;
+}
+#stage[data-view='home'] #bar #wardrobeBtn{
+  display:inline-flex;
+  width:var(--tool-size);
+  height:var(--tool-size);
+  border-radius:40px;
+  color:#fff;
+  background:#e9f4ff1a;
+}
+#stage #bar #wardrobeBtn span{display:none}
+#stage #bar #wardrobeBtn svg{width:clamp(18px,1.5cqw,25px);height:auto}
+#stage #bar #wardrobeBtn:hover{background:#ffffff33}
+@container (width >= 1430px) or ((width < 810px) and (height > 555px)) or ((width < 810px) and (aspect-ratio < 1.1)){
+  #stage[data-view='home'] #bar #wardrobeBtn{
+    padding:0 clamp(10px,1cqw,18px);
+    gap:6px;width:auto;
+    font-weight:650;font-size:clamp(12px,1cqw,16px);
+    margin-right:4px;
+  }
+  #stage #bar #wardrobeBtn span{display:inline}
+}
+@container (width < 465px){
+  #stage[data-view='home'] #bar #brand span{display:none}
+  #stage[data-view='home'] #bar #wardrobeBtn{font-size:12px;padding:0 10px}
+}
+@container (width < 380px) {
+  #stage[data-view='home'] #bar #wardrobeBtn{gap:4px;padding-inline:7px;margin:0;font-size:11.5px}
+  #stage[data-view='home'] #bar{--tool-size:clamp(34px,10.6cqw,39px)}
+}
+@container (height <= 555px) and (aspect-ratio >= 1.1) and (width < 750px) {
+  #stage[data-view='home'] #bar #wardrobeBtn{width:var(--tool-size);padding:0;margin:0;}
+  #stage #bar #wardrobeBtn span{display:none}
+}
+
+/* Un solo probador, tanto al elegir pista como al pausar una bajada. */
+#stage #modal:has(.wardrobe){
+  background:#061629ac;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+#stage #notice:has(+ #modal:not([hidden]) :is(.pauseActions, #seasonBody)){z-index:8}
+#stage #dialog.wardrobe{
+  display:grid;
+  grid-template-columns:1.12fr 1fr;
+  width:min(clamp(1130px,79cqw,1440px),96cqw,158cqh);
+  height:min(clamp(750px,53cqw,956px),94cqh);
+  max-height:100%;
+  padding:0;
+  overflow:hidden;
+  color:#f8fbff;
+  background:#0b1c2a;
+  border-radius:24px;
+  text-shadow:none;
+  box-shadow:0 24px 96px #00162770;
+  position:relative;
+  letter-spacing:0;
+  --gutter:clamp(18px,2.1cqw,34px);
+}
+#stage #dialog.wardrobe button{font-weight:620;font-size:14px;min-width:0;}
+#stage #dialog.wardrobe button:focus-visible,#stage #kitPreview:focus-visible{outline:2px solid #ff8555;outline-offset:-3px}
+#stage #dialog.wardrobe .wStudio{
+  position:relative;
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
+  color:#122739;
+  background:
+    radial-gradient(ellipse at 42% 39%, #ffffffbd,transparent 71%),
+    linear-gradient(168deg,#dae6ec,#b2c7d7 73%,#d1dfe9 90%,#edf5fa);
+}
+#stage .wStudio:before{
+  content:"";
+  position:absolute;
+  width:160%;height:34%;
+  bottom:-5%;left:-30%;
+  transform:skewY(-7deg);
+  background:linear-gradient(#eef6fa42,#f5f8fb82);
+  filter:blur(13px);
+}
+#stage .wMark{
+  position:absolute;
+  left:var(--gutter);
+  top:var(--gutter);
+  color:#122738;
+  z-index:1;
+  pointer-events:none;
+}
+#stage .wBrand{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  text-transform:uppercase;
+  font:500 12px/1 Mono,monospace;
+  letter-spacing:0.14em;
+}
+#stage .wBrand svg{width:19px;height:19px}
+#stage .wMark strong {
+  display:block;
+  font:italic 800 clamp(40px,4.7cqw,72px)/1 Barlow,sans-serif;
+  letter-spacing:-.018em;
+  text-transform:uppercase;
+  margin:2px 0 6px -2px;
+}
+#stage .wMark>span{display:block;color:#395062;font-size:14px}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"]) .wMark{
+  top:12px;
+  left:12px;
+  width:auto;
+  max-width:min(63%,300px);
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:6px 12px;
+  background:#f7fbfee8;
+  border-radius:8px;
+}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"]) .wMark strong{
+  font-size:clamp(17px,2.1cqw,26px);
+  margin:0;
+}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"]) .wMark > span{display:none}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"]) .wBrand{font-size:10px;gap:4px}
+#stage #kitPreview{
+  position:absolute;
+  image-rendering:auto;
+  inset:7% 0 10%;
+  width:100%;
+  height:83%;
+  touch-action:none;
+  cursor:grab;
+  outline:none;
+}
+#stage #kitPreview:active{cursor:grabbing}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"],[data-study="grip"]) #kitPreview{
+  inset:0;
+  height:100%;
+}
+#stage #dialog.wardrobe:is(.magnified,[data-study="closure"],[data-study="grip"]) #wHelp{
+  background:#f7fbfee8;
+  width:fit-content;
+  max-width:94%;
+  margin:auto;
+  padding:4px 10px;
+  border-radius:14px;
+}
+#stage #dialog.wardrobe :is(.wAngles,.wControls,.wPose){
+  display:flex;
+  align-items:center;
+}
+#stage .wAngles{
+  position:absolute;
+  width:100%;
+  left:0;top:48%;
+  justify-content:space-between;
+  padding-inline:2%;
+  pointer-events:none;
+}
+#stage #dialog.wardrobe .wStudio button{
+  pointer-events:auto;
+  width:42px;height:42px;
+  border-radius:50%;
+  color:#182f42;
+  background:#ffffffe3;
+}
+#stage #dialog.wardrobe .wAngles svg{width:22px;height:22px}
+#stage .wControls{
+  position:absolute;
+  z-index:1;
+  bottom:4.7%;
+  width:100%;
+  left:0;
+  justify-content:center;
+  padding:0 var(--gutter);
+  gap:10px;
+}
+#stage .wPose{
+  border-radius:24px;
+  padding:4px;
+  background:#f6fafdd9;
+}
+#stage #dialog.wardrobe .wPose button{
+  width:auto;height:34px;
+  padding:0 16px;
+  border-radius:20px;
+  font-size:13px;
+  background:transparent;
+}
+#stage #dialog.wardrobe .wPose button[aria-pressed=true]{color:white;background:#122d41}
+#stage #wHelp{
+  position:absolute;bottom:1.4%;
+  left:0;right:0;
+  text-align:center;
+  color:#344e62;
+  font-size:12px;
+}
+#stage .wEdit{
+  background:linear-gradient(140deg,#172e41,#0d2132 55%,#0b1d2b);
+  padding:var(--gutter);
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  min-width:0;
+  gap:clamp(10px,1.65cqh,20px);
+}
+#stage .wHeading,#stage .wManage,#stage .wBottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+#stage .wHeading #dialogTitle{
+  margin:0;
+  font:720 clamp(24px,2.2cqw,35px)/1.08 Inter,sans-serif;
+  letter-spacing:-0.035em;
+}
+#stage #dialog.wardrobe .close{
+  width:38px;height:38px;
+  border-radius:50%;
+  background:#ffffff15;
+}
+#stage #dialog.wardrobe .close svg{width:19px;height:19px}
+#stage .wTabs{
+  display:grid;
+  grid-template-columns:1.04fr 1.06fr 1fr .95fr .95fr;
+  gap:4px;
+}
+#stage #dialog.wardrobe .wTabs button{
+  height:clamp(35px,5.1cqh,48px);
+  padding:0 4px;
+  border-radius:10px;
+  font-size:clamp(12px,1.04cqw,14px);
+  color:#cee0ec;
+  gap:6px;
+  background:#ffffff0b;
+}
+#stage #dialog.wardrobe .wTabs button[aria-pressed=true]{color:#102a40;background:#f8fbff}
+#stage .wTabs button svg{width:17px;height:17px}
+#stage #dialog.wardrobe .wTabs button[data-piece=all]{
+  grid-row:1 / 3;
+  height:auto;
+  flex-direction:column;
+}
+#stage #dialog.wardrobe .wTabs [data-piece=all] svg{width:21px;height:21px}
+#stage #dialog.wardrobe .wTabs button{letter-spacing:-.02em;gap:4px}
+#stage .wCatalog{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:clamp(7px,1.2cqh,16px);
+}
+#stage .wCatalog section{min-height:0;display:flex;flex-direction:column}
+#stage .wEra{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font:500 11px/1.26 Mono,monospace;
+  letter-spacing:.13em;
+  color:#bfd1e0;
+  text-transform:uppercase;
+  margin:0 0 7px;
+}
+#stage .wEra::after{content:'';height:1px;background:#ffffff20;flex:1}
+#stage .wRack{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+#stage #dialog.wardrobe .wRack button {
+  position:relative;
+  display:grid;
+  min-height:0;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto auto;
+  gap:0;
+  border-radius:14px;
+  text-align:left;
+  justify-content:stretch;
+  background:#ffffff0e;
+  color:white;
+  padding:0 0 9px;
+  overflow:hidden;
+  isolation:isolate;
+}
+#stage #dialog.wardrobe .wRack button:hover{background:#ffffff22}
+#stage .wSample{
+  display:block;
+  width:100%;height:100%;
+  background:radial-gradient(ellipse at 48% 86%,#f8fafc,#c3d5e0);
+  overflow:hidden;
+}
+#stage .wSample canvas{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+#stage #dialog[data-wear='all'] .wSample canvas, #stage #dialog[data-wear='gloves'] .wSample canvas{object-position:center bottom}
+#stage .wSample .wTick{
+  display:none;
+  position:absolute;
+  right:7px;top:7px;
+  padding:3px;
+  border-radius:50%;
+  color:#071827;
+  background:#ff7848;
+}
+#stage .wTick svg{width:14px;height:14px;stroke-width:3}
+#stage #dialog.wardrobe .wRack button[aria-pressed=true]{
+  background:#f66733;color:#0c1a28;
+}
+#stage .wRack button[aria-pressed=true] .wTick{display:block}
+#stage .wRack button[aria-pressed=true]::after{
+  content:"";position:absolute;inset:0;
+  box-shadow:inset 0 0 0 3px #f66733;border-radius:inherit;
+}
+#stage .wRack b{
+  font-size:clamp(15px,1.28cqw,19px);
+  font-weight:690;
+  letter-spacing:-.02em;
+  padding:7px 10px 0;
+}
+#stage .wRack small{
+  display:block;
+  padding:4px 10px 0;
+  font-weight:510;
+  color:#bfced9;
+  font-size:12px;
+}
+#stage .wRack button[aria-pressed=true] small{color:#251607}
+#stage #dialog.wardrobe .wManage button{
+  color:#d5dfeb;
+  height:34px;font-size:13px;
+  padding:0 10px;
+  border-radius:18px;
+}
+#stage #dialog.wardrobe .wManage button:first-child[aria-pressed=true]{background:#ffffff15;color:white}
+#stage .wManage button svg{width:16px;height:16px}
+#stage #dialog.wardrobe .wManage button:first-child{margin-right:auto}
+#stage #dialog.wardrobe .wManage [data-ward]{gap:7px;padding-inline:5px}
+#stage .wManage i{width:31px;height:18px;border-radius:12px;padding:3px;background:#63707e;display:flex}
+#stage .wManage i:after{content:"";width:12px;height:12px;background:white;border-radius:50%}
+#stage .wManage [aria-pressed=true] i {background:#ff7541;justify-content:end}
+#stage .wManage [aria-pressed=true] i:after {background:#0b1927}
+#stage .wBottom{
+  border-top:1px solid #ffffff21;
+  padding-top:clamp(10px,1.7cqh,19px);
+}
+#stage .wState{color:#c6d6e0;font-size:13px}
+#stage #dialog.wardrobe [data-ward='save']{
+  height:clamp(46px,6.6cqh,60px);
+  width:55%;
+  padding:0 23px;
+  background:#ff753e;
+  color:#061929;
+  border-radius:38px;
+  justify-content:space-between;
+  font-size:18px;
+  font-weight:750;
+}
+#stage #dialog.wardrobe [data-ward='save'] svg{width:21px;height:21px;stroke-width:2.6}
+@container (height <= 705px) or (width < 950px) {
+  #stage #dialog.wardrobe {
+    --gutter:16px;
+    grid-template-columns:1.04fr 1fr;
+    width:min(1080px,98cqw);
+    height:min(730px,96cqh);
+    border-radius:18px;
+  }
+  #stage .wMark strong{font-size:clamp(34px,4cqw,54px)}
+  #stage .wBrand{font-size:10px}
+  #stage .wMark>span{font-size:12px}
+  #stage #dialog.wardrobe .wTabs button{font-size:12px;gap:4px}
+  #stage .wEdit{gap:9px}
+  #stage .wRack{gap:7px}
+  #stage .wRack small{font-size:11.5px}
+  #stage .wControls{bottom:4.8%}
+}
+@container (width < 1080px) or (height < 565px){
+  #stage #dialog.wardrobe .wTabs button{font-size:12.5px;gap:3px}
+  #stage #dialog.wardrobe .wTabs button:not([data-piece=all]) svg{display:none}
+  #stage #dialog.wardrobe .wManage button{padding-inline:3px;gap:5px}
+}
+@container (width < 815px) or (height < 432px) {
+  #stage .wTabs{grid-template-columns: .56fr 1.2fr 1.13fr 1fr 1.11fr}
+  #stage #dialog.wardrobe .wTabs button[data-piece=all] span{display:none}
+  #stage .wManage{gap:4px}
+  #stage #dialog.wardrobe .wManage button{font-size:12px;padding-inline:2px;gap:5px}
+  #stage .wManage button svg{display:none}
+}
+@container (width < 365px) or ((height < 500px) and (width < 642px)){
+  #stage #dialog.wardrobe .wEdit .wTabs button{padding:0 2px;font-size:11.5px}
+  #stage #dialog.wardrobe .wManage [data-ward]{padding:0;gap:4px}
+  #stage #dialog.wardrobe .wManage i{width:26px;height:16px;padding:2px}
+}
+@container (width < 740px) and (aspect-ratio < 1.15), (aspect-ratio < .91) {
+  #stage #dialog.wardrobe{
+    --gutter:clamp(12px,3.8cqw,24px);
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) clamp(375px,51cqh,540px);
+    height:100cqh;width:100cqw;
+    border-radius:0;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  #stage .wHeading{position:absolute;top:calc(var(--gutter) + env(safe-area-inset-top));right:var(--gutter)}
+  #stage .wHeading #dialogTitle{
+    position:absolute;clip-path:inset(100%);
+    width:1px;height:1px;overflow:hidden;
+  }
+  #stage #dialog.wardrobe .close{background:white;color:#0b2233}
+  #stage .wMark{max-width:35%}
+  #stage .wMark>span{font-size:12px;text-wrap:balance}
+  #stage .wMark strong{font-size:clamp(28px,7cqw,48px)}
+  #stage .wBrand{font-size:10px;gap:4px}
+  #stage .wBrand svg{width:15px;height:15px}
+  #stage #kitPreview{inset:0 0 11%;height:89%}
+  #stage .wControls{bottom:8px;gap:5px}
+  #stage #wHelp{clip-path:inset(100%);height:1px;overflow:hidden}
+  #stage #dialog.wardrobe .wStudio button{height:36px;width:36px}
+  #stage #dialog.wardrobe .wStudio .wPose button{height:29px;width:auto;padding-inline:12px}
+  #stage .wAngles{top:43%}
+  #stage .wEdit{padding:10px var(--gutter);gap:7px}
+  #stage #dialog.wardrobe .wTabs button{height:clamp(33px,4.55cqh,50px)}
+  #stage .wCatalog{gap:7px}
+  #stage .wEra{font-size:10px;margin-bottom:3px}
+  #stage #dialog.wardrobe .wRack button{padding-bottom:5px;border-radius:10px}
+  #stage .wRack b{font-size:14px;padding:4px 8px 0}
+  #stage .wRack small{font-size:11px;padding:2px 8px 0}
+  #stage .wSample .wTick{top:4px;right:4px}
+  #stage .wBottom{padding-top:7px}
+  #stage #dialog.wardrobe .wManage button{height:31px}
+  #stage #dialog.wardrobe [data-ward=save]{height:clamp(42px,5.6cqh,56px);font-size:17px}
+}
+@container (width <= 740px) and (height < 690px) and (aspect-ratio < 1.15) {
+  #stage #dialog.wardrobe{grid-template-rows:minmax(0,1fr) clamp(292px,53cqh,355px)}
+  #stage .wEdit{gap:4px;padding-block:6px}
+  #stage .wCatalog{gap:5px}
+  #stage .wEra{position:absolute;clip-path:inset(100%);height:1px;}
+  #stage .wRack button small{font-size:10.3px}
+  #stage .wRack button b{font-size:13px}
+  #stage .wState{font-size:12px;}
+  #stage .wBottom{padding-top:3px;border:0}
+  #stage .wControls{bottom:3px}
+  #stage #kitPreview{height:86%}
+  #stage .wMark{max-width:30%}
+  #stage .wMark>span{font-size:11px}
+  #stage .wMark strong{font-size:24px}
+}
+@container (height < 582px) and (aspect-ratio >= 1.15){
+  #stage #dialog.wardrobe{
+    --gutter:clamp(9px,2.4cqh,16px);
+    height:100%;width:100%;border-radius:0;
+    grid-template-columns:1fr minmax(330px,49%);
+    padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  #stage .wHeading #dialogTitle{font-size:21px}
+  #stage #dialog.wardrobe .close{width:32px;height:32px}
+  #stage .wMark{max-width:33%}
+  #stage .wMark strong{font-size:clamp(25px,3.6cqw,35px)}
+  #stage .wMark>span{font-size:11.5px}
+  #stage #wHelp{clip-path:inset(100%);height:1px;}
+  #stage .wControls{bottom:2%;gap:5px}
+  #stage #kitPreview{inset:0 0 10%;height:90%}
+  #stage #dialog.wardrobe .wStudio button{width:34px;height:34px}
+  #stage #dialog.wardrobe .wStudio .wPose button{width:auto;height:26px;padding-inline:11px;font-size:12px}
+  #stage .wEdit{gap:5px;padding-block:6px}
+  #stage #dialog.wardrobe .wTabs button{height:clamp(28px,7.8cqh,36px);font-size:12px}
+  #stage .wEra{font-size:10px;margin-bottom:3px}
+  #stage .wCatalog{gap:5px}
+  #stage #dialog.wardrobe .wRack button{padding-bottom:5px;border-radius:10px}
+  #stage .wRack b{font-size:14px;padding:4px 8px 0}
+  #stage .wRack small{font-size:10.5px;padding:2px 8px 0}
+  #stage .wSample .wTick{top:4px;right:4px}
+  #stage #dialog.wardrobe .wManage button{height:28px;font-size:12px}
+  #stage .wBottom{padding:0;border:0}
+  #stage #dialog.wardrobe [data-ward=save]{height:clamp(35px,10cqh,44px);font-size:16px}
+}
+@container (height < 390px) and (aspect-ratio >= 1.15){
+  #stage .wEra{position:absolute;clip-path:inset(100%);height:1px;}
+  #stage .wRack small{display:none}
+  #stage .wMark>span{display:none}
+  #stage .wMark strong{font-size:24px}
+}
+@container (width <= 670px) and (aspect-ratio >= 1.15){
+  #stage #dialog.wardrobe{grid-template-columns: minmax(0,1fr) max(288px,51%)}
+  #stage .wMark strong{font-size:22px}
+  #stage #dialog.wardrobe .wStudio [data-ward='front']{display:none}
+  #stage .wMark>span{display:none}
+  #stage .wControls{padding:0;gap:3px}
+  #stage #dialog.wardrobe .wStudio .wPose button{padding-inline:7px}
+}
+
+/* El mando de los cierres actúa en la bota del expositor. */
+#stage #dialog.wardrobe .wStudio button[data-ward=latch]{
+  position:absolute;
+  right:12px;
+  top:12px;
+  width:auto;
+  padding:0 15px;
+  gap:4px;
+  height:38px;
+  border-radius:20px;
+  font-size:13px;
+  background:#102a40;
+  color:#fff;
+  box-shadow:0 2px 12px #11263829;
+}
+#stage #dialog.wardrobe .wStudio [data-ward=latch]:hover{background:#1c425d}
+#stage .wStudio [data-ward=latch] svg{width:16px;height:16px;margin-right:3px}
+#stage #dialog[data-wear=glasses] .wSample canvas{object-fit:cover}
+#stage #dialog[data-wear=glasses] .wSample{background:radial-gradient(ellipse at 42% 70%,#dfe8ed,#a9bdcd)}
+@container (width < 740px) and (aspect-ratio < 1.15), (aspect-ratio < .91){
+  #stage #dialog.wardrobe .wStudio button[data-ward=latch]{
+    right:calc(var(--gutter) + 46px);top:var(--gutter);
+  }
+  #stage #dialog.wardrobe[data-study=closure] .wMark .wBrand{display:none}
+}
+@container (width < 825px) {
+  #stage #dialog.wardrobe .wStudio button[data-ward=latch]{font-size:12px; height:34px;padding:0 11px;}
+  #stage #dialog.wardrobe .wStudio [data-ward=latch] span:last-child{display:none}
+  #stage #dialog.wardrobe .wStudio [data-ward=latch] svg{margin:0}
+}
+@container (width < 680px) and (aspect-ratio >= 1.15){
+  #stage #dialog.wardrobe[data-study=closure] .wMark .wBrand{display:none}
+}
+@container (height < 625px) and (aspect-ratio < 1.15) {
+  #stage .wRack small{display:none}
+  #stage .wMark>span{display:none}
+  #stage .wSample .wTick{top:3px;right:3px;padding:2px}
+  #stage .wTick svg{width:10px;height:10px}
+}
+
+/* Ficha de los esquís y resultados de las pruebas con el mismo esquiador. */
+#stage .wTip {
+  max-width:min(162px,14cqw);
+  color:#1e3c52;
+  font-size:14px;
+  line-height:1.4;
+  text-wrap:pretty;
+}
+#stage .wTip:not(:empty) {
+  border-top:1px solid #24415a36;
+  margin-top:15px;
+  padding-top:12px;
+}
+#stage .wState b{display:block;color:white;margin-top:3px;font-size:13px;font-weight:650;}
+#stage #dialog.wardrobe.magnified .wTip {display:none}
+#stage #dialog.wardrobe [data-ward=compare] {
+  flex:1;
+  background:#ffffff0b;
+  color:#fff;
+  border:1px solid #ffffff4a;
+  border-radius:36px;
+  font-size:15px;
+  align-self:stretch;
+  height:auto;
+}
+#stage #dialog.wardrobe [data-ward=compare]:hover,
+#stage #dialog.wardrobe [data-ward=compare][aria-pressed=true] {
+  color:#10293e;
+  background:#eff6fb;
+}
+#stage #dialog.wardrobe .wStudio:has(.wTest) > :not(.wTest) {display:none}
+#stage #dialog.wardrobe .wStudio:has(.wTest) {container-type:size;}
+#stage #dialog.wardrobe .wTest{
+  position:absolute;
+  inset:0;
+  padding:clamp(10px,6cqw,38px);
+  display:flex;
+  flex-direction:column;
+  gap:clamp(7px,2.4cqh,20px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  text-align:left;
+  color:#142f42;
+  background:linear-gradient(160deg,#f6fafd,#dae7f0);
+  font-size:clamp(12px,3cqw,16px);
+  font-weight:520;
+  line-height:1.35;
+}
+#stage .wSlopes {
+  display:flex;
+  align-self:start;
+  flex-shrink:0;
+  background:#b9cddd70;
+  padding:3px;
+  border-radius:24px;
+}
+#stage .wTitle{font-size:clamp(22px,6cqw,38px);font-weight:770;letter-spacing:-.04em}
+#stage .wTitle span{display:block;color:#36546c;font:550 14px/1.6 Inter,sans-serif;letter-spacing:0}
+#stage #dialog.wardrobe .wTest button{
+  width:auto;
+  height:auto;
+  font-size:inherit;
+  font-weight:680;
+  background:none;
+  color:inherit;
+  margin:0;
+  padding:0;
+}
+#stage #dialog.wardrobe .wTest .wSlopes button{
+  border-radius:20px;
+  padding:clamp(4px,1.3cqh,9px) clamp(10px,3.8cqw,22px);
+}
+#stage #dialog.wardrobe .wTest .wSlopes [aria-pressed=true]{
+  background:#112e46;
+  color:white;
+}
+#stage .wTest table{
+  width:100%;
+  color:inherit;
+  text-align:right;
+  font:inherit;
+  font-variant-numeric:tabular-nums;
+  border-spacing:0;
+  table-layout:fixed;
+  margin:0;
+  flex-shrink:0;
+}
+#stage .wTest table :is(th,td) {
+  border:0;
+  padding:clamp(4px,1.55cqh,14px) 2.4%;
+  text-align:right;
+  color:inherit;
+  font-size:inherit;
+  line-height:1.1;
+}
+#stage .wTest thead th {font-weight:680;}
+#stage .wTest th:first-child {text-align:left;width:30%}
+#stage .wTest th small{display:block;font:550 .77em/1.3 Mono,monospace;color:#496077}
+#stage .wTest tr:not(.chosen)+tr:not(.chosen) :is(td,th){border-top:1px solid #1432481c}
+#stage .wTest tr.chosen{background:#ff733a;color:#142738;font-weight:720;}
+#stage .wTest tr.chosen th{border-radius:8px 0 0 8px}
+#stage .wTest tr.chosen td:last-child{border-radius:0 8px 8px 0}
+#stage #dialog.wardrobe .wTest tbody button:hover{text-decoration:underline}
+#stage .wRead {font-size:1.02em;line-height:1.42}
+#stage .wRead b {display:block;letter-spacing:-.02em;font-size:1.2em;margin-bottom:.1em}
+#stage .wTest details{color:#37526a;font-size:.92em;line-height:1.45}
+#stage .wTest summary{font-weight:660;cursor:pointer;margin-bottom:.4em}
+@container (height < 730px) or (width < 1080px){
+  #stage .wTip{max-width:13cqw;font-size:12px}
+}
+@container (height < 580px) or (width < 735px) or (aspect-ratio < .91) {
+  #stage .wTip{display:none}
+  #stage #dialog.wardrobe [data-ward=compare]{font-size:14px;padding:0 6px}
+}
+@container (height < 625px) {
+  #stage .wTitle{display:none}
+}
+@container (height < 500px) or (width < 360px) {
+  #stage #dialog.wardrobe .wTest {padding:10px 12px;gap:7px;}
+  #stage .wTest table :is(th,td) {padding:clamp(4px,1.12cqh,8px) 2%}
+  #stage .wRead {font-size:.95em}
+  #stage .wRead b {font-size:1em;display:inline}
+  #stage .wRead b::after{content:" ·"}
+  #stage .wState b{font-size:11.5px;margin:0}
+}
+@container (height >= 365px) and (height < 500px) and (width >= 350px) {
+  #stage #dialog.wardrobe .wTest {padding:16px;gap:12px;font-size:13px}
+}
+@container (width <= 740px) and (aspect-ratio < 1.15) {
+  #stage #dialog.wardrobe .wStudio:has(.wTest){border-top:5px solid #f6fafd}
+  #stage .wSlopes{margin-bottom:6px}
+}
+@container (width < 280px){
+  #stage #dialog.wardrobe .wTest{padding:9px 5px;font-size:11px}
+  #stage #dialog.wardrobe .wTest .wSlopes button{padding-inline:7px}
+}

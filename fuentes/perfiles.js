@@ -1,10 +1,10 @@
 import { circuitById } from './circuitos.js';
 import { Vector3 } from 'three';
 import { clamp, mix } from './dem.js';
+import { catalogo, grados, precision, sectores } from './catalogo.js';
 
 const $ = (s) => document.querySelector(s);
 const distance = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km');
-const levels = { novice: 'Verde', easy: 'Azul', intermediate: 'Roja', advanced: 'Negra' };
 
 export class Profiles {
   constructor(app) {
@@ -16,6 +16,15 @@ export class Profiles {
     this.slider = $('#profileRange');
     const paths = app.data.paths;
     this.current = null;
+    const routes = catalogo(paths);
+    this.items = new Map([...routes,...paths].map(p=>[String(p.id),p]));
+    for (const sector of sectores) {
+      const group=document.createElement('optgroup');
+      const part=routes.filter(t=>t.sector===sector).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+      group.label=sector+' · '+part.length;
+      for (const t of part) group.append(new Option(t.name+' · '+grados[t.level],t.id));
+      this.select.append(group);
+    }
     for (const kind of [false, true]) {
       const group = document.createElement('optgroup');
       const part = paths
@@ -39,7 +48,7 @@ export class Profiles {
       this.select.appendChild(group);
     }
     this.select.value = app.course.def.id;
-    this.select.onchange = () => this.show(+this.select.value);
+    this.select.onchange = () => this.show(this.select.value);
     this.slider.oninput = () => this.update(+this.slider.value / 1000);
   }
   hide() {
@@ -52,17 +61,18 @@ export class Profiles {
   }
   show(id) {
     const app = this.app,
-      p = app.data.paths.find((t) => t.id === id);
+      p = this.items.get(String(id));
     if (!p) return;
     app.hidePop();
     this.current = p;
-    const data = (this.data = this.all[id]);
+    const data = (this.data = p.profile ?? this.all[p.id]);
     app.stage.classList.add('profile');
     this.panel.hidden = false;
     this.select.value = id;
-    $('#skiFromMap').hidden = !circuitById(id);
+    $('#skiFromMap').hidden = !p.key && !circuitById(p.id);
     $('#profBtn').setAttribute('aria-expanded', 'true');
-    $('#trackKind').textContent = (p.lift ? 'Remonte' : levels[p.level] || 'Sin clasificar') + ' · Eje OSM';
+    const source = p.key ? precision(p) || p.sector : p.interpolated ? 'Trazado estimado' : 'Eje OSM';
+    $('#trackKind').textContent = (p.lift ? 'Remonte' : grados[p.level] || (p.type==='connection'?'Enlace':'Sin clasificar')) + ' · ' + source;
     $('#trackLength').textContent = distance(data.distance);
     const v = data.points;
     $('#trackDrop').textContent = Math.round(Math.abs(v[0] - v.at(-1)) * 0.1) + ' m';
@@ -180,6 +190,13 @@ export class Profiles {
           id = track.id;
         }
       }
-    if (id) this.show(id);
+    if (id) {
+      const raw=this.items.get(String(id));
+      // Si una pista se compone de varios ejes, un toque abre el
+      // descenso íntegro. Sus tramos siguen disponibles en el selector.
+      const candidates=this.app.mountain.trails.filter(t=>t.sections.some(([part])=>part===id));
+      const route=candidates.find(t=>t.name===raw.name)??candidates.find(t=>t.sections.length===1)??candidates[0];
+      this.show(route?.id??id);
+    }
   }
 }

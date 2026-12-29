@@ -1,6 +1,7 @@
 import { clamp, mix, wrap } from './dem.js';
 import { STEP, SNOWS, EdgeControl, snapshot, placeSkier, simulate } from './dinamica.js';
 import { LinkedTurns } from './virajes.js';
+import { apoyo, patin } from './patines.js';
 import { RideMotion, crossingSpeed } from './movimiento.js';
 
 export { STEP };
@@ -19,6 +20,15 @@ export function deltaTime(t) {
   return (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t).toFixed(2).replace('.', ',') + ' s';
 }
 
+// Conservar también la proyección sobre el trazado y la parábola del último
+// paso. Se copian al guardar y al repetir, sin tocar el par de esquís elegido.
+function sectorMotion(s) {
+  const motion = snapshot(s);
+  motion.p = { ...s.p };
+  motion.flight = s.flight ? { ...s.flight } : null;
+  return motion;
+}
+
 // El mismo integrador se usa en los dos modos. La guía actúa como un esquiador
 // adicional que ayuda a orientar los cantos y modera la entrada a los virajes.
 export class SkiRun {
@@ -31,7 +41,12 @@ export class SkiRun {
     this.snow = course.snow;
     this.event = event;
     this.motion = new RideMotion();
+    this.setSkis('');
     this.reset();
+  }
+  setSkis(id) {
+    this.ski=patin(id);
+    apoyo(this);
   }
   reset() {
     this.clock = 0;
@@ -51,6 +66,7 @@ export class SkiRun {
     this.jumps = 0;
     this.history = [];
     this.entries = [];
+    this.sectors = [];
     this.drill = null;
     this.turns = this.freeSki ? new LinkedTurns() : null;
     this.meters = 0;
@@ -70,11 +86,21 @@ export class SkiRun {
   startDrill(entry) {
     this.reset();
     this.drill = entry;
-    Object.assign(this, snapshot(entry.motion));
+    if (entry.sector == null) {
+      Object.assign(this, snapshot(entry.motion));
+      this.p = this.course.locate(this.x, this.z, this.d);
+    } else Object.assign(this, sectorMotion(entry.motion));
     this.next = entry.index;
-    this.p = this.course.locate(this.x, this.z, this.d);
     this.history = [];
     this.record();
+  }
+  saveSector(sector) {
+    const { gates, splits } = this.course;
+    const index = this.next;
+    let end = index;
+    while (end < gates.length && gates[end].d <= splits[sector]) end++;
+    const motion = sectorMotion(this);
+    this.sectors[sector] = { sector, motion, clock: this.clock, index, count: end - index };
   }
   saveEntry() {
     if (this.drill || this.entries[this.next]) return;
@@ -83,9 +109,13 @@ export class SkiRun {
     const motion = snapshot(this);
     this.entries[this.next] = { index: this.next, motion, clock: this.clock };
   }
-  endDrill(success, gap, speed = this.speed) {
+  endDrill(success, gap, speed = this.speed, missed = null) {
     this.completed = true;
-    this.event('practiceEnd', { success, gap, speed, clock: this.clock });
+    const clock = this.clock;
+    this.event(
+      'practiceEnd',
+      this.drill.sector == null ? { success, gap, speed, clock } : { success, missed, speed, clock }
+    );
   }
   recover(reason) {
     if (this.completed) return;
@@ -150,7 +180,10 @@ export class SkiRun {
   }
   step(input = defaultInput) {
     if (this.completed) return;
-    if (!this.freeSki) this.saveEntry();
+    if (!this.freeSki && !this.drill) {
+      if (!this.ticks) this.saveSector(0);
+      this.saveEntry();
+    }
     const course = this.course,
       previousSpeed = this.speed;
     const { x, y, z, recovered } = this;
@@ -175,6 +208,7 @@ export class SkiRun {
       const distance = Math.hypot(this.x - x, this.y - y, this.z - z);
       this.meters += distance;
       this.turns.step(this, input.steer || 0, distance);
+      this.season?.step(this,input);
       // Se puede cruzar la última sección a todo lo ancho de la pista.
       // El reloj sigue integrando el movimiento pero no se registra marca.
       if (this.d >= course.splits.at(-1) - 0.001) {
@@ -183,7 +217,10 @@ export class SkiRun {
       }
       return;
     }
-    while (this.next < course.gates.length && this.d >= course.gates[this.next].d) {
+    if(this.recovered===recovered)this.season?.step(this,input);
+    const sector = this.drill?.sector;
+    const gateEnd = sector == null ? course.gates.length : this.drill.index + this.drill.count;
+    while (this.next < gateEnd && this.d >= course.gates[this.next].d) {
       const g = course.gates[this.next++];
       const fraction = clamp((g.d - before.d) / Math.max(0.00001, this.d - before.d), 0, 1);
       const gap = mix(before.offset, this.p.offset, fraction) - g.offset;
@@ -193,23 +230,35 @@ export class SkiRun {
       if (ok) this.pass++;
       else if (!this.drill) this.penalty += PENALTY;
       this.event('gate', { ok, g, pass: this.pass, gap });
-      if (this.drill) return this.endDrill(ok, gap, speed);
+      if (this.drill) {
+        if (sector == null) return this.endDrill(ok, gap, speed);
+        if (!ok) return this.endDrill(false, null, speed, this.next - 1);
+      }
     }
-    if (this.drill) {
+    if (this.drill && sector == null) {
       if (this.clock >= 30) this.endDrill(false, null);
       return;
     }
-    const n = this.splitTimes.length;
-    if (this.d >= course.splits[n] - 0.001 && n < course.splits.length) {
+    // El tramo termina en el mismo paso de 120 Hz que el parcial de carrera.
+    // Solo se interpola la velocidad de cruce, también si se llega en vuelo.
+    const n = sector ?? this.splitTimes.length;
+    if (n < course.splits.length && this.d >= course.splits[n] - 0.001) {
       if (n === course.splits.length - 1 && Math.abs(this.p.offset) > course.finish.r) {
         this.recover();
         return;
       }
-      this.splitTimes.push(this.time);
       const fraction = clamp((course.splits[n] - before.d) / Math.max(0.00001, this.d - before.d), 0, 1);
-      this.splitSpeeds.push(crossingSpeed(this, previousSpeed, fraction));
+      const speed = crossingSpeed(this, previousSpeed, fraction);
+      if (this.drill) {
+        if (this.next < gateEnd) return this.endDrill(false, null, speed, this.next);
+        return this.endDrill(true, null, speed);
+      }
+      this.splitTimes.push(this.time);
+      this.splitSpeeds.push(speed);
+      if (n + 1 < course.splits.length) this.saveSector(n + 1);
       this.event('split', { n, time: this.time });
     }
+    if (this.drill) return;
     if (this.ticks % 12 === 0) this.record();
     if (this.splitTimes.length === course.splits.length) {
       this.completed = true;
@@ -221,6 +270,7 @@ export class SkiRun {
     return {
       mode: this.mode,
       surface: this.surface,
+      skis: this.ski.id,
       clock: this.clock,
       time: this.time,
       penalty: this.penalty,

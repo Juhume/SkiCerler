@@ -1,6 +1,7 @@
 import { BOUNDS, clamp, mix, smooth } from './dem.js';
 import { STEP, SNOWS, simulate } from './dinamica.js';
 import { SkiRun, defaultInput } from './esqui.js';
+import { apoyo } from './patines.js';
 import { verges } from './lindes.js';
 
 const bin = (x) => Math.floor(x / 128);
@@ -30,7 +31,7 @@ export class MountainCourse {
     for (const path of data.paths) {
       if (path.lift) continue;
       const line = verges(path.id, path.line);
-      this.family.set(path.id, { line });
+      if(path.type!=='itinerary') this.family.set(path.id, { line });
       const reverse = !!data.profiles[path.id]?.reverse;
       for (let i = 1; i < line.length; i++) {
         const a = line[i - 1],
@@ -89,7 +90,9 @@ export class MountainCourse {
       out.offset = side === 2 ? -out.error : out.error;
       const edge = mix(a[side] ?? 16, b[side] ?? 16, fraction);
       out.onPiste = out.error <= edge;
-      out.mix = smooth((out.error - edge + 2) / 8);
+      // Cibollés es un itinerario de nieve natural. Se puede seguir su
+      // trazado, pero conserva la resistencia y el agarre de la suelta.
+      out.mix = match.path.type==='itinerary'?1:smooth((out.error - edge + 2) / 8);
     }
     return out;
   }
@@ -150,6 +153,7 @@ export class MountainRun extends SkiRun {
     const t = p.mix;
     if (t === this.offTrail) return;
     this.offTrail = t;
+    apoyo(this);
     const piste = SNOWS[this.surface],
       soft = SNOWS.suelta;
     for (const key of properties) this.condition[key] = mix(piste[key], soft[key], t);
@@ -182,6 +186,7 @@ export class MountainRun extends SkiRun {
     this.d = this.meters += delta;
     this.updateSurface();
     this.turns.step(this, input.steer || 0, delta);
+    this.season?.step(this,input);
     this.itinerary?.step(this);
     if (!this.airborne && this.meters >= this.nextSafe && onMap(this.x, this.z, 10)) {
       this.back = this.anchor;

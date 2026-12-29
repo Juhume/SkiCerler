@@ -1,6 +1,5 @@
 /* La misma barra permite iniciar el viaje y consultar el perfil de
    una pista sin añadir controles sobre el relieve ni sobre la salida. */
-#stage:not([data-view='home']) #bar #modes #cineStart,
 #stage[data-view='cine'] :is(#bar, #credits, #dragHint, #fade) {
   display: none;
 }
@@ -58,7 +57,7 @@
     gap: 0;
   }
 }
-/* En vertical los cuatro modos tienen su propia fila. Dar más ancho
+/* En vertical los cinco modos tienen su propia fila. Dar más ancho
    a Jornada para conservar el recuento y el aviso de partida en curso. */
 @container ((width <= 715px) and (height > 515px)) or (width < 480px) {
   #stage[data-view='home'] #bar #modes #dayDetail .linkedLifts,

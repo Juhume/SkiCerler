@@ -40,7 +40,11 @@ export class Journey {
   }
   enter() {
     const a = this.app;
-    if (this.active || a.view !== 'home' || a.data.frame) return;
+    if (this.active || a.data.frame || (!a.modeBarAvailable && a.dialog.opened !== 'modes')) return;
+    // Jornada y Travesía comparten la red de pistas. Soltar la preparación
+    // de la parada anterior sin borrar el historial de llegadas.
+    a.mountain.leave();
+    a.day.leave();
     this.active = true;
     this.paused = this.locked = false;
     this.savedRun = a.run;
@@ -107,6 +111,8 @@ export class Journey {
     const a = this.app,
       course = carving(source, this.space);
     const run = new TourRun(course, a.surface);
+    run.setSkis(a.kit.skis);
+    a.sports.player.equip(a.kit);
     const party = a.company ? new DayParty(run, this.space) : null;
     run.collision = () => {
       if (!this.space.free(run.x, run.z, run.height)) return 'fixed';

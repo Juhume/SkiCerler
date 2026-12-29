@@ -1,9 +1,10 @@
 // Propuesta de juego desde la salida alta hasta la base. El orden sigue
 // el plano de Cerler. Las coordenadas pertenecen a los ejes OSM incluidos.
-// Entre Perdiz Blanca y el Camino del Sarrau falta el eje en la explanada.
+// Los dos enlaces en la explanada de Colladeta parten de la confluencia
+// de Perdiz Blanca y Barranco, sin atravesar el desembarque de Batisielles.
 const sections = [
   [1560605893, 27161384], // Perdiz Blanca
-  [1548589535, 27160688], // Camino del Sarrau
+  [1255309881, 488043631, 1548589535, 27160688], // Colladeta y Camino del Sarrau
   [37721321, 1580010768, 231241161, 231241024, 27153839], // Robellons y Zona Snowy
   [1580171297, 1516572286, 208557278], // Enlace de Fontanals y Camino Les Pllanes
   [23320153], // Les Pllanes

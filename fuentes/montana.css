@@ -25,6 +25,26 @@
   gap: var(--gap);
   align-items: center;
 }
+#stage .atlasPaper {
+  position:relative;
+  min-width:0;
+}
+#stage #dialog #atlasZoom {
+  position:absolute;
+  left:9px;
+  top:9px;
+  color:#112d43;
+  background:#fbfdff;
+  border:1px solid #16344838;
+  padding:0 12px;
+  height:34px;
+  min-height:0;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:650;
+  box-shadow:0 2px 6px #11334e17;
+}
+#stage #dialog #atlasZoom:hover { background:#e9f4ff; }
 #stage #atlas {
   display: block;
   width: 100%;
@@ -296,7 +316,9 @@
     height: 43px;
   }
 }
-@container (width < 640px) and (height > 485px) {
+/* La columna lateral dejaría solo 67 px de mapa en 320 × 480. En un
+   teléfono estrecho se apila también cuando la ventana es baja. */
+@container ((width < 640px) and (height > 485px)) or (width <= 436px) {
   #stage #dialog.mountainSheet {
     width: min(440px, calc(100% - 18px));
     max-height: calc(100% - 18px);
@@ -409,6 +431,23 @@
     height: 38px;
     font-size: 14px;
     margin-top: 4px;
+  }
+}
+@container (width <= 436px) and (height <= 485px) {
+  #stage #dialog.mountainSheet .atlasPaper {
+    width: min(100%, 40cqh);
+  }
+  #stage #dialog .atlasActions button {
+    margin-top: 0;
+  }
+}
+@container (width < 320px) {
+  #stage #dialog .atlasActions:has(.secondary) button {
+    padding-inline: 5px;
+    white-space: normal;
+  }
+  #stage #dialog .atlasActions:has(.secondary) .primary svg {
+    display: none;
   }
 }
 @container (width <= 590px) or (height <= 450px) {

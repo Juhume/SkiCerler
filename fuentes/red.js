@@ -161,10 +161,12 @@ function divergence(a, b) {
   let d = 0;
   const n = Math.min(a.line.length, b.line.length);
   for (let i = 1; i < n; i++) {
-    if (distance(a.line[i], b.line[i]) > 0.01) break;
+    if (distance(a.line[i], b.line[i]) > 0.01) return d;
     d += distance(a.line[i - 1], a.line[i]);
   }
-  return d;
+  // Llegar a la parada de una ruta más corta que comparte todo su
+  // recorrido con otra (Colladeta) no implica un desvío de esquís.
+  return 0;
 }
 
 // Desplazamientos de la mirada del guía, en metros respecto al eje OSM.
@@ -174,10 +176,18 @@ export function lineOfSight(course) {
   const { key, sections } = course.route;
   const last = sections.at(-1)[0];
   const clear = [];
+  if (key === 'liebre') clear.push([1206, -5, 84], [1293, 2.8, 59]);
+  if (key === 'cresta') clear.push([141, -9, 58]);
+  if (key === 'torcaces') clear.push([1106, -3.3, 46]);
+  if (key === 'snowspeed') clear.push([1246, 3.8, 43]);
+  if (key === 'els-falcons') clear.push([1164, 2, 60], [2917, 2.4, 39]);
   if (key === 'ardillas') clear.push([878, 5.1, 62]);
   if (key === 'tubo-cogulla') clear.push([1019, -5, 84], [1106, 2.8, 59]);
-  if (sections[0][0] === 27160467) clear.push([39, 3.1, 41]);
-  if (last === 27160859) clear.push([course.length - 66, 6.1, 63]);
+  if (sections[0][0] === 27160467) clear.push([39, 2.3, 41]);
+  if (key === 'tubo') clear.push([295, -2, 40]);
+  if (key === 'fontanals') clear.push([542, -3.5, 72]);
+  if (key === 'camino-sarrau') clear.push([775, -0.8, 25]);
+  if (last === 27160859) clear.push([course.length - 66, key==='perdiz'||key==='padellasos'?4.35:6.1, 63]);
   if (last === 23320153) clear.push([course.length - 248, -1.7, 57]);
   course.aimAt = (d) => {
     let offset = 0;
@@ -195,6 +205,12 @@ export function lineOfSight(course) {
     if (!q || nodes[i].d - q.d > 32) bends.push({ d: nodes[i].d, t });
     else if (t > q.t) Object.assign(q, { d: nodes[i].d, t });
   }
+  // En estos dos apoyos sobre ladera la combinación de peralte y nieve
+  // dura exige preparar el giro antes de llegar al cambio de dirección.
+  if (key==='tubo') bends.push({d:553,t:1.001});
+  if (key==='aguilas') bends.push({d:407,t:1.702});
+  if (key==='bosque-encantado') bends.push({d:825,t:1.897},{d:860,t:1.894});
+  if (sections[1]?.[0]===27161384) bends.push({d:178,t:1.84});
   course.tightBends = bends;
 }
 

@@ -379,3 +379,24 @@ Revisión de la física posterior a la 1.6.0. El criterio de juego es poder prev
 | Información al saltar | En libre, enseñar la carga y la recepción cuando se pide el salto. Reservar los segundos para vuelos muy cortos en distancia. | Anunciar todas las rasantes, ocultar la carga o dar puntos por cada vuelo. |
 | Marcas | Conservar el tiempo anterior como histórico y usar solo la física actual para competir con un fantasma. | Mezclar los tiempos, borrar los antiguos o mantener dos motores de simulación. |
 | Cruces en montaña libre | Compartir el lado de paso mientras ambos esquiadores siguen el mismo tramo en el mismo sentido. Respetar el espacio entre árboles y comprobar las colisiones. | Interpretar la distancia acumulada como posición en la pista, apartar al jugador o desactivar las colisiones. |
+
+## Equipo, temporada y pistas de la edición local
+
+| Decisión | Elección y motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Identidad del equipo | Tres firmas ficticias con dos épocas cada una. Arista, Bruma y Umbra usan cortes actuales. Duna, Órbita y Ritmo recuperan las proporciones y colores de 1977, 1986 y 1992. | Usar una única marca, variar solo los colores o reproducir los distintivos comerciales de las fotos. |
+| Primer conjunto | Arista aporta contraste sobre la nieve. Se puede recuperar el equipo clásico o combinar piezas. | Iniciar con una elección obligatoria o sortear un conjunto por bajada. |
+| Detalle | Construir costuras, dedos, hebillas, empuñaduras y cantos en el modelo, junto con tramas finas para cuero y tela. Reservar la geometría más fina para el vestuario. | Pintarlo todo en una textura o cargar el modelo de exposición en cada esquiador de la estación. |
+| Cierres de la bota | Abrir las palancas alrededor de su eje y destensar el sistema de rueda en el probador. Mantener el pie sujeto y permitir flexión en la caña al esquiar. | Mostrar únicamente las botas cerradas o separar todas las piezas en una vista técnica. |
+| Gafas y peto | Permitir probar las lentes con casco o por separado. El peto y la mochila se alternan para evitar solapes. El peto usa el corte de Arista sobre el traje clásico. | Fijar cada gafa a un casco, excluir el clásico o superponer ambos accesorios. |
+| Vestuario | Mismo modelo que en pista, vista giratoria, detalle y previsualización antes de guardar. Cargar miniaturas por familia. | Usar fotos comerciales, descargar todas las miniaturas al inicio o confirmar al primer toque. |
+| Esquís | Ajustar deslizamiento por nieve, radio, agarre, cambio de canto, derrape y recepción. Arista favorece la suelta, Bruma el giro corto, Umbra la pista rápida, Ritmo los cambios, Duna el derrape y Órbita la recepción. | Modificadores de velocidad máxima, mejoras acumulativas o esquís puramente estéticos. |
+| Comparación | Mostrar mediciones de la simulación con los mismos mandos y terreno, y diferenciar resultados por nieve. Las dimensiones orientan el diseño. Los coeficientes de juego se han afinado con recorridos repetidos. | Puntuaciones subjetivas sobre diez o presentar prestaciones como si fuesen datos de fabricante. |
+| Cambio de material | Aplicar el par en libre y reservarlo para la siguiente salida en contrarreloj. Una repetición de tramo permite probar otro par sin sustituir el guardado. | Cambiar a mitad de una marca o bloquear el vestuario en toda la sesión. |
+| Otra bajada | Sugerir en meta un tramo mejorable y conservar el estado de entrada. La práctica queda fuera del récord. | Repetir siempre la pista entera o empezar cada parcial desde parado. |
+| Progreso | Tres objetivos de sector, seis retos de técnica y un mapa propio. Mostrar el avance al parar o llegar. Guardar en el navegador. | Un pasaporte separado, insignias en pleno descenso, puntos diarios o bloquear pistas. |
+| Mapa | Distinguir entre las 74 pistas, el itinerario Cibollés, los tramos cartográficos y las 76 combinaciones de Jornada. Conservar una lista buscable para ejes superpuestos. | Contar cada segmento como una pista o reducir la estación a los cuatro circuitos cronometrados. |
+| Fidelidad del terreno | Señalar tres ejes estimados, dos nombres dudosos y dos coberturas parciales. Representar el final compartido de La Olla y mantener nieve natural en Cibollés. | Ocultar los casos inciertos o afirmar una precisión topográfica que los datos disponibles no permiten. |
+| Navegación | Mantener acceso a los modos permitidos en la edición abierta, conservar la pantalla anterior, su posición y el foco al volver. | Reiniciar siempre en portada o mostrar únicamente los modos cercanos al actual. |
+
+[Referencias del equipo](REFERENCIAS_EQUIPO.md) · [Inventario y pruebas por pista](PISTAS.md) · [Geometría de esquís](https://www.rei.com/learn/expert-advice/downhill-skis.html) · [Giro sobre los cantos](https://eprints.whiterose.ac.uk/id/eprint/168379/1/carving.pdf).
