@@ -388,6 +388,16 @@ export class Software {
       }
     }
     c.putImageData(this.image, 0, 0);
+    if (state.air) {
+      c.save();
+      for (const path of state.air.tracks) {
+        const [x, z] = path.line[0];
+        c.globalAlpha = clamp((this.dem.base(x, z) - 2790 + 1530 * state.air.progress) / 122, 0, 0.92);
+        if (c.globalAlpha > 0)
+          this.stroke(cam, path.line, palette[path.level], Math.max(1.35, w / 530), true);
+      }
+      c.restore();
+    }
     if (state.paths)
       for (const path of this.paths) {
         this.stroke(
@@ -401,7 +411,13 @@ export class Software {
       }
     if (state.focusPath) this.stroke(cam, state.focusPath.line, '#ff5428', clamp(w / 280, 2.4, 6), true);
     if (state.guide > 0 && !state.skiing)
-      this.stroke(cam, this.course.line, '#ff5222', clamp(w / 280, 2.4, 5.5), true);
+      this.stroke(
+        cam,
+        this.course.line,
+        state.air ? state.track.def.color : '#ff5222',
+        clamp(w / 280, 2.4, 5.5),
+        true
+      );
     this.stats = g.stats;
   }
 }

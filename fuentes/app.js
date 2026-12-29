@@ -1,6 +1,7 @@
 import { CIRCUITS, DEFAULT, circuitById } from './circuitos.js';
 import { Survey, clamp, DEG } from './dem.js';
 import { Rig, SPOTS } from './camara.js';
+import { Flight } from './vuelo.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
 import { DayMode } from './jornada.js';
@@ -24,6 +25,7 @@ import { HomeProfile } from './perfil_pista.js';
 import { Profiles } from './perfiles.js';
 import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
+import { textures, painting, playable, failed } from './carga.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -52,11 +54,13 @@ function storeData(k, v) {
 async function image(uri) {
   const p = new Image();
   p.src = uri;
-  if (!p.complete)
+  if (p.decode) await p.decode();
+  else if (!p.complete)
     await new Promise((ok, no) => {
       p.onload = ok;
       p.onerror = no;
     });
+  if (!p.naturalWidth) throw new Error('Imagen no disponible.');
   return p;
 }
 class App {
@@ -230,16 +234,7 @@ class App {
   }
   async start() {
     let canvas = $('#vista');
-    const [light, map, cover, pines, horizon, materials] = await Promise.all([
-      image(this.data.light),
-      image(this.data.map),
-      image(this.data.cover),
-      image(this.data.pines),
-      image(this.data.horizon),
-      Promise.all(Object.entries(this.data.materials).map(async ([name, uri]) => [name, await image(uri)])),
-      document.fonts.load('750 28px Inter').catch(() => {}),
-      document.fonts.load('italic 800 36px Barlow').catch(() => {}),
-    ]);
+    const [light, map, cover, pines, horizon, materials] = await textures(this.data, image);
     this.map = map;
     this.data.light = this.data.map = this.data.cover = this.data.pines = this.data.horizon = null;
     const safe = location.hash === '#cpu';
@@ -280,6 +275,7 @@ class App {
     this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
     if (!this.render.gpu) $('#quality option[value=auto]').remove();
     this.initPlaces();
+    await painting(this.data);
     this.setupCourse();
     controls(this);
     if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
@@ -300,9 +296,12 @@ class App {
       this.placeName(SPOTS[spot].name);
       this.watch.enter(true, liftTour);
     }
+    this.flight = new Flight(this);
+    this.flight.start();
     this.lastFrame = performance.now();
     this.tick(this.lastFrame);
     this.stage.classList.add('ready');
+    playable(this.stage);
     if (this.data.frame) $('#splash').hidden = true;
     window.cerler = this;
     // Preparar las mallas en otro núcleo una vez visible la portada. La
@@ -363,6 +362,7 @@ class App {
     fx.width = Math.round(w * ratio);
     fx.height = Math.round(h * ratio);
     if (this.view === 'home' && changed) {
+      this.flight?.clear();
       this.rig.home();
       this.preloadStart();
     }
@@ -430,6 +430,7 @@ class App {
     this.currentLift = spot?.lift || name;
   }
   setView(name) {
+    this.flight?.clear();
     this.warming = null;
     this.watch.leave();
     this.view = name;
@@ -661,7 +662,11 @@ class App {
       this.home();
       return;
     }
-    if (name === 'home') this.home();
+    if (name === 'home') {
+      const again = this.view === 'home';
+      this.home();
+      if (again) this.flight.start();
+    }
     if (name === 'explore') this.explore();
     if (name === 'reset') {
       if (this.view === 'home') this.home();
@@ -1137,6 +1142,7 @@ class App {
     if (this.view === 'day') return this.day.frame(dt, now);
     if (this.day.active && this.run.completed && !this.dialog.opened) return this.day.finish();
     this.input.poll();
+    this.flight?.update(dt);
     const rig = this.rig,
       racing = this.view === 'race';
     const moving =
@@ -1176,7 +1182,10 @@ class App {
             : this.cursor || { x: this.w / 2, y: this.h / 2 },
           true
         );
-      } else this.projectPins();
+      } else {
+        this.projectPins();
+        this.flight?.project();
+      }
     }
     if (racing && !this.dialog.opened) this.render.tune?.(dt, this.count > 0);
     this.lastStationFrame = now;
@@ -1198,5 +1207,5 @@ async function start() {
 }
 start().catch((e) => {
   console.error(e);
-  $('#boot').textContent = 'No se pudo iniciar el visor. ' + e.message;
+  failed();
 });

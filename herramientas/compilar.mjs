@@ -63,7 +63,13 @@ const fonts = {
   barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
   mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
 };
-const style = (read('fuentes/estilo.css') + '\n' + read('fuentes/jornada.css')).replace(
+const style = (
+  read('fuentes/estilo.css') +
+  '\n' +
+  read('fuentes/jornada.css') +
+  '\n' +
+  read('fuentes/carga.css')
+).replace(
   /@(inter|barlow|mono)\b/g,
   (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
 );
@@ -78,6 +84,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
+  .replace('<!--CARGA-->', () => read('fuentes/carga.html').trimEnd())
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
   .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({

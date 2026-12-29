@@ -162,8 +162,9 @@ export class Rig {
     this.foot = null;
     this.mode = 'orbit';
     this.motion = null;
-    const narrow = this.w / this.h < 0.94;
+    const narrow = this.w / this.h < 0.94 || this.w < 445;
     const compact = clamp((778 - this.h) / 180, 0, 1.25);
+    const shortView = this.w < 445 ? clamp(65 + (470 - this.h) * 0.23, 65, 90) : 65;
     const look = narrow ? [-1970, 1990 - 260 * compact, 260] : [-1300, 2110, 355];
     const eye = narrow ? [-3330, 2940, -1710] : [-3110, 2855, -1440];
     const scene = (v) => {
@@ -187,7 +188,7 @@ export class Rig {
     };
     this.look(scene(eye), scene(look));
     this.homeFov = narrow
-      ? clamp(65 + (0.47 - this.w / this.h) * 53, 65, 83)
+      ? Math.max(clamp(65 + (0.47 - this.w / this.h) * 53, 65, 83), shortView)
       : clamp(54 - (this.w / this.h - 1) * 8, 38, 53);
     this.orient(this.homeFov);
   }

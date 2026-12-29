@@ -188,6 +188,7 @@ export class WebScene {
       tracks: { value: null },
       guiding: { value: 1 },
       showLines: { value: false },
+      aerial: { value: new Vector4(0, 0, 0, -1) },
       gridLines: { value: false },
       descent: { value: false },
       snowKind: { value: 0 },
@@ -363,8 +364,9 @@ export class WebScene {
   resize(w, h) {
     this.w = w;
     this.h = h;
-    const cap =
-      this.race && this.budget
+    const cap = this.flightLite
+      ? 890000
+      : this.race && this.budget
         ? this.budget.active.cap
         : this.race
           ? this.quality === 'alta'
@@ -406,8 +408,10 @@ export class WebScene {
     this.resize(this.w, this.h);
   }
   setupLines(clearance, state) {
-    const size = this.compact ? 2048 : 4096;
-    if (!this.lines) {
+    const size = this.compact || state.air ? 2048 : 4096;
+    if (this.lines?.width !== size) {
+      this.u.tracks.value?.dispose();
+      this.lastLineKey = null;
       this.lines = document.createElement('canvas');
       this.lines.width = this.lines.height = size;
       const t = (this.u.tracks.value = new CanvasTexture(this.lines));
@@ -415,12 +419,14 @@ export class WebScene {
       t.anisotropy = Math.min(8, this.gpu.capabilities.getMaxAnisotropy());
     }
     const distanceWidth = clamp((clearance + 270) * 0.00265, 2.4, 18);
-    const width = (Math.pow(1.35, Math.round(Math.log(distanceWidth) / Math.log(1.35))) * size) / 4096;
-    const key = [state.paths, state.focusPath?.id, width].join('-');
+    const width = state.air
+      ? (4.55 * size) / 4096
+      : (Math.pow(1.35, Math.round(Math.log(distanceWidth) / Math.log(1.35))) * size) / 4096;
+    const key = [state.paths, state.focusPath?.id, state.air?.id, width].join('-');
     if (key === this.lastLineKey) return;
     this.lastLineKey = key;
     const c = this.lines.getContext('2d');
-    drawPaths(c, state.paths ? this.paths : [], size, width);
+    drawPaths(c, state.air?.tracks ?? (state.paths ? this.paths : []), size, width);
     const line = state.focusPath?.line;
     if (line) {
       const k = size / 8192;
@@ -509,6 +515,11 @@ export class WebScene {
   render(camera, state) {
     const live = !!(state.skiing || state.riding) && !state.photo;
     const moving = this.race && live;
+    const lite = !!(state.air?.lite && this.budget);
+    if (lite !== !!this.flightLite) {
+      this.flightLite = lite;
+      if (this.race === live) this.resize(this.w, this.h);
+    }
     if (this.race !== live) {
       this.race = live;
       this.budget?.reset();
@@ -537,6 +548,7 @@ export class WebScene {
             : this.compact
               ? 290
               : 332;
+    if (lite) g.range = Math.min(g.range, 313);
     const blocks = g.update(camera);
     u.inv.value.copy(camera.projectionMatrixInverse);
     u.world.value.copy(camera.matrixWorld);
@@ -544,11 +556,14 @@ export class WebScene {
     u.style.value = state.style;
     u.winter.value = state.style === 1 ? 1 : 0;
     u.gridLines.value = state.contours;
-    u.showLines.value = state.paths || !!state.focusPath;
+    u.showLines.value = state.paths || !!state.focusPath || !!state.air;
+    if (state.air) u.aerial.value.set(...state.air.color, state.air.progress);
+    else u.aerial.value.w = -1;
     u.guiding.value = state.guide;
     u.descent.value = state.skiing;
-    u.detailLevel.value =
-      state.photo || this.quality === 'alta'
+    u.detailLevel.value = lite
+      ? 1
+      : state.photo || this.quality === 'alta'
         ? 2
         : this.quality === 'baja' || (live && this.slow === 2)
           ? 0
