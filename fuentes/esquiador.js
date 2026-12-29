@@ -1,3 +1,4 @@
+import { bootLift } from './cuerpo.js';
 import { Equipment } from './equipo.js';
 import { DEFAULT_LIGHT } from './luz.js';
 import {
@@ -730,7 +731,7 @@ export class Athlete extends Batch {
     return mask;
   }
   boots(s, pitch, roll, fullBody, cam) {
-    const a = s.skiAngle,
+    const a = s.skiAngle + (s.airTurn || 0),
       sin = Math.sin(a),
       cos = Math.cos(a);
     const inFlight = s.airborne;
@@ -808,88 +809,102 @@ export class Athlete extends Batch {
     }
     const bank = s.bank,
       pressure = s.pressure - 0.5;
-    const pitch = s.airborne ? s.pitch : (s.slope ?? s.pitch);
-    const sideways = s.airborne ? 0 : s.cross === undefined ? s.roll : Math.atan(s.cross * Math.cos(pitch));
-    this.frame(s.x, s.y + 0.017, s.z, s.yaw + (s.airTurn || 0), pitch, sideways);
+    // El sistema de referencia sigue a la trayectoria. El giro en el aire
+    // pertenece a los pies, igual que el ángulo de deriva al tocar la nieve.
+    const pitch = s.pitch ?? s.slope;
+    const sideways = s.roll ?? Math.atan(s.cross * Math.cos(pitch));
+    this.frame(s.x, s.y + 0.017 + bootLift(s), s.z, s.yaw, pitch, sideways);
     this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam);
     this.skiFaces = this.j;
     const skiVertices = this.n;
     // Las botas se fijan antes de resolver la cadera. La pierna exterior
     // se alarga, la interior se recoge, el tronco mira hacia la salida.
     const key = this.joints,
-      angle = s.skiAngle,
+      angle = s.skiAngle + (s.airTurn || 0),
       turn = s.edge;
+    // Los visitantes y las marcas antiguas solo traen una pose, sin la
+    // historia de las articulaciones que se integra en un descenso nuevo.
     const phase = 1 - s.pole;
-    const swing = smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
-    const push = smooth((phase - 0.04) / 0.5);
-    // La postura de deslizamiento se comprime antes de llegar al huevo
-    // de velocidad. Anticipar el apoyo del canto con las manos, sin mover
-    // las botas ni alterar la integración física de las dos piernas.
-    const glide = smooth(((s.speed ?? 0) - 3) / 17) * (1 - swing) * (1 - s.crouch);
-    const loading = Math.min(1, Math.abs(bank) * 1.31 + Math.abs(pressure));
-    const riding = s.airborne ? 0 : (0.368 - 0.183 * loading) * glide + 0.073 * loading;
-    const flex = clamp(
-      s.crouch + riding + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
-      0,
-      1.22
-    );
-    const lean = clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.56, 0.56);
+    const swing = s.swing ?? smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
+    const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
+    const flight = smooth((s.bootRise ?? 0) / 0.12),
+      spread = s.spread ?? 0;
+    const flex = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
+    const lean = s.balance ?? clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.54, 0.54);
     const hip = vec(
       lean,
-      0.962 - 0.22 * flex - 0.125 * Math.abs(bank),
-      0.044 + 0.143 * flex + 0.058 * s.brake - 0.26 * (s.fore - 0.5)
+      1.015 - 0.258 * flex - 0.118 * Math.abs(lean),
+      0.036 + 0.164 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
     );
-    const lowerTwist = 0.37 * angle - 0.16 * turn;
-    const pelvis = vec(Math.cos(lowerTwist), -0.19 * bank, Math.sin(lowerTwist)).normalize();
-    const incline = 0.355 + 0.61 * flex + 0.09 * s.brake + 0.08 * Math.abs(bank) + 0.31 * swing * push;
-    const along = vec(0.093 * bank - 0.29 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
-    const twist = -0.362 * turn + 0.206 * angle;
-    const cross = vec(Math.cos(twist), -0.19 * bank, Math.sin(twist)).normalize();
+    const twist = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
+    const lowerTwist = mix(angle, twist, 0.54);
+    const pelvis = vec(Math.cos(lowerTwist), -0.21 * bank, Math.sin(lowerTwist)).normalize();
+    const incline = s.fold ?? 0.33 + 0.53 * flex + 0.24 * swing * push;
+    const along = vec(
+      0.09 * bank + Math.sin(twist) * Math.sin(incline),
+      Math.cos(incline),
+      -Math.cos(twist) * Math.sin(incline)
+    ).normalize();
+    const cross = vec(Math.cos(twist), -0.17 * bank, Math.sin(twist));
+    cross.addScaledVector(along, -cross.dot(along)).normalize();
     for (const i of [-1, 1]) {
       const ankle = key[i === -1 ? 3 : 10];
       const dx = hip.x + i * 0.098 * pelvis.x - ankle.x;
       const dz = hip.z + i * 0.098 * pelvis.z - ankle.z;
       const yMax =
-        ankle.y + Math.sqrt(Math.max(0.1, 0.899 ** 2 - dx * dx - dz * dz)) - i * 0.098 * pelvis.y;
+        ankle.y + Math.sqrt(Math.max(0.1, 0.892 ** 2 - dx * dx - dz * dz)) - i * 0.098 * pelvis.y;
       hip.y = Math.min(hip.y, yMax);
     }
     const shoulder = hip.clone().addScaledVector(along, 0.505);
     key[0].copy(hip);
     key[1].copy(shoulder);
-    key[2].copy(shoulder).add(vec(0.038 * bank, 0.215, -0.112 - 0.045 * flex));
+    const headTurn = s.gaze ?? twist;
+    const neck = 0.112 + 0.045 * flex;
+    key[2]
+      .copy(shoulder)
+      .add(vec(0.014 * bank + neck * Math.sin(headTurn), 0.215, -neck * Math.cos(headTurn)));
     for (const side of [-1, 1]) {
       const k = side < 0 ? 3 : 10,
-        outer = side * pressure < 0;
+        inside = clamp(0.5 + 1.6 * side * pressure, 0, 1);
       const ankle = key[k];
       const upper = hip.clone().addScaledVector(pelvis, side * 0.098);
-      const bend = vec(0.61 * turn + 0.66 * Math.sin(angle) - side * s.wedge, 0, -Math.cos(angle));
+      const kneeYaw = angle - side * s.wedge + 0.33 * turn;
+      const bend = vec(Math.sin(kneeYaw) + 0.2 * turn, 0, -Math.cos(kneeYaw));
       const knee = joint(ankle, upper, bend, 0.447, 0.461);
       key[k + 1].copy(knee);
       if (fullBody) this.outfit.trousers(this, side, ankle, knee, upper, pelvis);
       const root = shoulder.clone().addScaledVector(cross, side * 0.185);
-      const plant = (outer ? 0 : 1) * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
-      // Al cambiar de apoyo, la mano del próximo giro se adelanta antes
-      // de que la cadera alcance la nueva inclinación. No desplaza el casco.
-      const reachAhead =
-        this.anticipate && !s.airborne && s.steer
-          ? smooth((side * s.steer - 0.045) / 0.58) *
-            (1 - smooth((side * bank + 0.02) / 0.52)) *
-            (0.32 + 0.68 * smooth((s.fore - 0.445) / 0.095)) *
-            smooth((s.speed - 1.6) / 4.5) *
-            (1 - 0.72 * s.tuck) *
-            (1 - 0.55 * s.brake) *
-            (1 - swing)
-          : 0;
+      const plant = inside * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
+      // Preparar el brazo interior durante el cambio de apoyo. Ambos gestos
+      // se desvanecen al cruzar el centro, sin intercambiar las manos de golpe.
+      const reachAhead = this.anticipate ? smooth((side * (s.reach ?? 0) - 0.03) / 0.55) : 0;
       const reachForward = side * (0.124 * turn + 0.078 * pressure);
       const hand = vec(
-        root.x + side * (0.222 + 0.142 * Math.abs(bank) - 0.205 * flex - 0.115 * swing) - 0.068 * turn,
+        root.x +
+          side *
+            (0.213 +
+              0.146 * Math.abs(bank) -
+              0.184 * flex -
+              0.11 * swing +
+              0.09 * flight +
+              0.198 * spread) -
+          0.068 * turn,
         hip.y +
           0.098 +
           flex * 0.128 +
-          (outer ? 0.045 : -0.065) * Math.abs(bank) -
+          mix(0.045, -0.065, inside) * Math.abs(bank) -
           plant * 0.065 +
-          0.033 * reachAhead,
-        hip.z - 0.415 - flex * 0.358 - reachForward + plant * 0.082 - 0.109 * reachAhead
+          0.033 * reachAhead +
+          0.06 * flight -
+          0.07 * spread,
+        hip.z -
+          0.432 -
+          flex * 0.317 -
+          reachForward +
+          plant * 0.059 -
+          0.105 * reachAhead +
+          0.09 * flight +
+          0.065 * spread
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
@@ -897,11 +912,11 @@ export class Athlete extends Batch {
       hand.copy(root).add(reach);
       const elbow = joint(root, hand, vec(side * 0.8, -0.52, 0.9), 0.306, 0.3);
       if (fullBody) this.outfit.sleeve(this, side, root, elbow);
-      const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant);
+      const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant + 0.064 * spread);
       const clearance = mix(
-        0.161 + 0.19 * flex + 0.045 * Math.abs(bank),
+        0.161 + 0.19 * flex + 0.045 * Math.abs(bank) + 0.092 * flight,
         -0.006,
-        Math.max(plant, swing * (1 - smooth((phase - 0.5) / 0.2)))
+        Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
       const tip = hand

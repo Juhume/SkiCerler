@@ -377,7 +377,7 @@ export class Dialogs {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
       content = difficulty + snow;
-      const { record: best, turns, prior, rolling, legacy: previous } = this.category;
+      const { record: best, turns, prior, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
       if (series)
@@ -406,7 +406,9 @@ export class Dialogs {
         content +=
           '<p class="fine">Física anterior · ' +
           raceTime(prior) +
-          '. Conservamos tu marca anterior por separado porque ha cambiado la física de los giros.</p>';
+          '. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.</p>';
+      if (Number.isFinite(earlier))
+        content += '<p class="fine">Giros anteriores · ' + raceTime(earlier) + '</p>';
       if (Number.isFinite(rolling))
         content +=
           '<p class="fine">Salida lanzada · ' +
@@ -428,7 +430,7 @@ export class Dialogs {
         '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>' +
         '<h3>Cómo sentir el giro</h3><p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
         '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
-        '<p>Al saltar, suelta el giro y agáchate en el aire para alinear los esquís y amortiguar la recepción. Usa ↑, Impulso o el gatillo derecho.</p>' +
+        '<p>Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.</p>' +
         '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>' +
         '<p>Desde la pausa, entra en Modo foto o pulsa V durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa Esc para volver a la pausa.</p>' +
         iconButton('Sobre el terreno y los datos', 'about');

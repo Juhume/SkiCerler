@@ -1,4 +1,5 @@
 import { clamp, mix, smooth, wrap } from './dem.js';
+import { bodyState, moveBody, takeOff, touchDown } from './cuerpo.js';
 
 export const STEP = 1 / 120;
 const G = 9.81,
@@ -45,6 +46,7 @@ export const SNOWS = {
 };
 
 const INITIAL = {
+  ...bodyState,
   turn: 0,
   brake: 0,
   tuck: 0,
@@ -77,6 +79,7 @@ const INITIAL = {
   startPush: 0,
   cross: 0,
   angular: 0,
+  pivotRate: 0,
   roll: 0,
   pitch: 0,
   slope: 0,
@@ -248,8 +251,12 @@ function controls(s, input) {
   const release = !input.jump && s.wasHeld && s.charge > 0 && s.cooldown <= 0;
   s.wasHeld = !!input.jump;
   if (release) {
-    const pop = (1.68 + 1.75 * smooth(s.charge / 0.5)) * clamp(0.65 + 0.4 * s.load, 0.65, 1.1);
-    launch(s, pop);
+    // Impulso normal en m/s. La carga acaba a los 0,5 s. Una recepción
+    // anterior no sirve de trampolín y derrapar deja menos apoyo para saltar.
+    const extension = 1.5 + 1.69 * smooth(s.charge / 0.5);
+    const support = clamp(0.64 + 0.37 * Math.sqrt(s.contact), 0.64, 1.035);
+    const grip = 1 - 0.12 * s.skid - 0.09 * s.brake - 0.17 * (1 - s.condition.bite);
+    launch(s, extension * support * grip);
   }
   if (!input.jump || s.airborne) s.charge = 0;
 }
@@ -293,22 +300,23 @@ function flexion(s) {
   const extra = legs?.active
     ? 0.035 * legs.active * smooth(Math.abs(s.left.force + s.right.force) / 11) + 0.045 * legs.retract
     : 0;
-  const target = clamp(
-    0.103 * (s.load - 0.95) + 0.029 * Math.abs(s.bank) + 0.17 * s.impact + extra,
-    -0.082,
-    0.175
-  );
+  const target = s.airborne
+    ? 0
+    : clamp(0.103 * (s.load - 0.95) + 0.029 * Math.abs(s.bank) + 0.17 * s.impact + extra, -0.082, 0.175);
   // Muelle amortiguado que absorbe la carga, en m y m/s.
   s.flexRate += (300 * (target - s.flex) - 23 * s.flexRate) * STEP;
   s.flex += s.flexRate * STEP;
 }
 
 function launch(s, impulse) {
-  // La extensión de piernas impulsa en la normal a la superficie.
-  const norm = impulse / Math.hypot(1, s.grade, s.cross);
+  // A baja velocidad se salta sobre los dos pies y casi en vertical.
+  // Al deslizar, la extensión se dirige hacia la normal de la ladera.
+  // Normalizar después de orientar conserva el módulo del impulso.
   const horizontal = s.speed * Math.cos(s.slope);
-  const f = horizontal - norm * s.grade,
-    r = -norm * s.cross;
+  const moving = smooth((horizontal - 0.9) / 7);
+  const norm = impulse / Math.hypot(1, moving * s.grade, moving * s.cross);
+  const f = horizontal - moving * norm * s.grade,
+    r = -moving * norm * s.cross;
   const delta = Math.atan2(r, f);
   s.yaw = wrap(s.yaw + delta);
   s.forward = Math.hypot(f, r);
@@ -319,7 +327,8 @@ function launch(s, impulse) {
   s.airTurn = -delta;
   s.angular = limit(s.turn * 0.4, 0.65);
   s.wasJump = impulse > 0;
-  s.load = s.contact = s.rawLoad = s.turn = s.skid = s.brake = s.pole = s.push = 0;
+  takeOff(s, impulse, delta);
+  s.load = s.contact = s.rawLoad = s.turn = s.skid = s.pole = s.push = 0;
   for (const k of [s.left, s.right])
     k.weight = k.force = k.slip = k.drag = k.frontLoad = k.bootLoad = k.rearLoad = 0;
   if (s.wasJump) s.event('jump', impulse);
@@ -332,8 +341,11 @@ function land(s, h) {
   // la pérdida por impacto y el derrape al recibir los esquís de través.
   const n = 1 / Math.hypot(1, s.grade, s.cross);
   const normal = Math.max(0, (s.grade * s.forward - s.up) * n);
-  const f = s.forward - normal * n * s.grade,
-    r = -normal * n * s.cross;
+  // Los cantos sujetan una caída casi vertical. Una proyección libre a
+  // velocidad nula convertiría un salto en parado en un giro de hasta 180°.
+  const moving = smooth((s.forward - 0.9) / 7);
+  const f = Math.max(0, s.forward - moving * normal * n * s.grade),
+    r = -moving * normal * n * s.cross;
   const yawChange = Math.atan2(r, f);
   const off = limit(wrap(s.skiAngle + s.airTurn - yawChange), 1.25);
   const loss = clamp(
@@ -341,20 +353,33 @@ function land(s, h) {
     0,
     0.58
   );
-  s.speed = Math.hypot(f, r, s.up + normal * n) * (1 - loss);
+  // Un apoyo a baja velocidad puede frenar la componente transversal,
+  // pero nunca transformar la velocidad normal en energía de deslizamiento.
+  const tangent = Math.sqrt(Math.max(0, s.speed ** 2 - normal ** 2));
+  s.speed = Math.min(tangent, Math.hypot(f, r, f * s.grade + r * s.cross)) * (1 - loss);
   s.yaw = wrap(s.yaw + yawChange);
   s.skiAngle = off;
+  s.pivotRate = s.angular;
+  touchDown(s, normal, yawChange);
   s.impact = clamp(normal * 0.16 + Math.abs(off) * 0.23, 0, 1.3);
   s.flexRate += s.impact * 1.35;
   s.cooldown = 0.38;
   s.airborne = false;
   s.airTurn = s.angular = s.up = s.height = 0;
   survey(s);
+  // Los cantos siguen la rotación durante el vuelo. No restaurar la
+  // inclinación ni la flexión que tenían antes de despegar.
+  for (const k of [s.left, s.right]) {
+    k.edge = s.edge - k.side * s.wedge * 1.65;
+    k.bend = 0;
+  }
   s.contact = 1 / Math.hypot(1, s.grade, s.cross);
   s.load = s.contact + s.impact;
   distribute(s, s.left, s.pressure);
   distribute(s, s.right, 1 - s.pressure);
-  if (s.airTime > 0.29) {
+  // Un toque corto con poco agarre también merece una recepción. Filtrar
+  // solo los microvuelos involuntarios que producen los baches.
+  if (s.airTime > 0.29 || (s.wasJump && s.airTime > 0.08)) {
     s.maxJump = Math.max(s.maxJump, s.airDistance);
     s.bestAir = Math.max(s.bestAir, s.airTime);
     s.jumps++;
@@ -376,6 +401,39 @@ export function sampleFlight(f, t, out) {
   return d;
 }
 
+// Estimar cuándo alcanzarán los esquís la nieve a partir de la separación
+// y la velocidad de cierre. Esta lectura solo prepara la postura. El punto
+// real de contacto lo sigue resolviendo la intersección con el terreno.
+function prepareLanding(s, f, height) {
+  const ahead = sample(s, s.x + f.dx, s.z + f.dz);
+  const closing = s.forward * (ahead - height) - s.up;
+  const time = (Math.sqrt(closing * closing + 2 * G * s.height) - closing) / G;
+  s.toSnow = time;
+  const prepare = 1 - smooth((time - 0.035) / 0.235);
+  const free = smooth(s.airTime / 0.16) * smooth((s.forward - 0.9) / 7);
+  // Evitar que las tablas sigan a la parábola como un proyectil. La punta
+  // se aligera al despegar y el patín se inclina hacia la ladera de llegada.
+  const path = Math.atan2(s.up, Math.max(s.forward, 3));
+  let pitch = s.pitch + limit(path + 0.04 - s.pitch, 0.24) * free;
+  let roll = s.roll * (1 - free);
+  if (prepare > 0) {
+    const d = s.forward * time;
+    const x = s.x + d * f.dx,
+      z = s.z + d * f.dz;
+    const along =
+      (sample(s, x + f.dx * CONTACT, z + f.dz * CONTACT) -
+        sample(s, x - f.dx * CONTACT, z - f.dz * CONTACT)) /
+      (2 * CONTACT);
+    const side =
+      (sample(s, x - f.dz * 0.35, z + f.dx * 0.35) - sample(s, x + f.dz * 0.35, z - f.dx * 0.35)) / 0.7;
+    pitch = mix(pitch, Math.atan(along), prepare);
+    roll = mix(roll, Math.atan(side / Math.hypot(1, along)), prepare);
+  }
+  const rate = 4.7 + 24 * prepare;
+  s.pitch += limit(damp(s.pitch, pitch, rate) - s.pitch, 2.45 * STEP);
+  s.roll += limit(damp(s.roll, roll, rate) - s.roll, 2.3 * STEP);
+}
+
 function fly(s) {
   s.charge = 0;
   // Recoger las piernas tras saltar permite alinear las tablas con el
@@ -384,7 +442,7 @@ function fly(s) {
   const unwinding = limit(-4.4 * s.airTurn, 2.2);
   s.angular = damp(s.angular, mix(1.7 * s.steer, unwinding, align), 6.1 + 8.5 * align);
   if (align) s.skiAngle = damp(s.skiAngle, 0, align * 6.5);
-  s.airTurn = limit(s.airTurn + s.angular * STEP, 1.25);
+  s.airTurn = limit(s.skiAngle + s.airTurn + s.angular * STEP, 1.25) - s.skiAngle;
   const loss = Math.min(1, (drag(s) * STEP) / Math.max(0.001, s.speed));
   const f = (s.flight ??= {});
   f.forward = s.forward;
@@ -418,10 +476,12 @@ function fly(s) {
   const h = sample(s, s.x, s.z);
   s.height = Math.max(0, s.y - h);
   s.airDistance += d;
-  s.pitch = damp(s.pitch, Math.atan2(s.up, s.forward) + 0.078, 4.2);
+  prepareLanding(s, f, h);
   s.bank = damp(s.bank, s.steer * 0.19, 5);
   s.edge = damp(s.edge, 0, 9);
-  s.roll = damp(s.roll, 0, 7);
+  s.stance = damp(s.stance, 0.168, 7);
+  s.lead = damp(s.lead, 0.024 * s.steer, 8);
+  s.fore = damp(s.fore, 0.51, 9);
   s.wedge = damp(s.wedge, 0, 8);
   s.pressure = damp(s.pressure, 0.5, 9);
   if (landing) {
@@ -429,6 +489,9 @@ function fly(s) {
     f.touchY = h;
     f.touchZ = s.z;
     s.maxSpeed = Math.max(s.maxSpeed, s.speed);
+    // Aún está en vuelo durante la primera fracción del paso. El golpe
+    // solo puede empezar a flexionar las rodillas después del contacto.
+    moveBody(s, STEP * f.until);
     land(s, h);
     advanceOnSnow(s, s.speed * STEP * (1 - f.until), Math.cos(s.slope), s.yaw);
     survey(s);
@@ -479,7 +542,7 @@ export class EdgeControl {
     this.reset();
   }
   reset() {
-    this.active = this.retract = this.settle = 0;
+    this.active = this.retract = this.settle = this.rollRate = 0;
     this.leftGrip = this.rightGrip = this.parallel = this.entry = 0;
   }
   engage(s, input) {
@@ -520,7 +583,11 @@ export class EdgeControl {
     // Máxima velocidad de cambio de canto (rad/s). Con el apoyo aligerado
     // resulta más fácil pasar por plano incluso en una curva cerrada.
     const rate = (5.6 - 1.65 * smooth((s.speed - 3) / 10) + 1.45 * release) * (1 - 0.12 * s.tuck);
-    const rolled = mix(edge, s.edge + limit(edge - s.edge, rate * STEP), this.active);
+    // Acelerar los tobillos gradualmente al invertir el giro. El impulso
+    // del mando empieza en este mismo paso, incluso en un toque corto.
+    const targetRate = limit((edge - s.edge) / STEP, rate);
+    this.rollRate += limit(targetRate - this.rollRate, (68 + 26 * release) * STEP);
+    const rolled = mix(edge, s.edge + this.rollRate * STEP, this.active);
     this.entry = smooth((Math.sign(target) * (target - rolled)) / 0.5);
     return rolled;
   }
@@ -534,6 +601,9 @@ function lean(s, v, legs) {
   const edge = damp(s.edge, target, rate);
   s.edge = legs ? legs.roll(s, target, edge) : edge;
   const intensity = Math.abs(s.edge) / 0.96;
+  const stance = s.stance,
+    lead = s.lead,
+    wedge = s.wedge;
   s.lead = 0.115 * s.edge;
   s.stance = 0.18 + 0.029 * intensity + 0.148 * s.brake;
   s.wedge = 0.194 * s.brake * (1 - 0.75 * Math.abs(turn));
@@ -547,18 +617,41 @@ function lean(s, v, legs) {
     // El reparto de la carga sigue la reacción del paso anterior. Una
     // orden opuesta por sí sola no cambia de golpe el esquí de apoyo.
     const support = limit((s.left.force + s.right.force) / (G * Math.max(0.55, s.load)), 1);
-    outer = mix(outer, 0.47 * s.edge + 0.18 * turn + 0.35 * support, legs.active);
+    // La cadera tiene que cruzar de verdad para cargar al completo el
+    // nuevo exterior. En cuña se reparte la presión entre ambos esquís.
+    const shift = limit(s.balance / 0.49, 1);
+    const transfer = 0.44 * s.edge + 0.125 * turn + 0.3 * support + 0.135 * shift;
+    outer = mix(outer, transfer * (1 - 0.22 * s.brake * (1 - legs.parallel)), legs.active);
     fore = mix(
       fore,
       0.515 + 0.21 * legs.entry - 0.085 * intensity + 0.045 * s.tuck - 0.065 * s.brake,
       legs.active
     );
   }
+  // Los pies reciben juntos el peso antes de abrir la cuña o adelantar
+  // un esquí, también si se mantiene el freno desde antes del despegue.
+  if (s.cooldown > 0) {
+    const recover = smooth(s.cooldown / 0.2);
+    s.stance = mix(s.stance, damp(stance, s.stance, 15), recover);
+    s.wedge = mix(s.wedge, damp(wedge, s.wedge, 14), recover);
+    s.lead = mix(s.lead, damp(lead, s.lead, 16), recover);
+  }
   s.fore = damp(s.fore, fore, 9);
   const relief = limit((s.right.bump - s.left.bump) * 3, 0.115);
   s.pressure = damp(s.pressure, clamp(0.5 + 0.413 * outer + relief, 0.055, 0.945), 13);
   distribute(s, s.left, s.pressure);
   distribute(s, s.right, 1 - s.pressure);
+}
+
+// Transición continua entre agarre y derrape alrededor del límite de
+// esfuerzo. La parábola es tangente a las dos ramas, de pendiente 1 y 0.
+function traction(wanted, capacity, active) {
+  const x = Math.abs(wanted);
+  const band = capacity * 0.26 * active;
+  if (x <= capacity - band) return wanted;
+  if (x >= capacity + band) return Math.sign(wanted) * capacity;
+  const left = capacity + band - x;
+  return Math.sign(wanted) * (capacity - (left * left) / (4 * band));
 }
 
 // Reacción del canto de un esquí por kg de esquiador. El radio de cotas
@@ -602,7 +695,7 @@ function react(s, k, sideGravity, legs) {
     const groove = legs.grip(s, k, tilt, support, slip);
     capacity *= 1 + legs.active * (1 - s.brake) * (0.32 * groove - 0.09 * Math.abs(engage));
   }
-  const force = limit(w * request, capacity);
+  const force = traction(w * request, capacity, legs?.active ?? 0);
   const slide = Math.abs(Math.sin(angle));
   // Trabajo de la fuerza transversal y resistencia de la nieve desplazada
   // por ambas colas en cuña. La segunda disminuye al pivotar en paralelo.
@@ -620,7 +713,7 @@ function react(s, k, sideGravity, legs) {
     // El pivote ya está en la reacción del esquí. Si volviera a alimentar
     // la deriva, el esquiador no podría recuperar agarre al aflojar el giro.
     const curve = carve - sideGravity * hold;
-    k.excess = mix(k.excess, curve - limit(curve, capacity / w), legs.active);
+    k.excess = mix(k.excess, curve - traction(curve, capacity / w, legs.active), legs.active);
   }
 }
 
@@ -647,9 +740,18 @@ function rotateSkis(s, legs) {
     max += 0.19 * s.brake * legs.active * legs.parallel;
   }
   const angle = damp(s.skiAngle, limit(attack, max), 8 * s.condition.bite + 2.5);
-  s.skiAngle = legs
-    ? mix(angle, s.skiAngle + limit(angle - s.skiAngle, (3.8 + legs.retract) * STEP), legs.active)
-    : angle;
+  const rate = 3.8 + (legs?.retract ?? 0);
+  // Aunque se suelte el mando en el aire, las tablas cruzadas necesitan
+  // tiempo para recuperar la dirección de marcha al volver a apoyar.
+  const effort = Math.max(legs?.active ?? 0, smooth(s.cooldown / 0.17));
+  const pivotRate = limit((angle - s.skiAngle) / STEP, rate);
+  if (effort) {
+    // Recoger el esquí de dentro facilita el pivote. Al soltar un freno
+    // paralelo hay que invertir la rotación antes de cerrar las colas.
+    const acceleration = 44 + 19 * (legs?.retract ?? 0);
+    s.pivotRate += limit(pivotRate - s.pivotRate, acceleration * STEP);
+  } else s.pivotRate = pivotRate;
+  s.skiAngle = limit(mix(angle, s.skiAngle + s.pivotRate * STEP, effort), 1.25);
 }
 
 function glide(s, cf, sf, cr, sr, input) {
@@ -732,4 +834,5 @@ export function simulate(s, input) {
     fly(s);
   }
   flexion(s);
+  moveBody(s, s.flight && !s.airborne ? STEP * (1 - s.flight.until) : STEP);
 }

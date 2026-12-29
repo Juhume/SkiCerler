@@ -103,31 +103,39 @@ export class SkiRun {
     return this.clock + this.penalty;
   }
   record() {
+    // Se guardan los gestos ya resueltos a 10 Hz. Se conservan las
+    // columnas 7 y 8 de distancia y penalización para los parciales.
     const v = this;
     this.history.push(
       [
         v.x,
         v.y,
         v.z,
-        v.yaw + v.airTurn,
+        v.yaw,
         v.pitch,
         v.bank,
-        v.crouch,
+        v.seat,
         v.d,
         v.penalty,
         v.roll,
-        v.skiAngle,
+        v.skiAngle + v.airTurn,
         v.brake,
-        v.flex,
+        v.balance,
         v.pressure,
         v.edge,
         v.stance,
         v.lead,
         v.wedge,
-        v.pole,
-        v.impact,
-        v.airborne ? 1 : 0,
+        v.swing,
+        v.sweep,
+        v.height,
         v.fore,
+        v.fold,
+        v.counter,
+        v.gaze,
+        v.reach,
+        v.bootRise,
+        v.spread,
       ].map((n) => Math.round(n * 1000) / 1000)
     );
   }
@@ -237,6 +245,7 @@ export function ghostAt(history, t) {
     b = history[i + 1];
   if (!a || !b) return null;
   const at = (j) => mix(a[j] || 0, b[j] || 0, k);
+  const body = a.length >= 28 && b.length >= 28;
   return {
     x: at(0),
     y: at(1),
@@ -245,22 +254,33 @@ export function ghostAt(history, t) {
     speed: 10 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
     pitch: at(4),
     bank: at(5),
-    crouch: at(6),
+    crouch: body ? 0 : at(6),
     d: at(7),
     penalty: at(8),
     roll: at(9),
     skiAngle: at(10),
     brake: at(11),
-    flex: at(12),
+    flex: body ? 0 : at(12),
     pressure: at(13),
     edge: at(14),
     stance: at(15),
     lead: at(16),
     wedge: at(17),
-    pole: at(18),
-    impact: at(19),
-    airborne: at(20) > 0.5,
+    pole: body ? 0 : at(18),
+    impact: body ? 0 : at(19),
+    airborne: body ? at(20) > 0 : at(20) > 0.5,
+    height: body ? at(20) : 0,
     fore: at(21),
+    seat: body ? at(6) : undefined,
+    balance: body ? at(12) : undefined,
+    swing: body ? at(18) : undefined,
+    sweep: body ? at(19) : undefined,
+    fold: body ? at(22) : undefined,
+    counter: body ? at(23) : undefined,
+    gaze: body ? at(24) : undefined,
+    reach: body ? at(25) : undefined,
+    bootRise: body ? at(26) : undefined,
+    spread: body ? at(27) : undefined,
   };
 }
 

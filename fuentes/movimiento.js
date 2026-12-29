@@ -1,4 +1,5 @@
 import { clamp, mix, wrap } from './dem.js';
+import { bodyFields } from './cuerpo.js';
 import { STEP, sampleFlight } from './dinamica.js';
 
 // Interpolar entre dos estados físicos ya resueltos. A 90 Hz una imagen
@@ -42,6 +43,7 @@ const fields = [
   'tuck',
   'turn',
   'wedge',
+  ...bodyFields,
 ];
 const footFields = ['x', 'z', 'rise', 'bump', 'slip', 'edge', 'force', 'weight', 'bend', 'yaw'];
 const pose = () => ({ left: { side: -1 }, right: { side: 1 } });
@@ -66,6 +68,7 @@ export class RideMotion {
   remember(s) {
     this.tick = s.ticks + 1;
     const prev = this.before;
+    prev.airborne = s.airborne;
     for (const k of fields) prev[k] = s[k];
     for (const k of footFields) {
       prev.left[k] = s.left[k];
@@ -80,13 +83,17 @@ export class RideMotion {
     for (const k of fields) out[k] = mix(p[k], s[k], t);
     out.yaw = angle(p.yaw, s.yaw, t);
     out.freeSki = s.freeSki;
+    out.wasJump = s.wasJump;
     out.next = s.next;
     out.snow = s.snow;
     out.condition = s.condition;
     const f = s.flight;
     if (f) {
       if (s.airborne || t < f.until) {
-        sampleFlight(f, t, out);
+        // El contador anterior se conserva al esquiar después de aterrizar.
+        // Un nuevo salto empieza desde cero, incluso entre dos muestras.
+        out.airDistance = (p.airborne ? p.airDistance : 0) + sampleFlight(f, t, out);
+        out.airTime = (p.airborne ? p.airTime : 0) + t * STEP;
         out.airborne = true;
         out.height = Math.max(0, out.y - s.snow.contactHeight(out.x, out.z));
       } else {
@@ -95,6 +102,8 @@ export class RideMotion {
         out.y = mix(f.touchY, s.y, u);
         out.z = mix(f.touchZ, s.z, u);
         out.speed = s.speed;
+        out.airTime = s.airTime;
+        out.airDistance = s.airDistance;
         out.height = 0;
         out.airborne = false;
       }

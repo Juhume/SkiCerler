@@ -22,7 +22,7 @@ Abre **Jornada** o pulsa **J**. Sube en El Molino y baja por Mirador hasta Cota 
 
 **Cómo mantener velocidad.** Toca la flecha para corregir y mantenla para cargar el esquí exterior. En una curva amplia añade **Mayús** sin soltar la flecha. Al suavizar el giro puedes volver a apoyar el canto. Para frenar en cuña pulsa ↓. Si ya llevas velocidad, combina ↓ con un giro decidido para derrapar en paralelo.
 
-**Cómo recibir un salto.** Mantén **Espacio** y suelta para despegar. En el aire, suelta la dirección y mantén **↑** para recoger las piernas y orientar los esquís. En móvil usa **Impulso** y en mando el gatillo derecho.
+**Cómo probar el salto.** En Cogulla, pulsa **C** para ver al esquiador desde atrás. Toca y suelta **Espacio** para dar un salto corto. En la siguiente recta, mantén la tecla medio segundo y suelta. Mira cómo se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. En el aire suelta el giro y mantén **↑** para preparar la recepción. En pantalla táctil usa **Salto** e **Impulso** y en mando, **A** y **RT**.
 
 **Recuerdo de la jornada.** Tras tu primera bajada abre **Mi jornada → Postal → Descargar PNG**. El navegador dibuja tu mapa y tus cifras. En la portada de **Descenso** prueba también a recorrer el perfil de las cuatro pistas para localizar sus tramos más empinados.
 
@@ -42,7 +42,7 @@ npm test
 
 Después abre `index.html` directamente en el navegador. Para servir la versión ligera de la web, ejecuta `npm run build:web` y publica el contenido de `dist/`. Con `node pruebas/integridad_web.mjs` puedes comparar los datos de las dos ediciones. Los archivos generados se pueden volver a crear para cualquier versión. Si cambias de versión con Git, repite estos pasos antes de abrir el juego.
 
-Para comprobar los encuadres de Travesía en horizontal y vertical usa `npm run test:travesia`. Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. El ensayo `npm run test:valle` recorre la ruta a El Molino con las tres nieves. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
+Para comprobar los cambios de apoyo y repetir los 360 saltos en las cuatro pistas, ejecuta `npm run test:gesto`. Para comprobar los encuadres de Travesía en horizontal y vertical usa `npm run test:travesia`. Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. El ensayo `npm run test:valle` recorre la ruta a El Molino con las tres nieves. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
 
 El repositorio incluye los 224 mosaicos, los datos preparados, los modelos, el motor WebAssembly y el código editable. La compilación normal funciona sin los vuelos originales, Blender, Python ni un servidor web. El cuaderno de decisiones y la comparación de velocidad conservan los originales de sus imágenes y vídeos.
 

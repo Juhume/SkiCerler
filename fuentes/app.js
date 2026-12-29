@@ -137,7 +137,7 @@ class App {
     return this.recordName(this.course.def);
   }
   recordName(circuit, mode = this.mode, snow = this.surface) {
-    return ['ski4', circuit.slug, mode, snow].join('.');
+    return ['ski5', circuit.slug, mode, snow].join('.');
   }
   get seriesKey() {
     return ['virajes', this.course.def.slug, this.mode, this.surface].join('.');
@@ -165,7 +165,8 @@ class App {
       surface,
       record: this.records[this.recordName(this.course.def, mode, surface)],
       turns: this.seriesFor('virajes.' + key),
-      prior: readData('ski3.' + key, null)?.time,
+      prior: readData('ski4.' + key, null)?.time,
+      earlier: readData('ski3.' + key, null)?.time,
       rolling: readData('ski2.' + key, null)?.time,
       legacy: readData(slug + '.' + mode, null)?.time,
     };
@@ -997,7 +998,7 @@ class App {
     if (type === 'land') {
       this.audio.hit(type, true, s.impact);
       this.input.buzz(s.impact, true);
-      if (s.freeSki || this.feedbackTime > 0) return;
+      if ((s.freeSki && !s.wasJump) || this.feedbackTime > 0) return;
       const sideways = Math.abs(info.alignment) > 25 * DEG;
       const clean = s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035;
       const label = sideways
@@ -1008,7 +1009,7 @@ class App {
             ? 'Recepción limpia'
             : 'Salto';
       this.feedback(
-        label + ' · ' + fmt(info.distance) + ' m',
+        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : fmt(info.distance) + ' m'),
         sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }

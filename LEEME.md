@@ -117,13 +117,15 @@ Los 41 itinerarios reúnen 57 de los 131 ejes de pista del inventario y se solap
 
 **Parciales.** Una contrarreloj sin puertas perdidas ni rescates puede mejorar cualquiera de los tres tramos, aunque el total sea más lento. Tras la meta, **Repetir bajada** vuelve a la salida. **Practicar** carga la entrada a la puerta recomendada. Los ensayos se quedan fuera de las marcas. En **Mis marcas** cambiar de ayuda o nieve solo filtra los resultados hasta que decidas competir.
 
-**Marcas.** Las contrarrelojes de la 1.5 estrenan una clasificación por el cambio de física. Puedes consultar el tiempo anterior en **Mis marcas** al seleccionar la misma pista, ayuda y nieve en el mismo navegador. El fantasma y las comparaciones de parciales usan la física actual.
+**Marcas.** Los cambios de apoyo y de impulso afectan a los tiempos. En **Mis marcas** puedes consultar el crono anterior en la misma pista, ayuda, nieve y navegador. Al competir, el fantasma y los parciales usan la física actual.
 
 Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. En una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo. Las barras **I** y **D** indican el reparto de apoyo y se vacían al despegar. Puedes ocultarlas en **Sonido y preferencias**.
 
 **Corregir la trazada.** Si vas rápido, da un toque corto a la flecha o al botón de giro. Mantén la dirección para llevar el esquí al canto. Con **Mayús**, la palanca o el arrastre eliges la intensidad directamente. Para detenerte en paralelo, combina un giro firme y freno cuando ya lleves velocidad. En contrarreloj, **Conducido** indica que el canto se ha asentado con poco deslizamiento lateral.
 
-**Recibir un salto.** Mantén **Espacio** o **Salto** y suelta. En el aire, suelta el giro y recoge las piernas con **↑**, **Impulso** o **RT**. El gesto permite orientar los esquís y reducir el golpe de la recepción. Si mantienes la dirección recibirás más de lado y perderás velocidad.
+**Recibir un salto.** En una recta, mantén **Espacio**, **Salto** o **A** y suelta. La barra se llena en medio segundo. Un toque breve produce un salto pequeño. Si estás frenando o los esquís derrapan, tienes menos apoyo para despegar. El marcador indica la distancia horizontal y, en un salto casi en el sitio, el tiempo de vuelo.
+
+Cuando ya estés en el aire, suelta la dirección y recoge las piernas con **↑**, **Impulso** o **RT** para alinear los esquís. Si llegas de lado, perderás más velocidad. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
 
 Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
 

@@ -362,3 +362,20 @@ Revisión local posterior a la [1.5.0](VERSIONES.md#v150). [Pruebas de la experi
 | Preparar la salida | Calcular el terreno del punto elegido mientras se consulta el mapa. En escritorio, si llegan 16 cuadros regulares y hay margen, adelantar un paso de calidad antes de moverse. | Preparar siempre Cogulla, forzar la resolución nativa o alargar el tiempo de espera fijo en todas las salidas. |
 | Dibujo por CPU | Rasterizar la malla de sombra con el módulo de WebAssembly ya incluido. Mantener una implementación equivalente en JavaScript para la comprobación y el respaldo. | Seguir con una silueta esquemática, duplicar el motor gráfico o desactivar las sombras al bajar la calidad. |
 | Colores de pista | Ajustar las cinco discrepancias de clasificación al compilar y conservar los ejes y los atributos de origen. Separar coincidencias de nombre, variantes y pendientes. | Editar la copia original, asignar las pistas por proximidad sin comprobarlas o dar por equivalente cada tramo y cada pista. |
+
+## Apoyos, impulso y recepción
+
+Revisión de la física posterior a la 1.6.0. El criterio de juego es poder prever el movimiento al cambiar de dirección o despegar, incluso con una cadencia de dibujo irregular.
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Construir el movimiento | Resolver a 120 Hz la posición de las articulaciones a partir del apoyo, la velocidad y el relieve. El mismo gesto sirve para el modelo, la sombra y la cámara. | Reproducir clips grabados, usar una simulación completa de cuerpos rígidos o suavizar la imagen al dibujar. |
+| Entrada y salida del giro | Limitar la aceleración de los tobillos y el pivote de las tablas. La mirada anticipa, el apoyo exterior aumenta y la cadera cruza después. | Invertir de golpe la inclinación al cambiar de tecla, retrasar todo el mando o acercar al jugador al eje de pista. |
+| Brazos y bastones | Recuperar la palada desde el punto en que se interrumpe, adelantar una mano al iniciar el giro y abrir los brazos al perder apoyo. | Reiniciar los brazos en reposo al frenar o alternarlos según un reloj fijo. |
+| Momento del despegue | Despegar al soltar. La carga alcanza su máximo en medio segundo y el apoyo, el derrape y el freno modifican el impulso. | Introducir una espera para completar una animación, dar siempre el mismo impulso o seguir acumulándolo al mantener la tecla. |
+| Movimiento en vuelo | Extender las piernas antes de recoger los esquís, limitar su recorrido según el hueco disponible y dejar que el jugador oriente las tablas. La trayectoria sigue la gravedad y el arrastre. | Elevar todo el cuerpo como un bloque, girar al esquiador entero en el aire o dirigir el vuelo con las flechas. |
+| Preparar la caída | Estimar el tiempo de llegada, orientar las tablas hacia la pendiente y dejar que la rodilla absorba el golpe antes que el tronco. Llegar cruzado disipa más velocidad. | Empezar el gesto al tocar la nieve, alinear los esquís siempre o aplicar una penalización fija. |
+| Encuadre | Dar a la nieve más peso en el seguimiento exterior para ver la separación de las tablas. Mantener el horizonte y el campo de visión de la opción estable. | Seguir cada centímetro de altura, exagerar la parábola o añadir sacudidas y zoom. |
+| Información al saltar | En libre, enseñar la carga y la recepción cuando se pide el salto. Reservar los segundos para vuelos muy cortos en distancia. | Anunciar todas las rasantes, ocultar la carga o dar puntos por cada vuelo. |
+| Marcas | Conservar el tiempo anterior como histórico y usar solo la física actual para competir con un fantasma. | Mezclar los tiempos, borrar los antiguos o mantener dos motores de simulación. |
+| Cruces en montaña libre | Compartir el lado de paso mientras ambos esquiadores siguen el mismo tramo en el mismo sentido. Respetar el espacio entre árboles y comprobar las colisiones. | Interpretar la distancia acumulada como posición en la pista, apartar al jugador o desactivar las colisiones. |

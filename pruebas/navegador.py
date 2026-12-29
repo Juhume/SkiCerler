@@ -877,6 +877,7 @@ def sensation():
        Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[null,pad]});
        localStorage.setItem('cerler.v1.cogulla.libre',JSON.stringify({time:122.37}));
        localStorage.setItem('cerler.v1.ski2.cogulla.libre.dura',JSON.stringify({time:91.2}));
+       localStorage.setItem('cerler.v1.ski4.cogulla.libre.dura',JSON.stringify({time:82.19}));
        localStorage.setItem('cerler.v1.ski3.cogulla.libre.dura',JSON.stringify({time:85.41}));
     }""")
     click("#tune")
@@ -888,9 +889,9 @@ def sensation():
     click(".prefs summary")
     click('[data-toggle="sound"]')
     assert state("a.audio.enabled")
-    assert state("a.recordKey") == "ski4.cogulla.libre.dura"
+    assert state("a.recordKey") == "ski5.cogulla.libre.dura"
     assert state(
-        "a.legacy===122.37 && a.rollingStart===91.2 && a.priorPhysics===85.41 && !a.best"
+        "a.legacy===122.37 && a.rollingStart===91.2 && a.priorPhysics===82.19 && a.category(a.mode,a.surface).earlier===85.41 && !a.best"
     )
     assert state("!a.showMeter && a.meter.panel.hidden")
     if state("!!a.render.gpu"):
@@ -1017,6 +1018,7 @@ def sensation():
     assert "Versión anterior" in page.locator("#dialog").inner_text()
     assert "Salida lanzada" in page.locator("#dialog").inner_text()
     assert "Física anterior" in page.locator("#dialog").inner_text()
+    assert "Giros anteriores" in page.locator("#dialog").inner_text()
     click("#dialog .close")
     page.reload()
     startup()

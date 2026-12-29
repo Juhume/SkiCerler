@@ -25,6 +25,7 @@ export class Sports {
       lightSkier(this.player.mesh, render.u, true, this.player.rigging);
     } else this.player.mask = render.shadow;
     this.ghost = new Athlete(true);
+    this.ghost.anticipate = true;
     this.changeCourse(course);
   }
   setLighting(light) {
@@ -180,23 +181,27 @@ export class Sports {
       }
     }
     this.sign.toggleAttribute('hidden', !visible);
-    const jumping = !s.freeSki && (s.airborne || s.charge > 0.05);
+    // En libre, dejar las rasantes naturales sin avisos. El jugador que
+    // pide un salto sí puede medir la carga y saber cuándo soltar.
+    const jumping = s.airborne ? !s.freeSki || s.wasJump : s.charge > 0.05;
     this.stick(input?.drag ?? null);
     this.overlay.toggleAttribute('hidden', !jumping);
     if (jumping) {
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.clearRect(0, 0, 240, 64);
-      const value = s.airborne ? Math.min(1, s.airTime / 0.83) : Math.min(1, s.charge / 0.5);
+      const value = Math.min(1, s.charge / 0.5);
       const x = 120,
         y = 46;
-      c.beginPath();
-      c.roundRect(x - 48, y, 96, 6, 3);
-      c.fillStyle = '#1a2e47a1';
-      c.fill();
-      c.beginPath();
-      c.roundRect(x - 48, y, 96 * value, 6, 3);
-      c.fillStyle = s.airborne ? '#fff' : '#ff643d';
-      c.fill();
+      if (!s.airborne) {
+        c.beginPath();
+        c.roundRect(x - 48, y, 96, 6, 3);
+        c.fillStyle = '#1a2e47a1';
+        c.fill();
+        c.beginPath();
+        c.roundRect(x - 48, y, 96 * value, 6, 3);
+        c.fillStyle = '#ff643d';
+        c.fill();
+      }
       c.textBaseline = 'bottom';
       c.textAlign = 'center';
       c.font = '650 13px Inter,sans-serif';
@@ -204,7 +209,13 @@ export class Sports {
       c.shadowBlur = 5;
       c.fillStyle = '#fff';
       c.fillText(
-        s.airborne ? s.airDistance.toFixed(1).replace('.', ',') + ' m de vuelo' : 'Suelta para saltar',
+        s.airborne
+          ? (s.airDistance < 1 && s.speed < 4
+              ? s.airTime.toFixed(1).replace('.', ',') + ' s'
+              : s.airDistance.toFixed(1).replace('.', ',') + ' m') + ' de vuelo'
+          : value === 1
+            ? 'Suelta · Carga máxima'
+            : 'Suelta para saltar',
         x,
         y - 6
       );

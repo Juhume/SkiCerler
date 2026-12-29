@@ -1,0 +1,288 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { RiderRig } from '../fuentes/articulacion.js';
+import { Athlete } from '../fuentes/esquiador.js';
+import { Rig } from '../fuentes/camara.js';
+import { bodyFields, bootLift } from '../fuentes/cuerpo.js';
+import { CIRCUITS } from '../fuentes/circuitos.js';
+import { Course, PreparedSnow } from '../fuentes/pista.js';
+import { snapshot, SNOWS } from '../fuentes/dinamica.js';
+import { ghostAt, SkiRun, STEP } from '../fuentes/esqui.js';
+import { plane } from './plano.mjs';
+
+const rider = new Athlete();
+rider.enableMaterials();
+rider.anticipate = true;
+rider.rigging = new RiderRig(rider);
+const near = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, a + ' frente a ' + b);
+
+// Quitar solo el avance del esquiador. Un giro espurio de todo el modelo
+// sigue apareciendo en el desplazamiento del casco, las manos y los esquís.
+function joints(s) {
+  rider.pose(s, true);
+  const base = new Vector3(s.x, s.y, s.z);
+  const p = rider.joints.map((k) => k.clone().applyMatrix4(rider.transform).sub(base));
+  near(p[0].distanceTo(p[1]), 0.505);
+  for (const k of [3, 10]) {
+    near(p[k].distanceTo(p[k + 1]), 0.447);
+    near(p[k + 2].distanceTo(p[k + 3]), 0.3);
+    near(p[k + 3].distanceTo(p[k + 4]), 1.24);
+  }
+  assert.ok(p[9].distanceTo(p[16]) > 0.115);
+  return p;
+}
+
+function sequence(s, input) {
+  const frames = [];
+  let previous,
+    peak = 0,
+    impact,
+    hits = 0,
+    launches = 0;
+  let head = 0,
+    hand = 0,
+    knee = 0,
+    pole = 0;
+  s.event = (event, info) => {
+    if (event === 'jump') launches++;
+    if (event === 'land') {
+      hits++;
+      impact = { ...info, tick: s.ticks - 1 };
+    }
+  };
+  for (let i = 0; i < 288; i++) {
+    s.step(input(i));
+    peak = Math.max(peak, s.height);
+    const p = joints(s);
+    if (previous) {
+      const gap = (k) => p[k].distanceTo(previous[k]);
+      head = Math.max(head, gap(2));
+      hand = Math.max(hand, gap(6), gap(13));
+      knee = Math.max(knee, gap(4), gap(11));
+      pole = Math.max(pole, gap(7), gap(14));
+    }
+    frames.push({
+      seat: s.seat,
+      hip: rider.joints[0].y,
+      lift: bootLift(s),
+      gap: s.height + bootLift(s),
+      fold: s.fold,
+      shift: s.balance,
+      edge: s.edge,
+      weight: s.pressure,
+      gaze: s.gaze,
+      yaw: s.yaw,
+      air: s.airborne,
+    });
+    previous = p;
+  }
+  assert.ok(
+    head < 0.045 && hand < 0.06 && knee < 0.048 && pole < 0.08,
+    JSON.stringify({ head, hand, knee, pole })
+  );
+  return { frames, impact, peak, head, hand, hits, launches };
+}
+
+const pole = sequence(plane(0, 1), (i) => ({ tuck: i < 142, brake: i >= 142 && i < 167 }));
+const change = sequence(plane(17, 12), (i) => ({
+  steer: i < 10 ? 0 : i < 102 ? 1 : i < 209 ? -1 : 0,
+  digital: true,
+}));
+const after = change.frames.slice(102);
+const eyes = after.findIndex((s) => s.gaze < 0);
+const skis = after.findIndex((s) => s.edge < 0);
+const weight = after.findIndex((s) => s.weight < 0.5);
+const hips = after.findIndex((s) => s.shift < 0);
+assert.ok(eyes > 0 && eyes < skis && skis < weight && weight < hips && hips * STEP < 0.43);
+sequence(plane(21, 15), (i) => ({ steer: i < 70 ? 0.43 : i < 174 ? 1 : 0, brake: i >= 70 && i < 174 }));
+const jump = (ticks, extra = () => ({}), s = plane(15, 12)) => {
+  const result = sequence(s, (i) => ({ jump: i >= 102 - ticks && i < 102, ...extra(i) }));
+  assert.equal(result.launches, 1);
+  assert.equal(result.hits, 1);
+  assert.ok(result.frames[102].air && !result.frames[101].air);
+  return result;
+};
+const short = jump(9),
+  medium = jump(30),
+  full = jump(66),
+  held = jump(95);
+assert.ok(short.peak < medium.peak && medium.peak < full.peak);
+near(held.peak, full.peak);
+assert.ok(short.impact.time > 0.29 && full.impact.time < 0.8);
+const crossed = jump(66, (i) => ({ steer: i >= 102 && i < 175 ? 1 : 0 }), plane(18, 13, 9));
+const tucked = jump(66, (i) => ({ tuck: i >= 102 }));
+assert.ok(tucked.impact.loss < full.impact.loss && crossed.impact.loss > full.impact.loss);
+const f = full.frames,
+  t = full.impact.tick;
+assert.ok(f[101].seat > f[116].seat + 0.5 && f[140].seat > f[116].seat + 0.4);
+assert.ok(f[t - 1].hip > f[146].hip + 0.075);
+assert.ok(Math.min(...f.slice(t, t + 26).map((p) => p.hip)) < f[t].hip - 0.085);
+// Al despegar se extienden las piernas antes de que los pies suban.
+// En la recepción se flexionan las rodillas antes de que el tronco ceda.
+assert.ok(f[111].lift < -0.07 && f[142].lift > 0.095 && f.every((p) => p.gap >= 0));
+const settle = f.slice(t, t + 48);
+const lowest = settle.reduce((index, p, i) => (p.hip < settle[index].hip ? i : index), 0);
+const bent = settle.reduce((index, p, i) => (p.fold > settle[index].fold ? i : index), 0);
+assert.ok(lowest > 5 && lowest < 24 && bent > lowest && bent < 36);
+assert.ok(settle[bent].fold > f[t].fold + 0.04 && f[t + 72].hip > settle[lowest].hip + 0.09);
+
+// El primer fotograma de un segundo salto no hereda los metros ni los
+// segundos de la recepción anterior, aunque caiga entre pasos de física.
+const twice = plane(15, 12);
+twice.advance(0.55, { jump: true });
+twice.advance(1.3, {});
+assert.equal(twice.jumps, 1);
+twice.advance(0.5, { jump: true });
+assert.ok(twice.airDistance > 8);
+twice.advance(1.5 * STEP, {});
+const start = twice.visiblePose();
+assert.ok(start.airborne && start.airDistance > 0 && start.airDistance < 0.1);
+near(start.airTime, 0.5 * STEP);
+twice.advance(1.2, {});
+assert.equal(twice.jumps, 2);
+const braking = jump(66, () => ({ brake: true }), plane(18, 16));
+assert.ok(braking.peak < full.peak);
+jump(66, (i) => ({ steer: i > 10 && i < 144 ? -0.85 : 0 }), plane(16, 13, -6));
+for (const [pitch, roll] of [
+  [0, 7],
+  [-12, -1],
+]) {
+  const still = jump(66, () => ({}), plane(0, pitch, roll));
+  near(still.impact.distance, 0);
+  assert.ok(still.frames.every((p) => Math.abs(p.yaw) < 1e-8));
+}
+const crest = sequence(
+  plane(22, 0, 0, 'pista', (_, z) => -1.6 * (1 + Math.tanh((-z - 16) / 2.8))),
+  (i) => ({ jump: i < 92 })
+);
+assert.equal(crest.launches, 0);
+assert.equal(crest.hits, 1);
+
+// Desde atrás debe distinguirse el vuelo sobre el terreno, incluso con
+// el formato vertical. Una cámara rígida anclada a los pies lo ocultaría.
+for (const [width, height] of [
+  [1280, 720],
+  [390, 800],
+]) {
+  const s = plane(15, 12);
+  const camera = new Rig({});
+  camera.resize(width, height);
+  let launch, high, last;
+  for (let i = 0; i < 230; i++) {
+    s.advance(STEP, { jump: i >= 36 && i < 102 });
+    const p = s.visiblePose();
+    camera.ski(p, STEP, true, i === 0);
+    const y = p.y + bootLift(p);
+    const foot = camera.project(p.x, y, p.z),
+      head = camera.project(p.x, y + 1.75, p.z);
+    assert.ok(foot && foot.y < height - 34 && head && head.y > 65);
+    if (i === 98) launch = foot.y;
+    if (i === 142) high = foot.y;
+    if (last !== undefined) assert.ok(Math.abs(foot.y - last) < 10);
+    last = foot.y;
+  }
+  assert.ok(launch - high > height * 0.06);
+}
+
+// Una recepción diagonal debe disipar energía. Un toque breve con poco
+// agarre también dispara una única recepción aunque apenas haya vuelo.
+const weak = jump(5, () => ({ brake: true }), plane(9, 8, 2, 'dura'));
+assert.ok(weak.impact.time < 0.29);
+for (const v of [0.2, 2, 6, 16]) {
+  const skier = plane(v, -7, 11);
+  let checked = false;
+  skier.event = (event, info) => {
+    if (event !== 'land') return;
+    const flight = skier.flight;
+    const before = Math.hypot(
+      flight.forward + flight.until * flight.df,
+      flight.up + flight.until * flight.du
+    );
+    assert.ok(skier.speed ** 2 + info.normal ** 2 <= before ** 2 + 1e-7);
+    checked = true;
+  };
+  skier.advance(0.5, { jump: true });
+  skier.advance(1.3, { steer: 1 });
+  assert.ok(checked);
+}
+
+// Los cuadros de 144 Hz pueden contener menos de un paso de física.
+// Repetir las mismas pulsaciones con límites temporales idénticos.
+function play(hz) {
+  const s = plane(15, 12);
+  for (const [duration, cmd] of [
+    [0.5, { jump: true }],
+    [0.25, { steer: 1 }],
+    [0.5, { tuck: true }],
+    [0.5, { steer: -1 }],
+  ]) {
+    for (let i = 0; i < hz * duration; i++) {
+      s.advance(Math.min(1 / hz, duration - i / hz), cmd);
+      const frame = s.visiblePose();
+      for (const field of bodyFields) assert.ok(Number.isFinite(frame[field]), field);
+      joints(frame);
+    }
+  }
+  assert.equal(s.ticks, 210);
+  return s;
+}
+const reference = play(120);
+for (const hz of [10, 30, 48, 60, 90, 144]) assert.deepEqual(snapshot(play(hz)), snapshot(reference));
+for (let i = 0; i < reference.history.length - 1; i++) {
+  const pose = ghostAt(reference.history, (i + 0.5) / 10);
+  for (const field of bodyFields) assert.ok(Number.isFinite(pose[field]));
+  joints(pose);
+}
+console.log('Gesto · cambio de canto, bastones, siete frecuencias, salto, freno, rasante y fantasma');
+console.log(
+  'Desplazamiento máximo por paso en mm · mano al frenar, casco en salto recto y cruzado',
+  [pole.hand, full.head, crossed.head].map((n) => +(1000 * n).toFixed(1))
+);
+
+if (process.argv.includes('--pistas')) {
+  const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
+  const paths = get('referencias').paths,
+    snow = get('circuitos');
+  for (const def of CIRCUITS) {
+    const c = new Course(paths, new PreparedSnow(snow[def.id]), def);
+    let landed = 0,
+      natural = 0,
+      head = 0,
+      penetration = 0;
+    for (const v of [8, 16, 24])
+      for (const surface of Object.keys(SNOWS))
+        for (let pos = 1; pos <= 10; pos++) {
+          const s = new SkiRun(c, 'libre', undefined, surface, true);
+          s.place(((c.length - 78) * pos) / 11, v);
+          let last, ground;
+          const steer = (pos % 2 ? 1 : -1) * [0, 0.62, 1][pos % 3];
+          for (let i = 0; i < 320; i++) {
+            const was = s.airborne;
+            s.step({ jump: i < 66, steer: i >= 66 && i < 118 ? steer : 0, tuck: pos % 4 === 0 });
+            assert.equal(s.recovered, 0);
+            if (was && !s.airborne) {
+              assert.equal(ground, undefined);
+              ground = i;
+              landed++;
+              if (!s.wasJump) natural++;
+            }
+            // Inspeccionar todas las poses junto al suelo, también las
+            // rasantes que han despegado antes de que se suelte el botón.
+            if (s.height > 0.3) {
+              last = null;
+              continue;
+            }
+            const p = joints(s);
+            if (last) head = Math.max(head, p[2].distanceTo(last));
+            last = p[2];
+            for (const tip of [...rider.tips, ...rider.tails])
+              penetration = Math.max(penetration, c.snow.height(tip.x, tip.z) - tip.y);
+            if (ground !== undefined && i >= ground + 24) break;
+          }
+        }
+    console.log(def.name, { landed, natural, head, penetration });
+    assert.equal(landed, 90);
+    assert.ok(head < 0.045 && penetration < 0.04);
+  }
+}

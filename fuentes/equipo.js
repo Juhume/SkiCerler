@@ -1204,7 +1204,7 @@ export class Equipment {
   head(b, head, s, flex) {
     if (b.localViewer) b.eye.copy(b.localViewer).sub(head).normalize();
     b.profile = skyline(b, head);
-    const turn = -0.23 * s.edge + 0.15 * s.skiAngle + 0.075 * s.bank;
+    const turn = s.gaze ?? 0.15 * s.skiAngle + 0.075 * s.bank;
     const gaze = V(0.067 * s.bank, 1, 0.154 * flex - 0.13).normalize();
     this.kit.helmet.apply(b, head, ...basis(gaze, V(Math.cos(turn), -0.086 * s.bank, Math.sin(turn))));
   }

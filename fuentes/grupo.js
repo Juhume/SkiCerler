@@ -170,8 +170,18 @@ export class DayParty {
     // Una horquilla puede acercar dos tramos con sentidos opuestos. La
     // proximidad por sí sola no debe empujar a nadie hacia el carril vecino.
     const relative = (s.x - q.x) * cos + (s.z - q.z) * sin;
-    const adjacent = course.def.id !== s.course.def.id || Math.abs(d - s.d) > 26;
-    const separate = adjacent ? smooth((Math.abs(relative) - 2.4) / 4.3) : 0;
+    // En montaña libre la distancia de la sesión no es la de la pista.
+    // Mantener el lado elegido en el mismo tramo, incluso en curva. En
+    // ramales de vuelta se desvanece la maniobra al invertir el rumbo.
+    let shared = course.def.id === s.course.def.id && Math.abs(d - s.d) <= 26 ? 1 : 0;
+    if (
+      s.course.open &&
+      avoid &&
+      s.p?.onPiste &&
+      course.route?.sections.some(([id]) => id === s.p.path?.id)
+    )
+      shared = smooth((Math.cos(s.p.yaw - q.yaw) + 0.4) / 0.8);
+    const separate = (1 - shared) * smooth((Math.abs(relative) - 2.4) / 4.3);
     const change = avoid ? smooth((46 - distance) / 30) * (1 - separate) : 0;
     const active = (1 - park) * (1 - 0.8 * change);
     const width = arc * (2.45 + 0.63 * Math.cos(seed));
@@ -179,7 +189,15 @@ export class DayParty {
     const centre = course.aimAt(d);
     let offset = centre + width * curve;
     const flank = avoid || side;
-    offset = mix(offset, flank * clamp(flank * relative + 3.68, 5.3, 9.3) + 0.4 * curve, change);
+    // Reservar algo más de espacio en el exterior de una curva compartida,
+    // sin rebasar el margen que dejan los árboles en ese lado de la pista.
+    let room = 9.3;
+    if (s.course.open && shared && change) {
+      const row = course.line[Math.round(d / (3 * course.interval))] ?? course.line.at(-1);
+      room = mix(room, Math.min(11.3, row[flank < 0 ? 2 : 3] - 0.9), shared);
+    }
+    const pass = flank * clamp(flank * relative + 3.68, 5.3, room) + 0.4 * curve;
+    offset = mix(offset, pass, change);
     offset = mix(offset, (avoid || side) * (8.1 + 0.55 * Math.cos(seed)), park);
     offset = mix(offset, centre + curve * width * 0.4, separate * smooth((26 - distance) / 13));
     // Las protecciones de pista y las pilonas son las mismas que en el
