@@ -51,6 +51,7 @@ def summarize(row):
     sent = [k["sent"] for k in inputs if "sent" in k]
     return {
         "total": frames(stamps),
+        "submitted": frames(row["submissions"]),
         "after3_5s": frames([t for t in stamps if t >= row["start"] + 3500]),
         "turns": len(inputs),
         "answered": len(sent),
@@ -151,7 +152,9 @@ def main():
     if not 5 <= opts.segundos <= 30:
         parser.error("Usa de 5 a 30 segundos por tramo.")
     width, height = opts.pantalla or ((390, 844) if opts.movil else (1920, 1200))
-    dpr = opts.dpr or (2 if opts.movil else 1)
+    dpr = opts.dpr if opts.dpr is not None else (2 if opts.movil else 1)
+    if min(width, height) <= 0 or not math.isfinite(dpr) or dpr <= 0:
+        parser.error("Las dimensiones y la densidad de pantalla deben ser positivas.")
     env = dict(os.environ)
     if opts.nvidia:
         env.update(__NV_PRIME_RENDER_OFFLOAD="1", __GLX_VENDOR_LIBRARY_NAME="nvidia")

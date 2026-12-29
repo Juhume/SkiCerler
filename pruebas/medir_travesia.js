@@ -28,8 +28,9 @@
   scene.render = function (...args) {
     const result = draw.apply(this, args);
     if (!sample || tour.paused || tour.pending || tour.leg.index !== sample.index) return result;
+    const submitted = performance.now();
     if (turn?.step !== undefined) {
-      turn.sent = performance.now() - turn.event;
+      turn.sent = submitted - turn.event;
       turn = null;
     }
     const last = sample.sizes.at(-1);
@@ -37,6 +38,7 @@
     if (!last || last.width !== width || last.height !== height || last.quality !== this.quality)
       sample.sizes.push({ at: sample.frames.length, width, height, quality: this.quality });
     sample.frames.push(app.lastFrame);
+    sample.submissions.push(submitted);
     return result;
   };
   window.startSkiSample = () => {
@@ -57,6 +59,7 @@
       start: performance.now(),
       distance: tour.position,
       frames: [],
+      submissions: [],
       inputs: [],
       sizes: [],
     };
