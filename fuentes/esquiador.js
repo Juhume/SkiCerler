@@ -556,6 +556,7 @@ export class Athlete extends Batch {
     this.projected = this.joints.map(() => vec());
     this.inverse = new Matrix4();
     this.tails = [vec(), vec()];
+    this.tips = [vec(), vec()];
   }
   shadow(ctx, s) {
     const points = this.projected;
@@ -683,6 +684,7 @@ export class Athlete extends Batch {
       this.joints[k + 5].copy(tail);
       this.joints[k + 6].copy(nose);
       this.tails[i === -1 ? 0 : 1].copy(tail).applyMatrix4(this.transform);
+      this.tips[i === -1 ? 0 : 1].copy(nose).applyMatrix4(this.transform);
     }
   }
   // La cámara permite ver las espátulas y estabiliza el horizonte. Resolver
@@ -767,7 +769,7 @@ export class Athlete extends Batch {
       // Al cambiar de apoyo, la mano del próximo giro se adelanta antes
       // de que la cadera alcance la nueva inclinación. No desplaza el casco.
       const reachAhead =
-        this.journey && !s.airborne
+        this.anticipate && !s.airborne && s.steer
           ? smooth((side * s.steer - 0.045) / 0.58) *
             (1 - smooth((side * bank + 0.02) / 0.52)) *
             (0.32 + 0.68 * smooth((s.fore - 0.445) / 0.095)) *
@@ -842,7 +844,7 @@ export class Powder extends Batch {
     this.mesh.renderOrder = 3;
     this.blend = true;
   }
-  update(flakes, camera) {
+  update(flakes, camera, tipsOnly = false) {
     if (!flakes.length) {
       this.mesh.visible = false;
       return;
@@ -851,6 +853,7 @@ export class Powder extends Batch {
     const m = camera.matrixWorld.elements,
       eye = camera.position;
     for (const a of flakes) {
+      if (tipsOnly && !a.tip) continue;
       const depth = -((a.x - eye.x) * m[8] + (a.y - eye.y) * m[9] + (a.z - eye.z) * m[10]);
       if (depth < 0.42 || depth > 32) continue;
       const t = a.age / a.duration;
@@ -935,7 +938,7 @@ export class Tracks extends Batch {
     this.samples.length = 0;
     this.mesh.visible = false;
   }
-  section(k, tail, brake, soft, load) {
+  section(k, tail, brake, soft, load = 1) {
     const sn = Math.sin(k.yaw),
       cs = Math.cos(k.yaw);
     const edge = Math.sin(k.edge);
@@ -943,7 +946,7 @@ export class Tracks extends Batch {
     const wave = Math.sin(tail.x * 17.3 - tail.z * 14.7);
     // La carga es una fracción del peso total. En apoyo neutro cada
     // patín sostiene la mitad. Al soltar un canto queda un surco más fino.
-    const imprint = this.journey ? Math.sqrt(clamp(load * k.weight * 2, 0, 2.25)) : 1;
+    const imprint = Math.sqrt(clamp(load * k.weight * 2, 0, 2.25));
     const radius =
       (0.053 - 0.026 * Math.abs(edge) + skid * (0.084 + soft * 0.049)) *
       (1 + 0.07 * wave) *

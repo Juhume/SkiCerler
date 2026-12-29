@@ -140,7 +140,7 @@ function six(snow, first, hz) {
   for (let i = 1; i <= 6; i++) {
     const side = i % 2 ? first : -first;
     play(0.5, side < 0 ? 'ArrowLeft' : 'ArrowRight');
-    reference.advance(0.5, { steer: side });
+    reference.advance(0.5, { steer: side, digital: true });
     assert.deepEqual(score(s), [i, i, i, -side], [snow, first, hz, i].join(' · '));
     play(0.5);
     reference.advance(0.5);

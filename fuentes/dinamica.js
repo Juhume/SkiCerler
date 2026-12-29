@@ -50,6 +50,7 @@ const INITIAL = {
   tuck: 0,
   bank: 0,
   steer: 0,
+  keyTime: 0,
   skid: 0,
   airborne: false,
   up: 0,
@@ -110,6 +111,7 @@ export function snapshot(s) {
   const copy = Object.fromEntries(MOTION.map((k) => [k, s[k]]));
   copy.left = { ...s.left };
   copy.right = { ...s.right };
+  if (s.edging) copy.edging = Object.assign(new EdgeControl(), s.edging);
   return copy;
 }
 
@@ -178,6 +180,24 @@ function survey(s) {
   s.slope = Math.atan(s.grade);
 }
 
+// Una tecla tiene dos posiciones. La duración del toque modula el apoyo
+// inicial a velocidad de descenso. El mando, el arrastre y Mayús ya gradúan
+// la fuerza. Al invertir un giro o clavar el freno hace falta todo el canto.
+function steering(s, input, brake) {
+  const steer = limit(input.steer || 0, 1);
+  if (!input.digital || !steer) {
+    s.keyTime = 0;
+    return steer;
+  }
+  const change = steer * s.edge < -0.22;
+  const held = steer * s.keyTime > 0 ? Math.abs(s.keyTime) : 0;
+  const full = 0.21;
+  s.keyTime = Math.sign(steer) * (change || brake || s.airborne ? full : Math.min(full, held + STEP));
+  const speed = smooth((s.speed - 5) / 13);
+  const progress = smooth(Math.abs(s.keyTime) / mix(0.12, full, speed));
+  return steer * (1 - 0.7 * speed * (1 - progress));
+}
+
 function controls(s, input) {
   const v = s.speed;
   s.cooldown = Math.max(0, s.cooldown - STEP);
@@ -210,7 +230,7 @@ function controls(s, input) {
   }
   const brake = clamp(Number(input.brake) || 0, 0, 1);
   const tuck = clamp(Number(input.tuck) || 0, 0, 1) * (1 - brake);
-  const steer = limit(input.steer || 0, 1);
+  const steer = steering(s, input, brake);
   const aim = limit(steer + assist * (1 - 0.88 * Math.abs(steer)), 1);
   s.steer = damp(s.steer, aim, 13);
   s.brake = damp(s.brake, Math.max(brake, automatic), 9);
@@ -330,7 +350,7 @@ function land(s, h) {
     s.maxJump = Math.max(s.maxJump, s.airDistance);
     s.bestAir = Math.max(s.bestAir, s.airTime);
     s.jumps++;
-    s.event('land', { distance: s.airDistance, time: s.airTime, loss, normal });
+    s.event('land', { distance: s.airDistance, time: s.airTime, loss, normal, alignment: off });
   }
 }
 
@@ -350,7 +370,12 @@ export function sampleFlight(f, t, out) {
 
 function fly(s) {
   s.charge = 0;
-  s.angular = damp(s.angular, 1.7 * s.steer, 6.1);
+  // Recoger las piernas tras saltar permite alinear las tablas con el
+  // vuelo al soltar el giro. Solo rota la postura, no el vector velocidad.
+  const align = s.wasJump ? smooth((s.tuck - 0.12) / 0.75) * (1 - smooth(Math.abs(s.steer) / 0.52)) : 0;
+  const unwinding = limit(-4.4 * s.airTurn, 2.2);
+  s.angular = damp(s.angular, mix(1.7 * s.steer, unwinding, align), 6.1 + 8.5 * align);
+  if (align) s.skiAngle = damp(s.skiAngle, 0, align * 6.5);
   s.airTurn = limit(s.airTurn + s.angular * STEP, 1.25);
   const loss = Math.min(1, (drag(s) * STEP) / Math.max(0.001, s.speed));
   const f = (s.flight ??= {});
@@ -439,9 +464,8 @@ function distribute(s, k, weight) {
   k.rearLoad = ends - k.frontLoad;
 }
 
-// Estado de los apoyos del jugador en Jornada. Se activa con los mandos
-// reales, antes de la asistencia. Una bajada automática y los cronos siguen
-// usando el modelo de referencia. Todos comparten las fuerzas y el integrador.
+// Los apoyos se activan al intervenir el jugador, antes de la asistencia.
+// Sin intervención, la guía conserva su trayectoria de referencia.
 export class EdgeControl {
   constructor() {
     this.reset();

@@ -24,7 +24,7 @@ function command(course, s, options = {}) {
   const brake = !options.fast && (speed > 20.3 || Math.abs(arc) * speed > 11);
   const steer = turn < -0.067 ? -1 : turn > 0.067 ? 1 : 0;
   const jumpAt = course.def.jumpAt;
-  return { steer, brake, tuck: !brake, jump: d > jumpAt && d < jumpAt + 10 };
+  return { steer, digital: true, brake, tuck: !brake, jump: d > jumpAt && d < jumpAt + 10 };
 }
 function raceTest(course, mode, kind, surface = 'pista') {
   const run = new SkiRun(course, mode, undefined, surface);
@@ -69,6 +69,8 @@ function raceTest(course, mode, kind, surface = 'pista') {
       retry.startDrill(entry);
       assert.notEqual(retry.left, entry.motion.left);
       assert.notEqual(retry.right, entry.motion.right);
+      assert.notEqual(retry.edging, entry.motion.edging);
+      assert.deepEqual(retry.edging, entry.motion.edging);
       const start = Math.round(entry.clock / STEP);
       const stop = passed[entry.index];
       assert.ok(stop > start);

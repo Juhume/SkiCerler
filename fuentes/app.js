@@ -5,6 +5,7 @@ import { Flight } from './vuelo.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
 import { DayMode } from './jornada.js';
+import { TurnChallenge, supportLabel } from './reto.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
 import { Photo } from './foto.js';
@@ -86,6 +87,7 @@ class App {
     this.company = this.options.company !== false;
     this.mode = this.options.mode === 'libre' ? 'libre' : 'guia';
     this.records = {};
+    this.turnBests = new Map();
     for (const circuit of CIRCUITS)
       for (const mode of ['guia', 'libre'])
         for (const snow of Object.keys(SNOWS)) {
@@ -130,7 +132,21 @@ class App {
     return this.recordName(this.course.def);
   }
   recordName(circuit, mode = this.mode, snow = this.surface) {
-    return ['ski3', circuit.slug, mode, snow].join('.');
+    return ['ski4', circuit.slug, mode, snow].join('.');
+  }
+  get priorPhysics() {
+    return readData(['ski3', this.course.def.slug, this.mode, this.surface].join('.'), null)?.time;
+  }
+  get seriesKey() {
+    return ['virajes', this.course.def.slug, this.mode, this.surface].join('.');
+  }
+  get bestSeries() {
+    const key = this.seriesKey;
+    if (!this.turnBests.has(key)) {
+      const saved = readData(key, 0);
+      this.turnBests.set(key, Number.isSafeInteger(saved) && saved > 0 ? saved : 0);
+    }
+    return this.turnBests.get(key);
   }
   get rollingStart() {
     return readData(['ski2', this.course.def.slug, this.mode, this.surface].join('.'), null)?.time;
@@ -220,8 +236,11 @@ class App {
         : 'Sin ayudas';
     $('#snowName').textContent = 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
     const b = $('#homeBest');
-    b.hidden = this.freeSki || !this.best;
-    if (this.best) b.querySelector('span').textContent = 'Mejor marca  ' + raceTime(this.best.time);
+    b.hidden = this.freeSki ? !this.showTurns || this.bestSeries < 2 : !this.best;
+    if (!b.hidden)
+      b.querySelector('span').textContent = this.freeSki
+        ? 'Mejor serie · ' + this.bestSeries + ' virajes'
+        : 'Mejor marca  ' + raceTime(this.best.time);
   }
   setLight(id) {
     const light = LIGHTS[id];
@@ -268,6 +287,7 @@ class App {
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
     this.pressure = $$('.pressure i');
     this.progress = $('#progressBar b');
@@ -808,6 +828,7 @@ class App {
     this.run = this.day.active
       ? new DayRun(this.course, this.mode, emit, this.surface)
       : new SkiRun(this.course, this.mode, emit, this.surface, this.freeSki);
+    this.challenge.begin(this.day.active ? this.day.log.bestTurns : this.freeSki ? this.bestSeries : 0);
     if (this.day.active) this.day.beginRun();
     else $('#dayHUD').hidden = true;
     this.party = null;
@@ -879,10 +900,19 @@ class App {
     if (type === 'land') {
       this.audio.hit(type, true, s.impact);
       this.input.buzz(s.impact, true);
-      if (s.freeSki) return;
+      if (s.freeSki || this.feedbackTime > 0) return;
+      const sideways = Math.abs(info.alignment) > 25 * DEG;
+      const clean = s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035;
+      const label = sideways
+        ? 'De lado'
+        : info.loss > 0.17
+          ? 'Aterrizaje duro'
+          : clean
+            ? 'Recepción limpia'
+            : 'Salto';
       this.feedback(
-        (info.loss > 0.17 ? 'Aterrizaje duro' : 'Salto') + ' · ' + fmt(info.distance) + ' m',
-        info.loss > 0.17 ? 'bad' : 'good'
+        label + ' · ' + fmt(info.distance) + ' m',
+        sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
     if (type === 'split' && info.n < 2) {
@@ -905,6 +935,11 @@ class App {
       this.previous = this.prior;
       this.last = info;
       this.audio.update(null);
+      if (s.freeSki && s.turns.best > this.bestSeries) {
+        this.turnBests.set(this.seriesKey, s.turns.best);
+        if (!storeData(this.seriesKey, s.turns.best))
+          this.message('Mejor serie disponible hasta cerrar esta ventana.', 4500);
+      }
       if (!s.freeSki && (!this.previous || info.time < this.previous.time)) {
         this.records[this.recordKey] = info;
         if (!storeData(this.recordKey, info))
@@ -914,7 +949,7 @@ class App {
       this.dirty = true;
     }
   }
-  balance(s) {
+  balance(s, edging) {
     const meter = $('#balance');
     meter.toggleAttribute('hidden', !this.technique);
     if (meter.hidden) return;
@@ -922,22 +957,7 @@ class App {
     this.pressure[0].style.transform = 'scaleX(' + support * s.pressure + ')';
     this.pressure[1].style.transform = 'scaleX(' + support * (1 - s.pressure) + ')';
     const grip = $('#grip');
-    const sliding = s.skid > (grip.textContent === 'Derrape' ? 0.35 : 0.54);
-    const state = s.airborne
-      ? 'Vuelo'
-      : s.speed < 0.18
-        ? 'En reposo'
-        : s.pole > 0.31
-          ? 'Bastones'
-          : s.brake > 0.28 && Math.abs(s.steer) < 0.48
-            ? 'En cuña'
-            : sliding
-              ? 'Derrape'
-              : Math.abs(s.edge) > 0.135
-                ? 'En canto'
-                : s.tuck > 0.6
-                  ? 'Posición baja'
-                  : 'Paralelo';
+    const state = supportLabel(s, edging, grip.textContent);
     if (state !== grip.textContent) grip.textContent = state;
     meter.classList.toggle('sliding', state === 'Derrape');
   }
@@ -956,15 +976,16 @@ class App {
       s.clock > (s.drill ? 1.3 : 5.4) ||
         this.feedbackTime > 0 ||
         !$('#notice').hidden ||
-        (this.day.active && (s.approaching || (this.showTurns && s.turns.total > 0)))
+        (this.day.active && s.approaching) ||
+        (s.freeSki && this.showTurns && s.turns.total > 0)
     );
     if (!hint.hidden)
       showText(
         hint.firstElementChild,
         s.drill
           ? 'Práctica · Cruza la puerta ' + (s.drill.index + 1)
-          : this.day.active && this.showTurns
-            ? this.day.hint()
+          : s.freeSki && this.showTurns
+            ? this.challenge.hint()
             : this.input.active
               ? 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar'
               : this.touch
@@ -988,6 +1009,7 @@ class App {
     showText(this.speedValue, speedText(speed));
     this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 200, 0, 1) + ')';
     if (this.day.active) this.day.hud();
+    else if (s.freeSki) this.challenge.update(s);
     if (s.freeSki) return;
     const comparison = $('#comparison'),
       dot = $('#rivalDot');
@@ -1010,7 +1032,7 @@ class App {
     const distance = pose.d / this.course.length;
     this.progress.style.transform = 'scaleX(' + distance + ')';
     this.runner.style.transform = 'translate3d(' + 100 * distance + '%,0,0)';
-    this.balance(pose);
+    this.balance(pose, s.edging);
     showText(
       $('#stageName'),
       s.drill

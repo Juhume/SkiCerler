@@ -231,20 +231,24 @@ export class MountainAudio {
       tone * (614 + 826 * flow + 372 * texture),
       0.032
     );
-    const edge = (channel, k, rough) => {
+    const edge = (channel, k, rough, grip = 0) => {
       const bite = Math.min(1, Math.abs(k.edge)),
         slip = smooth(Math.abs(k.slip) / 5.5);
       const pulse = clamp(0.94 + 7 * k.bump + 0.29 * rough, 0.7, 1.28);
-      const hiss = (0.015 + 0.092 * bite + 0.184 * slip + 0.09 * s.brake) * (0.46 + 0.62 * flow);
+      // Un canto que ha abierto surco corta más limpio que uno que raspa.
+      // La pérdida de apoyo devuelve el ruido ancho al oído de ese lado.
+      const clean = grip * (1 - slip);
+      const hiss =
+        (0.015 + 0.092 * bite * (1 - 0.32 * clean) + 0.184 * slip + 0.09 * s.brake) * (0.46 + 0.62 * flow);
       layer(
         channel,
         hiss * load * k.weight * pulse,
-        tone * (2180 + 920 * bite + 785 * slip + 480 * flow),
+        tone * (2180 + 920 * bite + 785 * slip + 480 * flow - 420 * clean),
         0.021
       );
     };
-    edge(this.left, s.left, l);
-    edge(this.right, s.right, r);
+    edge(this.left, s.left, l, s.edging?.leftGrip);
+    edge(this.right, s.right, r, s.edging?.rightGrip);
     layer(this.powder, 0.28 * load * s.skid * Math.sqrt(s.condition.spray), 510 + 780 * s.skid, 0.063);
 
     if (this.run !== s || this.trails !== trails) {

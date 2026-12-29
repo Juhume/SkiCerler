@@ -10,21 +10,21 @@
     },
     "assisted": {
       "doors": 5,
-      "seconds": 19.91,
+      "seconds": 19.68,
       "penalty": 0,
       "jump_m": 13.7,
       "rescues": 0
     },
     "manual": {
       "doors": 5,
-      "seconds": 20,
+      "seconds": 19.87,
       "penalty": 0,
-      "jump_m": 14.1,
+      "jump_m": 13.8,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 5,
-      "seconds": 21.29,
+      "seconds": 21.2,
       "penalty": 0,
       "jump_m": 14,
       "rescues": 0
@@ -40,23 +40,23 @@
         },
         "assisted": {
           "doors": 5,
-          "seconds": 19.23,
+          "seconds": 19.08,
           "penalty": 0,
           "jump_m": 14.4,
           "rescues": 0
         },
         "manual": {
           "doors": 5,
-          "seconds": 19.31,
+          "seconds": 19.27,
           "penalty": 0,
-          "jump_m": 14.5,
+          "jump_m": 14.3,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 5,
-          "seconds": 20.67,
+          "seconds": 20.38,
           "penalty": 0,
-          "jump_m": 14.4,
+          "jump_m": 14.8,
           "rescues": 0
         }
       },
@@ -70,23 +70,23 @@
         },
         "assisted": {
           "doors": 5,
-          "seconds": 22.28,
+          "seconds": 21.92,
           "penalty": 0,
-          "jump_m": 12.4,
+          "jump_m": 12.2,
           "rescues": 0
         },
         "manual": {
           "doors": 5,
-          "seconds": 22.32,
+          "seconds": 22.08,
           "penalty": 0,
-          "jump_m": 12.5,
+          "jump_m": 12.3,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 5,
-          "seconds": 23.44,
+          "seconds": 23.13,
           "penalty": 0,
-          "jump_m": 12.6,
+          "jump_m": 12.1,
           "rescues": 0
         }
       }
@@ -103,23 +103,23 @@
     },
     "assisted": {
       "doors": 13,
-      "seconds": 100.46,
+      "seconds": 100.41,
       "penalty": 0,
       "jump_m": 12.5,
       "rescues": 0
     },
     "manual": {
       "doors": 13,
-      "seconds": 100.3,
+      "seconds": 100.29,
       "penalty": 0,
-      "jump_m": 13,
+      "jump_m": 12.9,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 13,
-      "seconds": 78.74,
+      "seconds": 80.05,
       "penalty": 0,
-      "jump_m": 14.5,
+      "jump_m": 14.8,
       "rescues": 0
     },
     "conditions": {
@@ -133,23 +133,23 @@
         },
         "assisted": {
           "doors": 13,
-          "seconds": 99.23,
+          "seconds": 99.07,
           "penalty": 0,
           "jump_m": 12.9,
           "rescues": 0
         },
         "manual": {
           "doors": 13,
-          "seconds": 99.03,
+          "seconds": 98.95,
           "penalty": 0,
-          "jump_m": 12.9,
+          "jump_m": 13,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 12,
-          "seconds": 78.83,
+          "seconds": 81.4,
           "penalty": 2,
-          "jump_m": 15.2,
+          "jump_m": 14.3,
           "rescues": 0
         }
       },
@@ -163,23 +163,23 @@
         },
         "assisted": {
           "doors": 13,
-          "seconds": 105.34,
+          "seconds": 105.42,
           "penalty": 0,
-          "jump_m": 12.5,
+          "jump_m": 12.7,
           "rescues": 0
         },
         "manual": {
           "doors": 13,
-          "seconds": 104.96,
+          "seconds": 104.92,
           "penalty": 0,
-          "jump_m": 12.8,
+          "jump_m": 12.9,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 13,
-          "seconds": 86.34,
+          "seconds": 86.87,
           "penalty": 0,
-          "jump_m": 12.4,
+          "jump_m": 12.3,
           "rescues": 0
         }
       }
@@ -196,23 +196,23 @@
     },
     "assisted": {
       "doors": 14,
-      "seconds": 75.84,
+      "seconds": 76.08,
       "penalty": 0,
       "jump_m": 16,
       "rescues": 0
     },
     "manual": {
       "doors": 14,
-      "seconds": 75.41,
+      "seconds": 75.19,
       "penalty": 0,
-      "jump_m": 16.1,
+      "jump_m": 16,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 14,
-      "seconds": 62.99,
+      "seconds": 63.64,
       "penalty": 0,
-      "jump_m": 23.3,
+      "jump_m": 23.4,
       "rescues": 0
     },
     "conditions": {
@@ -226,23 +226,23 @@
         },
         "assisted": {
           "doors": 14,
-          "seconds": 75.31,
+          "seconds": 75.15,
           "penalty": 0,
-          "jump_m": 15.9,
+          "jump_m": 16,
           "rescues": 0
         },
         "manual": {
           "doors": 14,
-          "seconds": 74.74,
+          "seconds": 74.65,
           "penalty": 0,
-          "jump_m": 16.4,
+          "jump_m": 16.1,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 14,
-          "seconds": 63.87,
-          "penalty": 0,
-          "jump_m": 22.4,
+          "doors": 13,
+          "seconds": 64.47,
+          "penalty": 2,
+          "jump_m": 23.1,
           "rescues": 0
         }
       },
@@ -256,23 +256,23 @@
         },
         "assisted": {
           "doors": 14,
-          "seconds": 77.91,
+          "seconds": 77.93,
           "penalty": 0,
           "jump_m": 15.9,
           "rescues": 0
         },
         "manual": {
           "doors": 14,
-          "seconds": 77.1,
+          "seconds": 76.99,
           "penalty": 0,
-          "jump_m": 16,
+          "jump_m": 16.3,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 14,
-          "seconds": 66.87,
+          "seconds": 66.98,
           "penalty": 0,
-          "jump_m": 22.5,
+          "jump_m": 22.2,
           "rescues": 0
         }
       }
@@ -289,23 +289,23 @@
     },
     "assisted": {
       "doors": 17,
-      "seconds": 73.41,
+      "seconds": 73.3,
       "penalty": 0,
       "jump_m": 17.1,
       "rescues": 0
     },
     "manual": {
       "doors": 17,
-      "seconds": 73.28,
+      "seconds": 73.25,
       "penalty": 0,
-      "jump_m": 18.5,
+      "jump_m": 18.2,
       "rescues": 0
     },
     "lateWithoutBraking": {
-      "doors": 15,
-      "seconds": 64.45,
-      "penalty": 4,
-      "jump_m": 41.3,
+      "doors": 13,
+      "seconds": 64.87,
+      "penalty": 8,
+      "jump_m": 41.1,
       "rescues": 0
     },
     "conditions": {
@@ -319,23 +319,23 @@
         },
         "assisted": {
           "doors": 17,
-          "seconds": 72.67,
+          "seconds": 72.63,
           "penalty": 0,
           "jump_m": 17.5,
           "rescues": 0
         },
         "manual": {
           "doors": 17,
-          "seconds": 72.55,
+          "seconds": 72.63,
           "penalty": 0,
-          "jump_m": 17.7,
+          "jump_m": 19.1,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 13,
-          "seconds": 63.78,
-          "penalty": 8,
-          "jump_m": 40.6,
+          "doors": 12,
+          "seconds": 66.78,
+          "penalty": 10,
+          "jump_m": 42.7,
           "rescues": 0
         }
       },
@@ -349,23 +349,23 @@
         },
         "assisted": {
           "doors": 17,
-          "seconds": 75.33,
+          "seconds": 75.24,
           "penalty": 0,
-          "jump_m": 17.1,
+          "jump_m": 17,
           "rescues": 0
         },
         "manual": {
           "doors": 17,
           "seconds": 75.33,
           "penalty": 0,
-          "jump_m": 18.3,
+          "jump_m": 18.5,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 13,
-          "seconds": 67.42,
+          "seconds": 68.38,
           "penalty": 8,
-          "jump_m": 37.6,
+          "jump_m": 37.5,
           "rescues": 0
         }
       }

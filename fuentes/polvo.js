@@ -12,9 +12,11 @@ export class SnowSpray {
     this.flakes = [];
     this.debt = [0, 0];
     this.prevTails = [new Vector3(), new Vector3()];
+    this.prevTips = [new Vector3(), new Vector3()];
+    this.hasTips = false;
     this.wasGrounded = false;
   }
-  step(s, dt, tails) {
+  step(s, dt, tails, tips) {
     const sn = Math.sin(s.yaw),
       cs = Math.cos(s.yaw);
     const flakes = this.flakes;
@@ -25,13 +27,17 @@ export class SnowSpray {
     // En derrape ya hay nieve arrancada por los cantos y prevalece esa nube.
     const wake = smooth((s.speed - 6) / 17) * s.condition.spray * (high ? 1.84 : 0.61);
     let count = 0;
+    this.hasTips = false;
     for (const a of flakes) {
       a.age += dt;
       a.x += a.vx * dt;
       a.y += (a.vy - 4.905 * dt) * dt;
       a.z += a.vz * dt;
       a.vy -= 9.81 * dt;
-      if (a.age < a.duration && a.y > this.snow.height(a.x, a.z)) flakes[count++] = a;
+      if (a.age < a.duration && a.y > this.snow.height(a.x, a.z)) {
+        flakes[count++] = a;
+        if (a.tip) this.hasTips = true;
+      }
     }
     flakes.length = count;
     // Trabajar en metros. Se reparten las partículas a lo largo de los dos
@@ -39,13 +45,21 @@ export class SnowSpray {
     for (const k of [s.left, s.right]) {
       const j = k.side < 0 ? 0 : 1,
         prev = this.prevTails[j],
-        now = tails[j];
+        now = tails[j],
+        nose = tips?.[j],
+        lastNose = this.prevTips[j];
       if (!this.wasGrounded || prev.distanceToSquared(now) > 16) prev.copy(now);
+      if (nose && (!this.wasGrounded || lastNose.distanceToSquared(nose) > 16)) lastNose.copy(nose);
       const volume = Math.min(
         1.7,
         Math.abs(k.slip) * 0.24 + 0.17 * Math.abs(k.edge) + 0.61 * s.impact + 0.39 * s.brake
       );
       const shear = volume * s.condition.spray * Math.sqrt(k.weight);
+      // Si el canto barre nieve de lado, parte del mismo volumen sale por
+      // la espátula. El límite se comparte entre las colas y las puntas.
+      const front = nose
+        ? 0.44 * smooth((Math.abs(k.slip) + 2.4 * s.brake + s.impact - 0.45) / 3.6) * smooth(s.load / 0.65)
+        : 0;
       const trail = wake * (1 - smooth(volume * 4));
       this.debt[j] += dt * s.speed * (0.24 + trail + shear * (high ? 18 : 6));
       const n = s.airborne ? 0 : Math.min(16, Math.floor(this.debt[j]), capacity - count);
@@ -53,26 +67,33 @@ export class SnowSpray {
       for (let m = 0; m < n && flakes.length < capacity; m++) {
         const side = Math.abs(k.force) < 0.65 ? k.side : -Math.sign(k.force);
         const t = (m + roll()) / n;
+        const tip = front > 0 && roll() < front;
+        const from = tip ? lastNose : prev,
+          to = tip ? nose : now;
+        if (tip) this.hasTips = true;
         const lat = side * (0.04 + roll() * 0.1);
         const vx = side * (0.42 + 0.19 * s.speed * roll()) * (0.44 + volume);
-        const vf = s.speed * (0.18 + 0.31 * roll());
+        const vf = s.speed * ((tip ? 0.4 : 0.18) + 0.31 * roll());
         const cloud = roll() < (volume < 0.1 ? 0.23 : 0.38);
+        const radius = cloud
+          ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
+          : 0.007 + roll() * 0.02;
         flakes.push({
-          x: mix(prev.x, now.x, t) + cs * lat,
-          y: mix(prev.y, now.y, t) + 0.028,
-          z: mix(prev.z, now.z, t) + sn * lat,
+          x: mix(from.x, to.x, t) + cs * lat,
+          y: mix(from.y, to.y, t) + (tip ? -0.035 : 0.028),
+          z: mix(from.z, to.z, t) + sn * lat,
           vx: cs * vx + sn * vf,
           vz: sn * vx - cs * vf,
           vy: 0.65 + roll() * (0.65 + 1.47 * volume) + vf * s.grade + vx * s.cross,
           age: 0,
           duration: 0.19 + roll() * 0.32,
-          radius: cloud
-            ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
-            : 0.007 + roll() * 0.02,
+          radius: tip ? radius * 0.48 : radius,
           cloud,
+          tip,
         });
       }
       prev.copy(now);
+      if (nose) lastNose.copy(nose);
     }
     this.wasGrounded = !s.airborne;
   }

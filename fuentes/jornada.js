@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { TrailNetwork, SnowDepot, LEVEL, COLORS } from './red.js';
 import { DayLog, ENTRANCES, transfer } from './forfait.js';
+import { turnGoal } from './reto.js';
 import { ChairTour } from './telesilla.js';
 import { speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
@@ -28,7 +29,7 @@ export class DayMode {
     this.tour = new ChairTour(app);
     this.active = false;
     this.marker = $('#turnMarker');
-    this.series = $('#turnSeries');
+    this.series = app.challenge.box;
     this.turns = Array.from(document.querySelectorAll('#forkDirections button'));
     this.badge();
   }
@@ -402,71 +403,9 @@ export class DayMode {
     a.dirty = false;
   }
   get goal() {
-    return Math.max(3, this.log.bestTurns + 1);
-  }
-  hint() {
-    const a = this.app;
-    const steer = a.input.active
-      ? 'Alterna los giros con la palanca'
-      : a.touch
-        ? 'Gira a ambos lados'
-        : 'Alterna ← y →';
-    return steer + ' · Enlaza ' + this.goal + ' virajes' + (a.touch || a.input.active ? '' : ' · ↓ Frena');
-  }
-  coaching() {
-    const easing = this.app.input.active
-      ? 'Acerca la palanca al centro'
-      : this.app.touch
-        ? 'Acerca el dedo al punto de inicio'
-        : 'Añade Mayús mientras giras';
-    const control =
-      '<p>' +
-      easing +
-      ' para suavizar la curva y conservar velocidad. A cierta velocidad, gira fuerte mientras frenas para derrapar con los esquís en paralelo.</p>';
-    if (!this.app.showTurns) return control;
-    return (
-      control +
-      '<h3>Enlaza ' +
-      this.goal +
-      ' virajes</h3>' +
-      '<p>En una zona ancha, coge velocidad y mantén el giro medio segundo. Suelta y cambia de lado antes de cuatro segundos. Cuenta el giro que haces tú sobre la nieve, también con guía.</p>'
-    );
-  }
-  updateSeries(s, crossing) {
-    const box = this.series;
-    const { current, best, next } = s.turns;
-    if (this.linked && !current) this.seriesUntil = s.clock + 1.8;
-    this.linked = current;
-    // En un cruce manda el destino de la pista. Ocultar las indicaciones
-    // de técnica también durante la salida del cruce y después de un salto.
-    const hide =
-      !this.app.showTurns ||
-      !!crossing ||
-      s.airborne ||
-      this.app.feedbackTime > 0 ||
-      (!current && s.clock >= this.seriesUntil);
-    if (box.hidden !== hide) box.hidden = hide;
-    if (hide) return;
-    const goal = this.goal;
-    const done = current >= goal;
-    box.classList.toggle('achieved', done);
-    put(
-      box.firstElementChild,
-      current
-        ? done
-          ? current + ' seguidos'
-          : current + ' / ' + goal + ' virajes'
-        : 'Mejor serie · ' + best
-    );
-    put(
-      box.children[1],
-      current ? (next < 0 ? 'Ahora a la izquierda' : 'Ahora a la derecha') : 'Vuelve a enlazar'
-    );
-    box.lastElementChild.style.transform = 'scaleX(' + Math.min(current / goal, 1) + ')';
+    return turnGoal(this.log.bestTurns);
   }
   beginRun() {
-    this.series.hidden = true;
-    this.linked = this.seriesUntil = 0;
     $('#dayHUD').hidden = false;
     this.marker.hidden = $('#fork').hidden = true;
     this.lastFork = null;
@@ -476,6 +415,7 @@ export class DayMode {
   branch(course) {
     const a = this.app;
     a.course = a.rig.course = a.sports.course = a.state.track = course;
+    a.sports.spray.snow = course.snow;
     // Se conservan las mallas, sombras, huellas, la estela y los visitantes.
     a.render.raceLine(course);
     this.indicate();
@@ -544,7 +484,7 @@ export class DayMode {
     if (s.clock < this.nextHUD) return;
     this.nextHUD = s.clock + 0.08;
     this.lastSide = choice;
-    this.updateSeries(s, fork || (s.lastJunction && s.d <= s.lastJunction.d + 20));
+    this.app.challenge.update(s, fork || (s.lastJunction && s.d <= s.lastJunction.d + 20));
     if (fork) {
       for (const [i, b] of this.turns.entries()) b.setAttribute('aria-pressed', String(i === choice));
       const pad = a.input.active ? 'LB / RB · ' : a.touch ? 'Toca para elegir · ' : '';

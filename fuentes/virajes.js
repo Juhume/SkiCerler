@@ -14,7 +14,7 @@ function onPiste({ course, p }) {
   return p.error <= mix(line[i][edge], line[i + 1][edge], t);
 }
 
-// Solo observa pasos de física de la Jornada. El mando expresa la intención,
+// Observa los pasos de física en Jornada y Esquí libre. El mando da la intención,
 // el esquí exterior confirma el apoyo y turn mide el cambio real de rumbo.
 export class LinkedTurns {
   constructor() {
