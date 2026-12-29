@@ -1,0 +1,77 @@
+<div id="splash" data-phase="terrain" role="group" aria-label="Cargando Cerler">
+  <div id="liftView" aria-hidden="true">
+    <div id="liftHills">
+      <svg viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Perfil simplificado del MDT05 del IGN, mirando desde Cogulla a la Maladeta. -->
+        <path id="liftRange" fill="#dbe6ed" d="M0 179 85 132 116 161 156 153 197 174 249 119 267 122 290 147 343 115 400 127 421 95 445 97 464 79 495 92 566 58 634 77 650 64 670 78 726 44 798 76 828 60 862 15 882 17 891 31 906 20 944 20 998 51 1030 42 1060 53 1090 49 1144 80 1172 42 1192 43 1259 0 1290 23 1342 27 1391 78 1402 59 1447 47 1481 75 1523 66 1586 95 1599 81V700H0Z"/>
+        <path id="liftRidge" fill="#a5becf" d="M0 50L90 10L119 18L146 7L214 54L238 52L304 91L351 101L384 123L424 134L477 171L522 184L574 207L633 190L676 169L733 158L790 123L841 128L912 99L981 53L1007 55L1077 12L1107 24L1187 3L1238 38L1320 54L1394 98L1430 91L1492 131L1600 171V700H0Z"/>
+      </svg>
+    </div>
+    <div id="liftGround">
+      <svg viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path id="liftSnow" fill="#fff"/>
+        <path id="liftCable" stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div id="liftRide">
+      <svg viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- El cuerpo y el casco se dibujan en una sola tinta. -->
+          <g id="liftBody" fill="currentColor">
+            <path d="M-23 13Q-40 9-35-15L-30-62Q-34-98-21-115L-22-128L-1-134L23-124L18-112Q33-92 32-76L29-49L37-14Q31 3 19 9Z"/>
+            <path d="M-14-115L-13-129Q-26-136-25-153Q-24-179 2-181Q32-182 35-153L39-147L33-145L32-138L28-135L30-130Q28-122 17-122L10-115Z"/>
+            <path d="M-32-115Q-31-132-8-130L2-110L-24-92Q-37-103-32-115Z"/>
+            <path d="M-18-164L39-162L39-152L34-146H18L12-153L-17-156Z"/>
+            <path d="M-23-160L11-157L15-151L11-151L8-153L-23-156Z" fill="#f5f8fa"/>
+          </g>
+          <g id="liftSki" fill="currentColor">
+            <path d="M-133-5H133Q151-5 159-17Q163-19 163-15Q156 1 135 1H-116Q-131 1-133-5Z"/>
+            <path d="M-24-5L-20-41L16-41L17-22Q21-14 35-14Q43-14 43-6Z"/>
+          </g>
+        </defs>
+        <g id="liftCar" stroke-linecap="round" stroke-linejoin="round">
+          <g id="liftGrip" fill="currentColor">
+            <rect x="-32" y="-6" width="64" height="12" rx="5"/>
+            <path d="M-19 0H19L7 17H-10Z"/>
+          </g>
+          <g id="liftSeat">
+            <path d="M0 9V22Q0 34-12 45L-111 137Q-124 149-124 169V379Q-124 413-95 413H113" stroke="currentColor" stroke-width="12"/>
+            <path d="M-123 315Q-123 304-114 304H-102Q-93 304-93 316V393H115Q126 393 126 404Q126 415 115 415H-104Q-122 415-122 395Z" fill="currentColor"/>
+            <g id="liftGuard">
+              <path d="M-119 302L-53 340Q-41 347-25 347H156" stroke="currentColor" stroke-width="8"/>
+              <circle cx="-119" cy="302" r="13" fill="currentColor"/>
+              <path d="M118 347H156" stroke="currentColor" stroke-width="14"/>
+            </g>
+            <g id="liftPassengers"></g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="liftLogo">
+    <!-- Rótulo de la propia web, trazado con Barlow Condensed 800 italic (OFL). -->
+    <svg viewBox="0 0 3850 770" fill="currentColor" role="img" aria-label="Cerler">
+      <path transform="translate(0 11) scale(18)" fill="#f65432" d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38H.8ZM22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z"/>
+      <g transform="translate(1250 735) scale(1 -1)">
+        <path id="liftLetterC" d="M29 164Q29 175 31 197L69 504Q80 598 142 653.0Q204 708 296 708Q380 708 428.5 662.5Q477 617 477 538Q477 528 475 504L474 495Q473 490 469.5 486.5Q466 483 461 483L322 477Q311 477 312 489L316 516Q318 539 308 552.5Q298 566 279 566Q260 566 247 552.5Q234 539 231 516L190 183Q188 161 197.5 147.5Q207 134 226 134Q245 134 258.5 147.5Q272 161 275 183L278 212Q279 217 282.5 220.5Q286 224 291 224L428 218Q439 218 439 206L437 197Q426 104 363.5 48.0Q301 -8 209 -8Q125 -8 77 38.0Q29 84 29 164Z" transform="translate(0)"/>
+        <path id="liftLetterE" d="M444 558H249Q245 558 243 553L228 427Q228 422 232 422H339Q344 422 347 418.5Q350 415 349 410L334 291Q334 286 330 282.5Q326 279 321 279H215Q211 279 209 274L194 147Q192 142 198 142H393Q398 142 401 138.5Q404 135 403 130L389 12Q388 7 384 3.5Q380 0 375 0H26Q21 0 18 3.5Q15 7 16 12L99 688Q100 693 103.5 696.5Q107 700 112 700H461Q472 700 472 688L457 570Q456 565 452.5 561.5Q449 558 444 558Z" transform="translate(431)"/>
+        <path id="liftLetterR" d="M267 10 234 275Q233 279 229 279H215Q211 279 209 274L177 12Q176 7 172.5 3.5Q169 0 164 0H26Q21 0 18 3.5Q15 7 16 12L99 688Q100 693 103.5 696.5Q107 700 112 700H321Q398 700 442.5 651.0Q487 602 487 520Q487 496 485 483Q478 427 452.5 382.5Q427 338 388 311Q386 310 385 308.5Q384 307 385 305L432 14V12Q432 0 421 0H279Q268 0 267 10ZM243 553 226 411Q226 406 230 406H257Q287 406 306 430.5Q325 455 325 498Q325 527 312 542.5Q299 558 276 558H249Q245 558 243 553Z" transform="translate(834)"/>
+        <path id="liftLetterL" d="M16 12 99 688Q100 693 103.5 696.5Q107 700 112 700H250Q255 700 258 696.5Q261 693 260 688L194 147Q192 142 198 142H396Q401 142 404 138.5Q407 135 406 130L391 12Q391 7 387 3.5Q383 0 378 0H26Q21 0 18 3.5Q15 7 16 12Z" transform="translate(1276)"/>
+        <use href="#liftLetterE" x="1243"/>
+        <use href="#liftLetterR" x="1243"/>
+      </g>
+    </svg>
+  </div>
+  <div class="liftFoot">
+    <div class="liftStage">
+      <span id="boot" role="status" aria-atomic="true">Preparando el relieve</span>
+      <span id="bootCount" aria-hidden="true"></span>
+      <button id="bootSkip" hidden aria-label="Omitir la llegada" title="Omitir la llegada"><svg viewBox="0 0 18 16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m3 2 6 6-6 6m6-12 6 6-6 6"/></svg></button>
+    </div>
+    <div id="bootMeter" role="progressbar" aria-labelledby="boot" aria-valuemin="0"></div>
+    <!--DEMO_SEEK-->
+    <button id="bootRetry" hidden>Volver a intentar</button>
+  </div>
+  <!--DEMO_CONTROL-->
+</div>
+<script>/*LIFT*/</script>

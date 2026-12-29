@@ -1,10 +1,12 @@
 import { CIRCUITS, DEFAULT, circuitById } from './circuitos.js';
 import { Survey, clamp, DEG } from './dem.js';
 import { Rig, SPOTS } from './camara.js';
+import { Flight } from './vuelo.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
 import { DayMode } from './jornada.js';
 import { Journey } from './travesia.js';
+import { TurnChallenge, supportLabel } from './reto.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
 import { Photo } from './foto.js';
@@ -22,9 +24,11 @@ import { RideInput } from './mando.js';
 import { SNOWS } from './dinamica.js';
 import { Dialogs } from './dialogos.js';
 import { HomeProfile } from './perfil_pista.js';
+import { readPack, localTerrain } from './descarga.js';
 import { Profiles } from './perfiles.js';
 import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
+import { textures, painting, playable, failed } from './carga.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -53,11 +57,13 @@ function storeData(k, v) {
 async function image(uri) {
   const p = new Image();
   p.src = uri;
-  if (!p.complete)
+  if (p.decode) await p.decode();
+  else if (!p.complete)
     await new Promise((ok, no) => {
       p.onload = ok;
       p.onerror = no;
     });
+  if (!p.naturalWidth) throw new Error('Imagen no disponible.');
   return p;
 }
 class App {
@@ -82,6 +88,7 @@ class App {
     this.company = this.options.company !== false;
     this.mode = this.options.mode === 'libre' ? 'libre' : 'guia';
     this.records = {};
+    this.turnBests = new Map();
     for (const circuit of CIRCUITS)
       for (const mode of ['guia', 'libre'])
         for (const snow of Object.keys(SNOWS)) {
@@ -126,7 +133,21 @@ class App {
     return this.recordName(this.course.def);
   }
   recordName(circuit, mode = this.mode, snow = this.surface) {
-    return ['ski3', circuit.slug, mode, snow].join('.');
+    return ['ski4', circuit.slug, mode, snow].join('.');
+  }
+  get priorPhysics() {
+    return readData(['ski3', this.course.def.slug, this.mode, this.surface].join('.'), null)?.time;
+  }
+  get seriesKey() {
+    return ['virajes', this.course.def.slug, this.mode, this.surface].join('.');
+  }
+  get bestSeries() {
+    const key = this.seriesKey;
+    if (!this.turnBests.has(key)) {
+      const saved = readData(key, 0);
+      this.turnBests.set(key, Number.isSafeInteger(saved) && saved > 0 ? saved : 0);
+    }
+    return this.turnBests.get(key);
   }
   get rollingStart() {
     return readData(['ski2', this.course.def.slug, this.mode, this.surface].join('.'), null)?.time;
@@ -147,6 +168,7 @@ class App {
   selectCourse(id) {
     const def = circuitById(id);
     if (!def) return;
+    this.requestTerrain();
     if (this.course.def !== def) {
       this.course = this.getCourse(def);
       this.rig.course = this.course;
@@ -215,8 +237,11 @@ class App {
         : 'Sin ayudas';
     $('#snowName').textContent = 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
     const b = $('#homeBest');
-    b.hidden = this.freeSki || !this.best;
-    if (this.best) b.querySelector('span').textContent = 'Mejor marca  ' + raceTime(this.best.time);
+    b.hidden = this.freeSki ? !this.showTurns || this.bestSeries < 2 : !this.best;
+    if (!b.hidden)
+      b.querySelector('span').textContent = this.freeSki
+        ? 'Mejor serie · ' + this.bestSeries + ' virajes'
+        : 'Mejor marca  ' + raceTime(this.best.time);
   }
   setLight(id) {
     const light = LIGHTS[id];
@@ -231,16 +256,7 @@ class App {
   }
   async start() {
     let canvas = $('#vista');
-    const [light, map, cover, pines, horizon, materials] = await Promise.all([
-      image(this.data.light),
-      image(this.data.map),
-      image(this.data.cover),
-      image(this.data.pines),
-      image(this.data.horizon),
-      Promise.all(Object.entries(this.data.materials).map(async ([name, uri]) => [name, await image(uri)])),
-      document.fonts.load('750 28px Inter').catch(() => {}),
-      document.fonts.load('italic 800 36px Barlow').catch(() => {}),
-    ]);
+    const [light, map, cover, pines, horizon, materials] = await textures(this.data, image);
     this.map = map;
     this.data.light = this.data.map = this.data.cover = this.data.pines = this.data.horizon = null;
     const safe = location.hash === '#cpu';
@@ -278,6 +294,7 @@ class App {
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
     this.journey = new Journey(this);
     this.pressure = $$('.pressure i');
@@ -288,6 +305,7 @@ class App {
     this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
     if (!this.render.gpu) $('#quality option[value=auto]').remove();
     this.initPlaces();
+    await painting(this.data);
     this.setupCourse();
     controls(this);
     if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
@@ -309,10 +327,16 @@ class App {
       this.placeName(SPOTS[spot].name);
       this.watch.enter(true, liftTour);
     }
+    this.flight = new Flight(this);
+    this.flight.start();
     this.lastFrame = performance.now();
-    this.tick(this.lastFrame);
-    this.stage.classList.add('ready');
-    if (this.data.frame) $('#splash').hidden = true;
+    // La primera escena está lista bajo el remonte. El vuelo empieza
+    // al desaparecer la carátula, para que se vea el recorrido entero.
+    this.tick(this.lastFrame, false);
+    const action = await playable(this.stage, this.data.frame || this.view !== 'home');
+    this.lastFrame = performance.now();
+    if (action) this.action(action);
+    requestAnimationFrame((t) => this.tick(t));
     window.cerler = this;
     // Preparar las mallas en otro núcleo una vez visible la portada. La
     // lectura del relieve tiene su propia cola y puede continuar en paralelo.
@@ -322,40 +346,51 @@ class App {
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
-    if (!this.data.mini) {
-      const el = document.createElement('script');
-      window.cerlerBase = async (pack) => {
-        try {
-          const [img, map] = await Promise.all([
-            image(pack.light),
-            image(pack.map),
-            this.dem.upgrade(pack.layers, this.data.worker),
-          ]);
-          this.data.worker = null;
-          this.map = map;
-          this.full = true;
-          this.day.drawMap();
-          this.render.ground.dispose();
-          this.render.close?.dispose();
-          this.render.fast?.dispose();
-          this.preloadStart();
-          this.render.lightMap(img);
-          this.dirty = true;
-          this.initPlaces();
-        } catch (e) {
-          this.change('missing');
-          console.error(e);
-        }
-        el.remove();
-      };
-      el.src = 'terreno/base.js';
-      el.onerror = () => this.change('missing');
-      document.head.appendChild(el);
+    // El primer plano ya incluye las superficies de contacto de las cuatro
+    // pistas. El paquete general de 4 m se necesita al entrar en la estación.
+    if (location.protocol === 'file:' || this.view !== 'home' || this.quality === 'alta')
+      this.requestTerrain();
+  }
+  async requestTerrain() {
+    if (this.data.mini || this.full || this.loadingTerrain || !this.stage.classList.contains('ready'))
+      return;
+    this.loadingTerrain = true;
+    try {
+      // En la web los tres recursos viajan en paralelo. Aplazar el cambio de
+      // malla evita instalar solo parte del detalle si falta una imagen.
+      const pack = this.data.terrain ?? (await localTerrain());
+      const [img, map, layers] = await Promise.all([
+        image(pack.light),
+        image(pack.map),
+        pack.layers ?? readPack(pack.url),
+      ]);
+      await this.dem.upgrade(layers, this.data.worker);
+      this.data.worker = null;
+      this.map = map;
+      this.full = true;
+      this.day.drawMap();
+      this.render.ground.dispose();
+      this.render.close?.dispose();
+      this.render.fast?.dispose();
+      this.preloadStart();
+      this.render.lightMap(img);
+      this.dirty = true;
+      this.initPlaces();
+    } catch (e) {
+      this.change('missing');
+      console.error(e);
+    } finally {
+      this.loadingTerrain = false;
     }
   }
   change(type) {
     if (type === 'missing')
-      this.message('Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.', 6000);
+      this.message(
+        location.protocol === 'file:'
+          ? 'Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.'
+          : 'No se ha podido cargar el detalle del terreno. Puedes seguir jugando.',
+        6000
+      );
     this.dirty = true;
   }
   resize() {
@@ -368,6 +403,7 @@ class App {
     this.render.resize(w, h);
     this.rig.resize(w, h);
     if (this.view === 'home' && changed) {
+      this.flight?.clear();
       this.rig.home();
       this.preloadStart();
     }
@@ -376,6 +412,7 @@ class App {
   setQuality(q) {
     if (!['auto', 'alta', 'media', 'baja'].includes(q) || (q === 'auto' && !this.render.gpu)) return;
     this.quality = q;
+    if (q === 'alta') this.requestTerrain();
     for (const select of $$('[data-quality]')) select.value = q;
     this.render.setQuality(q);
     this.preloadStart();
@@ -435,11 +472,15 @@ class App {
     this.currentLift = spot?.lift || name;
   }
   setView(name) {
+    this.flight?.clear();
     this.warming = null;
     this.watch.leave();
     this.view = name;
     this.stage.dataset.view = name;
-    if (name !== 'home') $('#profileBtn')?.setAttribute('aria-expanded', 'false');
+    if (name !== 'home') {
+      this.requestTerrain();
+      $('#profileBtn')?.setAttribute('aria-expanded', 'false');
+    }
     this.homeProfile.panel.hidden = name !== 'home';
     this.homeProfile.hidePin();
     for (const button of $$('#modes button'))
@@ -672,7 +713,11 @@ class App {
       this.home();
       return;
     }
-    if (name === 'home') this.home();
+    if (name === 'home') {
+      const again = this.view === 'home';
+      this.home();
+      if (again) this.flight.start();
+    }
     if (name === 'explore') this.explore();
     if (name === 'reset') {
       if (this.view === 'home') this.home();
@@ -794,6 +839,7 @@ class App {
     this.run = this.day.active
       ? new DayRun(this.course, this.mode, emit, this.surface)
       : new SkiRun(this.course, this.mode, emit, this.surface, this.freeSki);
+    this.challenge.begin(this.day.active ? this.day.log.bestTurns : this.freeSki ? this.bestSeries : 0);
     if (this.day.active) this.day.beginRun();
     else $('#dayHUD').hidden = true;
     this.party = null;
@@ -865,10 +911,19 @@ class App {
     if (type === 'land') {
       this.audio.hit(type, true, s.impact);
       this.input.buzz(s.impact, true);
-      if (s.freeSki) return;
+      if (s.freeSki || this.feedbackTime > 0) return;
+      const sideways = Math.abs(info.alignment) > 25 * DEG;
+      const clean = s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035;
+      const label = sideways
+        ? 'De lado'
+        : info.loss > 0.17
+          ? 'Aterrizaje duro'
+          : clean
+            ? 'Recepción limpia'
+            : 'Salto';
       this.feedback(
-        (info.loss > 0.17 ? 'Aterrizaje duro' : 'Salto') + ' · ' + fmt(info.distance) + ' m',
-        info.loss > 0.17 ? 'bad' : 'good'
+        label + ' · ' + fmt(info.distance) + ' m',
+        sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
     if (type === 'split' && info.n < 2) {
@@ -891,6 +946,11 @@ class App {
       this.previous = this.prior;
       this.last = info;
       this.audio.update(null);
+      if (s.freeSki && s.turns.best > this.bestSeries) {
+        this.turnBests.set(this.seriesKey, s.turns.best);
+        if (!storeData(this.seriesKey, s.turns.best))
+          this.message('Mejor serie disponible hasta cerrar esta ventana.', 4500);
+      }
       if (!s.freeSki && (!this.previous || info.time < this.previous.time)) {
         this.records[this.recordKey] = info;
         if (!storeData(this.recordKey, info))
@@ -900,7 +960,7 @@ class App {
       this.dirty = true;
     }
   }
-  balance(s) {
+  balance(s, edging) {
     const meter = $('#balance');
     meter.toggleAttribute('hidden', !this.technique);
     if (meter.hidden) return;
@@ -908,22 +968,7 @@ class App {
     this.pressure[0].style.transform = 'scaleX(' + support * s.pressure + ')';
     this.pressure[1].style.transform = 'scaleX(' + support * (1 - s.pressure) + ')';
     const grip = $('#grip');
-    const sliding = s.skid > (grip.textContent === 'Derrape' ? 0.35 : 0.54);
-    const state = s.airborne
-      ? 'Vuelo'
-      : s.speed < 0.18
-        ? 'En reposo'
-        : s.pole > 0.31
-          ? 'Bastones'
-          : s.brake > 0.28 && Math.abs(s.steer) < 0.48
-            ? 'En cuña'
-            : sliding
-              ? 'Derrape'
-              : Math.abs(s.edge) > 0.135
-                ? 'En canto'
-                : s.tuck > 0.6
-                  ? 'Posición baja'
-                  : 'Paralelo';
+    const state = supportLabel(s, edging, grip.textContent);
     if (state !== grip.textContent) grip.textContent = state;
     meter.classList.toggle('sliding', state === 'Derrape');
   }
@@ -942,15 +987,16 @@ class App {
       s.clock > (s.drill ? 1.3 : 5.4) ||
         this.feedbackTime > 0 ||
         !$('#notice').hidden ||
-        (this.day.active && (s.approaching || (this.showTurns && s.turns.total > 0)))
+        (this.day.active && s.approaching) ||
+        (s.freeSki && this.showTurns && s.turns.total > 0)
     );
     if (!hint.hidden)
       showText(
         hint.firstElementChild,
         s.drill
           ? 'Práctica · Cruza la puerta ' + (s.drill.index + 1)
-          : this.day.active && this.showTurns
-            ? this.day.hint()
+          : s.freeSki && this.showTurns
+            ? this.challenge.hint()
             : this.input.active
               ? 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar'
               : this.touch
@@ -974,6 +1020,7 @@ class App {
     showText(this.speedValue, speedText(speed));
     this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 200, 0, 1) + ')';
     if (this.day.active) this.day.hud();
+    else if (s.freeSki) this.challenge.update(s);
     if (s.freeSki) return;
     const comparison = $('#comparison'),
       dot = $('#rivalDot');
@@ -996,7 +1043,7 @@ class App {
     const distance = pose.d / this.course.length;
     this.progress.style.transform = 'scaleX(' + distance + ')';
     this.runner.style.transform = 'translate3d(' + 100 * distance + '%,0,0)';
-    this.balance(pose);
+    this.balance(pose, s.edging);
     showText(
       $('#stageName'),
       s.drill
@@ -1136,8 +1183,8 @@ class App {
     c.stroke();
     c.restore();
   }
-  tick(now) {
-    requestAnimationFrame((t) => this.tick(t));
+  tick(now, animate = true) {
+    if (animate) requestAnimationFrame((t) => this.tick(t));
     const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
     if (this.journey.active) return this.journey.frame(dt, now);
@@ -1149,6 +1196,7 @@ class App {
     if (this.view === 'day') return this.day.frame(dt, now);
     if (this.day.active && this.run.completed && !this.dialog.opened) return this.day.finish();
     this.input.poll();
+    this.flight?.update(dt);
     const rig = this.rig,
       racing = this.view === 'race';
     const moving =
@@ -1188,7 +1236,10 @@ class App {
             : this.cursor || { x: this.w / 2, y: this.h / 2 },
           true
         );
-      } else this.projectPins();
+      } else {
+        this.projectPins();
+        this.flight?.project();
+      }
     }
     if (racing && !this.dialog.opened) this.render.tune?.(dt, this.count > 0);
     this.lastStationFrame = now;
@@ -1203,12 +1254,14 @@ class App {
 }
 async function start() {
   const script = $('#dataset');
-  const data = JSON.parse(script.textContent);
+  const data = script.dataset.src
+    ? await readPack(script.dataset.src, script.pending)
+    : JSON.parse(script.textContent);
   script.remove();
   const app = new App(data);
   await app.start();
 }
 start().catch((e) => {
   console.error(e);
-  $('#boot').textContent = 'No se pudo iniciar el visor. ' + e.message;
+  failed();
 });

@@ -162,8 +162,9 @@ export class Rig {
     this.foot = null;
     this.mode = 'orbit';
     this.motion = null;
-    const narrow = this.w / this.h < 0.94;
+    const narrow = this.w / this.h < 0.94 || this.w < 445;
     const compact = clamp((778 - this.h) / 180, 0, 1.25);
+    const shortView = this.w < 445 ? clamp(65 + (470 - this.h) * 0.23, 65, 90) : 65;
     const look = narrow ? [-1970, 1990 - 260 * compact, 260] : [-1300, 2110, 355];
     const eye = narrow ? [-3330, 2940, -1710] : [-3110, 2855, -1440];
     const scene = (v) => {
@@ -187,7 +188,7 @@ export class Rig {
     };
     this.look(scene(eye), scene(look));
     this.homeFov = narrow
-      ? clamp(65 + (0.47 - this.w / this.h) * 53, 65, 83)
+      ? Math.max(clamp(65 + (0.47 - this.w / this.h) * 53, 65, 83), shortView)
       : clamp(54 - (this.w / this.h - 1) * 8, 38, 53);
     this.orient(this.homeFov);
   }
@@ -402,7 +403,17 @@ export class Rig {
     const blend = (a, b, k) => (reset || a === undefined ? b : lerp(a, b, k, dt));
     const follow = (a, b, k) => (reset || a === undefined ? b : a + wrap(b - a) * (1 - Math.exp(-k * dt)));
     const intensity = stable ? 0 : 1;
-    const anticipate = clamp(0.142 * s.turn + 0.14 * s.skiAngle + 0.22 * s.airTurn, -0.28, 0.28);
+    // Los ojos buscan la salida mientras se aligera el esquí de fuera.
+    // En derrape manda la trayectoria, no la orientación de las espátulas.
+    const moving = stable || s.airborne ? 0 : smooth((s.speed - 2) / 10);
+    const slip = moving * smooth(((s.skid || 0) - 0.12) / 0.7);
+    const entry = clamp((s.steer || 0) - 0.56 * (s.edge || 0), -1, 1);
+    const lead = moving * entry * (1 - (s.brake || 0)) * (1 - slip);
+    const anticipate = clamp(
+      0.142 * s.turn + (0.14 - 0.11 * slip) * s.skiAngle + 0.22 * s.airTurn + 0.094 * lead,
+      -0.28,
+      0.28
+    );
     this.turnLook = blend(this.turnLook, anticipate, 8);
     const angle = s.yaw + this.turnLook * (stable ? 0.38 : 1);
     const far = s.snow.grade(s.x, s.z, angle, clamp(5 + s.speed * 0.24, 5, 12));
@@ -421,13 +432,18 @@ export class Rig {
     if (chase) {
       // Amortiguar el ángulo y la altura relativa, sin retrasar la traslación
       // según los FPS ni alejar el personaje del jugador al ganar velocidad.
-      this.followYaw = follow(this.followYaw, s.yaw + 0.07 * s.airTurn, stable ? 9 : 5.7);
+      this.followYaw = follow(this.followYaw, s.yaw + 0.07 * s.airTurn + 0.074 * lead, stable ? 9 : 5.7);
       const r = 4.6 + (stable ? Math.min(s.speed, 26) * 0.052 : -0.98 * pace) + (narrow ? 0.62 : 0);
       const x = s.x - Math.sin(this.followYaw) * r,
         z = s.z + Math.cos(this.followYaw) * r;
       const floor = s.snow.height(x, z);
       const rise =
-        2.49 - 0.74 * pace - clamp(Math.tan(face), -1.08, 0.82) * r - 0.18 * s.crouch - 0.23 * s.height;
+        2.49 -
+        0.74 * pace -
+        clamp(Math.tan(face), -1.08, 0.82) * r -
+        0.18 * s.crouch -
+        0.23 * s.height -
+        0.61 * moving * bump;
       this.boom = blend(this.boom, Math.max(floor - s.y + 1.96 - 0.42 * pace, rise), 6.8);
       this.p.set(x, Math.max(s.y + this.boom, floor + 1.48 - 0.18 * pace), z);
       this.yaw = this.followYaw + clamp(0.19 * wrap(angle - this.followYaw), -0.12, 0.12);
@@ -438,7 +454,7 @@ export class Rig {
       this.pitch = Math.min(gaze, boots + (narrow ? 0.447 : 0.394));
       this.orient((narrow ? 68 : 61) + pace * 8, -intensity * s.bank * 0.046);
     } else {
-      const lean = clamp(0.43 * Math.sin(s.bank) + 0.17 * (s.pressure - 0.5), -0.48, 0.48);
+      const lean = clamp(0.43 * Math.sin(s.bank) + 0.17 * (s.pressure - 0.5) + 0.065 * lead, -0.48, 0.48);
       const lift =
         1.425 -
         0.322 * s.crouch -

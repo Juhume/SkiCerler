@@ -15,6 +15,7 @@ export class Sports {
     this.ctx = overlay.getContext('2d');
     this.powder = new Powder();
     this.player = new Athlete();
+    this.player.anticipate = true;
     this.player.survey = rig.survey;
     if (render.gpu) {
       lightSnow(this.powder, render.u);
@@ -46,7 +47,6 @@ export class Sports {
     this.player.lighting = this.ghost.lighting = render.lighting;
     this.shadows = markerShadows(course, render.lighting);
     this.tracks = new Tracks(course.snow);
-    this.player.journey = this.tracks.journey = !!course.route;
     this.tracks.lighting = render.lighting;
     if (render.gpu) {
       lightSnow(this.shadows, render.u);
@@ -97,8 +97,8 @@ export class Sports {
       this.player.shadow(shadow, run);
       this.rendering.rider(run);
     }
-    if (dt > 0) this.spray.step(run, Math.min(dt, 0.12), this.player.tails);
-    if (chase) this.powder.update(this.spray.flakes, this.rig.cam);
+    if (dt > 0) this.spray.step(run, Math.min(dt, 0.12), this.player.tails, this.player.tips);
+    if (chase || this.spray.hasTips) this.powder.update(this.spray.flakes, this.rig.cam, !chase);
     else this.powder.mesh.visible = false;
   }
   gateSign(g) {

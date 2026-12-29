@@ -108,6 +108,18 @@ s.left.weight = 0.79;
 s.right.weight = 0.21;
 audio.update(s);
 assert.ok(gain(audio.left) > gain(audio.right));
+// El esquí que entra en el surco deja de raspar. El otro oído y el viento no cambian.
+s.left.edge = 0.62;
+audio.update(s);
+const hiss = gain(audio.left),
+  treble = audio.left.f.frequency.value;
+const other = gain(audio.right),
+  wind = gain(audio.wind);
+s.edging = { leftGrip: 0.95, rightGrip: 0 };
+audio.update(s);
+assert.ok(gain(audio.left) < hiss && audio.left.f.frequency.value < treble);
+assert.equal(gain(audio.right), other);
+assert.equal(gain(audio.wind), wind);
 s.airborne = true;
 audio.update(s);
 assert.ok(contact().every((x) => x === 0) && gain(audio.wind) > 0);

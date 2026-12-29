@@ -1,5 +1,6 @@
 import { clamp, mix, wrap } from './dem.js';
-import { STEP, SNOWS, snapshot, placeSkier, simulate } from './dinamica.js';
+import { STEP, SNOWS, EdgeControl, snapshot, placeSkier, simulate } from './dinamica.js';
+import { LinkedTurns } from './virajes.js';
 import { RideMotion, crossingSpeed } from './movimiento.js';
 
 export { STEP };
@@ -51,12 +52,16 @@ export class SkiRun {
     this.history = [];
     this.entries = [];
     this.drill = null;
+    this.turns = this.freeSki ? new LinkedTurns() : null;
+    this.meters = 0;
     this.place(0, 0);
     this.startPush = 4;
     if (!this.freeSki) this.record();
   }
   place(d, speed = 4.2) {
     this.motion.invalidate();
+    this.edging = new EdgeControl();
+    this.turns?.breakSeries();
     placeSkier(this, d, speed);
   }
   visiblePose() {
@@ -140,6 +145,7 @@ export class SkiRun {
     if (!this.freeSki) this.saveEntry();
     const course = this.course,
       previousSpeed = this.speed;
+    const { x, y, z, recovered } = this;
     this.clock = ++this.ticks * STEP;
     simulate(this, input);
     const before = this.p;
@@ -151,11 +157,16 @@ export class SkiRun {
     }
     if (this.completed) return;
     if (this.freeSki) {
+      if (this.recovered !== recovered) return;
       const contact = this.collision?.();
       if (contact) {
         this.recover(contact);
         return;
       }
+      // Odómetro 3D a 120 Hz, sin contar recolocaciones ni remontes.
+      const distance = Math.hypot(this.x - x, this.y - y, this.z - z);
+      this.meters += distance;
+      this.turns.step(this, input.steer || 0, distance);
       // Se puede cruzar la última sección a todo lo ancho de la pista.
       // El reloj sigue integrando el movimiento pero no se registra marca.
       if (this.d >= course.splits.at(-1) - 0.001) {

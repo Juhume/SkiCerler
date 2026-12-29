@@ -303,8 +303,7 @@ body {
 #stage .eyebrow,
 #stage #reading > span,
 #stage #raceInfo,
-#stage #splitTag,
-#stage #boot {
+#stage #splitTag {
   font:
     500 11px/1.2 Mono,
     monospace;
@@ -1526,35 +1525,6 @@ body {
   color: #abbdc8;
   letter-spacing: 0.01em;
 }
-#stage #splash {
-  background: linear-gradient(140deg, #18374b, #0d2032);
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  z-index: 9;
-  gap: 8px;
-  transition: opacity 0.32s;
-  pointer-events: none;
-}
-#stage #splash strong {
-  font:
-    italic 800 48px/1 Barlow,
-    sans-serif;
-}
-#stage #splash .mark {
-  color: #ff6b40;
-  width: 58px;
-}
-#stage #boot {
-  font-size: 10px;
-  opacity: 0.8;
-  margin-top: 12px;
-  max-width: 75%;
-  text-align: center;
-}
-#stage.ready #splash {
-  opacity: 0;
-}
 #stage noscript {
   position: absolute;
   z-index: 10;
@@ -1883,9 +1853,6 @@ body {
 #stage #firstHint {
   bottom: auto;
   top: calc(var(--top) + 99px);
-}
-#stage.cpu #splash {
-  transition: none;
 }
 #stage.cpu .sheet {
   background: #102638;
@@ -4306,4 +4273,93 @@ body {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* Rótulos del vuelo de apertura, anclados al relieve igual que salida y meta. */
+#flightLabels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#flightLabels .flightName {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding-bottom: 17px;
+  opacity: 0;
+  filter: drop-shadow(0 2px 3px #071b2f48);
+}
+#flightLabels .flightName span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  color: #fff;
+  background: #061e30f2;
+  font:
+    660 13px/1 Inter,
+    sans-serif;
+  white-space: nowrap;
+}
+#flightLabels .flightName small {
+  color: #d5e5ee;
+  font:
+    500 10px/1 Mono,
+    monospace;
+  text-transform: uppercase;
+  border-left: 1px solid #fff4;
+  padding-left: 7px;
+}
+#flightLabels .flightName span::before,
+#flightLabels .flightName::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.25px #fffd;
+  background: var(--level);
+}
+#flightLabels .flightName::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 0.8px);
+  height: 17px;
+  width: 1.6px;
+  background: #fff;
+}
+#flightLabels .flightName::after {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  bottom: -3.5px;
+  left: calc(50% - 3.5px);
+  box-shadow:
+    0 0 0 1.75px #fff,
+    0 0 0 4px #10273642;
+}
+@container (width < 950px) or (height <= 475px) {
+  #flightLabels .flightName span {
+    font-size: 11.5px;
+    gap: 6px;
+    padding: 6px 7px;
+  }
+  #flightLabels .flightName small {
+    font-size: 9px;
+    padding-left: 5px;
+  }
+}
+@container (width < 365px) or (height < 490px) {
+  #flightLabels small {
+    display: none;
+  }
+}
+@container (height <= 445px) and (aspect-ratio >= 1.8) {
+  #stage #topPin i {
+    height: 8px;
+  }
+  #stage #topPin span {
+    padding: 5px 7px;
+  }
 }

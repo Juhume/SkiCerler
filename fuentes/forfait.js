@@ -1,7 +1,6 @@
 import { SkiRun } from './esqui.js';
-import { EdgeControl } from './dinamica.js';
 import { clamp } from './dem.js';
-import { LinkedTurns, MIN_TURN_TIME } from './virajes.js';
+import { MIN_TURN_TIME } from './virajes.js';
 
 export const ENTRANCES = ['molino', 'ampriu'];
 export function transfer(previous, next) {
@@ -83,18 +82,11 @@ export class DayRun extends SkiRun {
   }
   reset() {
     super.reset();
-    this.turns = new LinkedTurns();
     this.startY = this.y;
-    this.meters = 0;
     this.intent = 0;
     this.passed = -1;
     this.lastJunction = null;
     this.setFork();
-  }
-  place(d, speed) {
-    super.place(d, speed);
-    this.turns?.breakSeries();
-    this.edging = new EdgeControl();
   }
   get drop() {
     return Math.max(0, this.startY - this.y);
@@ -172,13 +164,6 @@ export class DayRun extends SkiRun {
     const steer = input?.steer || 0;
     this.intent += (steer - this.intent) * 0.022;
     this.branch();
-    const { x, y, z, recovered } = this;
     super.step(input);
-    // Odómetro 3D del esquiador a 120 Hz. Una recolocación invalida el
-    // desplazamiento de ese paso. El cable y los enlaces nunca lo ejecutan.
-    if (this.recovered !== recovered) return;
-    const distance = Math.hypot(this.x - x, this.y - y, this.z - z);
-    this.meters += distance;
-    this.turns.step(this, steer, distance);
   }
 }

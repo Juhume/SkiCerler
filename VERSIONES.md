@@ -2,6 +2,24 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.5.0
+
+29 de diciembre de 2026
+
+**El giro y la recepción.** En las contrarrelojes, en Esquí libre y en Jornada, el apoyo del esquí exterior tarda en establecerse y se aligera al cambiar de lado. Al ir rápido, una pulsación corta corrige la trazada. Mantener la flecha permite cargar todo el canto. La frenada en paralelo responde de inmediato.
+
+- Prueba **Labert** con nieve pisada. Gira y, una vez en la curva, añade **Mayús**. Observa el apoyo y escucha cómo cambia el roce de cada canto. Las manos, la mirada y los surcos siguen el gesto. Al derrapar sale nieve también por las espátulas.
+- Para saltar, mantén **Espacio** y suelta. En vuelo deja de girar y mantén **↑** para preparar la recepción. La trayectoria sigue siendo balística.
+- En **Esquí libre** puedes enlazar virajes en las cuatro pistas. Se guarda la mejor serie al llegar, por pista, ayuda y nieve. La serie empieza en tres y el objetivo sube al mejorar. El indicador se puede ocultar.
+- **Mis marcas** conserva el tiempo de la física anterior por separado. La práctica de puertas reproduce el apoyo y el estado de la tecla al entrar.
+- El telesilla de la carga recorre un perfil de la montaña y los dos pasajeros se bajan al terminar. La portada incluye una vista aérea que se puede omitir. La versión HTTP carga el terreno detallado al elegir un destino. El archivo local permite seguir jugando sin conexión.
+
+La portada pasa de 34,97 MB en la 1.4 a 12,76 MB en la 1.5. Se suman los archivos solicitados con la caché vacía antes de aplicar la compresión HTTP. Al entrar en pista, el acumulado llega a 26,09 MB. El navegador pide las teselas de 50 cm que necesita para explorar y la nieve de Jornada al entrar en ese modo.
+
+**Comprobaciones reproducibles.** En una pendiente de prueba de 12° sobre nieve pisada, sin guía y a 70 km/h iniciales, una pulsación de 11 pasos de física (91,7 ms) desplaza al esquiador 0,73 m de lado al cabo de 1,2 s. En la entrega anterior lo desplazaba 1,78 m. Son medidas del simulador. La prueba `node pruebas/dinamica.mjs` comprueba ambas direcciones y seis cadencias. Con `node pruebas/fisica.mjs --informe` se regeneran los resultados de las cuatro pistas y se repiten 294 entradas a puertas.
+
+[Decisiones de jugabilidad y alternativas](DECISIONES.md#giros-y-saltos) · [Carga y portada](DECISIONES.md#carga-y-portada) · [Controles](LEEME.md#esquiar)
+
 ## v1.4.0
 
 29 de diciembre de 2026
@@ -154,14 +172,14 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.3.0..v1.4.0
+git diff --stat v1.4.0..v1.5.0
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
 
 ```sh
-git clone --no-hardlinks --branch v1.3.0 . ../Cerler-1.3.0
-cd ../Cerler-1.3.0
+git clone --no-hardlinks --branch v1.4.0 . ../Cerler-1.4.0
+cd ../Cerler-1.4.0
 npm ci
 npm run build
 npm test
@@ -171,11 +189,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.4.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.5.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.4.0.bundle.sha256
-git clone Cerler-v1.4.0.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.5.0.bundle.sha256
+git clone Cerler-v1.5.0.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -195,7 +213,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.4.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.5.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 

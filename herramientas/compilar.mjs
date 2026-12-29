@@ -1,4 +1,6 @@
 import { build } from 'esbuild';
+import { writeWeb } from './web.mjs';
+import { loadingScreen, writeSample } from './carga.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -63,13 +65,16 @@ const fonts = {
   barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
   mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
 };
-const style = (
+const ascent = await loadingScreen();
+const styleTemplate =
   read('fuentes/estilo.css') +
   '\n' +
   read('fuentes/jornada.css') +
   '\n' +
-  read('fuentes/travesia.css')
-).replace(
+  read('fuentes/travesia.css') +
+  '\n' +
+  ascent.css;
+const style = styleTemplate.replace(
   /@(inter|barlow|mono)\b/g,
   (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
 );
@@ -85,6 +90,7 @@ const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICEN
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
+  .replace('<!--CARGA-->', () => ascent.html)
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
   .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({
@@ -177,11 +183,10 @@ const common = {
   map: img('mapa_min'),
   raster: fs.existsSync('datos/raster.wasm') ? b64('datos/raster.wasm') : null,
 };
-const detailed = () => ({ layers: data('niveles'), light: img('luz'), map: img('mapa') });
-function write(name, mini, frame, cinema = false) {
-  const payload = JSON.stringify({
+function payload(mini, frame, cinema = false) {
+  return {
     ...common,
-    ...(cinema ? detailed() : {}),
+    ...(cinema ? terrain() : {}),
     cinema,
     music: frame ? null : mini ? 'data:audio/mpeg;base64,' + b64('datos/altura.mp3') : 'terreno/altura.mp3',
     mini,
@@ -191,7 +196,10 @@ function write(name, mini, frame, cinema = false) {
     worker: frame ? null : worker,
     passengers: frame ? null : passengers,
     ski: data('circuitos'),
-  }).replaceAll('<', '\\u003c');
+  };
+}
+function write(name, mini, frame, cinema = false) {
+  const json = JSON.stringify(payload(mini, frame, cinema)).replaceAll('<', '\\u003c');
   const css =
     style +
     (frame
@@ -207,7 +215,7 @@ function write(name, mini, frame, cinema = false) {
     : base;
   const html = template
     .replace('/*STYLE*/', () => css)
-    .replace('/*DATA*/', () => payload)
+    .replace('/*DATA*/', () => json)
     .replace('/*APP*/', () => js);
   fs.writeFileSync(name, html);
   console.log(name, (html.length / 1048576).toFixed(2) + ' MiB');
@@ -221,7 +229,22 @@ if (!args.includes('--ligero')) {
 write('Cerler-ligero.html', true, false);
 write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
+if (args.includes('--visor-carga'))
+  await writeSample('Ver-remonte.html', ascent, 5 + Object.keys(common.materials).length);
+function terrain() {
+  return { layers: data('niveles'), light: img('luz'), map: img('mapa') };
+}
+if (args.includes('--web')) {
+  await writeWeb({
+    template: base.replace('/*APP*/', () => js),
+    styleTemplate,
+    fonts,
+    startup: payload(false, false),
+    terrain: terrain(),
+    daySnow,
+  });
+}
 if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {
   fs.mkdirSync('terreno', { recursive: true });
-  fs.writeFileSync('terreno/base.js', 'window.cerlerBase(' + JSON.stringify(detailed()) + ');\n');
+  fs.writeFileSync('terreno/base.js', 'window.cerlerBase(' + JSON.stringify(terrain()) + ');\n');
 }

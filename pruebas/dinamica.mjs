@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
 import { DEG } from '../fuentes/dem.js';
 import { SNOWS } from '../fuentes/dinamica.js';
+import { RideInput } from '../fuentes/mando.js';
+import { Rig } from '../fuentes/camara.js';
+import { supportLabel } from '../fuentes/reto.js';
 
 // Pista analítica, con coordenadas en metros. Se aísla un efecto por ensayo
 // sin modificar la cartografía ni aleatorizar las condiciones de la bajada.
@@ -134,6 +137,109 @@ near(rigid.impact.distance, angled.impact.distance);
 near(rigid.r.x, angled.r.x);
 assert.ok(bent.impact.loss < rigid.impact.loss && rigid.impact.loss < angled.impact.loss);
 assert.ok(angled.r.speed < rigid.r.speed && rigid.r.speed < bent.r.speed);
+
+// La maniobra es de postura. Con igual posición baja, soltar a tiempo
+// reduce el ángulo de recepción sin poder dirigir el vuelo.
+function receive(side, relax) {
+  const r = plane(15, 12);
+  let impact;
+  r.event = (event, info) => {
+    if (event === 'land') impact = info;
+  };
+  r.advance(0.55, { jump: true });
+  do {
+    r.step({ steer: relax && r.airTime > 0.22 ? 0 : side, tuck: 1 });
+  } while (r.airborne && r.clock < 3);
+  assert.ok(impact);
+  return impact;
+}
+for (const side of [-1, 1]) {
+  const cross = receive(side, false),
+    straight = receive(side, true);
+  near(cross.distance, straight.distance);
+  near(cross.time, straight.time);
+  near(cross.normal, straight.normal);
+  assert.ok(Math.abs(straight.alignment) < 9 * DEG && Math.abs(cross.alignment) > 30 * DEG);
+  assert.ok(straight.loss < cross.loss);
+}
+
+// Una pulsación de 11 pasos a 70 km/h, también si termina dentro de
+// la primera imagen. Cronometrar la duración, no contar fotogramas.
+function tap(hz, side, ticks = 11) {
+  const r = plane(70 / 3.6, 12);
+  const app = { keys: new Set(), pressed: new Map(), view: 'race', dialog: {} };
+  const controls = new RideInput(app);
+  app.keys.add(side < 0 ? 'KeyA' : 'KeyD');
+  controls.capture({ timeStamp: 1 });
+  app.keys.clear();
+  controls.capture({ timeStamp: 1 });
+  controls.events[1].time = 1 + 1000 * ticks * STEP;
+  for (let frame = 1, elapsed = 0; elapsed < 1.2; frame++) {
+    const time = Math.min(1.2, frame / hz);
+    controls.advance(r, time - elapsed, 1 + time * 1000);
+    elapsed = time;
+  }
+  assert.equal(r.ticks, 144);
+  return r;
+}
+const fine = tap(60, 1);
+assert.ok(fine.x > 0.55 && fine.x < 0.95 && fine.yaw > 0);
+for (const hz of [10, 30, 48, 60, 90, 144]) {
+  for (const side of [-1, 1]) {
+    const r = tap(hz, side);
+    near(side * r.x, fine.x);
+    near(side * r.yaw, fine.yaw);
+    near(r.speed, fine.speed);
+  }
+}
+assert.ok(tap(60, 1, 3).x > 0 && tap(60, 1, 42).x > 3 * fine.x);
+const analog = plane(70 / 3.6, 12);
+analog.advance(11 * STEP, { steer: 1 });
+analog.advance(1.2 - 11 * STEP, {});
+assert.ok(analog.x > fine.x * 2);
+const key = plane(70 / 3.6, 12);
+key.advance(0.6, { steer: 1, digital: true });
+assert.ok(key.edge > 0.9 && key.left.weight > key.right.weight);
+key.step({ steer: -1, digital: true });
+assert.ok(key.keyTime < -0.2);
+key.recover();
+assert.equal(key.keyTime, 0);
+assert.equal(key.edging.active, 0);
+console.log('Toque de 92 ms a 70 km/h, desviación a 1,2 s (m)', +fine.x.toFixed(3));
+
+// Las indicaciones deben distinguir un arco limpio de un apoyo que patina,
+// la frenada en cuña y la frenada en paralelo en el mismo descenso.
+for (const side of [-1, 1]) {
+  for (const [controls, expected] of [
+    [{ steer: 0.42 * side }, 'Conducido'],
+    [{ steer: side, digital: true }, 'Derrape'],
+    [{ brake: 1 }, 'En cuña'],
+    [{ steer: side, brake: 1, digital: true }, 'Freno paralelo'],
+  ]) {
+    const r = plane(70 / 3.6, 12);
+    r.advance(0.6, controls);
+    assert.equal(supportLabel(r.visiblePose(), r.edging), expected);
+  }
+}
+
+// A la entrada de un giro la mirada precede a la cadera. En cámara
+// estable o en el aire el mando por sí solo no gira la vista.
+for (const chase of [false, true]) {
+  const gaze = (steer, stable, airborne) => {
+    const r = plane(16, 12);
+    r.steer = steer;
+    r.airborne = airborne;
+    const camera = new Rig({});
+    camera.resize(1280, 720);
+    camera.ski(r, 1 / 60, chase, true, stable);
+    return camera.yaw;
+  };
+  const lead = gaze(1, false, false);
+  assert.ok(lead > 2 * DEG && lead < 6 * DEG);
+  near(lead, -gaze(-1, false, false));
+  near(gaze(1, true, false), 0);
+  near(gaze(1, false, true), 0);
+}
 console.log(
   'Frenada desde 72 km/h a 15° en planta (m)',
   Object.fromEntries(Object.entries(stop).map(([k, v]) => [k, +v.toFixed(2)]))

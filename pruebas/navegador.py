@@ -106,6 +106,11 @@ def state(expr):
 
 
 def startup():
+    if opt.url:
+        # La portada HTTP no descarga el detalle hasta que se elige una pista.
+        # Estas pruebas necesitan la malla de 4 m para comparar las escenas.
+        wait("window.cerler?.stage.classList.contains('ready')", 75000)
+        page.evaluate("window.cerler.requestTerrain?.()")
     wait("window.cerler && (window.cerler.full || window.cerler.data.mini)", 75000)
     if opt.calidad:
         page.locator("#quality").select_option(opt.calidad, force=True)
@@ -817,6 +822,7 @@ def sensation():
        Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[null,pad]});
        localStorage.setItem('cerler.v1.cogulla.libre',JSON.stringify({time:122.37}));
        localStorage.setItem('cerler.v1.ski2.cogulla.libre.dura',JSON.stringify({time:91.2}));
+       localStorage.setItem('cerler.v1.ski3.cogulla.libre.dura',JSON.stringify({time:85.41}));
     }""")
     click("#tune")
     click('[data-difficulty="libre"]')
@@ -827,8 +833,10 @@ def sensation():
     click(".prefs summary")
     click('[data-toggle="sound"]')
     assert state("a.audio.enabled")
-    assert state("a.recordKey") == "ski3.cogulla.libre.dura"
-    assert state("a.legacy===122.37 && a.rollingStart===91.2 && !a.best")
+    assert state("a.recordKey") == "ski4.cogulla.libre.dura"
+    assert state(
+        "a.legacy===122.37 && a.rollingStart===91.2 && a.priorPhysics===85.41 && !a.best"
+    )
     assert state("!a.showMeter && a.meter.panel.hidden")
     if state("!!a.render.gpu"):
         page.locator("#dialog [data-quality]").select_option("alta", force=True)
@@ -953,6 +961,7 @@ def sensation():
     click('[data-action="records"]')
     assert "Versión anterior" in page.locator("#dialog").inner_text()
     assert "Salida lanzada" in page.locator("#dialog").inner_text()
+    assert "Física anterior" in page.locator("#dialog").inner_text()
     click("#dialog .close")
     page.reload()
     startup()

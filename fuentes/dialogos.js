@@ -3,6 +3,7 @@ import { CIRCUITS } from './circuitos.js';
 import { raceTime, deltaTime, speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
+import { turnGoal } from './reto.js';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
@@ -112,7 +113,7 @@ export class Dialogs {
         (a.freeSki
           ? setting('company', 'Otros esquiadores en la pista', a.company)
           : setting('technique', 'Mostrar apoyo de cada esquí', a.technique)) +
-        (a.day.active ? setting('turns', 'Mostrar el reto de virajes', a.showTurns) : '') +
+        (a.freeSki ? setting('turns', 'Mostrar el reto de virajes', a.showTurns) : '') +
         setting('sound', 'Sonido', a.audio.enabled) +
         (a.freeSki
           ? ''
@@ -186,7 +187,7 @@ export class Dialogs {
         '<h3>Ayuda de giro y frenada</h3>' +
         difficulty +
         '<p>En los cruces elige con Q y E, pulsa el desvío o gira hacia ese lado. Sin ayudas tendrás que trazar tú la curva.</p>' +
-        a.day.coaching() +
+        a.challenge.coaching(a.day.goal) +
         '<h3>Nieve</h3>' +
         snow +
         '<h3>Cámara</h3>' +
@@ -335,6 +336,17 @@ export class Dialogs {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
       content = difficulty + snow;
+      const series = !a.day.active && a.showTurns && a.bestSeries >= 2;
+      const replay = series && a.freeSki;
+      if (series)
+        content +=
+          '<h3>Esquí libre</h3><p>Mejor serie · ' +
+          a.bestSeries +
+          ' virajes. Intenta enlazar ' +
+          turnGoal(a.bestSeries) +
+          ' en la próxima bajada.</p>' +
+          (replay ? btn('play', 'Superar mi serie', 'Play', 'primary') : '') +
+          '<h3>Contrarreloj</h3>';
       if (best) {
         content +=
           '<div class="bigTime">' +
@@ -348,6 +360,12 @@ export class Dialogs {
           '<p>Completa ' +
           course.name +
           ' para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.</p>';
+      const prior = a.priorPhysics;
+      if (Number.isFinite(prior))
+        content +=
+          '<p class="fine">Física anterior · ' +
+          raceTime(prior) +
+          '. Conservamos tu marca anterior por separado porque ha cambiado la física de los giros.</p>';
       const rolling = a.rollingStart;
       if (Number.isFinite(rolling))
         content +=
@@ -360,7 +378,7 @@ export class Dialogs {
           '<p class="fine">Versión anterior · ' +
           raceTime(previous) +
           '. Esta marca se conserva aparte por el cambio de física.</p>';
-      content += btn('compete', 'Competir', 'Play', 'primary');
+      content += btn('compete', 'Competir', 'Play', replay ? '' : 'primary');
     }
     if (name === 'help') {
       title = 'Controles';
@@ -370,7 +388,8 @@ export class Dialogs {
         '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
         '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>' +
         '<h3>Cómo sentir el giro</h3><p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
-        '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha y ayuda a amortiguar el aterrizaje. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
+        '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
+        '<p>Al saltar, suelta el giro y agáchate en el aire para alinear los esquís y amortiguar la recepción. Usa ↑, Impulso o el gatillo derecho.</p>' +
         '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>' +
         '<p>Desde la pausa, entra en Modo foto o pulsa V durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa Esc para volver a la pausa.</p>' +
         iconButton('Sobre el terreno y los datos', 'about');
@@ -385,7 +404,9 @@ export class Dialogs {
           ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los cuatro circuitos a 1 m.'
           : a.full
             ? 'Vista general a 4 m y detalle local hasta 0,50 m, según distancia y disponibilidad de las teselas.'
-            : 'Cargando datos locales. La vista inicial incluye las bases y terminales a 1 m.') +
+            : a.loadingTerrain
+              ? 'Cargando el relieve detallado. Las bases y terminales ya se ven a 1 m.'
+              : 'La portada incluye las bases y terminales a 1 m. Al elegir pista o entrar en la estación se carga el relieve de 4 m.') +
         ' Las montañas de fondo combinan el MDT05 del IGN y Copernicus GLO-30.</p>' +
         '<p>El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.</p>' +
         '<p>La nieve, las balizas y las puertas son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
@@ -430,11 +451,11 @@ export class Dialogs {
         '<p>' +
         (a.touch
           ? 'Desliza para graduar el giro o usa las flechas. Mantén Salto y suelta para despegar.'
-          : 'Gira con ← →, frena con ↓ y agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
+          : 'Toca ← o → para corregir y mantén para girar. Frena con ↓, agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
         '</p>' +
+        (a.freeSki ? a.challenge.coaching() : '') +
         (a.day.active
-          ? a.day.coaching() +
-            '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>' +
+          ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>' +
             btn('dayReturn', 'Volver a la salida', 'MapPin')
           : btn('home', 'Salir al inicio', 'Home'));
     }
@@ -476,6 +497,14 @@ export class Dialogs {
     if (name === 'finish' && a.run.freeSki) {
       const prof = a.data.profiles[course.id];
       const drop = Math.round((prof.points[0] - prof.points.at(-1)) * 0.1);
+      const { best } = a.run.turns;
+      const series =
+        best > 1
+          ? 'Has enlazado ' +
+            best +
+            ' virajes.' +
+            (best > a.challenge.previous && a.challenge.previous > 1 ? ' Nueva mejor serie.' : '')
+          : 'Mantén un giro medio segundo y cambia de lado para enlazar el siguiente.';
       eyebrow = 'Esquí libre · ' + condition.name;
       title = course.title + ' completada';
       close = 'home';
@@ -487,6 +516,13 @@ export class Dialogs {
         ' km/h.' +
         (a.last.maxJump > 1 ? ' Tu salto más largo ha sido de ' + fmt(a.last.maxJump) + ' m.' : '') +
         '</p>' +
+        (a.showTurns
+          ? '<h3>Reto de virajes</h3><p>' +
+            series +
+            ' Próximo objetivo · ' +
+            turnGoal(a.bestSeries) +
+            ' seguidos.</p>'
+          : '') +
         btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
         btn('home', 'Volver al inicio', 'Home');

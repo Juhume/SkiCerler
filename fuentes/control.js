@@ -259,6 +259,7 @@ export function controls(a) {
     'Space',
   ]);
   function keydown(e) {
+    if (!stage.classList.contains('ready')) return;
     if (
       e.altKey ||
       e.ctrlKey ||

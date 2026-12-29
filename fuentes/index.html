@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Cerler · Descenso, jornada y exploración en los Pirineos</title>
-  <meta name="theme-color" content="#142633">
+  <meta name="theme-color" content="#f5f8fa">
   <meta name="description" content="Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 41 itinerarios y compite en cuatro contrarrelojes desde tu navegador.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E">
   <style>/*STYLE*/</style>
 </head>
 <body>
-<main id="stage" data-view="home" data-mode="orbit" tabindex="0" aria-label="Cerler. Juego de esquí y explorador 3D">
+<main id="stage" data-view="home" data-mode="orbit" tabindex="-1" aria-label="Cerler. Juego de esquí y explorador 3D">
+  <!--CARGA-->
   <canvas id="vista" aria-label="Relieve navegable de Cerler"></canvas>
   <canvas id="gateSign" width="176" height="120" aria-hidden="true" hidden></canvas>
   <canvas id="efectos" width="480" height="128" aria-hidden="true" hidden></canvas>
@@ -71,7 +72,7 @@
       <button data-action="settings" id="tune" title="Configurar bajada · L para alternar entre contrarreloj y esquí libre" aria-label="Configurar bajada" aria-describedby="modeName snowName" aria-haspopup="dialog">{{Settings2}}<span><span id="modeName">Con guía</span><small id="snowName">Nieve pisada</small></span>{{ChevronDown}}</button>
       <button data-action="play" class="primary" id="playBtn" aria-label="Esquiar" aria-keyshortcuts="Enter" aria-describedby="courseTitle modeName snowName"><span>Esquiar</span><kbd aria-hidden="true">Intro</kbd>{{ArrowRight}}</button>
     </div>
-    <button id="homeBest" class="smallLink" data-action="records" hidden>{{Timer}}<span></span>{{ChevronRight}}</button>
+    <button id="homeBest" class="smallLink" data-action="records" hidden>{{Trophy}}<span></span>{{ChevronRight}}</button>
   </section>
   <div id="endpoints">
     <div id="topPin" class="routepin"><span>{{FlagTriangleRight}}Salida <b>2368 m</b></span><i></i></div>
@@ -274,7 +275,6 @@
   <button id="credits" data-action="about">IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA</button>
   <div id="notice" role="status" hidden></div>
   <section id="modal" hidden><div id="dialog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></section>
-  <div id="splash"><svg class="mark" viewBox="0 0 65 43"><path fill="currentColor" d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38H.8ZM22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z"/></svg><strong>CERLER</strong><span id="boot">Preparando el relieve</span></div>
   <noscript>Activa JavaScript para explorar Cerler.</noscript>
 </main>
 <script type="application/json" id="dataset">/*DATA*/</script>

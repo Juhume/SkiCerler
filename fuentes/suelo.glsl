@@ -19,6 +19,7 @@ const bool hasResort=true,descent=true,gridLines=false,showLines=false;
 uniform int style;
 uniform bool hasResort,descent,gridLines,showLines;
 #endif
+uniform vec4 aerial;
 uniform float guiding;
 uniform int snowKind;
 varying vec3 wp;
@@ -471,7 +472,12 @@ void main(){
     color=fogColor(color,ray,d,wp.y);
     if(showLines && inner>0.){
         vec4 paths=texture2D(tracks,wp.xz/8192.+.5);
-        color=mix(color,paths.rgb,paths.a*.94);
+        float amount=.94;
+        if(aerial.w>=0.){
+            float height=2790.-1530.*aerial.w;
+            amount=.90*smoothstep(height,height+102.,wp.y);
+        }
+        color=mix(color,paths.rgb,paths.a*amount);
     }
     if(guiding>0.){
         vec4 field=descent?texture(trail,vec3(tut,1.)):route;
@@ -479,9 +485,11 @@ void main(){
         float meters=max(abs(lateral),field.a*63.75);
         float px=clamp(fwidth(lateral),.045,11.);
         float width=descent?.245+.0025*min(d,110.):clamp(max(px*1.35,.61+d*.002),.36,20.);
+        if(aerial.w>=0.) width*=1.+.34*smoothstep(0.,.26,aerial.w);
         float a=1.-smoothstep(width+.20*px,width+1.34*px,meters);
         float b=1.-smoothstep(max(.001,width-.49*px),width+.5*px,meters);
         vec3 hue=mix(vec3(1.,.96,.795),vec3(1.,.284,.09),b);
+        if(aerial.w>=0.) hue=mix(hue,mix(vec3(1.),aerial.rgb,b),smoothstep(.0,.24,aerial.w));
         if(descent){
             hue=vec3(.113,.435,.813);
             a*=.47*smoothstep(3.,16.,d);

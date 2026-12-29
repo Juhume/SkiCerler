@@ -3,6 +3,7 @@ import { PreparedSnow, Course } from './pista.js';
 import { smooth, wrap } from './dem.js';
 import { gridFor } from './nieve.js';
 import { localWorker } from './codec.js';
+import { readPack } from './descarga.js';
 
 const LEVELS = ['novice', 'easy', 'intermediate', 'advanced'];
 export const COLORS = ['#54d596', '#439dfb', '#fc5847', '#182639'];
@@ -14,6 +15,7 @@ const distance = ([x, z], [u, v]) => Math.hypot(u - x, v - z);
 export class SnowDepot {
   constructor(data) {
     this.blocks = data.daySnow;
+    this.url = data.dayUrl;
     this.code = data.snowWorker;
     this.serial = 0;
     this.jobs = new Map();
@@ -51,6 +53,7 @@ export class SnowDepot {
     return this.loading;
   }
   download() {
+    if (this.url) return readPack(this.url);
     return new Promise((ok, no) => {
       const tag = document.createElement('script');
       let blocks;

@@ -280,3 +280,43 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | Identidad de las paradas | Usar una placa naranja inclinada para la cota, un nombre grande y un único panel de salidas. Se conserva sitio para reconocer la estación tras los controles. | Desplegar una tarjeta completa por salida, usar el mismo panel del crono o cubrir la vista con el mapa. |
 | Descubrir la estación | Marcar la base de salida y cada nueva llegada entre las 15 zonas. Desplegar la lista en Mi jornada para que el jugador elija la siguiente sin imponerle un orden. | Medir un porcentaje sobre todas las combinaciones de pistas, bloquear los enlaces hasta ganar medallas o contar las paradas repetidas. |
 | La postal | Crear a petición una imagen de 1.600 × 1.000 en el navegador, con el norte arriba y los ejes de ruta sobre relieve. Cada itinerario se dibuja una vez y las cifras suman todas sus repeticiones. En horizontal la descarga queda junto a la vista previa. | Guardar todos los puntos de posición, subir los datos a un servicio de imágenes, descargar al cerrar cada jornada o reducir el recuerdo a los kilómetros. |
+
+## Giros y saltos
+
+Decisiones para la versión 1.5.0. Las cifras de control proceden de pruebas en el juego. La intensidad de los gestos, la cámara y el sonido son decisiones de diseño.
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Entrada al giro | A alta velocidad el toque corrige desde el primer paso y alcanza todo el apoyo en 0,21 s si se mantiene. Así se puede rectificar la línea entre puertas. | Aplicar todo el canto desde el primer instante, usar una espera antes de girar o una rampa de 0,25 s. Esta última daba menos margen para el giro sostenido en nieve suelta. |
+| Cambio de canto y frenada | Permitir cambiar de apoyo y frenar con decisión sin repetir la rampa de entrada. La descarga de las piernas y el agarre de los esquís siguen limitando el giro. | Suavizar todas las órdenes por igual o girar instantáneamente al invertir la tecla. |
+| Mando y pantalla táctil | Mantener el recorrido analógico de la palanca y el arrastre. Las flechas de pantalla se comportan como las del teclado y Mayús conserva su fuerza de precisión. | Hacer que la palanca imitara las teclas o añadir un regulador permanente. |
+| Física común | Aplicar el apoyo progresivo y la frenada en paralelo de Jornada al resto de bajadas. La práctica copia cada canto y la duración de la tecla. | Dejar las ayudas físicas en Jornada o reiniciar los apoyos en cada práctica. |
+| Dirección de la mirada | Anticipar ligeramente la curva al cargar peso y seguir la trayectoria al derrapar. Con cámara estable se conserva el encuadre anterior. | Fijar la mirada a las tablas, orientar hacia la próxima puerta o añadir vibración y más zoom. |
+| Manos y huellas | Adelantar la mano del nuevo giro y variar anchura y opacidad de cada huella según la carga. | Mover los dos bastones al mismo tiempo o mantener dos surcos idénticos. |
+| Nieve en primera persona | Repartir el presupuesto de partículas entre colas y espátulas en derrape. Las partículas se mueven en el espacio de la pista. | Pintar nieve sobre la pantalla, reservarla para la cámara exterior o aumentar el número de partículas. |
+| Sonido | Suavizar el roce de cada canto al asentarse en su surco y recuperar el raspado al deslizar de lado. | Subir todo el viento o reproducir un único sonido de giro. |
+| Saltos | Tras un salto voluntario, recoger las piernas y soltar el giro ayuda a orientar las tablas sin variar la dirección del vuelo. | Corregir siempre de forma automática, permitir dirigir la trayectoria en el aire o dejar el ángulo fijo hasta tocar nieve. |
+| Indicación técnica | Mostrar el apoyo conducido y el freno en paralelo en el espacio de las barras de peso. Dar prioridad a las puertas y parciales sobre el aviso de recepción. | Añadir otro indicador en el centro de la vista, mostrar todos los ángulos o puntuar los saltos. |
+| Esquí libre | Un reto que empieza en tres giros y propone superar la mejor serie. Solo cuenta un viraje con apoyo y cambio de rumbo. Se puede ocultar. | Dar puntos por tecla, imponer un recorrido de puertas o dejar siempre un marcador de velocidad máxima. |
+| Progreso | Guardar al llegar y separar por pista, ayuda y nieve. Los cruces de Jornada siguen teniendo prioridad. | Guardar cada giro, mezclar pistas de dificultad distinta o compartir el objetivo con Jornada. |
+| Clasificación | Mostrar el tiempo anterior como histórico y competir contra el fantasma de la nueva física. | Unificar cronos de distintas físicas, borrar los antiguos o mantener una segunda simulación para las repeticiones. |
+| Volver a intentarlo | Usar el trofeo de Mis marcas para consultar la mejor serie y volver a la misma bajada. En portada se aprovecha el espacio que ocupa el crono al competir. | Una pantalla de logros aparte, otro botón en la portada o un resumen que desaparece al abandonar la pista. |
+
+## Carga y portada
+
+| Decisión | Motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Usar el perfil de la Maladeta visto desde la zona de Cogulla y una loma más cercana | La silueta lejana conserva accidentes del relieve de Cerler. La segunda loma permite distinguir el valle de la rampa. | Una sola cresta inventada, una panorámica texturizada o varias sierras con más detalle. |
+| Dejar aire alrededor de la silla | El cable, el banco y los esquís se leen incluso con el móvil en horizontal. | Un paisaje con pilonas, árboles y caseta, o un icono de telesilla dentro de un círculo. |
+| Reservar el naranja para el símbolo de Cerler | El ojo encuentra la marca y vuelve a los dos esquiadores. En la primera prueba el disco del sol cruzaba el cable. | Sol naranja, chaquetas de colores o una composición nocturna. |
+| Dibujar a los pasajeros en dos azules y separarlos ligeramente | Se entiende que viajan dos personas aunque compartan el asiento. La perspectiva es ilustrativa. | Dos figuras de la misma tinta, perfiles superpuestos o pasajeros en dos sillas. |
+| Trazar el rótulo con las letras de Barlow de la propia web | Conserva la marca desde el primer fotograma y permite abrir el visor sin descargar fuentes. | Una palabra en tipografía de sistema o incluir las tres fuentes completas del juego. |
+| Hacer que la propia silla indique el avance | Una línea breve bajo la escena deja espacio libre. El contador de imágenes y el indicador accesible se actualizan con tareas terminadas. | Duplicar el avance con una barra o un círculo, mostrar un porcentaje temporal o eliminar toda indicación de estado. |
+| Levantar la barra, apoyar las tablas y escalonar las salidas | Las botas quedan en el suelo al extender las rodillas. Una salida algo más temprana distingue los gestos de ambos pasajeros. | Incorporación simultánea, corte directo al juego o desaparición de los pasajeros. |
+| Mover el encuadre al salir | Mantiene visibles las puntas de los esquís en vertical y deja ver el asiento vacío. | Cámara fija, recortar los esquís por la derecha o reducir toda la escena en móvil. |
+| Permitir saltar el final cuando el juego está listo | Se puede empezar enseguida en una segunda visita. Con movimiento reducido el juego muestra una composición fija. | Imponer siempre la duración de la animación o añadir un botón grande desde el comienzo. |
+| Utilizar SVG y tres capas animadas por el navegador | La subida puede continuar cuando el hilo principal prepara WebGL. Tras el fundido se retira el dibujo. | Un vídeo, una segunda escena 3D o recalcular la posición de cada elemento en cada fotograma. |
+| Descargar en dos etapas y conservar los datos originales | Se reduce el peso inicial sin reducir la resolución de nieve, modelos ni imágenes. El coste es que el entorno detallado puede incorporarse durante la primera bajada. | Cargar todo al abrir, reducir la calidad de las texturas o quitar cartografía. |
+| Separar la demostración del juego | Permite volver a ver el desembarque sin recargar la estación ni cambiar las marcas del jugador. | Un botón de repetición permanente en la portada o reiniciar el juego para volver a ver la escena. |
+| Enlazar la llegada con la portada | Una aproximación aérea breve orienta al jugador. La interacción permite pasar directamente al descenso y se respeta la preferencia de movimiento reducido. | Una panorámica fija o un vuelo obligatorio antes de cada bajada. |
+| Iniciar la descarga de la estación | Compartir la petición iniciada en la cabecera con el juego. En WebKit, al desactivar la caché, la precarga declarativa podía repetir la solicitud de 4,43 MB. | Mantener el enlace de precarga o esperar al final del documento para pedir los datos. |

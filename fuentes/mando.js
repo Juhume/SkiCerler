@@ -39,6 +39,7 @@ export class RideInput {
     const drive = this.drag?.power || 0;
     const state = {
       steer: horizontal ? horizontal * (fine ? 0.41 : 1) : this.drag?.angle || 0,
+      digital: !!horizontal && !fine,
       brake: down('ArrowDown', 'KeyS') ? (fine ? 0.45 : 1) : Math.max(0, -drive),
       tuck: down('ArrowUp', 'KeyW') ? 1 : Math.max(0, drive),
       jump: k.has('Space'),
@@ -142,6 +143,7 @@ export class RideInput {
     if (g === idle) return h;
     return {
       steer: h.steer || g.steer,
+      digital: !!h.digital,
       tuck: Math.max(h.tuck, g.tuck),
       brake: Math.max(h.brake, g.brake),
       jump: h.jump || g.jump,

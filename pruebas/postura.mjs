@@ -178,6 +178,36 @@ function wake(speed, spray, hz = 60) {
 assert.ok(wake(20, 1) > wake(10, 1));
 assert.ok(wake(20, 1.8) > wake(20, 1) && wake(20, 1) > wake(20, 0.46));
 assert.equal(wake(20, 1, 30), wake(20, 1, 90));
+
+// Las espátulas comparten presupuesto con las colas. En recta no lanzan
+// nieve al visor. En derrape cada partícula nace junto al esquí que la emite.
+for (const gpu of [false, true]) {
+  const field = new SnowSpray({ height: () => 0 }, gpu, 37);
+  const state = { ...skier, speed: 17, yaw: 0, grade: 0, cross: 0, impact: 0, load: 1 };
+  const tips = legs.tails.map((pt) => camera.position.clone().set(pt.x, 0.14, -0.91));
+  const tails = legs.tails.map((pt) => camera.position.clone().set(pt.x, 0.04, 0.83));
+  let front = 0;
+  for (let i = 0; i < 120; i++) {
+    if (i === 30) state.brake = 1;
+    for (const pt of [...tips, ...tails]) pt.z -= state.speed / 60;
+    field.step(state, 1 / 60, tails, tips);
+    assert.ok(field.flakes.length <= field.capacity);
+    assert.equal(
+      field.hasTips,
+      field.flakes.some((a) => a.tip)
+    );
+    if (i < 30) assert.ok(!field.hasTips);
+    for (const p of field.flakes.filter((a) => a.tip && !a.age)) {
+      assert.ok(Math.abs(p.z - tips[0].z) <= state.speed / 60 + 1e-8);
+      assert.ok(p.y > 0 && p.y < 0.14 && p.radius < 0.1);
+      front++;
+    }
+  }
+  assert.ok(front > 0);
+  state.airborne = true;
+  field.step(state, 0.6, tails, tips);
+  assert.ok(!field.hasTips && !field.flakes.length);
+}
 console.log('OK · Silueta, surcos independientes y nieve levantada en 3D.');
 
 // Dos pulsaciones enteras entre cuadros se deben aplicar en sus intervalos,
@@ -256,7 +286,7 @@ console.log('OK · Vibración opcional diferenciada para compresión, derrape y 
 // Una misma curva con ambas cámaras. El brazo que inicia el giro se adelanta,
 // el otro sigue en su sitio y el codo sigue alcanzando la empuñadura.
 const model = new Athlete();
-model.journey = true;
+model.anticipate = true;
 const practice = new SkiRun(
   new Course(paths, new PreparedSnow(pack('circuitos')[CIRCUITS[2].id]), CIRCUITS[2]),
   'libre'
@@ -284,7 +314,6 @@ for (const steer of [-1, 1]) {
   assert.ok(forward > 0.05 && forward <= 0.11, forward);
 }
 
-tracks.journey = true;
 skier.left.weight = 0.5;
 const trackAt = (load) => tracks.section(skier.left, legs.tails[0], 0, 1, load);
 const marks = [0, 0.3, 1, 1.8].map(trackAt);
@@ -295,4 +324,4 @@ for (let i = 1; i < marks.length; i++) {
   assert.ok(q.opacity > p.opacity);
   assert.ok(Math.abs(q.points[0] - legs.tails[0].x) > Math.abs(p.points[0] - legs.tails[0].x));
 }
-console.log('Jornada · dos cambios de apoyo, alcance de los dos bastones y cuatro cargas por huella');
+console.log('Esquiador · dos cambios de apoyo, alcance de los dos bastones y cuatro cargas por huella');
