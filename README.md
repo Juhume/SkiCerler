@@ -2,9 +2,9 @@
 
 Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 76 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
 
-## Probar la edición local
+## Novedades de la 1.7
 
-Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. Los enlaces públicos corresponden a la versión publicada.
+Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. También puedes [jugar en el navegador](https://skicerler.vercel.app/).
 
 - En **Montaña libre**, abre el selector de salidas para esquiar las [74 pistas y el itinerario Cibollés](PISTAS.md). Desde Cogulla, sigue Barranco hacia Colladeta. Para llegar a la base de Batisielles, continúa hacia Ampriu.
 - En **Vestuario**, elige una pieza o un conjunto. Prueba **Botas → Cierres** y compara los esquís en los tres tipos de nieve. Guarda para usarlos en pista.
@@ -13,7 +13,7 @@ Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** p
 
 [Decisiones de diseño y alternativas](DECISIONES.md) · [Referencias del equipo](REFERENCIAS_EQUIPO.md)
 
-[Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Novedades de la 1.6](VERSIONES.md#v160) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
+[Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Notas de la 1.7](VERSIONES.md#v170) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 
 Para jugar sin conexión, compila el proyecto o descomprime el paquete y abre `index.html` con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
 
@@ -21,7 +21,7 @@ Para jugar sin conexión, compila el proyecto o descomprime el paquete y abre `i
 
 En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para situar las pistas en el paisaje. En **Esquí libre** comprueba si pone **Con guía** o **Sin ayudas**. En contrarreloj, una bajada limpia puede mejorar uno de tus tres parciales aunque tardes más en llegar. Desde la meta puedes practicar el giro que te haya costado más.
 
-**Montaña libre** se abre con **B** o desde [el mapa de la estación](https://skicerler.vercel.app/#montana). Elige una de las 15 salidas o toca directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
+**Montaña libre** se abre con **B** o desde [el mapa de la estación](https://skicerler.vercel.app/#montana). Elige una de las 74 pistas, el itinerario Cibollés o una de las 15 paradas. También puedes tocar directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
 
 **De la cima al valle.** En Montaña libre selecciona **Gallinero → Marcar ruta a El Molino → Bajar al valle**. Sigue los cinco puntos amarillos. La flecha indica el camino y tú eliges la trazada. El itinerario reconstruido mide unos 7,4 km. [Alcance de la reconstrucción y pruebas](AVANCE.md).
 

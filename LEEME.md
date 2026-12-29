@@ -2,9 +2,9 @@
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
-## Probar la edición local
+## Novedades de la 1.7
 
-Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. Los enlaces públicos corresponden a la versión publicada.
+Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. También puedes [jugar en el navegador](https://skicerler.vercel.app/).
 
 - En **Montaña libre**, abre el selector de salidas para esquiar las [74 pistas y el itinerario Cibollés](PISTAS.md). Desde Cogulla, sigue Barranco hacia Colladeta. Para llegar a la base de Batisielles, continúa hacia Ampriu.
 - En **Vestuario**, elige una pieza o un conjunto. Prueba **Botas → Cierres** y compara los esquís en los tres tipos de nieve. Guarda para usarlos en pista.
@@ -42,7 +42,7 @@ En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar d
 
 ## Montaña libre
 
-Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 15 salidas o toca un punto del mapa y pulsa **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano. El norte está arriba y la escala aparece abajo a la derecha.
+Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 74 pistas, Cibollés o una de las 15 paradas. También puedes tocar un punto del mapa y pulsar **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano. El norte está arriba y la escala aparece abajo a la derecha.
 
 En este modo eres tú quien gira y frena. Al salir de la franja pisada la nieve se va haciendo más resistente. Si pierdes impulso, mantén **↑**, **Impulso** o **RT** para empujar con los bastones. Pulsa **F** para retroceder unos metros. Los choques y el borde del mapa también te devuelven a un punto anterior. Estos desplazamientos quedan fuera del contador de distancia.
 

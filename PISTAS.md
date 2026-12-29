@@ -94,4 +94,4 @@ La etiqueta «cubierta» identifica una pista asociada a un eje de origen. «Amb
 | Els Salineras | roja | cubierta | [1011462802](https://www.openstreetmap.org/way/1011462802) | 2191 → 2108 | 294 | 0 % | 100 % | — | 3/3 |
 | Pala Dreta | negra | cubierta | [1011462803](https://www.openstreetmap.org/way/1011462803) | 2358 → 2221 | 347 | 0 % | 100 % | — | 3/3 |
 
-Los tramos exactos, variantes, incertidumbres y claves de ruta constan en [pistas.csv](/tmp/cerler-esqui.lOUFSbzK/cartografia/pistas.csv). Cada prueba individual consta en [ensayos.csv](/tmp/cerler-esqui.lOUFSbzK/cartografia/ensayos.csv). Datos cartográficos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright/es) y MDT50cm © IGN/CNIG.
+El [inventario de pistas](datos/Inventario_pistas.csv) recoge los tramos, variantes, incertidumbres y claves de ruta. Los [resultados por ensayo](datos/Ensayos_pistas.csv) detallan las pruebas de cada bajada. Datos cartográficos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright/es) y MDT50cm © IGN/CNIG.

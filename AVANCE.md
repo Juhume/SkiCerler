@@ -6,7 +6,7 @@
 
 ### Qué está disponible
 
-- La [versión 1.6.0](VERSIONES.md#v160) se puede [jugar en el navegador](https://skicerler.vercel.app/). Conserva las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
+- La [versión 1.7.0](VERSIONES.md#v170) se puede [jugar en el navegador](https://skicerler.vercel.app/). Conserva las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
 - En [Travesía](https://skicerler.vercel.app/#travesia) puedes seguir doce bajadas y nueve subidas y tomar el control cuando quieras.
 - La versión 1.6.0 añade [Montaña libre](https://skicerler.vercel.app/#montana), la ruta opcional al valle, la nueva portada, la sombra articulada en primera persona y las mejoras de control, marcas y rendimiento descritas en [Experiencia de esquí](EXPERIENCIA.md). Los enlaces relativos a archivos jugables se abren tras compilar o descomprimir el paquete.
 
@@ -16,9 +16,9 @@
 |---|---|---|
 | 1 · Cartografía de alta resolución | Recorte completo de 52 km² a 50 cm, cortado en teselas y contrastado con el original. Nube LiDAR en 20 km². | Medir los cambios de obra posteriores al vuelo y la superficie con nieve. |
 | 2 · Una pista jugable | Cogulla y tres alternativas, 49 puertas, derrape, saltos, práctica y repetición. Se pueden completar con dirección manual. | Observar a principiantes y habituales sin explicarles la trazada. El prototipo técnico ya cumple el objetivo. |
-| 3 · Nieve, físicas, telesilla y acabado | Tres tipos de nieve, dos esquís, nueve telesillas utilizables, bosque, edificios, sonido, luz y sombra del cuerpo entero. | Contrastar frenadas y fotografías reales, y sostener la cadencia objetivo en los equipos de referencia. |
-| 4 · Gallinero a Cerler 1.500 | Un descenso continuo de unos 7,4 km sobre el eje del juego. Se puede abandonar la ruta o volver a ella sin cambiar de modo. | Resolver el enlace de Colladeta y contrastar el recorrido completo con la referencia de la estación. |
-| 5 · Cerler, Ampriu y Castanesa | Se esquía por los tres sectores, con 15 salidas, puntos libres y acceso a los nueve telesillas. | Confirmar los nombres dudosos, completar los accesos y contrastar todos los itinerarios y remontes. |
+| 3 · Nieve, físicas, telesilla y acabado | Tres tipos de nieve, seis pares personalizables, nueve telesillas utilizables, bosque, edificios, sonido, luz y sombra del cuerpo entero. | Contrastar frenadas y fotografías reales, y sostener la cadencia objetivo en los equipos de referencia. |
+| 4 · Gallinero a Cerler 1.500 | Un descenso continuo de unos 7,4 km sobre el eje del juego. Se puede abandonar la ruta o volver a ella sin cambiar de modo. | Contrastar el enlace de Colladeta y el recorrido completo con la referencia de la estación. |
+| 5 · Cerler, Ampriu y Castanesa | Se esquía por los tres sectores, con 75 descensos, 15 paradas, puntos libres y acceso a los nueve telesillas. | Confirmar los nombres dudosos, completar los accesos y contrastar todos los itinerarios y remontes. |
 
 Las fases se solapan. Una pista clasificada en el mapa puede carecer de un itinerario en Jornada y una bajada jugable puede tener elementos situados de manera aproximada.
 
@@ -38,7 +38,7 @@ El plan proponía empezar por Cogulla y volver a subir en su telesilla. El [perf
 
 El requisito de abrir un enlace llevó a elegir **Three.js y WebGL 2** con una alternativa de dibujo mediante WebAssembly. Se preparan los modelos en Blender y los datos en Python. La simulación avanza a **120 Hz** y calcula el apoyo de cada esquí. [El diseño y la física](DISENO.md) explican el efecto de los cantos, el viento, los saltos y la asistencia. La guía puede frenar en recta desde unos 79 km/h. En Montaña libre el jugador dirige y frena, incluso con una ruta marcada.
 
-En Chrome con una RTX 4060 Laptop GPU, las últimas pruebas de la copia local dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
+En Chrome con una RTX 4060 Laptop GPU, las pruebas de la versión anterior dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
 
 - **Medido o derivado del vuelo.** Se han estimado 89.064 copas con LiDAR y otras 42.844 con el modelo complementario. Hay 55 contornos de edificios, 36 con alturas derivadas. Se conservan 79 observaciones de apoyos y 676 muestras de cable en 72 vanos de ocho telesillas. [Datos del ajuste](datos/estructuras.json).
 - **Interpretado para el juego.** Los 64 carteles, 242 balizas y 22 equipos de nieve usan posiciones propuestas. Las anchuras parten de un valor de diseño que se estrecha junto a determinadas copas. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).
@@ -47,30 +47,30 @@ En Chrome con una RTX 4060 Laptop GPU, las últimas pruebas de la copia local di
 
 Aramón presenta su recorrido de [9 km y 1.130 m de desnivel](https://www.aramon.com/cerler/pistas-especiales.html) entre las cotas 2.630 y 1.500. En la copia local se reconocen la salida alta, el paso por Colladeta, el Camino del Sarrau, Cota 2000, Robellons y el acceso a Les Pllanes.
 
-El [recorrido reconstruido](fuentes/valle.js) une 13 ejes de OpenStreetMap con 286 vértices. Mide 7.321 m en planta y **7.432 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Hay un vacío de **81,8 m** entre los ejes [27161384](https://www.openstreetmap.org/way/27161384) y [1548589535](https://www.openstreetmap.org/way/1548589535). El mapa señala ese enlace a trazos y el cálculo de longitud ya lo incluye. Por sí solo no explica los aproximadamente 1,57 km de diferencia. Quedan por cotejar los extremos exactos, los ramales y el criterio de medición del recorrido promocionado.
+El [recorrido reconstruido](fuentes/valle.js) une 15 ejes de OpenStreetMap con 290 vértices. Mide **7.433 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Incluye los dos ramales de Colladeta [1255309881](https://www.openstreetmap.org/way/1255309881) y [488043631](https://www.openstreetmap.org/way/488043631). Quedan por cotejar los extremos exactos y el criterio de medición del recorrido promocionado.
 
 El [piloto de prueba](pruebas/valle.mjs) completó los cinco pasos en cada nieve con tráfico y colisiones, sin rescates. La distancia realmente esquiada estuvo entre 7,25 y 7,29 km, al recortar curvas dentro del margen admitido para cada paso. Es una prueba de continuidad en el juego. Para verificar fidelidad hace falta una traza independiente de la misma bajada.
 
 ## 5 · Qué cubre cada sector
 
-La [ficha de Cerler](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html) indica 81 km, 74 pistas y 19 remontes. Contrasté el [listado de pistas por sector](https://www.aramon.com/cerler/partes/parteNieve) con los nombres de los [ejes locales](datos/referencias.json). Conté cada nombre una sola vez, ignorando mayúsculas y tildes. Las variantes incluyen artículos, grafías y nombres muy próximos que conviene verificar en el plano. El itinerario Cibollés queda separado de las 74 pistas.
+La [ficha de Cerler](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html) indica 81 km, 74 pistas y 19 remontes. El [parte de la estación](https://www.aramon.com/cerler/partes/parteNieve) distingue además el itinerario Cibollés. El [inventario completo](PISTAS.md) documenta cada salida, sus ejes y qué partes recorre Jornada.
 
-| Sector | Ficha | Mismo nombre | Variante probable | Sin asignar | Nombres con algún tramo en Jornada |
-|---|---:|---:|---:|---:|---:|
-| Cerler | 39 | 33 | 3 | 3 | 20 |
-| Ampriu | 31 | 25 | 3 | 3 | 13 |
-| Castanesa | 4 | 1 | 3 | 0 | 1 |
-| **Total** | **74** | **59** | **9** | **6** | **34** |
+| Sector | Pistas | Itinerarios | Salidas de descenso en Montaña libre |
+|---|---:|---:|---:|
+| Cerler | 39 | 0 | 39 |
+| Ampriu | 31 | 1 | 32 |
+| Castanesa | 4 | 0 | 4 |
+| **Total** | **74** | **1** | **75** |
 
-Las seis pendientes son Debutantes Remáscaro, Puentet, Snowpark, Infantil, Turberes y La Canal, según el [inventario por sectores](https://www.aramon.com/cerler/partes/parteNieve). Hay que contrastarlas con los 21 ejes sin nombre y con las denominaciones locales Ansils y Zona Snowy. Un remonte con el mismo nombre que una pista no basta para identificarlas.
+La red de origen incluye 131 ejes de pista y 19 de remonte. Se han añadido 26 enlaces y tres trazados estimados. Las 75 fichas suman 65,41 km sobre el modelo de terreno, con tramos compartidos y variantes excluidas. Esta medida depende del eje escogido para cada salida.
 
-El mapa contiene **131 ejes de pista**, 70 nombres locales diferentes y 19 ejes de remonte. Jornada combina tramos en **41 itinerarios**, a veces con partes comunes. Pueden usarse nueve telesillas. Las cuatro perchas y seis cintas están representadas. [El inventario revisado](datos/inventario.json) corrige en la compilación los colores incompletos o dispares de cinco pistas sin tocar sus coordenadas. Se puede reproducir el recuento con `node pruebas/inventario.mjs`.
+En Jornada puedes combinar 76 recorridos y viajar en nueve telesillas. Las cuatro perchas y seis cintas están representadas. Comprueba los perfiles y el mapa con `npm run test:temporada`, las salidas con `npm run test:esquiabilidad` y la guía con `npm run test:patines`.
 
 ## El siguiente ciclo
 
-1. **Contrastar Gallinero–El Molino.** Comparar la traza de invierno con los trece ejes, empezando por el enlace de Colladeta. Contrastar también las plataformas de Sarrau, los accesos de Ampriu y las variantes de Castanesa.
+1. **Contrastar Gallinero–El Molino.** Comparar la traza de invierno con los quince ejes, empezando por el enlace de Colladeta. Contrastar también las plataformas de Sarrau, los accesos de Ampriu y las variantes de Castanesa.
 2. **Validar Cogulla sobre el terreno.** Usar cinco vistas emparejadas y puntos independientes. Mantener como metas iniciales del plan errores inferiores a 1 m en planta y 0,5 m en cota sobre puntos fijos medidos. Comparar dos registros de velocidad, virajes y frenada con nieve y material conocidos.
 3. **Probar con personas y dispositivos reales.** Observar si un habitual reconoce la pista sin rótulos y si una persona nueva llega al primer telesilla sin instrucciones. Repetir una sesión larga en teléfono y una bajada de escritorio con telemetría y resolución interna registradas. [Pruebas, límites y resultados](EXPERIENCIA.md).
-4. **Cerrar el inventario antes de añadir más carreras.** Priorizar las seis pistas sin asignar y los cambios de sector. Una vez contrastados, elegir qué nuevos descensos merecen puertas, parciales y tiempos de referencia.
+4. **Cerrar el inventario antes de añadir más carreras.** Contrastar los tres ejes estimados, las dos correspondencias de nombre dudosas y las dos pistas con cobertura parcial. Una vez contrastados, elegir qué nuevos descensos merecen puertas, parciales y tiempos de referencia.
 
 La guía y el mapa sirven para jugar. Para planificar una salida real se debe consultar a la estación.

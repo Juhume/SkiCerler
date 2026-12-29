@@ -2,6 +2,22 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.7.0
+
+29 de diciembre de 2026
+
+**Elige tus esquís y descubre la estación.** Entra en [Montaña libre](https://skicerler.vercel.app/#montana) y busca Quebrantahuesos. Desde Cogulla puedes seguir Barranco hasta Colladeta y continuar hacia el embarque de Batisielles. El mapa ofrece [74 pistas y el itinerario Cibollés](PISTAS.md), con perfil y salida. Jornada reúne 76 recorridos combinados y nueve telesillas.
+
+- **Vestuario.** Seis conjuntos originales de tres épocas retro y tres diseños actuales. Las piezas se combinan por separado y las botas permiten ver cómo se abren los cierres. Cada par de esquís tiene su propia respuesta al giro, la frenada y la nieve.
+- **Movimiento.** El cuerpo acompaña el cambio de canto. Mantén y suelta Espacio para saltar. Las piernas se preparan antes de la recepción.
+- **Mi temporada.** Tres retos de sector, seis retos de técnica y un mapa de pistas y remontes. El progreso se guarda en el navegador.
+- **Otra bajada.** Al terminar una contrarreloj puedes repetir un tramo con el mismo par u otro. El entrenamiento conserva la marca y la repetición de la carrera.
+- **Navegación.** Puedes cambiar de modo desde la pausa, la meta y la práctica. Volver conserva el menú anterior.
+
+En simulación se completaron las 75 salidas con tres tipos de nieve. La guía superó 1.932 recorridos con los seis pares y el equipo clásico. Snowpark, La Canal y Cibollés tienen geometría estimada. El [inventario](PISTAS.md) explica las correspondencias dudosas y parciales. El mapa es para jugar.
+
+[Decisiones y alternativas](DECISIONES.md#equipo-temporada-y-pistas-de-la-edición-local) · [Referencias del vestuario](REFERENCIAS_EQUIPO.md)
+
 ## v1.6.0
 
 29 de diciembre de 2026
@@ -185,7 +201,7 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.5.0..v1.6.0
+git diff --stat v1.6.0..v1.7.0
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
@@ -202,11 +218,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.6.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.7.0.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.6.0.bundle.sha256
-git clone Cerler-v1.6.0.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.7.0.bundle.sha256
+git clone Cerler-v1.7.0.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -226,7 +242,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.6.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.7.0.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 
