@@ -37,6 +37,7 @@ export class FrameBudget {
     this.low = 0;
     this.recovery = 0;
     this.warmup = 4;
+    this.shortProbe = 0;
   }
   // En portada hay pulsos de pantalla sin trabajo 3D. Si un panel de
   // 48 o 50 Hz marca el límite, perder resolución no dará más imágenes.
@@ -101,9 +102,36 @@ export class FrameBudget {
     // sostenido del 10 % y sin tirones de más de 25 ms (objetivo de 60).
     const spare = fps >= this.target * 1.1 && this.longest <= 1.5 / this.target;
     this.seconds = this.samples = this.missed = this.longest = 0;
+    const steady = this.recovery >= 2;
+    const nativeMargin = this.recovery >= 8 && this.level === 0 && pixels > levels[2].cap;
     this.low = fps < this.target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
     this.recovery = (fps > this.target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
     const current = this.level;
+    // Un bache corto de CPU puede rebajar la media de un segundo aunque la
+    // mayoría de sus imágenes lleguen a tiempo. Tras dos ventanas estables,
+    // confirmar la caída antes de cambiar de malla. Conservar el arranque
+    // rápido y la vía de emergencia para una máquina al límite.
+    if (!countdown && steady && this.low === 1 && misses < 0.5 && current < 3) return false;
+    // Si ocho segundos a resolución nativa van seguidos de una caída brusca,
+    // conservar el relieve y los materiales de Alta durante la primera prueba.
+    // Una carga duradera conserva la reducción y la histéresis habituales.
+    if (!countdown && nativeMargin && fps < 38 && !this.probing) {
+      this.level = 2;
+      this.lock = this.retry;
+      this.reset();
+      this.shortProbe = 4;
+      return true;
+    }
+    if (this.shortProbe > 0) {
+      this.shortProbe--;
+      if (this.recovery >= 3) {
+        this.level = 0;
+        this.lock = 0;
+        this.probing = true;
+        this.reset();
+        return true;
+      }
+    }
     if (this.low >= 2 || fps < this.target * 0.77) {
       let next = current + 1;
       // Evitar saltos entre dos topes que corresponden al mismo lienzo.

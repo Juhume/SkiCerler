@@ -27,7 +27,7 @@ import {
 } from 'three';
 import { ForestShadows } from './sombras_bosque.js';
 import { snowMarks } from './huellas.js';
-import { Ground } from './relieve.js';
+import { Ground, GroundSwitch } from './relieve.js';
 import { TerrainBatches } from './lotes.js';
 import { stamp } from './pisado.js';
 import { sunMap, solar, CharacterShadows } from './sombras.js';
@@ -151,6 +151,7 @@ export class WebScene {
     this.ground = new Ground(dem, 64, 320, 96);
     this.close = new Ground(dem, 32, 158, 42);
     this.fast = new Ground(dem, 16, 92, 18);
+    this.transition = new GroundSwitch();
     this.race = false;
     this.slow = 0;
     this.constrained = false;
@@ -300,11 +301,51 @@ export class WebScene {
     }
     const a = course.snow;
     const rect = this.u.trailBounds.value;
+    if (course.family) {
+      if (this.itinerary === course.family) return;
+      this.itinerary = course.family;
+      const n = 320;
+      // Las bajadas de jornada no tienen línea de puertas. Una sola capa
+      // cubre todos los ramales visibles a 1 m por texel, también en el cruce.
+      const map = (this.dayTrail ??= new DataArrayTexture(new Uint8Array(n * n * 4), n, n, 1));
+      map.minFilter = map.magFilter = LinearFilter;
+      this.u.trail.value = map;
+      this.routeError ??= new Float32Array(n * n);
+      rect.set(Infinity, Infinity, n, n);
+      return;
+    }
+    this.itinerary = null;
     rect.set(a.x + 56, a.z + 56, a.w - 113, a.l - 113);
-    this.u.trail.value?.dispose();
-    this.u.trail.value = trailTexture(course, rect);
+    // Conservar solo la última contrarreloj al entrar en Jornada. En cada
+    // llegada se puede volver al menú sin recalcular la textura de la pista.
+    if (this.raceCourse !== course) {
+      this.raceMap?.dispose();
+      this.raceMap = trailTexture(course, rect);
+      this.raceCourse = course;
+    }
+    this.u.trail.value = this.raceMap;
+  }
+  moveTrail(x, z) {
+    const rect = this.u.trailBounds.value;
+    const n = rect.z,
+      left = Math.round(x / 96) * 96 - n / 2,
+      top = Math.round(z / 96) * 96 - n / 2;
+    if (rect.x === left && rect.y === top) return;
+    const tex = this.u.trail.value,
+      data = tex.image.data;
+    const err = this.routeError;
+    err.fill(24 * 24);
+    data.fill(0);
+    for (const c of this.itinerary.values()) stamp(c.line, left, top, n, n, 24, data, err, true);
+    // Fuera de la ventana se ve la cobertura general de pistas de la estación.
+    data.fill(0, 0, n * 4);
+    data.fill(0, (n - 1) * n * 4);
+    for (let i = 1; i < n; i++) data.fill(0, 4 * (n * i - 1), 4 * (n * i + 1));
+    rect.set(left, top, n, n);
+    tex.needsUpdate = true;
   }
   rider(s, body) {
+    if (this.itinerary) this.moveTrail(s.x, s.z);
     this.u.rider.value.set(s.x, s.z, s.y, s.airborne ? Math.max(0.32, 1 - s.height * 0.29) : 1);
     this.riderBody = body;
     if (!body) {
@@ -396,6 +437,7 @@ export class WebScene {
     this.u.tracks.value.needsUpdate = true;
   }
   tune(dt, countdown) {
+    this.countdown = countdown;
     if (this.budget) {
       if (
         this.race &&
@@ -465,7 +507,8 @@ export class WebScene {
     gpu.compile(this.contact.scene, camera);
   }
   render(camera, state) {
-    const live = state.skiing && !state.photo;
+    const live = !!(state.skiing || state.riding) && !state.photo;
+    const moving = this.race && live;
     if (this.race !== live) {
       this.race = live;
       this.budget?.reset();
@@ -475,8 +518,9 @@ export class WebScene {
     }
     const p = camera.position;
     const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
-    const g = live ? this.raceGround() : isNear ? this.close : this.ground,
-      u = this.u;
+    const desired = live ? this.raceGround() : isNear ? this.close : this.ground;
+    const g = this.transition.select(desired, camera, moving && this.budget && !this.countdown);
+    const u = this.u;
     if (!live)
       g.range = isNear
         ? this.quality === 'alta'
@@ -558,6 +602,6 @@ export class WebScene {
       station.restore();
     }
     this.contact.end(camera);
-    this.stats = { ...g.stats, ...uploaded };
+    this.stats = { ...g.stats, ...uploaded, generated: g.generated + this.transition.prepared };
   }
 }

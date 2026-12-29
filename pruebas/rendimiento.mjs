@@ -78,6 +78,27 @@ assert.deepEqual(play(current, 1.5, 60), [1]);
 assert.deepEqual(play(current, 1.3, 42), [2]);
 assert.ok(current.lock > 20, 'Evitar alternar resoluciones cuando no hay margen');
 assert.deepEqual(play(current, 35, 60), [1, 0]);
+// Tras dos segundos fluidos, siete pausas agrupadas rebajan la media de
+// un segundo a menos de 38 FPS y no justifican regenerar el terreno.
+const burst = new FrameBudget(false);
+for (let i = 0; i < 4 + 120 + 30; i++) assert.equal(burst.sample(1 / 60, native), false);
+for (let i = 0; i < 7; i++) assert.equal(burst.sample(0.08, native), false);
+assert.equal(burst.level, 0);
+assert.deepEqual(play(burst, 3, 60), []);
+assert.deepEqual(play(burst, 1.4, 28), [3], 'La carga continua sí reduce calidad');
+// La misma caída en un equipo que ya sostuvo Alta nativa conserva la malla.
+for (const sustained of [false, true]) {
+  const desktop = new FrameBudget(false);
+  play(desktop, 9.1, 60);
+  assert.deepEqual(play(desktop, 1.1, 20), [2]);
+  assert.equal(desktop.active.quality, 'alta');
+  if (sustained) {
+    assert.deepEqual(play(desktop, 1.5, 20), [3]);
+  } else {
+    assert.deepEqual(play(desktop, 4.2, 60), [0]);
+    assert.deepEqual(play(desktop, 1.5, 20), [3], 'La segunda caída evita el vaivén');
+  }
+}
 const low = new FrameBudget(false);
 assert.deepEqual(play(low, 1.4, 28), [3]);
 assert.deepEqual(play(low, 7, 24), [4, 5, 6]);

@@ -128,7 +128,17 @@ export class Ground {
         out[k++] = 0.5 * (data[a - s] + data[a + s]) - y;
         out[k++] = step;
       }
-    return { out, x, z, step, lo, hi, mask, snow: mask === -1 ? survey.snow : null, last: this.frame };
+    return {
+      out,
+      x,
+      z,
+      step,
+      lo,
+      hi,
+      mask,
+      snow: mask === -1 ? (survey.snow.tag ?? survey.snow) : null,
+      last: this.frame,
+    };
   }
   update(camera) {
     this.frame++;
@@ -164,7 +174,7 @@ export class Ground {
     this.frame++;
     for (const [key, x, z, step, mask] of draft.queue) {
       const prev = this.pool.get(key);
-      if (!prev || prev.mask !== mask || (mask === -1 && prev.snow !== snow)) {
+      if (!prev || prev.mask !== mask || (mask === -1 && prev.snow !== (snow.tag ?? snow))) {
         prev?.release?.();
         const patch = draft.create(x, z, step, mask);
         patch.last = this.frame;
@@ -218,7 +228,11 @@ export class Ground {
       return;
     }
     let patch = this.pool.get(key);
-    if (!patch || patch.mask !== mask || (mask === -1 && patch.snow !== this.dem.snow)) {
+    if (
+      !patch ||
+      patch.mask !== mask ||
+      (mask === -1 && patch.snow !== (this.dem.snow.tag ?? this.dem.snow))
+    ) {
       patch?.release?.();
       patch = this.create(x, z, step, mask);
       this.pool.set(key, patch);
@@ -235,5 +249,35 @@ export class Ground {
   dispose() {
     for (const p of this.pool.values()) p.release?.();
     this.pool.clear();
+  }
+}
+
+// La malla de salida se sigue dibujando entera mientras se prepara la de
+// destino. No mezclar celdas de 16 y 32 en el mismo lote evita fisuras.
+export class GroundSwitch {
+  select(target, camera, gradual) {
+    this.prepared = 0;
+    const snow = target.dem.snow;
+    const tag = snow?.tag ?? snow;
+    if (gradual && this.current && this.current !== target && this.tag === tag) {
+      // Una segunda vista recoge los bloques que han entrado en el encuadre
+      // al moverse. Acotar las pasadas si el jugador gira continuamente.
+      const fresh = !this.work;
+      const end = performance.now() + 1.4;
+      this.work ??= target.preload(camera, snow, target.range);
+      for (let n = 1; ; n++) {
+        if (this.work.next().done) {
+          this.work = null;
+          if (fresh || ++this.passes === 3) break;
+          return this.current;
+        }
+        this.prepared++;
+        if (n === 48 || (n >= 8 && performance.now() >= end)) return this.current;
+      }
+    }
+    this.work = null;
+    this.passes = 0;
+    this.tag = tag;
+    return (this.current = target);
   }
 }

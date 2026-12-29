@@ -124,11 +124,21 @@ export class Software {
   }
   raceLine(course) {
     this.course = course;
+    this.skier = null;
     this.readyField = false;
   }
   prepareSnow() {
-    const a = this.course.snow;
-    for (const [j, line] of [this.course.line, this.course.ideal].entries()) {
+    const day = !!this.course.route;
+    // El búfer WASM tiene tamaño fijo. En una jornada solo son visibles las
+    // estrías próximas. La física sigue consultando toda la superficie.
+    let a = this.course.snow;
+    if (day) {
+      this.windowX = Math.round(this.skier.x / 128) * 128;
+      this.windowZ = Math.round(this.skier.z / 128) * 128;
+      a = { x: this.windowX - 216, z: this.windowZ - 216, w: 433, l: 433 };
+    }
+    const fields = day ? [this.course.line] : [this.course.line, this.course.ideal];
+    for (const [j, line] of fields.entries()) {
       for (let i = 0; i < line.length; i++) {
         this.vertex[i * 4] = line[i][0];
         this.vertex[i * 4 + 1] = line[i][1];
@@ -343,8 +353,12 @@ export class Software {
       }
     }
     if (state.skiing) {
-      if (!this.readyField) this.prepareSnow();
       const s = this.skier;
+      if (
+        !this.readyField ||
+        (this.course.route && (Math.abs(s.x - this.windowX) > 64 || Math.abs(s.z - this.windowZ) > 64))
+      )
+        this.prepareSnow();
       const dim = s.airborne ? Math.max(0.32, 1 - s.height * 0.29) : 1;
       const kind = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
       api.snowPass(

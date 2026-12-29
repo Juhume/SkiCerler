@@ -4,7 +4,7 @@ import { Rig } from '../fuentes/camara.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { SkiRun } from '../fuentes/esqui.js';
-import { Ground } from '../fuentes/relieve.js';
+import { Ground, GroundSwitch } from '../fuentes/relieve.js';
 
 const read = (name) => readFileSync(new URL('../datos/' + name, import.meta.url), 'utf8');
 const terrain = JSON.parse(read('circuitos.json'));
@@ -89,6 +89,25 @@ for (const def of CIRCUITS) {
     if (cells === 32) assert.equal(warm.stats.generated, 0);
     else assert.ok(warm.stats.generated > 0);
     for (let i = 0; i < real.length; i++) assert.deepEqual(real[i].out, expected[i].out);
+    // Al cambiar de calidad, nunca soltar la malla anterior hasta tener
+    // preparada la nueva. Comprobar la cancelación y la identidad de la nieve.
+    const transition = new GroundSwitch();
+    const next = new Ground(empty, cells, range);
+    assert.ok(transition.select(base, rig.cam, false) === base);
+    assert.ok(transition.select(next, rig.cam, true) === base);
+    assert.ok(transition.prepared > 0 && transition.prepared <= 48);
+    assert.ok(transition.select(base, rig.cam, true) === base && !transition.work);
+    let frame = 0;
+    while (transition.select(next, rig.cam, true) !== next) {
+      assert.ok(transition.prepared <= 48);
+      assert.ok(++frame < 300);
+    }
+    const switched = next.update(rig.cam);
+    assert.equal(next.generated, 0);
+    assert.equal(switched.length, expected.length);
+    for (let i = 0; i < switched.length; i++) assert.deepEqual(switched[i].out, expected[i].out);
+    empty.snow = null;
+    assert.ok(transition.select(warm, rig.cam, true) === warm && !transition.work);
   }
   for (const [w, h] of [
     [2560, 1600],

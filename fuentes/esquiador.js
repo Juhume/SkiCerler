@@ -203,6 +203,10 @@ function stakes(course, place) {
 export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
   b.reset();
   b.effect = 3;
+  if (course.route) {
+    b.done();
+    return b;
+  }
   b.blend = true;
   const { x: sx, y: sy, z: sz } = light.sun;
   const across = Math.hypot(sx, sz);
@@ -328,6 +332,10 @@ function gateFabric(b, side, shade, phase) {
 export function markers(course) {
   const b = new Batch(14200);
   b.effect = 4;
+  if (course.route) {
+    b.done();
+    return b;
+  }
   stakes(course, (p, side) => {
     b.frame(p.x, p.y, p.z, p.yaw);
     const accent = side === 1 ? orange : 0xf36c27;
