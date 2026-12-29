@@ -197,7 +197,15 @@ function write(name, mini, frame, cinema = false) {
     (frame
       ? '\n#stage{position:relative;inset:auto;width:auto;height:574px;border-radius:var(--radius,14px)}@media(max-width:520px){#stage{height:602px}}'
       : '');
-  const html = base
+  const template = cinema
+    ? base
+        .replace(/<title>.*?<\/title>/, '<title>Travesía · Cerler</title>')
+        .replace(
+          /<meta name="description" content="[^"]*">/,
+          '<meta name="description" content="Recorre Cerler de la mañana al atardecer en doce bajadas y nueve remontes. Elige cámara y toma los mandos cuando quieras.">'
+        )
+    : base;
+  const html = template
     .replace('/*STYLE*/', () => css)
     .replace('/*DATA*/', () => payload)
     .replace('/*APP*/', () => js);

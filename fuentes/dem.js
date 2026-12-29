@@ -202,15 +202,17 @@ export class Survey {
       dz = this.get(x, z + span) - this.get(x, z - span);
     return Math.atan(Math.hypot(dx, dz) / (2 * span)) / DEG;
   }
+  // Se conservan las que ya se están descodificando. Al volver a mirar
+  // desde una silla hay que calcular la petición con el nuevo encuadre.
+  pauseDetail() {
+    this.active = false;
+    this.wanted.length = 0;
+  }
   // Basta con las teselas de la cámara y de los anillos cercanos. Los scripts
   // clásicos se cargan también desde file://, sin servidor ni excepciones CORS.
   request(x, z, clearance, quality, force = false) {
     if (!this.detailed) return;
-    if (!force && clearance > 1300) {
-      this.active = false;
-      this.wanted = [];
-      return;
-    }
+    if (!force && clearance > 1300) return this.pauseDetail();
     const radius = quality === 'alta' ? 1078 : clearance < 390 ? 446 : 850;
     this.limit = quality === 'alta' ? 39 : 26;
     if (!force && this.active && Math.hypot(this.lastX - x, this.lastZ - z) < 68 && this.radius === radius)

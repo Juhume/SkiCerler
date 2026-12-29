@@ -1,4 +1,30 @@
 import { clamp, mix, smooth, wrap } from './dem.js';
+import { SkiRun, defaultInput } from './esqui.js';
+import { EdgeControl } from './dinamica.js';
+
+// La postura del guía también actúa sobre resistencia, carga y velocidad.
+// En cada recta se recoge y prepara el siguiente apoyo antes de girar.
+// El mando manual conserva la transferencia de peso de Jornada.
+export class TourRun extends SkiRun {
+  constructor(course, surface) {
+    super(course, 'guia', undefined, surface, true);
+    this.glide = { ...defaultInput };
+  }
+  place(d, speed) {
+    super.place(d, speed);
+    this.edging = new EdgeControl();
+  }
+  step(input = defaultInput) {
+    if (this.mode !== 'guia') return super.step(input);
+    const pace = smooth((this.speed - 5.8) / 10.7);
+    const open = 1 - smooth((Math.abs(this.bank) + 0.68 * Math.abs(this.turn) - 0.05) / 0.71);
+    const bend = Math.abs(wrap(this.course.at(this.d + 32).yaw - this.p.yaw));
+    const trail = 1 - smooth((bend - 0.09) / 0.427);
+    const nearEnd = smooth((this.course.length - this.d - 41) / 64);
+    this.glide.tuck = 0.664 * pace * open * trail * nearEnd * (1 - 0.82 * this.brake);
+    super.step(this.glide);
+  }
+}
 
 // Una vuelta que pasa por los quince enlaces de la red. Cada plano de
 // entrada o salida se apoya en una pista o en un ramal real del cable.
@@ -95,6 +121,9 @@ export function carving(course, space) {
     }
     const phase = d * 0.074 + shift + 0.78 * Math.sin(d * 0.018);
     turns[i] = roomAhead * (6.74 + 0.66 * Math.cos(0.047 * d)) * Math.sin(phase);
+    // El eje de Perdiz pasa a 40 cm de la baliza de la bifurcación.
+    // Conservar un esquí de margen incluso al salir del giro con nieve suelta.
+    if (course.route.key === 'perdiz') turns[i] -= 2.27 * smooth(1 - Math.abs(d - 1139) / 43);
   }
   const path = Object.create(course);
   path.aimAt = (d) => {

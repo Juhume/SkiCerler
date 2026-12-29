@@ -135,7 +135,6 @@ export class FilmControls {
     this.waitTimer = setTimeout(() => {
       $('Wait').hidden = false;
     }, 340);
-    this.music?.pause();
   }
   error(error) {
     clearTimeout(this.waitTimer);
@@ -163,7 +162,8 @@ export class FilmControls {
       if (i === index) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
     }
-    this.update(Infinity);
+    // La cota del asiento sólo está disponible tras colocar la silla.
+    // La primera imagen refresca la posición incluso si se llega en pausa.
     this.nextUpdate = 0;
   }
   lighting(light) {
@@ -210,7 +210,8 @@ export class FilmControls {
   syncMusic() {
     $('Track').setAttribute('aria-pressed', String(!!this.playMusic));
     if (!this.music) return;
-    if (this.playMusic && !this.tour.paused && !this.tour.pending && this.tour.active) {
+    // Un corte a otro plano no interrumpe el compás de la banda sonora.
+    if (this.playMusic && !this.tour.paused && this.tour.active) {
       if (this.music.paused)
         this.music.play().catch((e) => {
           if (e.name === 'AbortError' || !this.tour.active) return;
@@ -287,7 +288,7 @@ export class FilmControls {
   }
   focus(e) {
     this.show();
-    const root = this.opened ? $(this.opened) : $('UI');
+    const root = this.opened ? $(this.opened) : this.tour.failure ? this.panel : $('UI');
     const buttons = Array.from(root.querySelectorAll('button,input,select')).filter(
       (b) => !b.disabled && b.getClientRects().length
     );

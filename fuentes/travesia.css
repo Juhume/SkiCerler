@@ -1,50 +1,63 @@
-/* La entrada se sitúa fuera del selector de pistas y de los puntos del mapa. */
-#stage:not([data-view='home']) #cineStart,
+/* La misma barra permite iniciar el viaje y consultar el perfil de
+   una pista sin añadir controles sobre el relieve ni sobre la salida. */
+#stage:not([data-view='home']) #bar #modes #cineStart,
 #stage[data-view='cine'] :is(#bar, #credits, #dragHint, #fade) {
   display: none;
 }
-#stage #cineStart {
-  position: absolute;
-  right: var(--space);
-  bottom: calc(var(--bottom) + 60px);
-  gap: 12px;
-  padding: 9px 16px 9px 10px;
-  border: 1px solid #fff4;
-  border-radius: 36px;
-  background: #0a2334cf;
-  box-shadow: 0 6px 23px #07192333;
-  font-size: 15px;
-  font-weight: 690;
-  letter-spacing: -0.01em;
-  text-align: left;
-  backdrop-filter: blur(14px);
-}
-#stage #cineStart:hover {
-  background: #0b283bea;
-  transform: translateY(-2px);
-}
-#cineStart i {
-  display: grid;
-  place-items: center;
-  height: 36px;
-  width: 36px;
-  border-radius: 50%;
-  color: #112d3b;
-  background: white;
-}
-#stage #cineStart i svg {
-  width: 15px;
-  height: 15px;
+#stage #bar #cineStart svg {
   fill: currentColor;
+  width: 15px;
 }
-#cineStart small {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #d4e4f0;
-  font-weight: 470;
+#stage[data-view='home'] #modes small :is(.linkedLifts, .interactive) {
+  display: inline;
 }
-#stage #cineStart kbd,
+@container (width <= 1360px) {
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: 13px;
+  }
+}
+@container (width <= 1140px) {
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: 8px;
+  }
+  #stage[data-view='home'] #bar #modes kbd {
+    display: none;
+  }
+}
+@container (width <= 970px) {
+  #stage[data-view='home'] #bar #modes small :is(.linkedLifts, .interactive) {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: 6px;
+  }
+}
+@container (width <= 896px) {
+  #stage[data-view='home'] #bar #modes button svg {
+    display: none;
+  }
+}
+@container (width <= 862px) {
+  #stage[data-view='home'] #bar #dayBtn.saved .resumeDay {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #dayBtn.saved #dayLabel::after {
+    content: '';
+    background: var(--signal);
+    height: 6px;
+    width: 6px;
+    border-radius: 100%;
+  }
+}
+@container (width <= 370px) or ((height <= 515px) and (480px <= width <= 580px)) {
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  #stage[data-view='home'] #bar #modes {
+    gap: 0;
+  }
+}
 #stage #cinema kbd {
   font:
     500 11px/1 Mono,
@@ -56,7 +69,6 @@
   box-shadow: none;
   background: none;
 }
-#stage.touch #cineStart kbd,
 #stage.touch #cinema kbd {
   display: none;
 }
@@ -542,25 +554,6 @@
   }
 }
 @container (width < 770px) {
-  #stage #cineStart {
-    bottom: auto;
-    top: calc(var(--top) + 112px);
-    right: var(--space);
-    padding: 5px 12px 5px 6px;
-    gap: 8px;
-    font-size: 13px;
-  }
-  #stage #cineStart :is(kbd, small) {
-    display: none;
-  }
-  #cineStart i {
-    height: 30px;
-    width: 30px;
-  }
-  #stage #cineStart i svg {
-    height: 12px;
-    width: 12px;
-  }
   #cinema {
     --edge: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
@@ -669,21 +662,6 @@
   }
 }
 @container (height < 570px) {
-  #stage #cineStart {
-    top: auto;
-    bottom: calc(var(--bottom) + 25px);
-    padding: 5px 11px 5px 6px;
-    font-size: 13px;
-    gap: 8px;
-  }
-  #stage #cineStart :is(kbd, small),
-  #stage #dragHint {
-    display: none;
-  }
-  #cineStart i {
-    height: 28px;
-    width: 28px;
-  }
   #stage #cineUI header {
     top: max(5px, env(safe-area-inset-top));
   }
@@ -724,8 +702,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #cineUI,
-  #stage #cineStart {
+  #cineUI {
     transition: none;
   }
 }

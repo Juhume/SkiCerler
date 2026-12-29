@@ -73,7 +73,8 @@ export class RideInput {
   }
   poll() {
     const a = this.app;
-    if (this.blocked || (a.view !== 'race' && !a.journey?.active) || a.run?.completed) return;
+    const tour = a.journey?.active ? a.journey : null;
+    if (this.blocked || (a.view !== 'race' && !tour) || tour?.ui.opened || a.run?.completed) return;
     let pad;
     try {
       const list = navigator.getGamepads?.();
@@ -88,7 +89,7 @@ export class RideInput {
       this.blocked = true;
     }
     if (!pad) {
-      if (this.active && !a.dialog.opened) a.action('pause');
+      if (this.active && !a.dialog.opened && !tour?.paused) a.action('pause');
       this.active = false;
       this.pause = this.camera = false;
       this.pad = idle;

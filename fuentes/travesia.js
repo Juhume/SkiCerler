@@ -1,11 +1,9 @@
 import { clamp } from './dem.js';
-import { SkiRun } from './esqui.js';
-import { EdgeControl } from './dinamica.js';
 import { LIGHTS } from './luz.js';
 import { DayParty } from './grupo.js';
 import { Walkways } from './paseo.js';
 import { ChairTour } from './telesilla.js';
-import { circuit, carving, locateLeg } from './itinerario.js';
+import { circuit, carving, locateLeg, TourRun } from './itinerario.js';
 import { Director } from './realizacion.js';
 import { FilmControls } from './mandos_cine.js';
 
@@ -61,6 +59,7 @@ export class Journey {
     this.active = false;
     this.pending = this.run = this.state = this.ride = this.party = null;
     this.depot.clear();
+    a.dem.pauseDetail();
     this.network.current = this.network.courses = null;
     this.director.clear();
     this.ui.leave();
@@ -107,8 +106,7 @@ export class Journey {
     }
     const a = this.app,
       course = carving(source, this.space);
-    const run = new SkiRun(course, 'guia', undefined, a.surface, true);
-    run.edging = new EdgeControl();
+    const run = new TourRun(course, a.surface);
     const party = a.company ? new DayParty(run, this.space) : null;
     run.collision = () => {
       if (!this.space.free(run.x, run.z, run.height)) return 'fixed';
@@ -146,6 +144,7 @@ export class Journey {
     this.leg = legs[(index + legs.length) % legs.length];
     const { route } = this.leg;
     this.ui.loading(this.leg);
+    a.dem.pauseDetail();
     a.input.reset();
     a.audio.update(null);
     a.sports.clear();
@@ -216,7 +215,6 @@ export class Journey {
   event(type) {
     const a = this.app;
     if (type === 'recover') {
-      this.run.edging.reset();
       a.sports.reset();
       this.director.clear();
       if (this.run.obstacle) a.input.buzz(0.48, true);
@@ -232,6 +230,7 @@ export class Journey {
     if (!this.active) return;
     const a = this.app;
     this.paused = value;
+    if (value) this.ui.show();
     this.director.drag = null;
     a.input.reset();
     a.audio.update(null);
@@ -373,7 +372,9 @@ export class Journey {
     this.fresh = false;
     if (dt > 0) a.render.tune?.(dt, false);
     const { p, cam } = a.rig;
-    a.dem.request(p.x, p.z, p.y - a.dem.get(p.x, p.z), a.render.quality);
+    // Igual que en Jornada, la nieve propia de la pista da la cota
+    // durante todo el descenso. Las sillas sí usan el terreno de 50 cm.
+    if (this.ride) a.dem.request(p.x, p.z, p.y - a.dem.get(p.x, p.z), a.render.quality);
     a.resort.prepare(cam, this.state);
     a.render.render(cam, this.state);
     if (this.run) a.sports.after(a.input);

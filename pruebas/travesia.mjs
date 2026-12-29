@@ -1,16 +1,19 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { TrailNetwork } from '../fuentes/red.js';
-import { SkiRun } from '../fuentes/esqui.js';
-import { EdgeControl } from '../fuentes/dinamica.js';
 import { DayParty } from '../fuentes/grupo.js';
 import { Forest } from '../fuentes/bosque.js';
 import { TrailSigns } from '../fuentes/balizas.js';
 import { SkiLifts } from '../fuentes/remontes.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { Lodges } from '../fuentes/refugios.js';
-import { circuit, carving, locateLeg } from '../fuentes/itinerario.js';
+import { circuit, carving, locateLeg, TourRun } from '../fuentes/itinerario.js';
 import { transfer } from '../fuentes/forfait.js';
+import { Rig } from '../fuentes/camara.js';
+import { Survey, mix } from '../fuentes/dem.js';
+import { Director } from '../fuentes/realizacion.js';
+import { ChairTour } from '../fuentes/telesilla.js';
+
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const { paths } = get('referencias'),
   resort = get('estacion'),
@@ -28,11 +31,6 @@ const world = {
 };
 const space = new Walkways(world);
 const reel = circuit(network, lifts.lines);
-import { Rig } from '../fuentes/camara.js';
-import { Survey, mix } from '../fuentes/dem.js';
-import { Director } from '../fuentes/realizacion.js';
-import { ChairTour } from '../fuentes/telesilla.js';
-
 const dem = (world.dem = new Survey(get('niveles'), () => {}));
 const rig = new Rig(dem);
 const w = process.argv.includes('--vertical') ? 390 : 1536;
@@ -116,8 +114,7 @@ for (const leg of reel.legs) {
   assert.notEqual(course.aimAt, source.aimAt);
   dem.snow = course.snow;
   for (const surface of ['pista', 'suelta', 'dura']) {
-    const s = new SkiRun(course, 'guia', undefined, surface, true);
-    s.edging = new EdgeControl();
+    const s = new TourRun(course, surface);
     const party = new DayParty(s, space);
     s.collision = () => (!space.free(s.x, s.z, s.height) ? 'fixed' : party.nearPlayer() ? 'person' : null);
     director.start(leg, s, null);

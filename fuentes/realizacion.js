@@ -54,12 +54,12 @@ export function skiShots(length, { index: leg, route: { key } }) {
       ((key === 'alto-epic' && start > 1800) || key === 'barranco-oeste' || key === 'cogulla')
     )
       mirror *= -1;
-    // El paso bajo el cable de Basibé se filma cerca de las colas.
-    const short = type === 'rasante' && key === 'perdiz';
+    // En Perdiz y Epic Trail rodar cerca de las colas para esquivar las balizas.
+    const short = type === 'rasante' && (key === 'perdiz' || key === 'alto-epic');
     shots.push({
       start,
       end,
-      lens: short ? { ...lens, boom: 5.46, from: -0.52, to: -0.14 } : lens,
+      lens: short ? { ...lens, boom: 5.46, from: 0.52, to: 0.14 } : lens,
       type,
       mirror,
     });
