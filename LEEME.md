@@ -36,7 +36,7 @@ Empieza en **Jornada** o pulsa **J**. Si tienes una jornada guardada, vuelves a 
 
 **Para practicar el giro.** Prueba Mirador con guía y nieve pisada. Deja que los esquís cojan velocidad durante unos tres segundos. Mantén ← medio segundo, suelta otro medio segundo y repite hacia →. En móvil usa las flechas o desliza el dedo. En mando alterna la palanca. Aprovecha los tramos anchos y adapta el ritmo a cada curva.
 
-**Para conducir con el canto.** En Jornada, con o sin guía, entra en una curva amplia de Labert con la tecla de giro y, al notar el apoyo, añade **Mayús** sin soltar la dirección. Con mando, lleva la palanca suavemente hacia el centro. Al reducir la presión de giro los esquís pueden recuperar agarre y conservar más velocidad. Anticipa el cambio de canto en nieve dura. Para frenar recto y abrir la cuña, pulsa ↓. Para derrapar en paralelo a velocidad, combina la frenada con un giro decidido.
+**Para conducir con el canto.** En cualquier modalidad, con o sin guía, entra en una curva amplia de Labert con la tecla de giro y, al notar el apoyo, añade **Mayús** sin soltar la dirección. Con mando, lleva la palanca suavemente hacia el centro. Al reducir la presión de giro los esquís pueden recuperar agarre y conservar más velocidad. Anticipa el cambio de canto en nieve dura. Para frenar recto y abrir la cuña, pulsa ↓. Para derrapar en paralelo a velocidad, combina la frenada con un giro decidido.
 
 El primer reto es enlazar tres virajes. La primera curva válida inicia la serie. Para seguirla, completa un giro hacia el otro lado en cuatro segundos de simulación. Una corrección breve conserva la serie. Recolocarte o dejar pasar el plazo la termina. La pausa congela el tiempo. Al acercarte a un cruce, las señales de dirección tienen prioridad. Al llegar se guardan el total y la mejor serie. La meta siguiente es mejorarla en un viraje, con un mínimo de tres. En los ajustes o en la pausa puedes desactivar **Mostrar el reto de virajes**. El resumen sigue contando los giros.
 
@@ -65,11 +65,19 @@ Los 41 itinerarios reúnen 57 de los 131 ejes de pista del inventario y se solap
 
 ## Esquiar
 
+**Marcas.** Las contrarrelojes de la 1.5 estrenan una clasificación por el cambio de física. Puedes consultar el tiempo anterior en **Mis marcas** al seleccionar la misma pista, ayuda y nieve en el mismo navegador. El fantasma y las comparaciones de parciales usan la física actual.
+
 Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. En una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo. Las barras **I** y **D** indican el reparto de apoyo y se vacían al despegar. Puedes ocultarlas en **Sonido y preferencias**.
+
+**Corregir la trazada.** Si vas rápido, da un toque corto a la flecha o al botón de giro. Mantén la dirección para llevar el esquí al canto. Con **Mayús**, la palanca o el arrastre eliges la intensidad directamente. Para detenerte en paralelo, combina un giro firme y freno cuando ya lleves velocidad. En contrarreloj, **Conducido** indica que el canto se ha asentado con poco deslizamiento lateral.
+
+**Recibir un salto.** Mantén **Espacio** o **Salto** y suelta. En el aire, suelta el giro y recoge las piernas con **↑**, **Impulso** o **RT**. El gesto permite orientar los esquís y reducir el golpe de la recepción. Si mantienes la dirección recibirás más de lado y perderás velocidad.
 
 Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
 
 **Esquí libre.** Pulsa **L** en la portada o abre la configuración de bajada. Se retiran las puertas, el fantasma y el tiempo de competición. Mantienes el control de los giros y los saltos dentro del recorrido elegido. En las preferencias hay una casilla para esquiar a solas. Si chocas con un obstáculo sólido o con otro esquiador, vuelves al centro unos metros atrás sin penalización. El modo se guarda si el navegador permite almacenamiento local.
+
+**Reto en Esquí libre.** La primera meta son tres virajes seguidos. En Debutante Ampriu, prueba a alternar medio segundo de giro y medio segundo sin pulsar. La serie se valida por el cambio de rumbo y el apoyo real sobre la nieve. Al completar la bajada, se guarda la mejor serie de esa pista, tipo de ayuda y nieve. Desde dos virajes, entra en **Mis marcas → Superar mi serie** para volver a intentarlo. Los resultados de Jornada se guardan por separado. Puedes ocultar las indicaciones del reto en las preferencias.
 
 | Acción | Teclado |
 | --- | --- |
@@ -193,6 +201,8 @@ El comando de compilación genera las dos ediciones, la vista incrustada, la bas
 
 - `Ver-remonte.html` incluye solo el dibujo y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
 - `dist/` contiene la web para servir mediante HTTP o HTTPS, incluida la cartografía. Conserva juntas las carpetas `recursos/` y `terreno/`. Las imágenes WebP y las fuentes viajan por separado. Los archivos `.bin` contienen JSON comprimido con zlib que descomprime el juego. Sírvelos como archivos binarios, sin añadirles manualmente una cabecera `Content-Encoding`. Para jugar desde disco se mantienen las dos ediciones anteriores.
+
+Con Playwright, `python pruebas/inicio_web.py --caso libre` prueba el reto de Ampriu en la web compilada. Admite `--movil`, `--reducir` y `--url https://skicerler.vercel.app` si la versión publicada coincide con la local.
 
 `node pruebas/integridad_web.mjs` compara los datos de las ediciones local y web, incluidas las 224 teselas. Con Playwright para Python, `python pruebas/visor_remonte.py` recorre los controles y las poses en seis tamaños. `python pruebas/inicio_web.py` comprueba en un navegador qué archivos carga la portada y verifica que el detalle se active al jugar. Usa rutas interceptadas y archivos locales. Admite `--motor firefox`, `--motor webkit`, `--caso jornada`, `--caso explora`, `--caso visita` y `--alternativo` para el lector sin descompresión nativa.
 
