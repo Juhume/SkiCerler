@@ -26,9 +26,9 @@ vec3 skyColor(vec3 ray){
     // El domo conserva sus cirros y su luz a las tres horas solares.
     // Atenuar el rojo a medida que se reduce la columna de aire.
     vec3 domeColor=skySample(ray,0.);
-    vec3 clear=mix(horizon,vec3(.097,.292,.621),1.-exp(-5.88*max(0.,ray.y+.034)));
+    vec3 clear=mix(horizon,vec3(.101,.316,.661),1.-exp(-7.12*max(0.,ray.y+.043)));
     clear=mix(clear,glow,pow(c,5.)*.337);
-    float background=detailLevel<.5?.68:.295;
+    float background=detailLevel<.5?.68:.185;
     vec3 sky=mix(clear,domeColor,background+.184*(.67-sun.y));
     sky=mix(sky,domeColor,cloudiness);
     sky=mix(horizon,sky,smoothstep(-.061,.132,ray.y));
@@ -39,12 +39,12 @@ vec3 skyColor(vec3 ray){
     sky+=(1.-cloudiness)*sunDisk;
     if(skyVolume && ray.y>0.){
         vec2 uv=gl_FragCoord.xy*screenPixel;
-        vec2 stepUV=vec2(.73)/vec2(textureSize(clouds,0));
+        vec2 stepUV=vec2(.59)/vec2(textureSize(clouds,0));
         vec4 cloud=(texture2D(clouds,uv+stepUV)+texture2D(clouds,uv-stepUV)
             +texture2D(clouds,uv+vec2(-stepUV.x,stepUV.y))
             +texture2D(clouds,uv+vec2(stepUV.x,-stepUV.y))
             +texture2D(clouds,uv)*2.)/6.;
-        float aerial=1.-exp(-.000061*max(.0,(3710.-cameraPosition.y)/ray.y-1500.));
+        float aerial=1.-exp(-.000045*max(.0,(3560.-cameraPosition.y)/ray.y-1500.));
         sky=sky*(1.-cloud.a)+mix(cloud.rgb,horizon*cloud.a,aerial*.78);
     }
     return min(sky,vec3(1.))+(rnd-.5)/245.;

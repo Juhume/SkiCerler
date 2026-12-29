@@ -1,3 +1,4 @@
+import temporal from './temporal.glsl';
 import {
   LinearMipmapLinearFilter,
   Matrix4,
@@ -75,15 +76,23 @@ export class Lens {
       subject: { value: new Vector3() },
       shutter: { value: 0 },
       finish: { value: 1 },
+      previousWeight: { value: 0 },
+      previousFrame: { value: null },
     });
+    this.accumulate = pass(this.u, temporal);
     this.reduce = pass(this.u, reduce);
     this.measure = pass(this.u, meter);
     this.buffers = [0, 1].map(() => new WebGLRenderTarget(1, 1, { depthBuffer: false }));
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
   }
   reset() {
+    this.releaseHistory();
     this.pyramid?.dispose();
     this.pyramid = this.u.reduction.value = this.light = null;
+  }
+  releaseHistory() {
+    this.history?.forEach((b) => b.dispose());
+    this.history = this.u.previousFrame.value = null;
   }
   begin(camera, state) {
     const { lighting, u: scene, canvas } = this.render;
@@ -113,6 +122,29 @@ export class Lens {
       Math.abs(camera.fov - this.fov) < 5 &&
       camera.quaternion.angleTo(this.rotation) < 0.24;
     u.retention.value = valid ? Math.exp(-dt * 2.3) : 0;
+    // Aprovechar las posiciones subpíxel del desplazamiento real. En
+    // reposo se conserva la imagen fija sin hacer vibrar la proyección.
+    const temporal =
+      live &&
+      !state.photo &&
+      !state.still &&
+      !this.render.compact &&
+      this.render.quality === 'alta' &&
+      state.style === 1;
+    u.previousWeight.value = temporal && this.history && valid && dt > 0.001 ? 1 : 0;
+    if (temporal) {
+      if (
+        !this.history ||
+        this.history[0].width !== canvas.width ||
+        this.history[0].height !== canvas.height
+      ) {
+        this.releaseHistory();
+        this.history = [0, 1].map(
+          () => new WebGLRenderTarget(canvas.width, canvas.height, { depthBuffer: false })
+        );
+        u.previousWeight.value = 0;
+      }
+    } else if (this.history) this.releaseHistory();
     u.finish.value = state.style === 1 ? 1 : 0;
     // Reconstruir en el espacio de la cámara para evitar cancelaciones a
     // 2.000 m de cota. Una pausa o un corte nunca arrastran el plano anterior.
@@ -137,6 +169,13 @@ export class Lens {
   }
   develop(camera) {
     const gpu = this.render.gpu;
+    if (this.history) {
+      this.u.previousFrame.value = this.history[1].texture;
+      gpu.setRenderTarget(this.history[0]);
+      gpu.render(this.accumulate, camera);
+      this.u.frame.value = this.history[0].texture;
+      this.history.reverse();
+    }
     gpu.setRenderTarget(this.pyramid);
     gpu.render(this.reduce, camera);
     this.u.prior.value = this.buffers[1].texture;

@@ -184,12 +184,29 @@ export function saveScene(app, slug, draw) {
   try {
     render.exportScale = Math.min(Math.sqrt(pixels / (w * h)), 4096 / Math.max(w, h));
     render.resize(w, h);
-    draw();
     file.width = canvas.width;
     file.height = canvas.height;
     c = file.getContext('2d');
-    c.drawImage(canvas, 0, 0);
+    // Rejilla rotada al guardar en WebGL. El promedio mantiene los cables
+    // y las copas finas sin reservar un búfer cuatro veces más grande.
+    const samples =
+      render.gpu && !render.compact && render.quality !== 'baja'
+        ? [
+            [-0.125, -0.375],
+            [0.375, -0.125],
+            [-0.375, 0.125],
+            [0.125, 0.375],
+          ]
+        : [null];
+    for (const [i, offset] of samples.entries()) {
+      render.exportOffset = offset;
+      draw();
+      c.globalAlpha = 1 / (i + 1);
+      c.drawImage(canvas, 0, 0);
+    }
+    c.globalAlpha = 1;
   } finally {
+    render.exportOffset = null;
     render.exportScale = 0;
     render.resize(w, h);
     draw();

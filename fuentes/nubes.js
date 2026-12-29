@@ -11,7 +11,7 @@ import {
   Data3DTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
-  RedFormat,
+  RGFormat,
   RepeatWrapping,
 } from 'three';
 
@@ -19,7 +19,8 @@ import {
 // vertientes. La textura sólo contiene la estructura interna del vapor,
 // la distribución a escala del valle se comparte con las sombras del suelo.
 export function vapour() {
-  const size = 64;
+  const size = 64,
+    mask = size - 1;
   const cells = new Float32Array(size ** 3);
   let seed = 121391;
   const random = () => {
@@ -60,9 +61,33 @@ export function vapour() {
       }
     }
   }
-  const bytes = Uint8ClampedArray.from(cells, (v) => 127.5 + 197 * v);
+  // Segundo canal, envolventes de convección. Expandir desde cada
+  // núcleo evita buscar los 27 vecinos por vóxel. Las burbujas a ambos
+  // lados de la costura pertenecen al mismo frente de condensación.
+  const bytes = new Uint8ClampedArray(2 * cells.length);
+  for (let i = 0; i < cells.length; i++) bytes[2 * i] = 127.5 + 197 * cells[i];
+  for (let i = 0; i < 1152; i++) {
+    const x = random() * size,
+      y = random() * size,
+      z = random() * size;
+    const r = 2.1 + 3.42 * random();
+    const scale = 1 / (r * r);
+    for (let k = Math.floor(z - r); k <= z + r; k++) {
+      const dz = (k - z) ** 2;
+      for (let j = Math.floor(y - r); j <= y + r; j++) {
+        const d2 = (j - y) ** 2 + dz;
+        if (d2 >= r * r) continue;
+        const row = ((k & mask) * size + (j & mask)) * size;
+        for (let l = Math.floor(x - r); l <= x + r; l++) {
+          const v = 1 - ((l - x) ** 2 + d2) * scale;
+          const index = 2 * (row + (l & mask)) + 1;
+          if (v * 255 > bytes[index]) bytes[index] = v * 255;
+        }
+      }
+    }
+  }
   const texture = new Data3DTexture(new Uint8Array(bytes.buffer), size, size, size);
-  texture.format = RedFormat;
+  texture.format = RGFormat;
   texture.wrapS = texture.wrapT = texture.wrapR = RepeatWrapping;
   texture.generateMipmaps = true;
   texture.minFilter = LinearMipmapLinearFilter;
@@ -127,7 +152,11 @@ export class CloudLayer {
       !state.photo &&
       !state.cut;
     m.retention.value = valid ? 0.763 : 0;
-    m.phaseSky.value = valid ? (m.phaseSky.value + 0.61803399) % 1 : 0;
+    m.phaseSky.value = renderer.exportOffset
+      ? renderer.exportOffset[0] + 0.5
+      : valid
+        ? (m.phaseSky.value + 0.61803399) % 1
+        : 0;
     m.history.value = this.buffers[1].texture;
     const before = gpu.getRenderTarget();
     gpu.setRenderTarget(this.buffers[0]);

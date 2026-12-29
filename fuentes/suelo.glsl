@@ -97,25 +97,25 @@ float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
     float px=fwidth(across);
     float lane=abs(fract(across*.2222)-.5);
     float seam=(1.-smoothstep(.004,.028,lane))*(1.-smoothstep(.018,.09,px));
-    float joints=(.006*cos(across*1.396)-.032*seam)*lines;
+    float joints=(.004*cos(across*1.396)-.024*seam)*lines;
     // A partir de 45 m se ha desvanecido la última marca individual.
     // Las juntas entre las pasadas de la máquina aún se distinguen.
     if(d>=45.){ripple=vec2(0.);return joints;}
     float broken=noise2(p*.39);
     float churn=noise2(p*.257+across*vec2(.164,.53));
-    float disturbed=smoothstep(.447,.812,.68*churn+.32*broken+.342*(passages-1.));
-    float u=across+.009*(noise2(p*1.85)-.5)+.038*(broken-.5)+.029*disturbed*(broken-.32);
+    float disturbed=smoothstep(.412,.796,.66*churn+.34*broken+.306*(passages-1.));
+    float u=across+.011*(noise2(p*1.85)-.5)+.055*(broken-.5)+.029*disturbed*(broken-.32);
     float phase=94.24778*u;
     float teeth=cos(phase);
     float ribs=teeth*.74+.26*(2.*teeth*teeth-1.);
-    float weight=lines*(.434+.571*broken)*(1.-.986*disturbed)*(1.-smoothstep(.007,.045,px))*(1.-smoothstep(6.,24.,d));
+    float weight=lines*(.328+.586*broken)*(1.-.986*disturbed)*(1.-smoothstep(.009,.036,px))*(1.-smoothstep(6.,24.,d));
     vec2 dx=dFdx(p),dy=dFdy(p);
     vec2 grad=vec2(dFdx(across),dFdy(across));
     float det=dx.x*dy.y-dx.y*dy.x;
     vec2 lateral=(grad.x*vec2(dy.y,-dy.x)+grad.y*vec2(-dx.y,dx.x))*sign(det);
     lateral*=inversesqrt(max(dot(lateral,lateral),1.e-19));
-    ripple=lateral*weight*.191*sin(phase)*(.82+.47*teeth);
-    float g=.041*weight*ribs+joints;
+    ripple=lateral*weight*.162*sin(phase)*(.82+.47*teeth);
+    float g=.036*weight*ribs+joints;
     // Marcas de giros anteriores en metros del terreno. Dos orientaciones,
     // distinta escala y reparto irregular para que no aparezca una trama
     // al avanzar. Los mipmaps filtran a distancia las incisiones finas.

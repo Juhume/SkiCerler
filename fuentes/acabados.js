@@ -334,6 +334,33 @@ void main(){
       n=fibre.xyz*inversesqrt(max(.0000001,dot(fibre.xyz,fibre.xyz)));
       if(dot(n,eye)<0.)n=-n;
     }
+    float gloss=rigid?.116:clamp(fibre.w,.0,.92);
+    float hard=smoothstep(.061,.227,gloss);
+    float fabricWeight=rigid||lens?0.:1.-smoothstep(.053,.108,gloss);
+    float mat=0.;
+    vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
+    if(d<25. && detailLevel>.5 && fabricWeight>0.){
+       mat=fabricWeight*fabric(uv,d);
+       // Altura en metros sobre la pieza antes de articularla. Los pliegues
+       // largos se curvan al envolver el codo y cambian de dirección en la
+       // cara opuesta. Las costuras finas se atenúan con la huella del píxel.
+       float bend=thread(uv*.026);
+       vec2 crease=vec2(uv.x*.042+.053*pattern.z,
+           .123*uv.y+pattern.x*(.044+.29*pattern.z)+.0041*bend);
+       float wrinkle=thread(crease);
+       float wrinkle2=thread(crease*vec2(.67,1.94)+.41);
+       float wear=1.-smoothstep(8.,25.,d);
+       float pinch=exp(-116.*square(wrinkle+.296));
+       float h=(.00448*wrinkle+.00138*wrinkle2-.00161*pinch)*fabricWeight*wear;
+       // Derivada de superficie en el espacio del mundo. La inclinación
+       // del tejido modifica la luz directa y el brillo a ras de la prenda.
+       vec3 dx=dFdx(siteWorld), dy=dFdy(siteWorld);
+       vec3 a=cross(dy,n), b=cross(n,dx);
+       float det=dot(dx,a);
+       vec3 grad=(a*dFdx(h)+b*dFdy(h))*sign(det)/max(1.e-10,abs(det));
+       n=normalize(n-grad*min(1.,.51/max(.0001,length(grad))));
+       mat+=fabricWeight*wear*(.071*bend+.125*wrinkle-.111*pinch);
+    }
     float cosine=clamp(dot(n,eye),0.,1.);
     float facing=dot(n,sun);
     float lit=siteLight(p,n,facing);
@@ -341,20 +368,6 @@ void main(){
     if(lens){
       gl_FragColor=vec4(clamp(visor(p,r,cosine,lit),0.,1.),1.);
       return;
-    }
-    float gloss=rigid?.116:clamp(fibre.w,.0,.92);
-    float hard=smoothstep(.061,.227,gloss);
-    float fabricWeight=rigid?0.:1.-smoothstep(.053,.108,gloss);
-    float mat=0.;
-    vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
-    if(d<11. && detailLevel>.5){
-       mat=fabricWeight*fabric(uv,d);
-       mat+=.081*thread(uv*vec2(.121,.037))*fabricWeight;
-       // Pliegues anchos en coordenadas de la prenda. Viajan con cada
-       // articulación y el microtejido desaparece al alejar la cámara.
-       vec2 crease=uv*vec2(.059,.174)+pattern.z*vec2(.042,.073);
-       float wrinkle=thread(crease+.0018*thread(uv*.031));
-       mat+=fabricWeight*(.141*wrinkle-.063*exp(-154.*square(wrinkle+.249)));
     }
     float rim=fifth(1.-cosine);
     float ao=normalMap(p.xz-.25).b;

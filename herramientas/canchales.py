@@ -13,7 +13,6 @@ import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
-
 DATA = Path(__file__).resolve().parents[1] / "datos"
 
 

@@ -502,6 +502,7 @@ export class WebScene {
       gpu.setRenderTarget(target);
       gpu.compile(this.objects, camera);
       gpu.compile(this.cloudLayer.draw, camera);
+      gpu.compile(this.contact.lens.accumulate, camera);
       gpu.compile(this.contact.lens.reduce, camera);
       gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
@@ -517,6 +518,25 @@ export class WebScene {
     gpu.compile(this.contact.scene, camera);
   }
   render(camera, state) {
+    // Muestras subpíxel en el plano de proyección. Toda la escena, incluido
+    // el cielo, usa el mismo rayo sin desplazar la cámara ni el esquiador.
+    if (!this.exportOffset) return this.draw(camera, state);
+    const [x, y] = this.exportOffset;
+    const m = camera.projectionMatrix;
+    const left = m.elements[8],
+      top = m.elements[9];
+    try {
+      m.elements[8] += (2 * x) / this.canvas.width;
+      m.elements[9] += (2 * y) / this.canvas.height;
+      camera.projectionMatrixInverse.copy(m).invert();
+      this.draw(camera, state);
+    } finally {
+      m.elements[8] = left;
+      m.elements[9] = top;
+      camera.projectionMatrixInverse.copy(m).invert();
+    }
+  }
+  draw(camera, state) {
     const live = !!(state.skiing || state.riding) && !state.photo;
     const moving = this.race && live;
     if (this.race !== live) {
@@ -547,6 +567,12 @@ export class WebScene {
             : this.compact
               ? 290
               : 332;
+    // Un teleobjetivo aumenta el tamaño en pantalla de los bloques del valle.
+    // Conservar la pendiente medida al acercarnos y en las copias impresas.
+    if (this.quality === 'alta' && g === this.close && (state.cinema || state.photo)) {
+      const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
+      g.range = Math.round(232 * zoom * (state.photo ? 1.19 : 1));
+    }
     const blocks = g.update(camera);
     u.inv.value.copy(camera.projectionMatrixInverse);
     u.world.value.copy(camera.matrixWorld);

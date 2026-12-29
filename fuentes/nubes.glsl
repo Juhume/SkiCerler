@@ -7,19 +7,22 @@ varying vec3 dir;
 
 // Manto de inversión con torres húmedas. Los dos últimos términos rompen
 // la frontera de la nube sin introducir ruido en las zonas ya saturadas.
-const float base=3710., span=1450.;
+const float base=3560., span=1710.;
 float density(vec3 p,float h,float moisture,float detail){
-    vec3 q=p/4540.;
-    float coarse=textureLod(vapourMap,q,0.).x;
-    float weather=.576*moisture+.424*coarse;
-    float top=.4+1.61*(moisture-.5);
-    weather-=.154*smoothstep(top-.25,top+.24,h)+.458*square(max(0.,h-.53));
-    if(weather<.46)return 0.;
-    float curls=textureLod(vapourMap,q.zxy*4.58+vec3(.31,.28,.05),0.).x;
-    weather+=.19*(curls-.5);
-    if(detail>.1 && weather>.51 && weather<.82)
-        weather+=detail*.085*(textureLod(vapourMap,q*15.384,.0).x-.5);
-    return smoothstep(.618,.818,weather)*smoothstep(0.,.126,h)*(1.-smoothstep(.72,1.,h));
+    vec3 q=p/5210.;
+    vec2 front=textureLod(vapourMap,q,0.).rg;
+    float weather=.62*moisture+.38*front.x;
+    float top=.411+1.41*(moisture-.5);
+    weather-=.151*smoothstep(top-.23,top+.18,h)+.522*square(max(0.,h-.53));
+    if(weather<.475)return 0.;
+    weather+=.089*(front.y-.44);
+    vec2 curls=textureLod(vapourMap,q.zxy*4.58+vec3(.31,.28,.05),0.).rg;
+    weather+=.082*(curls.x-.5)+.078*(curls.y-.426);
+    if(detail>.1 && weather>.532 && weather<.79){
+        vec2 filaments=textureLod(vapourMap,q*15.384,.0).rg;
+        weather+=.056*(filaments.x-.5)+.037*(filaments.y-.44);
+    }
+    return smoothstep(.633,.756,weather)*smoothstep(0.,.084,h)*(1.-smoothstep(.78,1.,h));
 }
 
 // RGB contiene radiancia premultiplicada. El alfa conserva la opacidad
@@ -41,12 +44,18 @@ vec4 cumulus(vec3 ray, float rz, float nearD, float farD) {
         if(moisture>.296){
             float body=density(p,h,moisture,1.);
             if(body>.001){
-                vec3 lightPoint=p+sun*247.;
-                float cover=density(lightPoint,h+sun.y*.17,humidity(lightPoint.xz),0.);
-                float scattering=exp(-2.87*cover-.58*body);
-                float attenuation=exp(-.0091*slice*body);
-                vec3 indirect=mix(vec3(.235,.316,.461),vec3(.632,.733,.834),h);
-                vec3 direct=glow*(.786+glowSide)*scattering;
+                vec3 lightPoint=p+sun*144.;
+                float cover=density(lightPoint,h+sun.y*144./span,humidity(lightPoint.xz),0.);
+                // Luz que llega a través de los siguientes cúmulos. El
+                // borde expuesto recibe sol aunque el interior quede gris.
+                if(detailLevel>1.5){
+                    vec3 farP=p+sun*477.;
+                    cover+=.59*density(farP,h+sun.y*477./span,humidity(farP.xz),0.);
+                }
+                float scattering=exp(-1.86*cover-.41*body);
+                float attenuation=exp(-.0128*slice*body);
+                vec3 indirect=mix(vec3(.241,.319,.454),vec3(.74,.831,.892),smoothstep(.03,.81,h));
+                vec3 direct=glow*(.893+glowSide)*scattering;
                 indirect*=mix(vec3(1.,.853,.82),vec3(1.),smoothstep(.24,.54,sun.y));
                 vec3 tint=sqrt(indirect+direct);
                 sum+=tint*(trans*(1.-attenuation));
@@ -55,7 +64,7 @@ vec4 cumulus(vec3 ray, float rz, float nearD, float farD) {
         }
         p+=ray*slice;
     }
-    return vec4(min(sum,vec3(1.-trans)),1.-trans)*(1.-smoothstep(6650.,23800.,nearD));
+    return vec4(min(sum,vec3(1.-trans)),1.-trans)*(1.-smoothstep(9710.,23500.,nearD));
 }
 void main() {
     vec3 ray=normalize(dir);
