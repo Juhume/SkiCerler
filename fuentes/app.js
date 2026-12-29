@@ -290,6 +290,10 @@ class App {
     }
     this.data.materials = null;
     this.render.materialMaps(Object.fromEntries(materials));
+    if (this.data.cinema && this.render.compact) {
+      const preview = await this.render.compactLight?.(light);
+      if (preview) this.render.lightMap(light, preview);
+    }
     this.render.setLighting(this.lighting);
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
@@ -359,8 +363,8 @@ class App {
       // En la web los tres recursos viajan en paralelo. Aplazar el cambio de
       // malla evita instalar solo parte del detalle si falta una imagen.
       const pack = this.data.terrain ?? (await localTerrain());
-      const [img, map, layers] = await Promise.all([
-        image(pack.light),
+      const [[img, preview], map, layers] = await Promise.all([
+        image(pack.light).then(async (img) => [img, await this.render.compactLight?.(img)]),
         image(pack.map),
         pack.layers ?? readPack(pack.url),
       ]);
@@ -373,7 +377,7 @@ class App {
       this.render.close?.dispose();
       this.render.fast?.dispose();
       this.preloadStart();
-      this.render.lightMap(img);
+      this.render.lightMap(img, preview);
       this.dirty = true;
       this.initPlaces();
     } catch (e) {

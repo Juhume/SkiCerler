@@ -371,11 +371,42 @@ export class WebScene {
       this.movingShadow.needsUpdate = true;
     }
   }
-  lightMap(img) {
+  // Las normales y la oclusión del valle están horneadas cada 2 m.
+  // Preparar en paralelo una copia de 4 m para móviles, sin alterar
+  // ninguna cota, la malla próxima, la iluminación solar ni la física.
+  async compactLight(img) {
+    if (!this.compact || img.width <= 2049 || typeof createImageBitmap !== 'function') return;
+    try {
+      const bitmap = await createImageBitmap(img, {
+        resizeWidth: 2049,
+        resizeHeight: 2049,
+        resizeQuality: 'high',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      if (bitmap.width === 2049 && bitmap.height === 2049) return bitmap;
+      bitmap.close?.();
+    } catch {
+      // Algunos motores permiten ImageBitmap pero no cambian su tamaño.
+    }
+  }
+  lightMap(img, compact) {
+    const renewed = this.u.atlas.value.image !== img;
     this.u.atlas.value.dispose();
-    this.u.atlas.value = imageTexture(img);
+    this.lights?.preview.image.close?.();
+    const full = imageTexture(img);
+    this.lights = compact ? { full, preview: imageTexture(compact) } : null;
+    this.u.atlas.value = full;
     this.u.lightSize.value = img.width;
-    this.reflectionMaps();
+    if (renewed) this.reflectionMaps();
+  }
+  selectLight(full) {
+    if (!this.lights) return;
+    const texture = full ? this.lights.full : this.lights.preview;
+    if (texture === this.u.atlas.value) return;
+    this.u.atlas.value.dispose();
+    this.u.atlas.value = texture;
+    this.u.lightSize.value = texture.image.width;
   }
   resize(w, h) {
     this.w = w;
@@ -573,6 +604,7 @@ export class WebScene {
   draw(camera, state) {
     this.prepareView(state);
     const live = this.race;
+    this.selectLight(state.photo || this.quality === 'alta');
     const lite = this.flightLite;
     const p = camera.position;
     const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
