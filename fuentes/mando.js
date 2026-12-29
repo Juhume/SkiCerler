@@ -19,6 +19,7 @@ export class RideInput {
   }
   reset() {
     this.drag = null;
+    this.leftBumper = this.rightBumper = false;
     this.events = [];
     this.held = idle;
     this.pad = idle;
@@ -106,6 +107,12 @@ export class RideInput {
       else if (!a.dialog.opened) a.action('pause');
     }
     if (!a.dialog.opened && button(2) && !this.camera) a.action('camera');
+    if (a.day?.active && !a.dialog.opened) {
+      if (button(4) && !this.leftBumper) a.day.turn(0);
+      if (button(5) && !this.rightBumper) a.day.turn(1);
+    }
+    this.leftBumper = button(4);
+    this.rightBumper = button(5);
     this.pause = button(9);
     this.camera = button(2);
   }

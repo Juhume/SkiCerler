@@ -37,17 +37,30 @@ const list =
     ' '
   );
 const glyphs = Object.fromEntries(
-  [...list, 'CableCar', 'Orbit', 'Sun', 'Sunrise', 'Sunset', 'Cloudy', 'ChevronDown'].map((s) => [
-    s,
-    svg(s),
-  ])
+  [
+    ...list,
+    'ZoomIn',
+    'ZoomOut',
+    'CableCar',
+    'Route',
+    'Ticket',
+    'MountainSnow',
+    'MapPin',
+    'ArrowDownRight',
+    'Orbit',
+    'Sun',
+    'Sunrise',
+    'Sunset',
+    'Cloudy',
+    'ChevronDown',
+  ].map((s) => [s, svg(s)])
 );
 const fonts = {
   inter: '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2',
   barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
   mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
 };
-const style = read('fuentes/estilo.css').replace(
+const style = (read('fuentes/estilo.css') + '\n' + read('fuentes/jornada.css')).replace(
   /@(inter|barlow|mono)\b/g,
   (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
 );
@@ -87,7 +100,10 @@ async function workerSource(entry) {
   });
   return result.outputFiles[0].text;
 }
-const [worker, passengers] = await Promise.all(['decoder', 'pasajeros'].map(workerSource));
+const [worker, passengers, snowWorker] = await Promise.all(
+  ['decoder', 'pasajeros', 'preparacion'].map(workerSource)
+);
+const daySnow = data('nieve_jornada');
 const args = process.argv.slice(2);
 const common = {
   ...data('referencias'),
@@ -132,6 +148,8 @@ function write(name, mini, frame) {
     ...common,
     mini,
     frame,
+    daySnow: mini ? daySnow : null,
+    snowWorker: frame ? null : snowWorker,
     worker: frame ? null : worker,
     passengers: frame ? null : passengers,
     ski: data('circuitos'),
@@ -148,7 +166,11 @@ function write(name, mini, frame) {
   fs.writeFileSync(name, html);
   console.log(name, (html.length / 1048576).toFixed(2) + ' MiB');
 }
-if (!args.includes('--ligero')) write('index.html', false, false);
+if (!args.includes('--ligero')) {
+  fs.mkdirSync('terreno', { recursive: true });
+  fs.writeFileSync('terreno/jornada.js', 'window.cerlerSnow(' + JSON.stringify(daySnow) + ');\n');
+  write('index.html', false, false);
+}
 write('Cerler-ligero.html', true, false);
 write('datos/Vista.html', true, true);
 if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {

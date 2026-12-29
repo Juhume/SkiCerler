@@ -62,9 +62,10 @@ export function controls(a) {
     const p = local(e),
       d = drag.get(e.pointerId);
     a.cursor = p;
-    if (a.watch.active) {
+    if (a.watch.active || a.day.ride) {
       if (!d) return;
-      a.watch.manual = true;
+      if (a.day.ride) a.day.manual = true;
+      else a.watch.manual = true;
     }
     if (!d) {
       a.read(p);
@@ -72,14 +73,14 @@ export function controls(a) {
     }
     const dx = p.x - d.x,
       dy = p.y - d.y;
-    if (a.watch.active && a.watch.ride?.onboard) {
+    if ((a.watch.active && a.watch.ride?.onboard) || a.day.ride?.onboard) {
       rig.yaw -= dx * 0.00424;
       rig.pitch = clamp(rig.pitch + dy * 0.00424, -1.276, 0.969);
     } else if (drag.size === 1) rig.rotate(dx, dy, d.pan);
     else {
       const other = [...drag.values()].find((x) => x !== d);
       const factor = Math.max(2, distance(d, other)) / Math.max(2, distance(p, other));
-      if (a.watch.active && a.watch.ride) rig.r = clamp(rig.r * factor, 0.55, 1.9);
+      if ((a.watch.active && a.watch.ride) || a.day.ride) rig.r = clamp(rig.r * factor, 0.55, 1.9);
       else {
         rig.wheel(Math.log(factor) / 0.00138);
         if (rig.mode === 'orbit') rig.pan(-dx * 0.5, dy * 0.5);
@@ -93,7 +94,8 @@ export function controls(a) {
     const d = drag.get(e.pointerId);
     drag.delete(e.pointerId);
     if (!drag.size) canvas.style.cursor = '';
-    if (!d || d.multi || a.view === 'race' || a.watch.active || e.type !== 'pointerup') return;
+    if (!d || d.multi || a.view === 'race' || a.day.active || a.watch.active || e.type !== 'pointerup')
+      return;
     const p = local(e);
     if (distance(d.origin, p) > 7 || performance.now() - d.ts > 450) return;
     if (previousTap && performance.now() - previousTap.ts < 360 && distance(p, previousTap) < 36) {
@@ -125,7 +127,8 @@ export function controls(a) {
       const p = local(e);
       e.preventDefault();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      if (a.watch.active && a.watch.ride) rig.r = clamp(rig.r * Math.exp(delta * 0.00138), 0.55, 1.9);
+      if ((a.watch.active && a.watch.ride) || a.day.ride)
+        rig.r = clamp(rig.r * Math.exp(delta * 0.00138), 0.55, 1.9);
       else rig.wheel(delta, p.x, p.y);
       a.dirty = true;
     },
@@ -170,6 +173,12 @@ export function controls(a) {
     if (!b) return;
     const t = b.dataset;
     if (t.action) a.action(t.action);
+    if (t.turn !== undefined) a.day.turn(Number(t.turn));
+    if (t.base && a.day.active && !a.day.log.entries.length) a.day.fresh(t.base);
+    if (t.route && a.day.active) {
+      a.day.select(a.day.network.byKey.get(t.route));
+      if (e.detail) a.stage.focus({ preventScroll: true });
+    }
     if (t.mode) a.setMode(t.mode);
     if (t.circuit) a.selectCourse(Number(t.circuit));
     if (t.place) a.goto(Number(t.place));
@@ -214,6 +223,7 @@ export function controls(a) {
     }
     if (k === 'technique') a.technique = v;
     if (k === 'company') a.company = v;
+    if (k === 'turns') a.showTurns = v;
     if (k === 'telemetry') a.telemetry(v);
     if (k === 'vibration') a.vibration = v;
     if (k) a.saveOptions();
@@ -261,7 +271,7 @@ export function controls(a) {
     }
     if (code === 'Tab' && (a.dialog.opened || a.photo.active)) {
       const panel = a.photo.active ? a.photo.panel : a.dialog.panel;
-      const items = [...panel.querySelectorAll('button,a,input,select,summary')].filter(
+      const items = [...panel.querySelectorAll('button,a,input,select,summary,[tabindex="0"]')].filter(
         (el) => !el.disabled && el.getClientRects().length
       );
       const pos = items.indexOf(document.activeElement);
@@ -278,6 +288,12 @@ export function controls(a) {
     }
     if (a.photo.active) return a.photo.key(e);
     if (a.watch.active) return a.watch.key(e);
+    if (a.day.active && a.day.key(e)) return;
+    if (code === 'KeyJ' && !a.dialog.opened && !a.day.active && a.view !== 'race') {
+      e.preventDefault();
+      if (!e.repeat) a.action('day');
+      return;
+    }
     if (code === 'KeyV' && a.view === 'race' && (!a.dialog.opened || a.dialog.opened === 'pause')) {
       e.preventDefault();
       if (!e.repeat) a.action('photo');
@@ -352,6 +368,7 @@ export function controls(a) {
   });
   const stop = () => {
     drag.clear();
+    if (a.day.ride) a.day.pause(true);
     a.input.reset();
     a.joy.x = a.joy.z = 0;
     if (a.view === 'race' && !a.dialog.opened && !a.photo.active) a.action('pause');

@@ -1,0 +1,1372 @@
+/* Jornada. El relieve permanece interactivo bajo el panel de salida. */
+#stage[data-view='day'] #modes #dayBtn {
+  background: #fafbf8;
+  color: var(--ink);
+}
+#stage #dayBtn.saved::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #ff7849;
+  border-radius: 100%;
+}
+#stage[data-view='day'] #fade {
+  background:
+    linear-gradient(180deg, #071d3591, transparent 23%),
+    linear-gradient(90deg, rgba(6, 25, 42, 0.49), transparent 63%),
+    linear-gradient(0deg, #051d32cf, transparent 60%);
+}
+#day,
+#dayStation,
+#dayChair,
+#dayHUD {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#stage #day button,
+#stage #daySide,
+#stage #departures {
+  pointer-events: auto;
+}
+#stage #dayPanel {
+  position: absolute;
+  left: max(var(--space), 5.4cqw);
+  bottom: max(6.6cqh, calc(var(--bottom) + 32px));
+  width: clamp(380px, 31cqw, 475px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-height: calc(100% - var(--top) - var(--bottom) - max(6.6cqh, 43px) - 78px);
+}
+#stage #dayPanel > :not(#departures) {
+  flex-shrink: 0;
+}
+#stage #dayPanel:before {
+  content: '';
+  position: absolute;
+  inset: -72px -10% -55px -22%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #0c294299, #0c294200);
+}
+#stage #dayPanel {
+  isolation: isolate;
+}
+#stage #dayEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: white;
+  font-weight: 750;
+  text-shadow: 0 2px 6px #102f4c;
+}
+#stage #dayEyebrow svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+#dayEyebrow i {
+  height: 13px;
+  width: 1px;
+  background: #ffffff8c;
+}
+#stage #dayHeight {
+  font: 500 13px Mono;
+  letter-spacing: 0.015em;
+  text-transform: none;
+}
+#stage #dayTitle {
+  width: max-content;
+  max-width: 60cqw;
+  line-height: 0.98;
+  font:
+    italic 800 clamp(64px, min(7.6cqw, 10cqh), 112px)/0.95 Barlow,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  margin: 9px 0 15px -2px;
+  text-shadow:
+    0 2px 6px #0e294347,
+    0 5px 25px #0e2b4466;
+}
+#stage #dayGates {
+  display: flex;
+  align-self: flex-start;
+  border-radius: 30px;
+  background: #0b243dbd;
+  padding: 4px;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+#stage #dayGates button {
+  font-size: 14px;
+  font-weight: 680;
+  min-width: 100px;
+  border-radius: 30px;
+  padding: 10px 19px;
+}
+#stage #dayGates button[aria-pressed='true'] {
+  color: #102f47;
+  background: #fff;
+}
+#dayArrival {
+  font-weight: 550;
+  font-size: 16px;
+  text-shadow: 0 1px 5px #0a233d;
+}
+#departures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 22px -5px 0;
+  padding: 4px 5px 6px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #dce6ee9e transparent;
+}
+#stage #departures button {
+  width: 100%;
+  padding: 14px 16px;
+  justify-content: flex-start;
+  min-height: 67px;
+  gap: 12px;
+  border-radius: 15px;
+  background: #102a40cf;
+  box-shadow:
+    inset 0 0 0 1px #fff3,
+    0 2px 9px #0b274124;
+  text-align: left;
+  touch-action: pan-y;
+  white-space: normal;
+  transition:
+    color 0.12s,
+    background 0.12s;
+}
+#stage #departures button:hover {
+  background: #112e47f5;
+}
+#stage #departures button[aria-pressed='true'] {
+  color: #102b40;
+  background: #f8fafc;
+  box-shadow: 0 3px 12px #0a254724;
+}
+#stage #departures button > svg {
+  width: 17px;
+  opacity: 0;
+}
+#stage #departures button[aria-pressed='true'] > svg {
+  opacity: 1;
+  color: #e14524;
+  stroke-width: 3;
+}
+#stage .dayIcon {
+  width: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+#stage .dayIcon svg {
+  width: 24px;
+  height: 24px;
+}
+#stage .grade {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--level);
+  box-shadow:
+    0 0 0 1.6px #fff9,
+    inset 0 0 0 1px #0a1a2c15;
+  flex-shrink: 0;
+}
+.dayMajor,
+.dayMinor,
+#dayLog > span,
+#dayDirection div,
+.historyLeg span,
+#fork button span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#stage .dayMajor {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  line-height: 1.04;
+}
+#stage .dayMajor small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 520;
+  opacity: 0.8;
+}
+#stage .dayMajor small svg {
+  height: 14px;
+  width: 14px;
+}
+#stage .dayMinor {
+  text-align: right;
+  margin-left: auto;
+  font-size: 14px;
+  white-space: nowrap;
+  line-height: 1.12;
+}
+#stage .dayMinor small {
+  opacity: 0.82;
+  font: 500 12px/1.1 Mono;
+  letter-spacing: -0.04em;
+}
+#dayTransfer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0 2px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 8px #081626;
+}
+#stage #dayActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
+}
+#stage #dayGo {
+  justify-content: space-between;
+  font-size: 17px;
+  padding-inline: 24px;
+  flex: 1;
+  gap: 12px;
+  min-width: 210px;
+}
+#stage #dayGo:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+#stage #daySettings {
+  border-radius: 100px;
+  height: 54px;
+  padding-inline: 17px;
+  font-size: 14px;
+  font-weight: 620;
+}
+#daySide {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  bottom: max(6.6cqh, calc(var(--bottom) + 32px));
+  right: var(--space);
+  width: clamp(266px, 23cqw, 362px);
+}
+#stage #dayMap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 19px;
+  position: relative;
+  border: 2px solid #fff9;
+  box-shadow: 0 5px 22px #0b203938;
+}
+#dayMap canvas {
+  width: 100%;
+  height: auto;
+}
+#stage #dayMap > svg:first-child,
+#dayMap span {
+  display: none;
+}
+#stage #dayMap > svg:last-child {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 31px;
+  height: 31px;
+  padding: 7px;
+  background: #0b243dcc;
+  border-radius: 50%;
+}
+#stage #dayLog {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  text-align: left;
+  border-radius: 16px;
+}
+#stage #dayLog svg:first-child {
+  width: 25px;
+  height: 25px;
+  transform: rotate(-26deg);
+  color: #ffc49c;
+}
+#dayLog svg:last-child {
+  margin-left: auto;
+}
+#dayLog b {
+  font-size: 16px;
+}
+#dayLog .dayTotals {
+  display: block;
+  color: #e3eff7;
+  white-space: pre;
+}
+#dayLog small,
+#dayLog em {
+  font-size: 13px;
+  font-style: normal;
+}
+#stage #dialog:has(#dayWide) {
+  width: min(760px, calc(100% - 34px), max(410px, calc(121cqh - 345px)));
+}
+#stage #dialog:has(#wayHome) {
+  width: min(760px, calc(100% - 34px), max(410px, calc(121cqh - 411px)));
+}
+#stage #wayHome {
+  margin: 14px 0 6px;
+  padding: 0 13px;
+  border-radius: 14px;
+  background: #d3ecff14;
+}
+#wayHome summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 690;
+  list-style: none;
+}
+#wayHome summary::-webkit-details-marker {
+  display: none;
+}
+#wayHome summary small {
+  margin-left: auto;
+  color: #bed0dd;
+  font-weight: 540;
+  white-space: nowrap;
+}
+#wayHome summary svg:first-child {
+  color: #ffb08d;
+}
+#wayHome[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+#wayHome ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#stage #dialog #wayHome .historyLeg {
+  padding: 8px 0;
+  margin: 0;
+  color: #fff;
+}
+#stage #wayHome button {
+  margin: 0 0 13px;
+}
+@container (max-width: 370px) {
+  #wayHome summary {
+    font-size: 13px;
+    gap: 6px;
+  }
+  #stage #wayHome summary svg:first-child {
+    display: none;
+  }
+}
+#stage #dayWindow {
+  aspect-ratio: 16 / 13;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 15px;
+}
+#stage #dayWide {
+  width: 100%;
+}
+#stage #dayWindow.zoom {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  cursor: grab;
+}
+#stage #dayWindow.zoom:active {
+  cursor: grabbing;
+}
+#stage #dayWindow.zoom #dayWide {
+  width: min(215%, clamp(675px, 175%, 1152px));
+}
+#stage #dayZoom {
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+}
+#stage #dayZoom[aria-pressed='true'] {
+  background: #f2f8fc;
+  color: #102a40;
+}
+#dayZoom[aria-pressed='false'] svg:last-child,
+#dayZoom[aria-pressed='true'] svg:first-child {
+  display: none;
+}
+#stage #dayWindow:focus-visible {
+  outline: 2px solid #ff9064;
+  outline-offset: 3px;
+}
+@container (max-width: 370px) {
+  #stage #dialog:has(#dayWindow) header {
+    gap: 7px;
+  }
+  #stage #dialog:has(#dayWindow) h2 {
+    font-size: 19px;
+  }
+  #stage #dayWindow + #dayLegend {
+    gap: 8px;
+    font-size: 11px;
+  }
+}
+
+#stage #dayLegend {
+  display: flex;
+  gap: 16px;
+  font-weight: 640;
+  font-size: 13px;
+  justify-content: center;
+  margin: 15px auto 10px;
+}
+#dayLegend span:before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  border-top: 4px solid #fa5c35;
+  width: 20px;
+  margin-right: 6px;
+}
+#dayLegend span:nth-child(2):before {
+  border-color: #39bfd4;
+}
+#dayLegend span:last-child:before {
+  border-top: 3px dashed currentColor;
+}
+#stage #dialog:has(#dayHistory) .resultsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+#stage #dialog:has(#dayHistory) .resultsGrid b {
+  font-size: clamp(14px, 4.5cqw, 18px);
+}
+#dayHistory {
+  max-height: clamp(132px, 100cqh - 660px, 248px);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.historyLeg {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 6px;
+  border-bottom: 1px solid #8799a83b;
+}
+.historyLeg span {
+  gap: 2px;
+}
+.historyLeg small {
+  opacity: 0.8;
+}
+.historyLeg i:last-child {
+  font-size: 13px;
+  margin-left: auto;
+  white-space: nowrap;
+  font-style: normal;
+}
+#stage[data-day='chair'] :is(#bar, #credits) {
+  display: none;
+}
+#stage[data-day='chair'] #fade {
+  background: linear-gradient(#112c4245, transparent 23%, transparent 73%, #112c426e);
+}
+#stage :is(#chairCamera, #chairBack) {
+  position: absolute;
+  top: var(--top);
+  height: 45px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 640;
+  border-radius: 35px;
+}
+#chairBack {
+  left: var(--space);
+}
+#chairCamera {
+  right: var(--space);
+}
+#stage #chairDeck {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 21px;
+  padding: 17px 19px 13px;
+  width: min(452px, calc(100% - 2 * var(--space)));
+}
+#chairCaption,
+#chairControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#chairCaption strong {
+  font-size: 17px;
+}
+#chairCaption span,
+#chairRemaining {
+  font: 500 14px Mono;
+  letter-spacing: -0.04em;
+}
+#chairCaption span {
+  margin-left: auto;
+}
+#chairLine {
+  height: 4px;
+  border-radius: 4px;
+  background: #fff4;
+  overflow: hidden;
+  margin: 13px 0;
+}
+#chairLine i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  background: #ff6739;
+}
+#stage #chairControls button {
+  height: 38px;
+  min-width: 39px;
+  border-radius: 28px;
+  background: #ffffff26;
+  font-size: 14px;
+  font-weight: 640;
+}
+#stage #chairSpeed {
+  width: 50px;
+}
+#stage #chairControls #chairEnd {
+  margin-left: auto;
+  padding-inline: 15px;
+  background: #fbfcff;
+  color: #112336;
+}
+#stage #chairEnd svg {
+  width: 16px;
+  height: 16px;
+}
+#stage #dayDirection {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  left: var(--space);
+  top: var(--top);
+  padding: 12px 15px;
+  border-radius: 17px;
+  text-align: left;
+  max-width: calc(100% - var(--space) * 2 - 178px);
+}
+#stage #dayDirection div {
+  gap: 4px;
+  line-height: 1.04;
+}
+#stage #dayDirection strong {
+  font-size: 17px;
+}
+#stage #dayDirection small {
+  font-size: 13px;
+  color: #e3edf6;
+}
+#stage #dayDirection svg {
+  width: 24px;
+  height: 24px;
+  fill: #ff8058;
+}
+#stage #turnSeries {
+  --turnColor: #ff9165;
+  display: grid;
+  position: relative;
+  min-width: 133px;
+  overflow: hidden;
+  padding: 9px 15px 11px;
+  border-radius: 12px;
+  border: 1px solid #ffffff3b;
+  background: #102a40de;
+  color: #fff;
+  text-shadow: none;
+  line-height: 1.16;
+  gap: 3px;
+  white-space: nowrap;
+}
+#stage #turnSeries.achieved {
+  --turnColor: #78ebba;
+}
+#stage #turnSeries b {
+  color: var(--turnColor);
+  font-size: 15px;
+  font-weight: 720;
+}
+#stage #turnSeries span {
+  font-size: 13px;
+  font-weight: 520;
+}
+#stage #turnSeries i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--turnColor);
+  transform-origin: left center;
+}
+#stage #dayTechnique b {
+  color: #80edbf;
+}
+@container (max-width: 600px) or (max-height: 515px) {
+  #stage #turnSeries {
+    min-width: 111px;
+    padding: 7px 12px 9px;
+    gap: 2px;
+  }
+  #stage #turnSeries b {
+    font-size: 14px;
+  }
+  #stage #turnSeries span {
+    font-size: 12px;
+  }
+}
+
+#dayTotal {
+  position: absolute;
+  top: calc(var(--top) + 71px);
+  left: calc(var(--space) + 5px);
+  font-size: 14px;
+  font-weight: 670;
+  color: #fff;
+  text-shadow:
+    0 1px 5px #0f2742,
+    0 1px 3px #142c42;
+  white-space: pre;
+}
+#fork {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+#forkDistance {
+  background: #102337d9;
+  border-radius: 26px;
+  padding: 6px 16px;
+  font-weight: 670;
+  font-size: 14px;
+}
+#forkDirections {
+  display: flex;
+  gap: 6px;
+}
+#stage #forkDirections button {
+  padding: 11px 14px;
+  min-height: 60px;
+  gap: 11px;
+  text-align: left;
+  background: #112b43ed;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px #fff3,
+    0 3px 12px #11253742;
+}
+#stage #forkDirections button[aria-pressed='true'] {
+  background: #fff;
+  color: #0b283c;
+  box-shadow:
+    inset 0 -4px 0 var(--level),
+    0 3px 12px #11253742;
+}
+#stage #forkDirections svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 2.55;
+}
+#stage #forkDirections button span {
+  gap: 5px;
+}
+#stage #forkDirections button small {
+  font-size: 12px;
+  opacity: 0.87;
+}
+#stage #forkDirections button small:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--level);
+  margin-right: 5px;
+  box-shadow: 0 0 0 1px #fff8;
+}
+#stage #forkDirections button kbd {
+  font: 500 13px Mono;
+  box-shadow: inset 0 0 0 1px currentColor;
+  padding: 3px 7px;
+  border-radius: 6px;
+  opacity: 0.8;
+}
+#stage.touch #forkDirections button kbd {
+  display: none;
+}
+#stage #forkDirections button[data-turn='0'] {
+  text-align: right;
+}
+#stage #ride:has(#fork:not([hidden])) #firstHint {
+  display: none;
+}
+#stage #dayGo[aria-busy='true'] {
+  font-size: 15px;
+}
+
+@container (min-height:741px) and (max-height:855px) {
+  #stage #departures:has(button:nth-child(5)) button {
+    padding-block: 11px;
+    min-height: 62px;
+  }
+}
+@container (max-width:1150px) {
+  #stage #modes {
+    position: static;
+    transform: none;
+  }
+  #stage #modes button {
+    padding-inline: 13px;
+  }
+  #stage #dayPanel {
+    left: var(--space);
+  }
+  #stage #dayTitle {
+    font-size: clamp(53px, 6.8cqw, 76px);
+  }
+  #stage #fork {
+    top: calc(var(--top) + 96px);
+  }
+}
+@container (max-width:990px) {
+  #stage #modes button {
+    font-size: 13px;
+    padding-inline: 12px;
+    gap: 5px;
+  }
+  #stage #modes button svg {
+    display: none;
+  }
+  #stage #brand {
+    font-size: 29px;
+  }
+  #stage #brand .mark {
+    width: 35px;
+  }
+}
+@container (max-width:860px) or (max-height:740px) {
+  #stage #dayPanel {
+    width: 370px;
+    bottom: calc(var(--bottom) + 26px);
+    max-height: calc(100% - var(--bottom) - var(--top) - 92px);
+  }
+  #stage #dayTitle {
+    font-size: clamp(42px, min(7.5cqw, 10cqh), 64px);
+    margin: 5px 0 10px 0;
+  }
+  #stage #departures {
+    margin-top: 11px;
+    gap: 5px;
+  }
+  #stage #departures button {
+    min-height: 54px;
+    padding: 10px 13px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+  #stage .dayMajor,
+  #stage .dayMinor {
+    gap: 4px;
+  }
+  #stage .dayMajor {
+    font-size: 16px;
+  }
+  #stage .dayMajor small {
+    font-size: 12px;
+  }
+  #stage .dayMinor {
+    font-size: 13px;
+  }
+  #stage .dayMinor small {
+    font-size: 11px;
+  }
+  #dayArrival,
+  #dayTransfer {
+    font-size: 13px;
+  }
+  #stage #dayActions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  #stage #dayGo {
+    height: 51px;
+    min-width: 185px;
+    font-size: 16px;
+    padding-inline: 18px;
+  }
+  #stage #daySettings {
+    height: 48px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  #daySide {
+    bottom: calc(var(--bottom) + 26px);
+    width: 249px;
+  }
+  #stage #dayLog {
+    gap: 9px;
+    padding: 13px;
+  }
+}
+@container (655px < width <= 814px) or ((height <= 515px) and (516px <= width <= 655px)) {
+  #stage #brand .mark {
+    display: none;
+  }
+  #stage #modes button {
+    padding-inline: 10px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #stage #bar .tools {
+    gap: 4px;
+  }
+  #stage #bar .round {
+    width: 34px;
+    height: 34px;
+  }
+}
+@container (max-width:715px) and (min-height:516px) {
+  #stage #modes {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #stage #modes button {
+    padding-inline: 13px;
+  }
+  #stage #modes button svg {
+    display: block;
+  }
+  #stage #brand .mark {
+    display: block;
+  }
+  #stage #dayStation {
+    inset: calc(var(--top) + 104px) var(--space) calc(var(--bottom) + 24px);
+  }
+  #stage #dayPanel {
+    left: 0;
+    bottom: 0;
+    max-height: calc(100% - 65px);
+    width: 100%;
+    max-width: 425px;
+  }
+  #stage #dayTitle {
+    max-width: 100%;
+    font-size: clamp(40px, 11.4cqw, 65px);
+    text-shadow:
+      0 2px 5px #11294075,
+      0 4px 18px #0b28456e;
+  }
+  #stage #dayPanel:before {
+    inset: -80px -30% -120px -35%;
+    background: radial-gradient(closest-side at 38% 36%, #0924419c, #0c294200);
+  }
+  #stage #dayEyebrow {
+    font-size: 10px;
+  }
+  #stage #dayEyebrow svg {
+    width: 19px;
+    height: 19px;
+  }
+  #stage #dayHeight {
+    font-size: 11px;
+  }
+  #stage #daySide {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #stage #dayLog {
+    padding: 10px 14px;
+    flex-shrink: 1;
+    gap: 9px;
+  }
+  #stage #dayLog > span {
+    gap: 4px;
+  }
+  #stage #dayLog b {
+    font-size: 14px;
+  }
+  #stage #dayLog small,
+  #stage #dayLog em {
+    font-size: 12px;
+  }
+  #stage #dayLog svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+  #stage #dayMap {
+    width: auto;
+    color: #fff;
+    border: 1px solid #fff3;
+    background: #0e283ecc;
+    padding: 12px 15px;
+    border-radius: 26px;
+    font-size: 13px;
+    font-weight: 630;
+  }
+  #stage #dayMap canvas,
+  #stage #dayMap > svg:last-child {
+    display: none;
+  }
+  #stage #dayMap > svg:first-child,
+  #stage #dayMap span {
+    display: block;
+  }
+  #stage[data-view='day'] #fade {
+    background: linear-gradient(180deg, #071d3591, transparent 36%, #092035b8 72%, #061d35ea);
+  }
+  #stage #dayGates button {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+  #stage #fork {
+    top: calc(var(--top) + 100px);
+    width: calc(100% - 20px);
+  }
+  #stage #forkDirections {
+    max-width: 100%;
+  }
+  #stage #forkDirections button {
+    white-space: normal;
+    flex-shrink: 1;
+    gap: 6px;
+    padding: 9px;
+    min-height: 52px;
+    font-size: 14px;
+  }
+  #stage #forkDirections button small {
+    font-size: 11px;
+  }
+  #stage #forkDirections button svg {
+    width: 18px;
+    height: 18px;
+  }
+  #stage #forkDirections button kbd {
+    display: none;
+  }
+  #stage #ride:has(#fork:not([hidden])) #telemetry {
+    top: calc(var(--top) + 205px);
+  }
+}
+@container (max-width:600px) {
+  #stage #dayDirection {
+    gap: 8px;
+    max-width: calc(100% - var(--space) * 2 - 136px);
+    padding: 10px;
+  }
+  #stage #dayDirection strong {
+    font-size: 14px;
+  }
+  #stage #dayDirection small {
+    font-size: 11px;
+  }
+  #stage #dayDirection .grade {
+    width: 11px;
+    height: 11px;
+  }
+  #stage #dayDirection svg {
+    width: 17px;
+    height: 17px;
+  }
+  #stage #dayTotal {
+    font-size: 12px;
+    top: calc(var(--top) + 69px);
+  }
+  #stage #modes button {
+    gap: 5px;
+  }
+}
+@container (max-width:445px) {
+  #stage #modes button {
+    padding-inline: 10px;
+  }
+  #stage #departures button {
+    gap: 8px;
+    padding: 10px;
+  }
+  #stage .dayIcon {
+    width: 17px;
+  }
+  #stage .dayIcon svg {
+    width: 20px;
+    height: 20px;
+  }
+  #stage #daySettings {
+    gap: 6px;
+    font-size: 12px;
+    padding: 0 11px;
+  }
+  #stage #daySettings svg {
+    width: 16px;
+  }
+  #stage #dayGo {
+    padding: 0 16px;
+    font-size: 15px;
+    min-width: 158px;
+    gap: 6px;
+  }
+  #stage #chairBack,
+  #stage #chairCamera {
+    font-size: 13px;
+    padding-inline: 13px;
+    height: 41px;
+  }
+  #stage #chairDeck {
+    padding: 13px;
+  }
+  #stage #chairControls #chairEnd {
+    font-size: 13px;
+    padding: 0 12px;
+  }
+  #stage #chairControls {
+    gap: 6px;
+  }
+  #stage #chairRemaining {
+    font-size: 12px;
+  }
+  #stage #chairSpeed {
+    width: 43px;
+  }
+  #stage #chairCaption strong {
+    font-size: 16px;
+  }
+}
+@container (max-width:370px) {
+  #stage #modes button svg,
+  #stage #dayLog svg:first-child,
+  #stage #daySettings span,
+  #stage #dayDirection svg {
+    display: none;
+  }
+  #stage #daySettings {
+    width: 47px;
+  }
+  #stage #dayMap {
+    font-size: 12px;
+    padding: 10px;
+    gap: 5px;
+  }
+  #stage #dayLog {
+    padding: 11px;
+  }
+  #stage #chairEnd svg {
+    display: none;
+  }
+  #stage #dayLegend {
+    font-size: 12px;
+    gap: 10px;
+  }
+  #stage #dayLog small,
+  #stage #dayLog em {
+    font-size: 11px;
+  }
+  #stage #dayTitle {
+    font-size: 35px;
+  }
+  #stage #dayTransfer {
+    font-size: 12px;
+    margin: 2px 0;
+  }
+}
+@container (max-height:515px) {
+  #stage #dayPanel {
+    max-height: calc(100% - var(--top) - var(--bottom) - 74px);
+    bottom: calc(var(--bottom) + 18px);
+    width: min(51cqw, 366px);
+  }
+  #stage #dayEyebrow {
+    display: none;
+  }
+  #stage #dayTitle {
+    font-size: clamp(29px, 5.6cqw, 44px);
+    margin: 0 0 6px;
+  }
+  #stage #dayGates button {
+    font-size: 12px;
+    padding: 7px 12px;
+    min-width: 78px;
+  }
+  #stage #departures {
+    margin-top: 5px;
+    padding-block: 4px;
+  }
+  #stage #departures button {
+    min-height: 44px;
+    padding: 7px 12px;
+    gap: 8px;
+  }
+  #stage .dayMajor {
+    font-size: 14px;
+  }
+  #stage .dayMajor small {
+    font-size: 11px;
+  }
+  #stage #dayActions {
+    margin-top: 7px;
+  }
+  #stage #daySettings,
+  #stage #dayGo {
+    height: 42px;
+  }
+  #stage #dayGo {
+    padding: 0 15px;
+    min-width: 150px;
+  }
+  #stage #daySettings {
+    font-size: 12px;
+  }
+  #stage #dayTransfer {
+    margin: 2px 0;
+    font-size: 12px;
+  }
+  #stage #daySide {
+    bottom: calc(var(--bottom) + 20px);
+    width: min(35cqw, 223px);
+    gap: 7px;
+  }
+  #stage #dayLog {
+    padding: 10px;
+  }
+  #stage #dayLog b {
+    font-size: 13px;
+  }
+  #stage #dayLog small,
+  #stage #dayLog em {
+    font-size: 11px;
+  }
+  #stage #dayLog > svg:first-child {
+    display: none;
+  }
+  #stage #dayArrival {
+    font-size: 12px;
+  }
+  #stage #chairDeck {
+    padding: 9px 15px 8px;
+    max-width: 380px;
+  }
+  #stage #chairLine {
+    margin: 7px 0;
+  }
+  #stage #dayDirection {
+    max-width: 25cqw;
+    padding: 8px 11px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  #stage #dayDirection svg {
+    display: none;
+  }
+  #stage #dayDirection strong {
+    font-size: 13px;
+  }
+  #stage #dayDirection small {
+    font-size: 11px;
+  }
+  #stage #dayTotal {
+    top: calc(var(--top) + 65px);
+    font-size: 12px;
+  }
+  #stage #fork {
+    top: var(--top);
+    max-width: 42cqw;
+  }
+  #stage #forkDirections {
+    max-width: 100%;
+  }
+  #stage #forkDirections button {
+    white-space: normal;
+    flex-shrink: 1;
+    gap: 5px;
+    padding: 7px 8px 10px;
+    min-height: 42px;
+    font-size: 12px;
+  }
+  #stage #forkDirections button small {
+    font-size: 10px;
+  }
+  #stage #forkDirections button svg {
+    width: 14px;
+    height: 14px;
+  }
+  #stage #forkDirections button kbd {
+    display: none;
+  }
+  #stage #forkDistance {
+    font-size: 12px;
+  }
+}
+@container (max-height:515px) and (max-width:700px) {
+  #stage #daySettings span,
+  #stage #bar #helpBtn {
+    display: none;
+  }
+  #stage #daySettings {
+    width: 42px;
+  }
+  #stage #modes button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
+@container (max-height:515px) and (max-width:515px) {
+  #stage #daySide {
+    top: calc(var(--top) + 47px);
+    right: var(--space);
+    bottom: auto;
+    flex-direction: row;
+    width: auto;
+  }
+  #stage #dayMap {
+    width: 46px;
+    height: 44px;
+    background: #102839ab;
+    border: 0;
+  }
+  #stage #dayMap canvas,
+  #stage #dayLog .dayTotals {
+    display: none;
+  }
+  #stage #dayMap > svg:first-child {
+    display: block;
+  }
+  #stage #dayMap > svg:last-child {
+    display: none;
+  }
+  #stage #dayPanel {
+    width: calc(100% - 2 * var(--space));
+    max-height: calc(100% - var(--top) - var(--bottom) - 110px);
+    left: var(--space);
+  }
+}
+
+@container (max-width:365px) {
+  #stage #brand .mark,
+  #stage #departures button > svg {
+    display: none;
+  }
+}
+@container (max-width:431px) or ((min-width:716px) and (max-width:1240px)) or (max-height:515px) {
+  #stage #dayLog em {
+    display: none;
+  }
+}
+@container (max-width:405px) {
+  #stage #dayLog > svg:last-child {
+    display: none;
+  }
+}
+@container (max-height:515px) and (max-width:570px) {
+  #stage #departures button > svg {
+    display: none;
+  }
+}
+@container (max-height:515px) and (max-width:515px) {
+  #stage #brand .mark,
+  #stage #modes button svg,
+  #stage #bar .tools [data-action='records'] {
+    display: none;
+  }
+  #stage #dayTitle {
+    font-size: 25px;
+    margin-bottom: 3px;
+  }
+  #stage #dayArrival {
+    max-width: calc(100% - 112px);
+  }
+  #stage #dayLog > span {
+    display: none;
+  }
+  #stage #dayLog > svg:first-child {
+    display: block;
+  }
+  #stage #dayLog > svg:last-child {
+    display: none;
+  }
+  #stage #daySide {
+    top: calc(var(--top) + 52px);
+    z-index: 1;
+  }
+  #stage #dayPanel {
+    max-height: calc(100% - var(--top) - var(--bottom) - 70px);
+  }
+  #stage #dayTransfer {
+    margin: 0;
+  }
+}
+
+/* El extremo del indicador está unido a la rama seleccionada, en el terreno. */
+#stage #turnMarker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #112d43;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: clamp(12px, 1.1cqw, 15px);
+  max-width: min(220px, 52cqw);
+  background: #fff;
+  text-align: center;
+  filter: drop-shadow(0 2px 6px #0f244355);
+}
+#stage #turnMarker .grade {
+  width: 11px;
+  height: 11px;
+}
+#turnMarker:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 6px solid transparent;
+  border-top: 7px solid white;
+  transform: translateX(-50%);
+}

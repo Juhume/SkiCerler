@@ -111,6 +111,7 @@ export class Dialogs {
         (a.freeSki
           ? setting('company', 'Otros esquiadores en la pista', a.company)
           : setting('technique', 'Mostrar apoyo de cada esquí', a.technique)) +
+        (a.day.active ? setting('turns', 'Mostrar el reto de virajes', a.showTurns) : '') +
         setting('sound', 'Sonido', a.audio.enabled) +
         (a.freeSki
           ? ''
@@ -135,7 +136,11 @@ export class Dialogs {
           row('Saltar', 'Mantén Salto y suelta') +
           row('Mover la cámara', 'Arrastra con un dedo') +
           row('Acercar y desplazar', 'Dos dedos') +
-          row('Caminar o volar', 'Palanca izquierda')
+          row('Caminar o volar', 'Palanca izquierda') +
+          '<h3>Jornada</h3>' +
+          row('Elegir ramal', 'Toca el nombre en el cruce') +
+          row('Mirar desde la silla', 'Arrastra con un dedo') +
+          row('Cambiar la velocidad', 'Toca 1×, 4× o 12×')
         );
       return (
         row('Girar', keys('← →') + ' o ' + keys('A D')) +
@@ -149,6 +154,13 @@ export class Dialogs {
         row('Control gradual', 'Arrastra en la nieve') +
         row('Girar · frenar · agacharse', 'Palanca izq. · LT · RT') +
         row('Saltar · cámara · pausa', 'A · X · Menú') +
+        '<h3>Jornada</h3>' +
+        row('Entrar · ver resumen', keys('J')) +
+        row('Elegir y salir', keys('↑ ↓') + ' · ' + keys('Enter')) +
+        row('Ver plano', keys('F')) +
+        row('Cruce izquierdo · derecho', keys('Q E') + ' o LB · RB') +
+        row('Silla · cámara y pausa', keys('C P')) +
+        row('Acelerar · ir a la llegada', keys('F Enter')) +
         '<h3>Explorar</h3>' +
         row('Seguir a un esquiador', 'Menú de lugares') +
         row('Pausar el seguimiento · salir', keys('P Esc')) +
@@ -164,7 +176,57 @@ export class Dialogs {
     let title = '',
       content = '',
       eyebrow = '',
+      headerAction = '',
       close = 'dismiss';
+    if (name === 'daySettings') {
+      title = 'En pista';
+      eyebrow = 'Un día en Cerler';
+      content =
+        '<h3>Ayuda de giro y frenada</h3>' +
+        difficulty +
+        '<p>En los cruces elige con Q y E, pulsa el desvío o gira hacia ese lado. Sin ayudas tendrás que trazar tú la curva.</p>' +
+        a.day.coaching() +
+        '<h3>Nieve</h3>' +
+        snow +
+        '<h3>Cámara</h3>' +
+        camera +
+        preferences() +
+        btn('dismiss', 'Listo', 'Check', 'primary');
+    }
+    if (name === 'dayLog') {
+      title = 'Mi jornada';
+      eyebrow = a.day.network.stops[a.day.log.stop];
+      content =
+        a.day.summary() +
+        btn('dismiss', 'Continuar', 'Play', 'primary') +
+        btn('home', 'Guardar y salir', 'Home') +
+        (a.day.log.entries.length ? btn('dayConfirm', 'Terminar jornada', 'FlagTriangleRight') : '');
+    }
+    if (name === 'dayConfirm') {
+      title = '¿Terminar la jornada?';
+      eyebrow = 'Un día en Cerler';
+      content =
+        '<p>Se borrarán el recorrido y los contadores de hoy. Se conservarán tus marcas de contrarreloj.</p>' +
+        btn('dismiss', 'Seguir esquiando', 'Play', 'primary') +
+        btn('dayFresh', 'Terminar y volver a la base', 'RotateCcw');
+    }
+    if (name === 'dayMap') {
+      title = 'Plano de la jornada';
+      eyebrow = a.day.network.stops[a.day.log.stop] + ' · ' + a.day.network.stops[a.day.selected.to];
+      headerAction =
+        '<button id="dayZoom" class="round" aria-pressed="false" aria-label="Ampliar plano" aria-controls="dayWindow">' +
+        i.ZoomIn +
+        i.ZoomOut +
+        '</button>';
+      content =
+        '<div id="dayWindow" role="region" aria-label="Plano de pistas" tabindex="-1"><canvas id="dayWide" width="1152" height="936" aria-label="Mapa del itinerario hacia ' +
+        a.day.network.stops[a.day.selected.to] +
+        '"></canvas></div>' +
+        '<div id="dayLegend"><span>Selección</span><span>Recorrido</span><span>Telesilla</span></div>' +
+        a.day.wayHome() +
+        '<p>Mapa de juego basado en los trazados cartografiados. Los enlaces a pie son aproximados.</p>' +
+        btn('dismiss', 'Volver a la nieve', 'ArrowLeft', 'primary');
+    }
     if (name === 'courses') {
       title = 'Elige pista';
       eyebrow = 'Cerler · Pirineo aragonés';
@@ -223,6 +285,7 @@ export class Dialogs {
       title = 'Tu bajada';
       eyebrow = course.name + ' · Pista ' + course.level.toLowerCase();
       content =
+        '<div class="runSetup"><div>' +
         session +
         (a.freeSki
           ? '<p class="detail">Baja sin puertas ni cronómetro. Si chocas, volverás al centro de la pista.</p>'
@@ -235,14 +298,13 @@ export class Dialogs {
             ? 'Recibes ayuda para seguir el eje de la pista y moderar la velocidad.'
             : 'Tú controlas la dirección y el frenado.'
           : tips[a.mode]) +
-        '</p>' +
-        '<h3>Nieve</h3>' +
+        '</p></div><div><h3>Nieve</h3>' +
         snow +
         '<p class="detail">' +
         condition.detail +
         '.</p><h3>Cámara</h3>' +
         camera +
-        '<details class="prefs"><summary>Luz, sonido y preferencias</summary>' +
+        '</div></div><details class="prefs"><summary>Luz, sonido y preferencias</summary>' +
         preferences() +
         '</details>' +
         btn('play', 'Esquiar', 'Play', 'primary');
@@ -348,7 +410,11 @@ export class Dialogs {
           ? 'Desliza para graduar el giro o usa las flechas. Mantén Salto y suelta para despegar.'
           : 'Gira con ← →, frena con ↓ y agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
         '</p>' +
-        btn('home', 'Salir al inicio', 'Home');
+        (a.day.active
+          ? a.day.coaching() +
+            '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>' +
+            btn('dayReturn', 'Volver a la salida', 'MapPin')
+          : btn('home', 'Salir al inicio', 'Home'));
     }
     if (name === 'practiceEnd') {
       const res = a.practiceResult,
@@ -438,7 +504,9 @@ export class Dialogs {
       (eyebrow ? '<div class="eyebrow">' + eyebrow + '</div>' : '') +
       '<h2 id="dialogTitle">' +
       title +
-      '</h2></div><button class="close" aria-label="Cerrar" data-action="' +
+      '</h2></div>' +
+      headerAction +
+      '<button class="close" aria-label="Cerrar" data-action="' +
       close +
       '">' +
       i.X +

@@ -3,6 +3,9 @@ import { Survey, clamp, DEG } from './dem.js';
 import { Rig, SPOTS } from './camara.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
+import { DayMode } from './jornada.js';
+import { DayRun } from './forfait.js';
+import { DayParty } from './grupo.js';
 import { Photo } from './foto.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
@@ -68,6 +71,7 @@ class App {
     this.chase = !!this.options.chase;
     this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.technique = this.options.technique !== false;
+    this.showTurns = this.options.showTurns !== false;
     this.vibration = this.options.vibration === true;
     this.surface = Object.keys(SNOWS).includes(this.options.surface) ? this.options.surface : 'pista';
     this.guide = this.options.guide !== false;
@@ -171,21 +175,26 @@ class App {
   }
   saveOptions() {
     storeData('options', {
-      track: this.course.def.id,
+      track: this.day?.saved?.course.def.id ?? this.course.def.id,
       quality: this.quality ?? this.options.quality,
       showMeter: this.showMeter,
       mode: this.mode,
-      freeSki: this.freeSki,
+      freeSki: this.day?.saved?.freeSki ?? this.freeSki,
       company: this.company,
       surface: this.surface,
       light: this.lighting.id,
       stable: this.stable,
       technique: this.technique,
+      showTurns: this.showTurns,
       vibration: this.vibration,
       chase: this.chase,
       guide: this.guide,
       ghost: this.ghostEnabled,
     });
+    if (this.day?.active) {
+      this.day.settings();
+      return;
+    }
     const badge = $('#gateCount');
     const prof = this.data.profiles[this.course.def.id];
     badge.textContent = this.freeSki
@@ -256,6 +265,7 @@ class App {
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
     this.pressure = $$('.pressure i');
     this.progress = $('#progressBar b');
     this.runner = $('#progressBar em');
@@ -275,6 +285,7 @@ class App {
       ['alta', 'media', 'baja'].includes(preferred) ? preferred : this.render.gpu ? 'auto' : 'media'
     );
     this.home();
+    if (location.hash === '#jornada' && !this.data.frame) this.day.enter();
     const liftTour = location.hash === '#telesilla';
     if (this.data.frame || location.hash === '#espectador' || liftTour) {
       this.explore(false);
@@ -308,6 +319,7 @@ class App {
           this.data.worker = null;
           this.map = map;
           this.full = true;
+          this.day.drawMap();
           this.render.ground.dispose();
           this.render.close?.dispose();
           this.render.fast?.dispose();
@@ -416,6 +428,8 @@ class App {
     this.watch.leave();
     this.view = name;
     this.stage.dataset.view = name;
+    for (const button of $$('#modes button'))
+      button.setAttribute('aria-pressed', String(button.dataset.action === name));
     if (name !== 'explore') {
       this.dem.active = false;
       this.dem.wanted.length = 0;
@@ -431,6 +445,7 @@ class App {
     this.dirty = true;
   }
   home() {
+    if (this.day.active) this.day.leave();
     this.setView('home');
     this.rig.home();
     this.saveOptions();
@@ -439,20 +454,28 @@ class App {
     this.preloadStart();
   }
   preloadStart() {
-    if (!this.render?.gpu || this.view !== 'home' || this.data.frame) return;
+    const view = this.view;
+    if (!this.render?.gpu || this.data.frame) return;
+    const course =
+      view === 'home'
+        ? this.course
+        : view === 'day' && !this.day.ride
+          ? this.day.network.courses?.get(this.day.selected?.key)
+          : null;
+    if (!course) return;
     const token = (this.warming = {});
     const idle = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(fn, 16));
     let work;
     const prepare = (deadline) => {
-      if (this.warming !== token || this.view !== 'home' || document.hidden) return;
+      if (this.warming !== token || this.view !== view || document.hidden) return;
       if (!work) {
         const rig = new Rig(this.dem);
-        const ride = new SkiRun(this.course, this.mode, undefined, this.surface, this.freeSki);
+        const ride = new SkiRun(course, this.mode, undefined, this.surface, this.freeSki);
         rig.resize(this.w, this.h);
         rig.ski(ride, 0, this.chase, true, this.stable);
         this.render.prepareMaterials(rig.cam, this.sports.player);
         const ground = this.render.raceGround();
-        work = ground.preload(rig.cam, this.course.snow, ground.range);
+        work = ground.preload(rig.cam, course.snow, ground.range);
       }
       const end = performance.now() + Math.min(4, deadline?.timeRemaining() ?? 4);
       do {
@@ -466,6 +489,7 @@ class App {
     idle(prepare);
   }
   explore(reset = true) {
+    if (this.day.active) this.day.leave();
     this.setView('explore');
     if (reset) this.goto(this.style === 1 && $('#resort').checked ? 9 : 0);
     else this.stage.dataset.mode = this.rig.mode;
@@ -542,6 +566,13 @@ class App {
       skiing,
       surface: this.surface,
     };
+    if (this.view === 'day') {
+      this.state.guide = 0;
+      this.state.exploring = this.company;
+      this.state.riding = !!this.day.ride;
+      if (this.day.ride)
+        this.state.chair = { id: this.day.selected.id, eyes: this.day.ride.onboard, steady: this.stable };
+    }
     this.state.focusPath = exp ? this.profiles.current : null;
     this.rig.walkways =
       exp && this.state.resort && this.style < 2 ? (this.walkways ??= new Walkways(this.resort)) : null;
@@ -587,6 +618,9 @@ class App {
       if (name === 'savePhoto') return this.photo.save();
       return;
     }
+    if (name === 'day') return this.day.enter();
+    if (this.day.active && (name.startsWith('day') || name.startsWith('chair')))
+      return this.day.action(name);
     if (name === 'dismiss') {
       if (d.opened === 'pause') return this.action('resume');
       if (d.opened === 'finish') return this.home();
@@ -623,6 +657,7 @@ class App {
       this.play(true, this.finishedRun.entries[index]);
     }
     if (name === 'compete') {
+      if (this.day.active) this.day.leave();
       this.freeSki = false;
       this.saveOptions();
       return this.play(false);
@@ -716,19 +751,20 @@ class App {
   play(restart, entry = null) {
     this.setView('race');
     this.rig.motion = null;
-    this.run = new SkiRun(
-      this.course,
-      this.mode,
-      (type, data) => this.event(type, data),
-      this.surface,
-      this.freeSki
-    );
+    const emit = (type, data) => this.event(type, data);
+    this.run = this.day.active
+      ? new DayRun(this.course, this.mode, emit, this.surface)
+      : new SkiRun(this.course, this.mode, emit, this.surface, this.freeSki);
+    if (this.day.active) this.day.beginRun();
+    else $('#dayHUD').hidden = true;
     this.party = null;
     if (this.freeSki) {
       const path = this.resort.skiers.routes.find((t) => t.id === this.course.def.id);
       const skier = this.run;
       const space = (this.walkways ??= new Walkways(this.resort));
-      const party = (this.party = new SkiParty(path, skier, this.resort));
+      const party = (this.party = this.day.active
+        ? new DayParty(skier, space)
+        : new SkiParty(path, skier, this.resort));
       skier.collision = () => {
         if (!space.free(skier.x, skier.z, skier.height)) return 'fixed';
         if (this.company && party.nearPlayer()) return 'person';
@@ -762,6 +798,7 @@ class App {
   }
   event(type, info) {
     const s = this.run;
+    if (type === 'branch') return this.day.branch(info);
     if (type === 'gate') {
       this.audio.hit(type, info.ok);
       if (s.drill) return;
@@ -810,6 +847,7 @@ class App {
       this.dirty = true;
     }
     if (type === 'finish') {
+      if (this.day.active) return;
       this.finishedRun = s;
       this.previous = this.prior;
       this.last = info;
@@ -852,25 +890,33 @@ class App {
   }
   updateRide(dt) {
     const s = this.run;
-    this.count -= dt;
+    // La primera salida de Jornada no tiene la cuenta atrás de una carrera.
+    // Con Auto, dejar al menos seis imágenes quietas para evaluar el coste de
+    // la escena antes de soltar los esquís. En marcha se usa el dt completo.
+    this.count -= this.day.active && this.count > 0 && this.render.budget ? Math.min(dt, 0.095) : dt;
     const cd = $('#countdown');
     cd.toggleAttribute('hidden', s.freeSki || this.count < -0.47);
     if (!cd.hidden) showText(cd, this.count > 0 ? Math.ceil(this.count) : '¡YA!');
     const hint = $('#firstHint');
     hint.toggleAttribute(
       'hidden',
-      s.clock > (s.drill ? 1.3 : 5.4) || this.feedbackTime > 0 || !$('#notice').hidden
+      s.clock > (s.drill ? 1.3 : 5.4) ||
+        this.feedbackTime > 0 ||
+        !$('#notice').hidden ||
+        (this.day.active && (s.approaching || (this.showTurns && s.turns.total > 0)))
     );
     if (!hint.hidden)
       showText(
         hint.firstElementChild,
         s.drill
           ? 'Práctica · Cruza la puerta ' + (s.drill.index + 1)
-          : this.input.active
-            ? 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar'
-            : this.touch
-              ? 'Desliza para girar · Mantén Salto y suelta'
-              : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar'
+          : this.day.active && this.showTurns
+            ? this.day.hint()
+            : this.input.active
+              ? 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar'
+              : this.touch
+                ? 'Desliza para girar · Mantén Salto y suelta'
+                : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar'
       );
     if (this.count <= 0 && !s.completed && dt > 0) {
       this.input.advance(s, Math.min(-this.count, dt), this.lastFrame);
@@ -888,6 +934,7 @@ class App {
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
     this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 200, 0, 1) + ')';
+    if (this.day.active) this.day.hud();
     if (s.freeSki) return;
     const comparison = $('#comparison'),
       dot = $('#rivalDot');
@@ -1058,6 +1105,8 @@ class App {
       if (this.dirty) this.photo.draw();
       return;
     }
+    if (this.view === 'day') return this.day.frame(dt, now);
+    if (this.day.active && this.run.completed && !this.dialog.opened) return this.day.finish();
     this.input.poll();
     const rig = this.rig,
       racing = this.view === 'race';
