@@ -574,7 +574,7 @@ export class WebScene {
       const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
       g.range = Math.round(232 * zoom * (state.photo ? 1.19 : 1));
     }
-    const blocks = g.update(camera);
+    const blocks = g.update(camera, live && !state.cut);
     u.inv.value.copy(camera.projectionMatrixInverse);
     u.world.value.copy(camera.matrixWorld);
     u.lod.value.set(g.range, g.vertical);
@@ -606,7 +606,11 @@ export class WebScene {
     u.hasResort.value = this.resort.active;
     u.snowKind.value = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
     if (u.showLines.value) this.setupLines(g.above, state);
-    const uploaded = this.batches.update(g.cells, blocks);
+    const uploaded =
+      g.reused && this.lastGround === g
+        ? { draws: this.stats.draws, changed: 0 }
+        : this.batches.update(g.cells, blocks);
+    this.lastGround = g;
     if (
       this.resort.active &&
       g.above < 380 &&

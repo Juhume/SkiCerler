@@ -1,4 +1,5 @@
 import { Box3, Vector3, Matrix4, Frustum } from 'three';
+import { ViewEnvelope } from './visibilidad.js';
 import { SNOW_EDGE } from './pista.js';
 
 // Bloques cuadrados anidados. Los vértices impares convergen hacia el triángulo
@@ -28,6 +29,7 @@ export class Ground {
     this.pool = new Map();
     this.visible = [];
     this.frustum = new Frustum();
+    this.envelope = new ViewEnvelope();
     this.view = new Matrix4();
     this.box = new Box3(new Vector3(), new Vector3());
     this.camera = new Vector3();
@@ -140,18 +142,34 @@ export class Ground {
       last: this.frame,
     };
   }
-  update(camera) {
-    this.frame++;
-    const p = this.camera.copy(camera.position);
+  update(camera, live = false) {
+    const p = camera.position;
     this.above = Math.max(0, p.y - this.dem.get(p.x, p.z));
     this.vertical = Math.max(0, this.above - 2) * 0.74;
+    const envelope = this.envelope;
+    this.generated = 0;
+    this.reused =
+      live &&
+      this.range === envelope.range &&
+      this.dem.snow === envelope.snow &&
+      this.dem.detailed === envelope.detailed &&
+      this.dem.revision === envelope.revision &&
+      envelope.contains(camera, this.vertical);
+    if (this.reused) return this.visible;
+    this.frame++;
+    this.camera.copy(p);
+    envelope.capture(camera, live, this.vertical);
+    envelope.range = this.range;
+    envelope.snow = this.dem.snow;
+    envelope.revision = this.dem.revision;
+    envelope.detailed = this.dem.detailed;
     this.frustum.setFromProjectionMatrix(
       this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     );
+    envelope.expand(this.frustum);
     this.visible.length = 0;
     this.minStep = Infinity;
     this.maxStep = 0;
-    this.generated = 0;
     this.visit(-32768, -32768, 65536 / this.cells);
     if (this.pool.size > this.budget) this.evict();
     this.stats = {
@@ -167,6 +185,7 @@ export class Ground {
   // Preparar la salida desde el menú. Una cámara aislada conserva el
   // encuadre del mapa y no cambia la nieve de la visita a la estación.
   *preload(camera, snow, range) {
+    this.envelope.active = false;
     const survey = Object.assign(Object.create(this.dem), { snow });
     const draft = new Ground(survey, this.cells, range);
     draft.queue = [];
@@ -204,11 +223,13 @@ export class Ground {
     const dx = Math.max(0, Math.abs(this.camera.x - x - 0.25 - side) - side);
     const dz = Math.max(0, Math.abs(this.camera.z - z - 0.25 - side) - side);
     const dist2 = dx * dx + dz * dz + this.vertical * this.vertical;
-    if (dist2 > 31000 ** 2) return;
+    if (dist2 > (31000 + this.envelope.travel) ** 2) return;
     this.box.min.set(x + 0.25, 100, z + 0.25);
     this.box.max.set(x + 0.25 + width, 3600, z + 0.25 + width);
     if (!this.frustum.intersectsBox(this.box)) return;
-    if (step > (this.dem.snow ? 1 : 0.5) && dist2 < (step * 0.5 * this.range) ** 2) {
+    // Conservar los hijos que puedan entrar en el anillo durante la
+    // reutilización. La transición de sus aristas sigue siendo continua.
+    if (step > (this.dem.snow ? 1 : 0.5) && dist2 < (step * 0.5 * this.range + this.envelope.travel) ** 2) {
       const s = step * 0.5;
       this.visit(x, z, s);
       this.visit(x + side, z, s);
@@ -247,6 +268,7 @@ export class Ground {
     this.visible.push(patch);
   }
   dispose() {
+    this.envelope.active = false;
     for (const p of this.pool.values()) p.release?.();
     this.pool.clear();
   }

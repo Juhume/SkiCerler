@@ -1,3 +1,4 @@
+import { ViewEnvelope } from './visibilidad.js';
 import { Catalogue } from './taller.js';
 import { Batches } from './mallas.js';
 import { Scree } from './canchales.js';
@@ -16,6 +17,7 @@ export class Resort {
     this.models = data.models ? new Catalogue(data.models) : null;
     this.cpu = !render.gpu;
     this.batches = new Batches(render);
+    this.envelope = new ViewEnvelope();
     this.cards = new Labels(this.batches, data, pines);
     this.forest = new Forest(data.forest);
     this.scree = !this.cpu && data.scree ? new Scree(data.scree) : null;
@@ -49,6 +51,7 @@ export class Resort {
     if (d > far * far) return -1;
     if ((!this.cpu || !this.state.skiing || this.state.photo) && d < (45 + r) * (45 + r))
       return Math.sqrt(d);
+    if (this.envelope?.active) r += this.envelope.padding(Math.sqrt(d) + r);
     const a = this.view;
     const forward = -(a[2] * dx + a[6] * dy + a[10] * dz);
     if (forward < -r) return -1;
@@ -68,9 +71,12 @@ export class Resort {
     state.crossing = null;
     this.active = state.resort && state.style < 2;
     this.groomed = false;
-    this.animate = false;
-    this.stats = {};
-    if (!this.active) return;
+    const view = this.envelope;
+    if (!this.active) {
+      view.active = this.animate = false;
+      this.stats = {};
+      return;
+    }
     const dem = this.dem;
     if (this.snow !== dem.snow || this.version !== dem.revision || this.detail !== dem.detailed) {
       this.revision++;
@@ -96,6 +102,38 @@ export class Resort {
     this.near = state.skiing || this.clearance < 130;
     this.groomed = this.clearance < 60 && state.style === 1 && (!this.cpu || !state.skiing || state.photo);
     if (this.groomed) this.grooming.update(p.x, p.z, !this.cpu && state.skiing);
+    // Actualizar los elementos móviles con su reloj y cámara de este
+    // fotograma. Sólo se conserva la selección de elementos fijos.
+    const moving = !this.cpu && !state.photo && (state.skiing || state.riding);
+    if (
+      moving &&
+      !state.cut &&
+      view.revision === this.revision &&
+      view.quality === this.quality &&
+      view.nearby === this.near &&
+      view.style === state.style &&
+      view.track === state.track &&
+      view.free === state.freeSki &&
+      view.skiing === state.skiing &&
+      view.company === state.company &&
+      view.observer === state.observer &&
+      view.contains(camera)
+    ) {
+      this.move();
+      return;
+    }
+    view.capture(camera, moving);
+    view.revision = this.revision;
+    view.quality = this.quality;
+    view.nearby = this.near;
+    view.style = state.style;
+    view.track = state.track;
+    view.free = state.freeSki;
+    view.skiing = state.skiing;
+    view.company = state.company;
+    view.observer = state.observer;
+    this.animate = false;
+    this.stats = {};
     this.batches.clear();
     this.forest.place(this);
     this.scree?.place(this);
