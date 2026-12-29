@@ -26,6 +26,7 @@ def assets():
         "LICENCIAS.txt",
         "LEEME.md",
         "DISENO.md",
+        "TRAVESIA.md",
         "UX.md",
         "DECISIONES.md",
         "Cuaderno-Cerler.html",

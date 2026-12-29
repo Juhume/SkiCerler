@@ -6,6 +6,8 @@ Juego de esquí y explorador 3D de Cerler para navegador. **Un día en Cerler** 
 
 ## Jugar
 
+**Travesía** recorre Cerler de la mañana al atardecer. Pulsa **G** en la portada o abre `Travesia-Cerler.html` para entrar directamente. Enlaza doce bajadas y los nueve telesillas. Puedes dejar que el guía esquíe, tomar los mandos con las flechas o elegir otra pista con **L**. [Controles y cámaras](LEEME.md#travesía) · [Cómo se hizo](TRAVESIA.md).
+
 Abre **Jornada** o pulsa **J**. Sube en El Molino y baja por Mirador hasta Cota 2000. Elige Fontanals y, al aparecer el cruce, prueba el desvío de Robellons. Para regresar a El Molino sigue **Camino Les Pllanes → Les Pllanes**. El juego guarda cada llegada en este navegador. En **Mapa → Vuelta a El Molino** puedes ver el regreso y pedir que se marque la salida de cada parada.
 
 **Primer reto.** En Mirador, deja que los esquís cojan velocidad. Mantén ← medio segundo, suelta y repite hacia →. Enlaza tres virajes y prueba a superar tu mejor serie. Puedes ocultar el reto en los ajustes de Jornada.
@@ -16,7 +18,7 @@ Abre **Jornada** o pulsa **J**. Sube en El Molino y baja por Mirador hasta Cota 
 
 Los itinerarios comparten tramos cartografiados. Algunos combinan varias pistas. Los enlaces a pie se resuelven al salir de cada zona. El mapa y las indicaciones son para el juego. Consulta la señalización y el parte de la estación cuando estés en la montaña.
 
-Si tienes el paquete distribuible, descomprímelo y abre `index.html`. La carpeta `terreno` conserva la resolución de 50 cm en las zonas de detalle. El archivo `Cerler-ligero.html` funciona por separado.
+Si tienes el paquete distribuible, descomprímelo y abre `index.html`. La carpeta `terreno` conserva la resolución de 50 cm en las zonas de detalle. Los archivos `Cerler-ligero.html` y `Travesia-Cerler.html` funcionan por separado. El segundo conserva la malla general de 4 m y se abre en modo cine.
 
 ## Preparar una copia del repositorio
 
@@ -30,7 +32,7 @@ npm test
 
 Después abre `index.html` directamente en el navegador. Los archivos generados se pueden volver a crear para cualquier versión. Si cambias de versión con Git, repite estos pasos antes de abrir el juego.
 
-Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
+Para comprobar los encuadres de Travesía en horizontal y vertical usa `npm run test:travesia`. Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
 
 El repositorio incluye los 224 mosaicos, los datos preparados, los modelos, el motor WebAssembly y el código editable. La compilación normal funciona sin los vuelos originales, Blender, Python ni un servidor web. El cuaderno de decisiones y la comparación de velocidad conservan los originales de sus imágenes y vídeos.
 

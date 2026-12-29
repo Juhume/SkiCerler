@@ -1,4 +1,4 @@
-# Cerler 3D · Descenso, jornada y exploración
+# Cerler 3D · Descenso, jornada, exploración y travesía
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 41 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
@@ -8,11 +8,12 @@ Este juego independiente recrea el entorno de Cerler a escala real. Puedes encad
 
 1. Si has recibido el ZIP, extrae su contenido. Abre [index.html](index.html) con un navegador moderno y conserva a su lado la carpeta `terreno`. Al acercarte al suelo, el visor carga el detalle de 50 cm alrededor de la cámara.
 2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye la jornada, las cuatro contrarrelojes, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
-3. En **Cambiar pista** elige Debutante Ampriu, Labert, Cogulla o Marmotas. El botón junto a **Esquiar** abre la configuración de bajada. Elige contrarreloj o esquí libre, conducción, nieve y cámara. **Esquiar** inicia la bajada. El altavoz activa el viento y el roce de los dos esquís.
+3. Para iniciar la vuelta panorámica sin conexión abre [Travesia-Cerler.html](Travesia-Cerler.html). Incluye los datos generales a 4, 8 y 32 m, la nieve preparada de las pistas, la iluminación de detalle y la música. Las teselas locales de 50 cm se reservan para la edición con carpeta `terreno`.
+4. En **Cambiar pista** elige Debutante Ampriu, Labert, Cogulla o Marmotas. El botón junto a **Esquiar** abre la configuración de bajada. Elige contrarreloj o esquí libre, conducción, nieve y cámara. **Esquiar** inicia la bajada. El altavoz activa el viento y el roce de los dos esquís.
 
 En escritorio se pueden abrir los HTML directamente desde disco. Si el dispositivo abre una previsualización que impide ejecutar JavaScript, utiliza un navegador con JavaScript y WebGL 2 o WebAssembly. Para alojar el juego en una web estática basta copiar `index.html` y `terreno/` manteniendo sus nombres y rutas. La edición ligera se puede alojar sola. No se necesita un servicio de juego, una cuenta, un CDN ni un proceso de compilación para jugar.
 
-El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Al abrir Jornada por primera vez solicita también `terreno/jornada.js` (8,05 MiB antes de la compresión HTTP). Este archivo contiene la nieve de las bajadas. La edición ligera ya la lleva dentro. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
+El visor arranca con los datos básicos y después incorpora la capa general de detalle y las teselas cercanas. Al abrir Jornada o Travesía por primera vez solicita también `terreno/jornada.js` (8,05 MiB antes de la compresión HTTP). Este archivo contiene la nieve de las bajadas. Las dos ediciones de un solo archivo ya la llevan dentro. La edición con carpeta carga `terreno/altura.mp3` al activar la música de Travesía. Si se mueve solo `index.html`, seguirá funcionando con el relieve de inicio y avisará de que falta la carpeta. Si WebGL 2 no está disponible, se usa un renderizador 3D local por CPU con gráficos simplificados. Se puede forzar añadiendo `#cpu` al final de la dirección.
 
 **Portátiles Linux con NVIDIA PRIME.** Desde la carpeta descomprimida, `sh Jugar-con-NVIDIA.sh` abre el mismo juego web con Chrome o Chromium y solicita la tarjeta dedicada. El lanzador utiliza Python 3 para resolver la dirección local. Las marcas y preferencias se guardan en un perfil propio. Pulsa **I** durante una bajada para comprobar la gráfica detectada. El navegador y el sistema tienen la última palabra sobre la GPU disponible.
 
@@ -23,6 +24,33 @@ En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada ant
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
 
 En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. En pantallas estrechas pulsa **Perfil**. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
+
+## Travesía
+
+Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza 18,84 km de esquí y nueve remontes hasta regresar a Gallinero. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
+
+**Para empezar**, espera a que se oculten los controles. Cuando aparezca el cartel de Perdiz Blanca, arrastra por la mitad superior para mirar hacia las cumbres. Suelta y la cámara recuperará el encuadre. Para esquiar, gira con las flechas o arrastra por la mitad inferior. Al soltar, el guía vuelve a llevarte. Con **R** puedes seguir esquiando hasta que decidas devolverle el control.
+
+| Acción | Control |
+|---|---|
+| Girar, impulsarse y frenar | ← → ↑ ↓ o deslizar por la parte inferior |
+| Preparar y soltar un salto | Espacio durante la bajada |
+| Mantener el control manual o volver al guía | R |
+| Volver a la pista | F |
+| Alternar cine, seguimiento y primera persona | C |
+| Mirar alrededor y acercarse | Arrastrar arriba o con el botón derecho y usar la rueda |
+| Elegir tramo, retroceder o avanzar | L, Re Pág o Av Pág |
+| Ir a un punto | Arrastrar la barra de distancia |
+| Pausar o continuar | P |
+| Cambiar luz, incluida la opción según el tramo | T |
+| Guardar una foto PNG sin menús | V |
+| Activar ambiente o música | B o M, por separado |
+| Mostrar u ocultar los controles | H |
+| Cerrar el panel o volver a la portada | Esc |
+
+Con **Ajustes → Remontes → En cuatro planos**, cada subida muestra el embarque, la vista a bordo, la panorámica y la llegada. El cable conserva su velocidad y se omiten los intervalos entre tomas. Selecciona **Completos** para viajar de principio a fin. Si tienes activada la reducción de movimiento, el viaje empieza en seguimiento, mantiene las subidas completas y conserva los controles visibles.
+
+Puedes saltar a otra pista en pausa sin perder la velocidad que llevaría el guía en ese punto. Los enlaces a pie se resuelven mediante un corte entre tramos. La Travesía se repite y mantiene separadas las marcas y la jornada guardada. Consulta [cómo se preparan el recorrido, las rocas y la luz](TRAVESIA.md).
 
 ## Un día en Cerler
 
@@ -246,6 +274,7 @@ python herramientas/copas_laser.py .cache/laser
 python herramientas/restituir.py .cache/laser
 python herramientas/estacion.py
 python herramientas/coberturas.py
+python herramientas/canchales.py
 python herramientas/bosque.py
 python herramientas/circuitos.py
 python herramientas/perfiles.py
@@ -266,6 +295,10 @@ npm test
 
 ```sh
 npm run test:jornada
+npm run test:travesia
+python pruebas/travesia.py --nvidia --vuelta
+python pruebas/travesia.py --nvidia --movil --archivo Travesia-Cerler.html
+python pruebas/travesia.py --movil --reducido --archivo Cerler-ligero.html
 python pruebas/jornada.py --nvidia --completa
 python pruebas/jornada.py --incidencias
 python pruebas/jornada.py --ligero --movil --completa
@@ -367,4 +400,5 @@ Para medir [el mismo tramo con el perfil económico de Auto](datos/coste_auto_13
 - [© colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright/es) · Ejes, edificios y apoyos consultados el 27 de diciembre de 2026. La base vectorial de referencia y su adaptación se ofrecen con [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - [Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2)](https://registry.opendata.aws/dataforgood-fb-forestsv2/). Source imagery for CHM © 2016 Vantor. Accessed 27 December 2026. Recorte, reproyección a ETRS89 / UTM 31N, filtrado y adaptación a instancias de vegetación · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 - [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- **Aire de altura** · Pieza instrumental original creada para esta travesía con Sound de OpenAI. Se reproduce de forma opcional desde el propio juego.
 - [Licencias de las dependencias](LICENCIAS.txt) · Three.js, fflate, Lucide, Inter Tight, Barlow Condensed e IBM Plex Mono. Los textos se incluyen también dentro de los dos HTML.
