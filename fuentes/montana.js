@@ -1,0 +1,496 @@
+import { clamp } from './dem.js';
+import { Walkways } from './paseo.js';
+import { mountainTraffic } from './grupo.js';
+import { MountainSnow } from './nieve_abierta.js';
+import { MountainCourse, MountainRun, boardingOptions, canBoard, BOARD_RADIUS } from './libre.js';
+import { atlas } from './atlas.js';
+import { valleyRoute, ValleyRun } from './valle.js';
+
+const $ = (s) => document.querySelector(s);
+function put(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+const distance = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km');
+const place = (p) =>
+  p.onPiste ? (p.path?.name && p.path.name !== '-' ? p.path.name : 'En pista') : 'Fuera de pista';
+const altitude = (y) => Math.round(y) + ' m';
+
+export function departures(network) {
+  const starts = new Map();
+  for (const stop of Object.keys(network.stops)) {
+    const routes = network.exits(stop);
+    const route = routes.filter((r) => !r.lift).sort((a, b) => a.level - b.level)[0] ?? routes[0];
+    const [[x, z], [u, v]] = route.line;
+    if (route.lift && routes.length > 1) {
+      // Ampriu comparte una misma explanada de llegada entre dos telesillas.
+      const [x0, z0] = network.routes.find((r) => r.to === stop).exit;
+      starts.set(stop, { stop, x: x0, z: z0, yaw: Math.atan2(x - x0, z0 - z), base: true });
+      continue;
+    }
+    // En las bases se empieza junto a la cola y de cara al embarque.
+    const yaw = Math.atan2(u - x, z - v);
+    const r = route.lift ? 16 : 0;
+    starts.set(stop, {
+      stop,
+      x: x - Math.sin(yaw) * r,
+      z: z + Math.cos(yaw) * r,
+      yaw,
+      base: !!r,
+      name: route.name,
+    });
+  }
+  return starts;
+}
+
+export class Mountain {
+  constructor(app, visited, save) {
+    this.app = app;
+    this.save = save;
+    this.active = false;
+    this.network = app.day.network;
+    this.stops = departures(this.network);
+    this.route = valleyRoute(app.data);
+    this.stamps = new Set(
+      this.network.lifts.filter((l) => Array.isArray(visited) && visited.includes(l.id)).map((l) => l.id)
+    );
+    this.point = this.stops.get('pico');
+    this.hudBox = $('#mountainHUD');
+    this.lifts = $('#liftOptions');
+    this.bearing = $('#liftBearing');
+    this.name = $('#openAtlas strong');
+    this.detail = $('#openAtlas small');
+    this.liftIcon = this.bearing.firstElementChild;
+    this.liftText = this.bearing.lastElementChild;
+  }
+  panel() {
+    const options = [...this.stops.keys()]
+      .map((id) => '<option value="' + id + '">' + this.network.stops[id] + '</option>')
+      .join('');
+    const a = this.app;
+    const desc = this.active ? distance(this.total + a.run.meters) + ' esquiados' : 'Elige dónde empezar';
+    const badges = this.network.lifts
+      .map(
+        (l) =>
+          '<span class="' + (this.stamps.has(l.id) ? 'visited' : '') + '" title="' + l.name + '"></span>'
+      )
+      .join('');
+    return (
+      '<div class="atlasLayout"><div class="atlasPaper">' +
+      '<canvas id="atlas" width="1600" height="1300" role="img" aria-label="Plano de Cerler. Las líneas discontinuas son telesillas. Puedes elegir una salida con el selector."></canvas>' +
+      '<div class="atlasLegend"><span><i></i>Pistas</span><span>Remontes</span><span>Salida</span></div></div>' +
+      '<section class="atlasSide"><div class="atlasPlace"><label for="openStop">' +
+      desc +
+      '</label>' +
+      '<select id="openStop">' +
+      (this.active ? '<option value="here">Mi posición</option>' : '') +
+      options +
+      '<option hidden value="pin">Punto del mapa</option></select>' +
+      '<div id="atlasInfo" aria-live="polite"></div></div>' +
+      '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button></div>' +
+      '<div class="atlasPass"><div>Remontes usados <b>' +
+      this.stamps.size +
+      ' / ' +
+      this.network.lifts.length +
+      '</b></div><div class="atlasStamps" aria-hidden="true">' +
+      badges +
+      '</div></div>' +
+      '<div class="atlasActions"><button class="primary" data-action="mountainGo" id="openGo"><span></span>' +
+      a.data.icons.ArrowRight +
+      '</button>' +
+      (this.active ? '<button class="secondary" data-action="home">Salir al inicio</button>' : '') +
+      '</div></section></div>'
+    );
+  }
+  show() {
+    const a = this.app;
+    if (a.day.ride || (!this.active && a.view !== 'home')) return;
+    if (!this.active) {
+      // Si se omitió el vuelo, usar el mismo arranque que en Travesía
+      // en escritorio. Respetar cualquier medida previa y el perfil móvil.
+      const { budget, compact } = a.render;
+      if (budget?.fresh && !compact && !budget.flightFrames && !a.flight?.air?.lite) {
+        this.initialLevel = budget.entry;
+        budget.direct(a.w * a.h * (devicePixelRatio || 1) ** 2);
+      }
+      a.flight?.stop();
+      a.warming = null;
+    }
+    this.fromPause = a.dialog.opened === 'pause';
+    if (this.active) {
+      this.selectCurrent();
+      a.run.wasHeld = false;
+      a.run.charge = 0;
+      a.audio.update(null);
+    }
+    a.hidePop();
+    a.dialog.show('mountain');
+    const select = $('#openStop');
+    select.onchange = () => this.select(select.value);
+    if (!this.course) this.prepare();
+    else this.refresh();
+  }
+  selectCurrent() {
+    const s = this.app.run;
+    this.point = { current: true, x: s.x, z: s.z, valley: !!s.itinerary };
+  }
+  async prepare() {
+    if (this.pending) return;
+    const a = this.app;
+    const token = (this.pending = {});
+    this.failed = false;
+    this.refresh();
+    try {
+      const [grid] = await Promise.all([a.day.depot.open(), a.requestTerrain()]);
+      if (this.pending !== token) return;
+      if (!a.data.mini && !a.full) throw Error('Relieve incompleto');
+      const snow = new MountainSnow(grid, a.dem);
+      const course = new MountainCourse(a.data, snow);
+      const traffic = await mountainTraffic(this.network, snow);
+      if (this.pending !== token) return;
+      this.traffic = traffic;
+      this.course = course;
+      a.walkways ??= new Walkways(a.resort);
+    } catch (e) {
+      if (this.pending !== token) return;
+      this.failed = true;
+      console.warn('Montaña libre', e);
+    }
+    this.pending = null;
+    this.refresh();
+    a.preloadStart();
+    if (a.dialog.opened === 'mountain' && document.hasFocus() && document.activeElement === document.body)
+      $('#openGo').focus({ preventScroll: true });
+  }
+  select(id) {
+    if (id === 'here' && this.active) this.selectCurrent();
+    else this.point = this.stops.get(id) ?? this.point;
+    this.refresh();
+    if (!this.active) this.app.preloadStart();
+  }
+  pick(x, z) {
+    this.point = { x: clamp(x, -3985, 3985), z: clamp(z, -3235, 3235) };
+    this.refresh();
+    if (!this.active) this.app.preloadStart();
+  }
+  refresh() {
+    if (this.app.dialog.opened !== 'mountain') return;
+    const p = this.point;
+    const button = $('#openGo');
+    $('#openStop').value = p.stop ?? (p.current ? 'here' : 'pin');
+    const status = $('#atlasInfo');
+    const snow = this.course?.snow;
+    const y = snow?.height(p.x, p.z) ?? this.app.dem.base(p.x, p.z);
+    const label = p.base
+      ? 'Embarque'
+      : (p.name ?? (this.course ? place(this.course.locate(p.x, p.z)) : 'Salida'));
+    put(
+      status,
+      this.failed
+        ? 'No se pudo cargar el terreno. Comprueba la conexión o la carpeta «terreno».'
+        : label + ' · ' + altitude(y)
+    );
+    const toggle = $('#valleyToggle');
+    const progress = p.current && this.app.run.itinerary;
+    const length = (this.route.meters / 1000).toFixed(1).replace('.', ',');
+    toggle.hidden = !(p.stop === 'pico' || progress);
+    toggle.setAttribute('aria-pressed', String(!!p.valley));
+    put(
+      toggle,
+      p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length + ' km'
+    );
+    put(
+      $('#atlasHint span'),
+      p.valley
+        ? progress
+          ? progress.next
+            ? 'Paso ' + (progress.count + 1) + ' de 5 · ' + progress.next.name
+            : 'El Molino · 5 de 5 pasos completados'
+          : 'Sigue los cinco puntos amarillos hasta el valle. Tú controlas los esquís.'
+        : 'Elige un punto del mapa. Frena junto al telesilla para subir.'
+    );
+    button.disabled = !!this.pending;
+    button.setAttribute('aria-busy', String(!!this.pending));
+    put(
+      button.querySelector('span'),
+      this.pending
+        ? 'Preparando nieve…'
+        : this.failed
+          ? 'Reintentar'
+          : p.current
+            ? 'Seguir esquiando'
+            : p.valley
+              ? 'Bajar al valle'
+              : this.active
+                ? 'Salir desde aquí'
+                : 'Esquiar aquí'
+    );
+    atlas($('#atlas'), this);
+  }
+  close(resume = false) {
+    const a = this.app;
+    if (this.fromPause && !resume) return a.dialog.show('pause');
+    a.dialog.hide();
+    if (!this.active) {
+      this.leave();
+      a.preloadStart();
+    } else {
+      a.meter.reset();
+      a.render.budget?.reset();
+      if (a.audio.enabled) a.audio.init();
+    }
+    a.lastFrame = performance.now();
+  }
+  go() {
+    const a = this.app;
+    if (a.dialog.opened !== 'mountain' || this.pending) return;
+    if (this.failed) return this.prepare();
+    if (this.point.current) {
+      if (!this.point.valley) {
+        this.toValley = false;
+        a.run.itinerary = null;
+        this.nextHud = 0;
+      }
+      return this.close(true);
+    }
+    if (!this.start(this.point)) put($('#atlasInfo'), 'Salida bloqueada. Elige un claro cercano.');
+  }
+  spawn(p) {
+    return this.course.start(p.x, p.z, this.app.walkways, p.yaw);
+  }
+  preview() {
+    // Preparar el primer encuadre del punto del mapa sin instalarlo en la
+    // partida ni desplazar el esquiador si se cancela la selección.
+    const spawn = this.spawn(this.point);
+    if (!spawn) return null;
+    const draft = Object.create(this.course);
+    draft.spawn = spawn;
+    return new MountainRun(draft, undefined, this.app.surface);
+  }
+  start(p) {
+    const a = this.app;
+    const spawn = this.spawn(p);
+    if (!spawn) return false;
+    if (!this.active) {
+      this.saved = { course: a.course, freeSki: a.freeSki };
+      this.bestTurns = this.elapsed = this.total = 0;
+      this.active = true;
+      a.freeSki = true;
+      a.course = a.rig.course = this.course;
+      a.sports.changeCourse(this.course);
+    } else this.account();
+    this.course.spawn = spawn;
+    this.toValley = !!p.valley;
+    this.base = !!p.base;
+    this.startName = p.name;
+    a.play(false);
+    return true;
+  }
+  account() {
+    const s = this.app.run;
+    this.elapsed += s.clock;
+    this.total += s.meters;
+    this.bestTurns = Math.max(this.bestTurns, s.turns.best);
+  }
+  begin() {
+    this.hudBox.hidden = false;
+    this.lifts.hidden = true;
+    this.bearing.hidden = true;
+    this.options = null;
+    this.liftIds = [];
+    this.nextHud = 0;
+    this.trace = [];
+    this.traceAt = 0;
+    if (this.toValley) this.app.run.itinerary = new ValleyRun(this.route);
+    if (this.base) this.app.run.startPush = 0;
+  }
+  reached(name) {
+    const a = this.app,
+      s = a.run;
+    const progress = s.itinerary;
+    const label = progress.next
+      ? name + ' · ' + progress.count + ' de ' + progress.route.stops.length
+      : 'El Molino · ' + distance(s.meters) + (s.recovered ? ' esquiados' : ' sin rescates');
+    a.feedback(label, 'good', progress.next ? 1.65 : 4);
+    this.nextHud = 0;
+  }
+  hud() {
+    const a = this.app,
+      s = a.run;
+    if (s.meters >= this.traceAt) {
+      if (this.trace.length >= 1800) this.trace.splice(0, 200);
+      this.trace.push([s.x, s.z]);
+      this.traceAt = s.meters + 5;
+    }
+    if (s.clock < this.nextHud) return;
+    this.nextHud = s.clock + 0.12;
+    const all = boardingOptions(this.network, s);
+    const { lift, distance: d } = all[0];
+    const atBase = d <= BOARD_RADIUS;
+    const ready = canBoard(s, d);
+    put(
+      this.name,
+      atBase ? this.network.stops[lift.from] : s.meters < 12 && this.startName ? this.startName : place(s.p)
+    );
+    put(this.detail, altitude(s.y) + ' · ' + distance(this.total + s.meters));
+    const visible = ready ? all.filter((p) => canBoard(s, p.distance)) : [];
+    const pad = a.input.active;
+    const options = visible.map((o) => o.lift.id).join() + (pad ? 'p' : '');
+    if (this.options !== options) {
+      this.options = options;
+      this.liftIds = visible.map(({ lift }) => lift.id);
+      this.lifts.hidden = !ready;
+      this.lifts.innerHTML = visible
+        .map(
+          ({ lift }, i) =>
+            '<button data-action="mountainLift-' +
+            lift.id +
+            '">' +
+            a.data.icons.CableCar +
+            'Subir en ' +
+            lift.name +
+            (pad
+              ? '<kbd aria-hidden="true">' + (i ? 'RB' : 'LB') + '</kbd>'
+              : !i
+                ? '<kbd aria-hidden="true">E</kbd>'
+                : '') +
+            '</button>'
+        )
+        .join('');
+    }
+    this.bearing.hidden = ready;
+    const next = s.itinerary?.next;
+    this.bearing.classList.toggle('valleyCue', !!next && !atBase);
+    if (next && !atBase) {
+      const { x, z, far } = s.itinerary.cue(s);
+      this.liftIcon.style.transform = 'rotate(' + (Math.atan2(x - s.x, s.z - z) - s.yaw) + 'rad)';
+      put(this.liftText, far ? 'Volver a la ruta' : s.itinerary.count + 1 + '/5 · ' + next.name);
+      return;
+    }
+    if (!ready) {
+      const [x, z] = lift.line[0];
+      this.liftIcon.style.transform = 'rotate(' + (Math.atan2(x - s.x, s.z - z) - s.yaw) + 'rad)';
+      put(this.liftText, atBase ? 'Frena para subir' : lift.name + ' · ' + distance(d));
+    }
+  }
+  boardOption(index) {
+    if (this.liftIds.length) this.board(this.liftIds[index] ?? this.liftIds[0]);
+  }
+  board(id) {
+    const a = this.app,
+      s = a.run;
+    if (!this.active || a.dialog.opened || a.view !== 'race') return;
+    const target = boardingOptions(this.network, s).find((p) => id == null || p.lift.id === id);
+    if (!target || !canBoard(s, target.distance)) {
+      if (target)
+        a.message(
+          target.distance <= BOARD_RADIUS
+            ? 'Frena para subir'
+            : target.lift.name + ' a ' + distance(target.distance)
+        );
+      return;
+    }
+    s.wasHeld = false;
+    s.charge = 0;
+    this.hudBox.hidden = true;
+    a.sports.clear();
+    a.day.selected = target.lift;
+    a.setView('day');
+    $('#day').hidden = false;
+    $('#dayHUD').hidden = true;
+    a.syncLayer();
+    a.day.up();
+    a.stage.focus({ preventScroll: true });
+  }
+  arrive(reached) {
+    const a = this.app,
+      day = a.day;
+    const lift = day.selected;
+    day.ride = null;
+    delete a.stage.dataset.day;
+    $('#day').hidden = true;
+    if (reached) {
+      this.elapsed += day.tour.duration;
+      const fresh = !this.stamps.has(lift.id);
+      this.stamps.add(lift.id);
+      const persisted = this.save([...this.stamps]);
+      if (this.start(this.stops.get(lift.to))) {
+        if (fresh)
+          a.message(
+            lift.name +
+              ' · ' +
+              this.stamps.size +
+              ' de ' +
+              this.network.lifts.length +
+              ' remontes' +
+              (persisted ? '' : ' · Solo esta sesión'),
+            2700
+          );
+        return;
+      }
+    }
+    a.setView('race');
+    this.hudBox.hidden = false;
+    this.nextHud = 0;
+    a.resetCamera = true;
+    a.syncLayer();
+    a.lastFrame = performance.now();
+    if (reached) this.show();
+  }
+  leave() {
+    this.pending = this.course = this.traffic = null;
+    this.failed = false;
+    const { budget } = this.app.render;
+    if (budget?.fresh && this.initialLevel != null) budget.entry = this.initialLevel;
+    this.initialLevel = null;
+    if (!this.active) return;
+    const a = this.app;
+    this.active = false;
+    this.hudBox.hidden = true;
+    this.trace = null;
+    a.day.ride = null;
+    delete a.stage.dataset.day;
+    $('#day').hidden = true;
+    a.freeSki = this.saved.freeSki;
+    a.course = a.rig.course = this.saved.course;
+    this.saved = null;
+    a.run = a.party = a.sports.run = null;
+    a.sports.changeCourse(a.course);
+    this.point = this.stops.get('pico');
+  }
+  key(e) {
+    const a = this.app;
+    if (
+      e.code === 'Enter' &&
+      a.dialog.opened === 'mountain' &&
+      (e.target === document.body || e.target === a.stage)
+    ) {
+      e.preventDefault();
+      if (!e.repeat) this.go();
+      return true;
+    }
+    if (
+      e.code === 'KeyB' &&
+      (a.view === 'home' || this.active) &&
+      (!a.dialog.opened || ['mountain', 'pause'].includes(a.dialog.opened))
+    ) {
+      e.preventDefault();
+      if (!e.repeat) a.dialog.opened === 'mountain' ? this.close() : this.show();
+      return true;
+    }
+    if (e.code === 'KeyE' && this.active && a.view === 'race' && !a.dialog.opened) {
+      e.preventDefault();
+      if (!e.repeat) this.board();
+      return true;
+    }
+    return false;
+  }
+  action(name) {
+    if (name === 'mountain') return this.show();
+    if (name === 'mountainGo') return this.go();
+    if (name === 'mountainValley') {
+      this.point = { ...this.point, valley: !this.point.valley };
+      return this.refresh();
+    }
+    if (name.startsWith('mountainLift-')) return this.board(Number(name.split('-')[1]));
+  }
+}

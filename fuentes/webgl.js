@@ -184,7 +184,6 @@ export class WebScene {
       skiArea: { value: null },
       areaUV: { value: new Vector4() },
       passages: { value: 1 },
-      silhouette: { value: null },
       rider: { value: new Vector4() },
       bootA: { value: new Vector4() },
       bootB: { value: new Vector4() },
@@ -252,7 +251,6 @@ export class WebScene {
     const values = {
       sun: new Vector3(),
       lightChannel: new Vector3(),
-      shadowRay: new Vector3(),
       sunlight: new Vector3(),
       skylight: new Vector3(),
       haze: new Vector3(),
@@ -293,7 +291,6 @@ export class WebScene {
     this.lighting = light;
     const u = this.u;
     u.sun.value.copy(light.sun);
-    u.shadowRay.value.copy(light.projection);
     u.lightChannel.value.copy(light.channelMask);
     u.passages.value = light.passages;
     u.sunlight.value.fromArray(light.key);
@@ -310,14 +307,6 @@ export class WebScene {
   }
   raceLine(course) {
     // Usar el eje redondeado en pantalla, manteniendo el trazado original en datos.
-    if (!this.shadowCanvas) {
-      const shade = (this.shadowCanvas = document.createElement('canvas'));
-      shade.width = shade.height = 192;
-      const tex = (this.u.silhouette.value = this.movingShadow = new CanvasTexture(shade));
-      tex.flipY = false;
-      tex.generateMipmaps = false;
-      tex.minFilter = tex.magFilter = LinearFilter;
-    }
     const a = course.snow;
     const rect = this.u.trailBounds.value;
     if (course.family) {
@@ -367,11 +356,6 @@ export class WebScene {
     if (this.itinerary) this.moveTrail(s.x, s.z);
     this.u.rider.value.set(s.x, s.z, s.y, s.airborne ? Math.max(0.32, 1 - s.height * 0.29) : 1);
     this.riderBody = body;
-    if (!body) {
-      this.u.bootA.value.set(s.x, s.z, s.x, s.z);
-      this.u.bootB.value.copy(this.u.bootA.value);
-      this.movingShadow.needsUpdate = true;
-    }
   }
   // Las normales y la oclusión del valle están horneadas cada 2 m.
   // Preparar en paralelo una copia de 4 m para móviles, sin alterar
@@ -453,6 +437,7 @@ export class WebScene {
   restored() {
     // Volver a dibujar el cielo y las sombras, incluso con la cámara quieta.
     if (this.forestShadows) this.forestShadows.base = null;
+    this.characterShadows.lastBody = null;
     this.cloudLayer.lastLight = null;
     this.budget?.reset();
     this.wasLive = this.readyMaterials = false;
@@ -704,7 +689,9 @@ export class WebScene {
     u.windTime.value = state.seconds || 0;
     u.winter.value = state.style === 1 ? 1 : 0;
     u.gridLines.value = state.contours;
-    u.showLines.value = state.paths || !!state.focusPath || !!state.air;
+    // La pista de portada se pinta con el perfil de la guía. Solo hace
+    // falta el lienzo de trazados al mostrar la red de pistas.
+    u.showLines.value = state.paths || !!state.focusPath || !!state.air?.tracks.length;
     if (state.air) u.aerial.value.set(...state.air.color, state.air.progress);
     else u.aerial.value.w = -1;
     u.guiding.value = state.guide;

@@ -67,6 +67,24 @@ function play(budget, time, rate, pixels = native, countdown = false) {
   return switches;
 }
 {
+  const launch = (touch = false) => {
+    const budget = new FrameBudget(touch);
+    budget.direct(native);
+    budget.begin();
+    return budget;
+  };
+  assert.deepEqual(play(launch(), 0.35, 60, native, true), [0], 'Subir antes de empezar a esquiar');
+  assert.deepEqual(play(launch(), 0.35, 60, native, false), [], 'Mantener la ventana habitual en marcha');
+  assert.deepEqual(play(launch(), 0.35, 52, native, true), [], 'Esperar si faltan cuadros sostenidos');
+  const miss = launch();
+  play(miss, 0.2, 60, native, true);
+  miss.sample(2 / 60, native, true);
+  assert.deepEqual(play(miss, 0.2, 60, native, true), [], 'Un salto impide la promoción temprana');
+  const touch = new FrameBudget(true);
+  touch.begin();
+  assert.deepEqual(play(touch, 0.35, 60, native, true), [], 'En móvil conservar la medición larga');
+}
+{
   for (const compact of [false, true]) {
     const budget = new FrameBudget(compact);
     budget.begin();

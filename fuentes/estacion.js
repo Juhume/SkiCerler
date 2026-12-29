@@ -34,10 +34,18 @@ export class Resort {
   }
   // El descarte en planta evita consultar la cota de objetos situados en
   // otras pistas. La prueba final sigue usando la distancia tridimensional.
-  distanceAtGround(x, z, offset, r, far) {
+  distanceAtGround(x, z, offset, r, far, fixed) {
     const p = this.camera.position;
     if ((p.x - x) ** 2 + (p.z - z) ** 2 > far * far) return -1;
-    return this.distance(x, this.dem.base(x, z) + offset, z, r, far);
+    // La cota de descarte procede del relieve base. La de apoyo puede
+    // incluir una tesela más fina o la nieve preparada de la pista.
+    if (!fixed || this.revision === undefined)
+      return this.distance(x, this.dem.base(x, z) + offset, z, r, far);
+    if (fixed.baseRevision !== this.revision) {
+      fixed.baseY = this.dem.base(x, z);
+      fixed.baseRevision = this.revision;
+    }
+    return this.distance(x, fixed.baseY + offset, z, r, far);
   }
   // Cota, radio de la esfera de visibilidad y distancia máxima en metros.
   // Los objetos cercanos también se conservan detrás de la cámara si su

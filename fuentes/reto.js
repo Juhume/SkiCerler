@@ -21,8 +21,8 @@ export function supportLabel(s, legs, previous) {
   return s.tuck > 0.6 ? 'Posición baja' : 'Paralelo';
 }
 
-// Esquí libre conserva su mejor serie por pista, ayuda y nieve. Jornada
-// usa la mejor del día. Fijar el objetivo al salir evita moverlo en plena bajada.
+// Esquí libre conserva la serie por pista, ayuda y nieve. Jornada usa la mejor
+// del día y Montaña la de esta sesión. El objetivo se fija al empezar a bajar.
 export class TurnChallenge {
   constructor(app, box) {
     this.app = app;
@@ -60,7 +60,11 @@ export class TurnChallenge {
       '<h3>Enlaza ' +
       goal +
       ' virajes</h3>' +
-      '<p>En una zona ancha, coge velocidad y mantén el giro medio segundo. Suelta y cambia de lado antes de cuatro segundos. Cuenta el giro que haces tú sobre la nieve, también con guía.</p>'
+      '<p>En una zona ancha, coge velocidad y mantén el giro medio segundo. Suelta y cambia de lado antes de cuatro segundos. ' +
+      (this.app.mountain?.active
+        ? 'Cuentan los giros dentro de pista. Tu mejor serie se conserva hasta que vuelvas al inicio.'
+        : 'Cuenta el giro que haces tú sobre la nieve, también con guía.') +
+      '</p>'
     );
   }
   update(s, crossing = false) {

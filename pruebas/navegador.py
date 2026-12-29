@@ -31,6 +31,11 @@ parser.add_argument("--pantalla", nargs=2, type=int, metavar=("ANCHO", "ALTO"))
 parser.add_argument("--calidad", choices=["auto", "baja", "media", "alta"])
 parser.add_argument("--completa", action="store_true")
 parser.add_argument(
+    "--montana",
+    action="store_true",
+    help="40 segundos desde Gallinero, con tráfico y mando virtual",
+)
+parser.add_argument(
     "--medir",
     type=Path,
     help="En bajadas completas, guarda un JSON por pista con la cadencia real y el coste de JavaScript",
@@ -75,8 +80,10 @@ opt = parser.parse_args()
 if opt.url and (opt.ligero or opt.incrustado):
     parser.error("Las pruebas de --ligero e --incrustado usan los archivos locales")
 remote = urlparse(opt.url or "")
-if opt.frecuencias and not (opt.completa and opt.medir):
-    parser.error("--frecuencias requiere --completa y --medir")
+if opt.frecuencias and not ((opt.completa or opt.montana) and opt.medir):
+    parser.error(
+        "--frecuencias requiere --medir y una de las opciones --completa o --montana"
+    )
 
 
 def output(*args):
@@ -692,6 +699,52 @@ PILOT = """() => {
 }"""
 
 
+def mountain():
+    if opt.nieve != state("a.surface"):
+        click("#tune")
+        click(f'[data-snow="{opt.nieve}"]')
+        click("#dialog .close")
+    click("#mountainBtn")
+    wait("!!cerler.mountain.course", 120000)
+    click("#valleyToggle")
+    shoot("montana-mapa")
+    page.evaluate((ROOT / "pruebas" / "mando_valle.js").read_text())
+    page.evaluate((ROOT / "pruebas" / "medicion.js").read_text())
+    click("#openGo")
+    wait("cerler.run?.clock >= 40 || cerler.run?.recovered>0", 85000)
+    report = page.evaluate("window.endMeasurement()")
+    report["browser"] = b.version
+    report["course"] = "montana"
+    report["traffic"] = state("a.party.count")
+    report["visibleMax"] = page.evaluate("window.skiersSeen")
+    row = report["descent"]
+    output(
+        "Gallinero",
+        row["fps"],
+        "FPS",
+        row["p95"],
+        "ms P95",
+        row["settings"],
+        row["distance"],
+        "m",
+        report["visibleMax"],
+        "esquiadores visibles como máximo",
+    )
+    if opt.medir:
+        opt.medir.mkdir(exist_ok=True, parents=True)
+        (opt.medir / "montana.json").write_text(json.dumps(report, indent=2))
+    shoot("montana-esquiando")
+    assert state("a.mountain.active && a.company && a.run.itinerary && a.input.active")
+    assert report["mode"] == "libre" and report["surface"] == opt.nieve
+    assert report["traffic"] > 100 and report["visibleMax"] > 0
+    assert report["recoveries"] == 0 and row["distance"] > 250
+    assert row["speedErrorMax"] <= 0.501 and row["motionErrorP95"] < 0.08
+    click("#openAtlas")
+    shoot("montana-huella")
+    click('#dialog [data-action="home"]')
+    assert state("!a.mountain.active && !a.dem.snow && !a.party && a.view==='home'")
+
+
 def complete(name):
     rid, total = ROUTES[name]
     click("#coursesBtn")
@@ -792,13 +845,15 @@ def complete(name):
     shoot(name + "-marcas")
     # Un tiempo en la otra modalidad o en otra pista no puede ocupar este récord.
     click('[data-difficulty="guia"]' if opt.sin_ayudas else '[data-difficulty="libre"]')
-    assert state("!a.best")
+    assert state("!a.dialog.category.record && a.dialog.category.mode!==a.mode")
+    assert state("a.best.time") == r["time"]
     click('[data-difficulty="libre"]' if opt.sin_ayudas else '[data-difficulty="guia"]')
-    assert state("a.best.time") == r["time"]
+    assert state("a.dialog.category.record.time") == r["time"]
     click('[data-snow="suelta"]' if opt.nieve != "suelta" else '[data-snow="dura"]')
-    assert state("!a.best")
-    click(f'[data-snow="{opt.nieve}"]')
+    assert state("!a.dialog.category.record && a.dialog.category.surface!==a.surface")
     assert state("a.best.time") == r["time"]
+    click(f'[data-snow="{opt.nieve}"]')
+    assert state("a.dialog.category.record.time") == r["time"]
     click("#dialog .close")
     assert state("a.course.def.id") == rid
 
@@ -1063,6 +1118,8 @@ with (
                 realism()
             elif opt.sensacion:
                 sensation()
+            elif opt.montana:
+                mountain()
             elif opt.completa:
                 for name in ROUTES if opt.pista == "todas" else [opt.pista]:
                     complete(name)

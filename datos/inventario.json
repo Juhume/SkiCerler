@@ -1,0 +1,95 @@
+{
+  "consulta": "2026-12-29",
+  "fuente": "https://www.aramon.com/cerler/partes/parteNieve",
+  "ficha": "https://www.aramon.com/cerler/conoce-la-estacion-cerler.html",
+  "nota": "Nombres locales de datos/referencias.json agrupados por sector y dificultad del inventario de Aramón. La coincidencia de nombre no garantiza que el trazado sea idéntico. Se excluyen itinerarios y remontes.",
+  "sectores": {
+    "Cerler": {
+      "pistas": {
+        "novice": ["Bosque Encantado", "Fontanals", "Mirador", "Robellons", "Snowspeed"],
+        "easy": [
+          "Abedules",
+          "Barranco",
+          "Camino Les Pllanes",
+          "Sarrau",
+          "Farnuserals",
+          "Cabanera",
+          "La Liebre",
+          "Labert",
+          "Les Abelles",
+          "Les Pllanes",
+          "Moixardóns",
+          "Rincón del Cielo",
+          "Urogallo"
+        ],
+        "intermediate": [
+          "Ardillas",
+          "Camino del Sarrau",
+          "Chinebros",
+          "Cogulla",
+          "Cronoslalom",
+          "Diagonal del Royero",
+          "El Royero",
+          "Esparbé",
+          "Estadium",
+          "Güelles",
+          "Pilonas",
+          "Pinar",
+          "La Rabosa",
+          "Tubo del Cogulla"
+        ],
+        "advanced": ["El Tubo", "Muidors", "Pitarroy", "Quebrantahuesos"]
+      },
+      "variantes": ["Sarrau", "Cabanera", "La Rabosa"],
+      "pendientes": {
+        "novice": ["Deb. Remáscaro", "Puentet"],
+        "intermediate": ["Snowpark"]
+      }
+    },
+    "Ampriu": {
+      "pistas": {
+        "novice": ["Debutante Ampriu"],
+        "easy": ["Ampriu", "Basibé", "Epic Trail", "Funny Track", "Ixarsos", "Perdiz Blanca"],
+        "intermediate": [
+          "BoarderCross",
+          "Canal del Gallinero",
+          "Cantal",
+          "Els Falcons",
+          "Falda Gallinero",
+          "Fetiella",
+          "La Olla",
+          "La Solana",
+          "Las Codornices",
+          "Torcaces",
+          "Pasolobino",
+          "Tempestades"
+        ],
+        "advanced": [
+          "Barraina",
+          "Canal Amplla",
+          "Cresta",
+          "Edelweiss",
+          "El Ibón",
+          "La Fuina",
+          "Marmotas",
+          "Padellasos",
+          "Águilas"
+        ]
+      },
+      "variantes": ["Canal del Gallinero", "Fetiella", "Torcaces"],
+      "pendientes": {
+        "novice": ["Infantil", "Turberes"],
+        "advanced": ["La Canal"]
+      }
+    },
+    "Castanesa": {
+      "pistas": {
+        "easy": ["Nou Fonts"],
+        "intermediate": ["Les Falles", "Els Salineras"],
+        "advanced": ["La Pala Dreta"]
+      },
+      "variantes": ["Nou Fonts", "Les Falles", "La Pala Dreta"],
+      "pendientes": {}
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { clamp } from './dem.js';
 
 // Posiciones tipográficas en el plano completo (724 × 588). La línea
 // une cada nombre con su punto proyectado, que siempre procede del trazado.
-const labels = {
+export const labels = {
   molino: [238, 45],
   rincon: [68, 115],
   robellons: [271, 155],

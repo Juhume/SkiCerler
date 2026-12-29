@@ -66,7 +66,9 @@ export class Ground {
         dx = (sx - snow.x) / snow.step,
         dz = (sz - snow.z) / snow.step,
         delta = step / snow.step;
-      if (
+      if (snow.readPatch && Number.isInteger(delta)) {
+        snow.readPatch(data, x - step, z - step, step, stride);
+      } else if (
         snow.inside(sx, sz, SNOW_EDGE) &&
         snow.inside(x + 0.25 + n * step, z + 0.25 + n * step, SNOW_EDGE) &&
         Number.isInteger(dx) &&
@@ -147,11 +149,14 @@ export class Ground {
     this.above = Math.max(0, p.y - this.dem.get(p.x, p.z));
     this.vertical = Math.max(0, this.above - 2) * 0.74;
     const envelope = this.envelope;
+    // La malla de carrera puede quedar inactiva al volver a portada.
+    // Conservar solo la identidad de la nieve, como en cada bloque.
+    const snow = this.dem.snow?.tag ?? this.dem.snow;
     this.generated = 0;
     this.reused =
       live &&
       this.range === envelope.range &&
-      this.dem.snow === envelope.snow &&
+      snow === envelope.snow &&
       this.dem.detailed === envelope.detailed &&
       this.dem.revision === envelope.revision &&
       envelope.contains(camera, this.vertical);
@@ -160,7 +165,7 @@ export class Ground {
     this.camera.copy(p);
     envelope.capture(camera, live, this.vertical);
     envelope.range = this.range;
-    envelope.snow = this.dem.snow;
+    envelope.snow = snow;
     envelope.revision = this.dem.revision;
     envelope.detailed = this.dem.detailed;
     this.frustum.setFromProjectionMatrix(

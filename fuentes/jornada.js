@@ -337,11 +337,12 @@ export class DayMode {
     this.state.chair = { id: route.id, eyes: false, steady: this.reduced };
     a.render.budget?.reset();
     const first = this.network.exits(route.to).find((option) => !option.lift);
-    if (first) this.depot.warm(first.group);
+    if (first && !a.mountain?.active) this.depot.warm(first.group);
     a.lastFrame = performance.now();
   }
   arrive() {
     if (!this.ride) return;
+    if (this.app.mountain?.active) return this.app.mountain.arrive(true);
     this.log.add({ key: this.selected.key });
     this.hub();
     this.persist();
@@ -371,6 +372,8 @@ export class DayMode {
     if (document.hidden || a.dialog.opened) return;
     const ride = this.ride;
     if (ride) {
+      a.input.poll();
+      if (this.ride !== ride) return;
       if (this.paused && !a.dirty) {
         a.render.budget?.idle(dt);
         return;
@@ -585,7 +588,10 @@ export class DayMode {
       return savePostcard($('#dayPostcard'), (t) => a.message(t));
     if (name === 'dayLog' || name === 'daySettings' || name === 'dayConfirm') return a.dialog.show(name);
     if (!this.ride) return;
-    if (name === 'chairBack') return this.hub(this.selected.key);
+    if (name === 'chairBack') {
+      if (a.mountain?.active) return a.mountain.arrive(false);
+      return this.hub(this.selected.key);
+    }
     if (name === 'chairCamera') return this.seat(!this.ride.onboard);
     if (name === 'chairPause') return this.pause(!this.paused);
     if (name === 'chairEnd') return this.arrive();

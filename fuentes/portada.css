@@ -1,0 +1,1148 @@
+/* Cartel de Cerler. Todo salvo el acceso exclusivo al mapa vive en inicio. */
+#stage:not([data-view='home']) #bar #modes #mountainBtn,
+#stage:not([data-view='home']) #alpineSky {
+  display: none;
+}
+
+#stage[data-view='home'] {
+  --edge: max(clamp(20px, 4.2cqw, 118px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --orange: #ff713b;
+  --mist: #daebf9;
+  --navy: #071d30;
+}
+#stage[data-view='home'] #fade {
+  background:
+    linear-gradient(180deg, #071d34e8 0%, #123858bb 11%, #23649863 23%, transparent 42%),
+    radial-gradient(ellipse 68% 84% at -5% 88%, #04182afa 0%, #051e32cf 48%, transparent 89%),
+    radial-gradient(ellipse 54% 54% at 102% 107%, #071929e8 0%, #0b2132ce 56%, transparent 96%),
+    linear-gradient(to top, #041625f0, #04162597 11%, transparent 29%);
+}
+#stage[data-view='home'] #fade::before {
+  display: none;
+}
+#alpineSky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+}
+#stage[data-view='home'] #summitName {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  width: 70%;
+  height: 24%;
+  transform: skewX(-7deg);
+  mask-image: linear-gradient(to bottom, #000 45%, #000c);
+  opacity: 0.985;
+}
+
+/* Cabecera */
+#stage[data-view='home'] #bar {
+  --bar-top: max(clamp(14px, 2.1cqh, 42px), env(safe-area-inset-top));
+  --bar-side: var(--edge);
+  --tool-size: clamp(42px, 3.3cqw, 52px);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: clamp(15px, 2.4cqw, 76px);
+}
+#stage[data-view='home'] #bar #brand {
+  gap: clamp(9px, 0.8cqw, 18px);
+  font-size: 0;
+  filter: none;
+}
+#stage[data-view='home'] #bar #brand .mark {
+  display: block;
+  width: clamp(46px, 4cqw, 90px);
+  color: var(--orange);
+}
+#stage[data-view='home'] #bar #brand span {
+  display: block;
+}
+#stage[data-view='home'] #bar #brand small {
+  display: block;
+  color: white;
+  margin: 0;
+  font:
+    700 clamp(10px, 0.87cqw, 19px)/1.26 Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+  white-space: normal;
+  width: 7.6em;
+}
+#stage[data-view='home'] #bar #modes {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  max-width: 1100px;
+  justify-self: center;
+  justify-content: space-between;
+  gap: 4px;
+  border: none;
+}
+#stage[data-view='home'] #bar #modes button {
+  align-items: center;
+  padding: 0 clamp(4px, 0.6cqw, 20px);
+  height: clamp(54px, 7cqh, 82px);
+  gap: 6px;
+  font-size: clamp(14px, 1.22cqw, 23px);
+  font-weight: 690;
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 5px #03182630;
+  border-radius: 4px;
+}
+#stage[data-view='home'] #bar #modes button > span {
+  gap: 0.56em;
+}
+#stage[data-view='home'] #bar #modes button svg {
+  display: none;
+}
+#stage[data-view='home'] #bar #modes button::before {
+  inset: auto 0 -0.16em;
+  height: 3px;
+  background: var(--orange);
+}
+#stage[data-view='home'] #bar #modes small {
+  color: var(--mist);
+  font-size: clamp(12px, 0.91cqw, 17px);
+  font-weight: 470;
+  letter-spacing: 0;
+}
+#stage[data-view='home'] #bar #modes small span {
+  display: inline;
+}
+#stage[data-view='home'] #bar #modes kbd {
+  display: inline-block;
+  font:
+    500 0.68em/1 Mono,
+    monospace;
+  color: var(--mist);
+  padding: 0.23em 0.38em;
+  border: 1px solid #d5f3ff70;
+  border-radius: 4px;
+  opacity: 1;
+}
+#stage.touch[data-view='home'] #bar #modes kbd {
+  display: none;
+}
+#stage[data-view='home'] #bar #dayBtn.saved .resumeDay {
+  display: inline;
+}
+#stage[data-view='home'] #bar #dayBtn.saved #dayLabel::after {
+  content: none;
+}
+#stage[data-view='home'] #bar .tools {
+  display: flex;
+  gap: 0;
+}
+#stage[data-view='home'] #bar .tools .round,
+#stage[data-view='home'] #bar .tools .illumination {
+  width: var(--tool-size);
+  height: var(--tool-size);
+  min-width: var(--tool-size);
+  min-height: var(--tool-size);
+  display: inline-flex;
+  border-radius: 50%;
+}
+#stage[data-view='home'] #bar .tools .illumination {
+  width: auto;
+  padding-inline: 12px;
+  border-radius: 22px;
+}
+#stage[data-view='home'] #bar .tools .illumination span b {
+  font-size: clamp(12px, 0.95cqw, 17px);
+}
+#stage[data-view='home'] #bar .tools .round svg,
+#stage[data-view='home'] #bar .tools .illumination svg:first-child {
+  width: clamp(18px, 1.5cqw, 25px);
+  height: auto;
+}
+
+/* Pista elegida y salida */
+#stage[data-view='home'] #landing {
+  --bottom-gap: max(clamp(38px, 6.6cqh, 106px), calc(env(safe-area-inset-bottom) + 32px));
+  --action-size: clamp(56px, 7.8cqh, 90px);
+  --rail: clamp(42px, 5.2cqh, 56px);
+  inset: auto var(--edge) var(--bottom-gap);
+  display: block;
+}
+#stage[data-view='home'] #landing .pisteInfo {
+  display: grid;
+  width: max-content;
+  grid-template-areas: 'rail rail' 'name name' 'stats profile' 'play play';
+  grid-template-columns: max-content auto;
+  align-items: center;
+  justify-items: start;
+}
+#stage[data-view='home'] #landing .pisteRail {
+  display: flex;
+  grid-area: rail;
+  align-items: center;
+  gap: clamp(6px, 0.65cqw, 15px);
+}
+#stage[data-view='home'] #landing .pisteRail button {
+  height: var(--rail);
+  font-size: clamp(13px, 1cqw, 19px);
+  font-weight: 600;
+}
+#stage[data-view='home'] #landing :is(#prevCourse, #nextCourse) {
+  width: var(--rail);
+  border: 1px solid #f4fbff66;
+  border-radius: 50%;
+  background: #061b3038;
+}
+#stage[data-view='home'] #landing .pisteIndex {
+  font:
+    500 clamp(11px, 0.92cqw, 18px)/1 Mono,
+    monospace;
+  color: var(--mist);
+  white-space: nowrap;
+}
+#stage[data-view='home'] #courseIndex {
+  display: inline;
+  padding: 0;
+  color: #fff;
+  background: none;
+  clip-path: none;
+  font: inherit;
+}
+#stage[data-view='home'] #landing #coursesBtn {
+  font-size: clamp(13px, 1cqw, 19px);
+  gap: 0.65em;
+  letter-spacing: 0;
+  padding-inline: clamp(10px, 1cqw, 23px);
+  background: #06192d87;
+  border-radius: 26px;
+}
+#stage[data-view='home'] #landing #coursesBtn .red {
+  width: 0.7em;
+  height: 0.7em;
+}
+#stage[data-view='home'] #landing #levelLabel {
+  display: inline;
+}
+#stage[data-view='home'] #landing #coursesBtn i {
+  display: block;
+  width: 1px;
+  height: 1.04em;
+  background: #fff6;
+  margin-inline: 0.25em;
+}
+#stage[data-view='home'] #landing #coursesBtn #courseChange {
+  display: inline;
+  font-size: inherit;
+  color: #fff;
+}
+#stage[data-view='home'] #landing #coursesBtn svg {
+  display: block;
+  width: 1.08em;
+}
+#stage[data-view='home'] #landing :is(#prevCourse, #nextCourse, #coursesBtn, #tune, #routesBtn):hover {
+  background: #fff3;
+}
+#stage[data-view='home'] #landing #courseTitle {
+  grid-area: name;
+  position: static;
+  font:
+    650 clamp(78px, min(7.7cqw, 13cqh), 173px)/1 Inter,
+    sans-serif;
+  margin: 0.087em 0 0.24em -0.035em;
+  letter-spacing: -0.033em;
+  text-transform: none;
+  text-shadow: 0 0.04em 0.25em #05182b26;
+}
+#stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+  font-size: clamp(64px, min(6.7cqw, 11cqh), 154px);
+}
+#stage[data-view='home'] .pisteFacts {
+  display: flex;
+  align-items: center;
+  grid-area: stats;
+  gap: clamp(22px, 2cqw, 48px);
+}
+#stage[data-view='home'] .pisteFacts > div {
+  display: grid;
+  gap: 7px;
+}
+#stage[data-view='home'] .pisteFacts > div + div {
+  border-left: 1px solid #c0e0f15e;
+  padding-left: clamp(22px, 2cqw, 48px);
+}
+#stage[data-view='home'] .pisteFacts b {
+  font-size: clamp(24px, 2cqw, 43px);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+#stage[data-view='home'] .pisteFacts small {
+  font-size: 0.64em;
+  font-weight: 550;
+}
+#stage[data-view='home'] .pisteFacts span {
+  font-size: clamp(13px, 1.03cqw, 21px);
+  line-height: 1;
+  color: var(--mist);
+  letter-spacing: 0.01em;
+}
+#stage[data-view='home'] #landing #playGroup {
+  grid-area: play;
+  justify-self: start;
+  display: flex;
+  margin-top: clamp(24px, 3.9cqh, 68px);
+  gap: clamp(16px, 1.8cqw, 44px);
+}
+#stage[data-view='home'] #landing #playBtn {
+  color: #071827;
+  background: var(--orange);
+  padding: 0 clamp(20px, 2cqw, 44px);
+  height: var(--action-size);
+  border-radius: calc(var(--action-size) / 2);
+  width: clamp(206px, 17.1cqw, 374px);
+  font:
+    720 clamp(20px, 1.65cqw, 36px)/1 Inter,
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  gap: 0.66em;
+  box-shadow: 0 6px 21px #02121f26;
+}
+#stage[data-view='home'] #landing #playBtn:hover {
+  background: #ff935c;
+}
+#stage[data-view='home'] #landing #playBtn svg {
+  display: block;
+  width: 1.24em;
+  height: 1.24em;
+  stroke-width: 2;
+}
+#stage[data-view='home'] #landing #playBtn kbd {
+  font-size: 0.52em;
+  font-weight: 500;
+  opacity: 0.85;
+}
+#stage[data-view='home'] #landing #tune {
+  height: var(--action-size);
+  gap: 0.75em;
+  padding-inline: 0.65em;
+  background: none;
+  border: none;
+  font-size: clamp(15px, 1.21cqw, 24px);
+}
+#stage[data-view='home'] #landing #tune svg {
+  display: block;
+  width: 1.33em;
+  height: 1.33em;
+  color: white;
+}
+#stage[data-view='home'] #landing #tune svg:last-of-type {
+  width: 1em;
+}
+#stage[data-view='home'] #landing #snowName {
+  font-size: 0.82em;
+  color: var(--mist);
+}
+#stage[data-view='home'] #landing #homeBest {
+  margin-top: 5px;
+}
+#stage[data-view='home'] #landing #courseSkill {
+  display: none;
+}
+#stage[data-view='home'] #landing .pisteMap {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#stage[data-view='home'] #landing #dragHint {
+  position: static;
+  text-shadow:
+    0 1px 5px #031725,
+    0 1px 2px #031725;
+  transform: none;
+  display: flex;
+  white-space: nowrap;
+  font-size: clamp(13px, 0.93cqw, 18px);
+  font-weight: 550;
+  color: white;
+}
+#stage[data-view='home'] #landing #routesBtn {
+  height: clamp(44px, 5.6cqh, 64px);
+  gap: 0.6em;
+  padding: 0 12px;
+  font-size: clamp(13px, 1cqw, 18px);
+  border-radius: 22px;
+  border: 1px solid #fff5;
+  background: #08233577;
+}
+#stage[data-view='home'] #landing #routesBtn[aria-pressed='true'] {
+  background: #ecf6ff;
+  color: var(--navy);
+}
+#stage[data-view='home'] #landing #profileBtn {
+  display: none;
+}
+#stage[data-view='home'] #landing #homeProfile {
+  display: block;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: clamp(276px, 24cqw, 495px);
+}
+#stage[data-view='home'] #homeProfile .profileTitle,
+#stage[data-view='home'] #homeProfile .profileRead,
+#stage[data-view='home'] #homeProfile .profileFoot {
+  font-size: clamp(12px, 1cqw, 18px);
+}
+#stage[data-view='home'] #homeProfile .profileTitle {
+  font-family: Inter, sans-serif;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: white;
+}
+#stage[data-view='home'] #homeProfile .profileGraph {
+  margin-block: clamp(7px, 1.2cqh, 18px);
+  height: clamp(48px, 6.8cqh, 94px);
+}
+#stage[data-view='home'] #homeProfile .profileDot {
+  position: absolute;
+  translate: -50% -50%;
+  border: 2px solid white;
+  border-radius: 50%;
+  width: clamp(9px, 0.75cqw, 14px);
+  aspect-ratio: 1;
+  background: var(--orange);
+  pointer-events: none;
+}
+#stage[data-view='home'] #credits {
+  right: var(--edge);
+  bottom: max(9px, env(safe-area-inset-bottom));
+  font-size: clamp(9px, 0.74cqw, 14px);
+}
+/* Hitos anclados al punto proyectado, independientemente del lado elegido. */
+#stage[data-view='home'] #endpoints .routepin {
+  display: block;
+  width: clamp(8px, 0.72cqw, 14px);
+  height: clamp(8px, 0.72cqw, 14px);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 6px #031d3259);
+}
+#stage[data-view='home'] #endpoints .routepin.bare :is(i, span) {
+  display: none;
+}
+#stage[data-view='home'] #endpoints .routepin::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#stage[data-view='home'] #endpoints .routepin span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: none;
+  translate: 0;
+  width: max-content;
+  border-radius: 6px;
+  gap: 0.53em;
+  font-size: clamp(12px, 0.98cqw, 19px);
+  padding: 0.65em 0.8em;
+}
+#stage[data-view='home'] #endpoints .routepin b {
+  font-size: 0.92em;
+  padding-left: 0.6em;
+}
+#stage[data-view='home'] #endpoints .routepin svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+#stage[data-view='home'] #endpoints .routepin i {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  rotate: none;
+  transform-origin: left center;
+  height: 1.5px;
+  width: clamp(11px, 2.4cqh, 30px);
+}
+/* Los huecos en la cabecera se ajustan a su contenido. */
+@container (width < 1220px) {
+  #stage[data-view='home'] #bar {
+    gap: 14px;
+    --tool-size: 42px;
+  }
+  #stage[data-view='home'] #bar .tools .illumination {
+    width: var(--tool-size);
+    padding: 0;
+    margin: 0;
+  }
+  #stage[data-view='home'] #bar .tools .illumination::after,
+  #stage[data-view='home'] #bar .tools .illumination span > :not(:first-child) {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes small {
+    font-size: 11.5px;
+  }
+  #stage[data-view='home'] #landing #dragHint {
+    display: none;
+  }
+}
+@container (width < 1110px) {
+  #stage[data-view='home'] #bar #modes button {
+    padding-inline: 3px;
+  }
+  #stage[data-view='home'] #bar #modes kbd {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes small :is(.interactive),
+  #stage[data-view='home'] #bar #modes #descentDetail span {
+    display: none;
+  }
+}
+@container (width < 1000px) and (width >= 810px) {
+  #stage[data-view='home'] #bar #brand span {
+    display: none;
+  }
+  #stage[data-view='home'] #bar {
+    gap: 10px;
+    --bar-side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+@container (width < 930px) {
+  #stage[data-view='home'] #bar #modes button {
+    font-size: 13px;
+  }
+  #stage[data-view='home'] #bar #modes small {
+    font-size: 11px;
+  }
+  #stage[data-view='home'] #bar #brand .mark {
+    width: 40px;
+  }
+}
+@container ((width < 810px) and (height > 555px)) or ((width < 810px) and (aspect-ratio < 1.1)) {
+  #stage[data-view='home'] #bar {
+    --bar-top: max(10px, env(safe-area-inset-top));
+    --bar-side: max(clamp(8px, 2.4cqw, 20px), env(safe-area-inset-left), env(safe-area-inset-right));
+    --tool-size: clamp(36px, 11.3cqw, 44px);
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  #stage[data-view='home'] #bar #brand {
+    gap: 7px;
+    margin-left: 4px;
+  }
+  #stage[data-view='home'] #bar #brand small {
+    font-size: 10px;
+  }
+  #stage[data-view='home'] #bar #modes {
+    grid-area: 2/1/3/-1;
+    display: grid;
+    grid-template-columns: 1fr 1.14fr minmax(146px, 1.3fr) 1.1fr 1fr;
+    gap: 1px;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    height: 50px;
+    padding: 0;
+    gap: 4px;
+    font-size: clamp(12px, 3.37cqw, 16px);
+    min-width: 0;
+  }
+  #stage[data-view='home'] #bar #modes button::before {
+    height: 2px;
+    inset: auto 10% 0;
+  }
+  #stage[data-view='home'] #bar #modes small {
+    font-size: clamp(10px, 2.74cqw, 12px);
+  }
+}
+@container (width < 600px) {
+  #stage[data-view='home'] #bar #modes {
+    grid-template-columns: 1fr 1fr 1.24fr 1fr 1fr;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    height: 57px;
+    justify-content: start;
+    padding-top: 3px;
+    gap: 3px;
+  }
+  #stage[data-view='home'] #bar #modes small {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.13;
+  }
+  #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
+    display: block;
+  }
+  #stage[data-view='home'] #bar #modes #mountainLabel {
+    line-height: 1.05;
+  }
+  #stage[data-view='home'] #bar #modes #dayDetail {
+    max-width: 7.1em;
+  }
+  #stage[data-view='home'] #bar #dayBtn.saved .resumeDay {
+    font-size: 0.84em;
+    display: block;
+  }
+  #stage[data-view='home'] #bar #dayBtn.saved {
+    gap: 0;
+    padding-top: 0;
+  }
+}
+@container (width <= 358px) {
+  #stage[data-view='home'] #bar #brand .mark {
+    width: 31px;
+  }
+  #stage[data-view='home'] #bar #brand small {
+    font-size: 9px;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    font-size: 11.5px;
+  }
+}
+
+/* En tablet y en horizontal corto se intercambian cifras y perfil. */
+@container (width < 1030px) or (height < 635px) or (aspect-ratio < 1.1) {
+  #stage[data-view='home'] #landing {
+    --bottom-gap: max(clamp(39px, 5cqh, 65px), calc(env(safe-area-inset-bottom) + 22px));
+    --action-size: clamp(48px, 7.4cqh, 64px);
+    --rail: 44px;
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: clamp(58px, min(7.5cqw, 11cqh), 95px);
+    margin: 0.06em 0 0.25em -0.03em;
+  }
+  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+    font-size: clamp(48px, min(6.7cqw, 10cqh), 87px);
+  }
+  #stage[data-view='home'] #landing #homeProfile {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #profileBtn {
+    grid-area: profile;
+    display: flex;
+    margin: 0 0 0 16px;
+    height: 44px;
+    width: 48px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+  #stage[data-view='home'] #landing #profileBtn[aria-expanded='true'] + #homeProfile {
+    display: block;
+    position: relative;
+    inset: auto;
+    height: 44px;
+    grid-area: stats;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+  }
+  #stage[data-view='home'] #landing #homeProfile .profileGraph {
+    margin: 0;
+    height: 44px;
+  }
+  #stage[data-view='home'] #landing #homeProfile .profileHead {
+    position: absolute;
+    bottom: calc(100% + 3px);
+  }
+  #stage[data-view='home'] #landing #homeProfile .profileFoot {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    right: 0;
+  }
+  #stage[data-view='home'] #landing #homeProfile .profileTitle,
+  #stage[data-view='home'] #landing #homeProfile .profileFoot span:not(.profileSlope) {
+    display: none;
+  }
+  #stage[data-view='home'] #landing:has(#profileBtn[aria-expanded='true']) #courseTitle {
+    position: static;
+    transform: scale(0.72);
+    transform-origin: left top;
+  }
+  #stage[data-view='home'] #homeProfile :is(.profileFoot, .profileRead) {
+    font-size: 11px;
+  }
+  #stage[data-view='home'] #landing:has(#profileBtn[aria-expanded='true']) .pisteFacts {
+    visibility: hidden;
+  }
+  #stage[data-view='home'] #landing .pisteFacts {
+    gap: 18px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div + div {
+    padding-left: 18px;
+  }
+  #stage[data-view='home'] #landing .pisteMap {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  #stage[data-view='home'] #landing #dragHint {
+    display: flex;
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    gap: 12px;
+    margin-top: clamp(15px, 3cqh, 28px);
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    width: 180px;
+    min-width: 0;
+    font-size: 19px;
+    padding-inline: 16px;
+    justify-content: space-between;
+  }
+  #stage[data-view='home'] #landing #playBtn kbd {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #coursesBtn {
+    gap: 8px;
+    font-size: 13px;
+  }
+  #stage[data-view='home'] #landing #tune {
+    padding-inline: 8px;
+    gap: 9px;
+    font-size: 14px;
+  }
+  #stage[data-view='home'] #landing #tune svg:last-of-type {
+    display: none;
+  }
+}
+@container (width < 900px) and (aspect-ratio >= 1.1) {
+  #stage[data-view='home'] #landing #levelLabel,
+  #stage[data-view='home'] #landing #coursesBtn i {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    width: 152px;
+  }
+}
+@container (width < 810px) and (aspect-ratio >= 1.1) {
+  #stage[data-view='home'] #landing #dragHint {
+    display: none;
+  }
+}
+/* En retrato el relieve ocupa todo el ancho y la salida queda bajo el pulgar. */
+@container (aspect-ratio < 1.1) or (width < 480px) {
+  #stage[data-view='home'] #fade {
+    background:
+      linear-gradient(180deg, #071d34ef, #123858c9 14%, #23649862 25%, transparent 42%),
+      linear-gradient(0deg, #02172afe 0, #041f35e8 20%, #061f35bb 32%, #0b2f4d0d 49%, transparent 62%);
+  }
+  #stage[data-view='home'] #landing {
+    --bottom-gap: max(34px, calc(env(safe-area-inset-bottom) + 25px));
+    --action-size: clamp(49px, 6.45cqh, 64px);
+    inset-inline: max(clamp(13px, 4.4cqw, 54px), env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #stage[data-view='home'] #landing .pisteInfo {
+    width: min(100%, 635px);
+    margin-inline: auto;
+    grid-template-areas: 'rail rail' 'name map' 'stats profile' 'play play';
+    grid-template-columns: minmax(0, 1fr) 54px;
+  }
+  #stage[data-view='home'] #landing .pisteRail {
+    width: 100%;
+    gap: clamp(5px, 1.6cqw, 16px);
+  }
+  #stage[data-view='home'] #landing #coursesBtn {
+    justify-content: center;
+    padding-inline: 8px;
+    flex: 1;
+    gap: clamp(5px, 1.75cqw, 14px);
+    font-size: clamp(12px, 3.4cqw, 15px);
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: clamp(48px, min(18.5cqw, 9.5cqh), 102px);
+    margin: 0.085em 0 0.25em -0.03em;
+  }
+  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+    font-size: clamp(37px, min(14cqw, 8.75cqh), 94px);
+  }
+  #stage[data-view='home'] #landing .pisteMap {
+    grid-area: map;
+    position: static;
+    justify-self: end;
+  }
+  #stage[data-view='home'] #landing #dragHint {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #profileBtn,
+  #stage[data-view='home'] #landing #routesBtn {
+    width: 52px;
+    height: 46px;
+    margin: 0;
+    justify-self: end;
+    background: #08233573;
+    border: 1px solid #fff4;
+    border-radius: 12px;
+    color: white;
+    font:
+      600 11px/1 Inter,
+      sans-serif;
+    flex-direction: column;
+    gap: 3px;
+  }
+  #stage[data-view='home']
+    #landing
+    :is(#profileBtn[aria-expanded='true'], #routesBtn[aria-pressed='true']) {
+    background: #ecf6ff;
+    color: var(--navy);
+  }
+  #stage[data-view='home'] #landing #routesBtn span {
+    font-size: 0;
+  }
+  #stage[data-view='home'] #landing #routesBtn span::before {
+    content: 'Trazados';
+    font-size: 10px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts {
+    width: min(100% - 13px, 417px);
+    justify-content: space-between;
+    gap: 7px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div {
+    gap: 5px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div + div {
+    padding: 0;
+    border: 0;
+  }
+  #stage[data-view='home'] #landing .pisteFacts b {
+    font-size: clamp(20px, 5.9cqw, 32px);
+  }
+  #stage[data-view='home'] #landing .pisteFacts span {
+    font-size: clamp(11px, 3.2cqw, 16px);
+  }
+  #stage[data-view='home'] #landing #profileBtn[aria-expanded='true'] + #homeProfile {
+    width: calc(100% - 15px);
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    width: 100%;
+    gap: clamp(8px, 3cqw, 25px);
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    flex: 1;
+    font-size: clamp(18px, 5cqw, 26px);
+    padding-inline: clamp(16px, 5cqw, 30px);
+  }
+  #stage[data-view='home'] #landing #tune {
+    padding-inline: 5px;
+    min-width: 42%;
+    gap: 9px;
+  }
+  #stage[data-view='home'] #landing #homeBest {
+    display: none;
+  }
+  #stage[data-view='home'] #credits {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #stage[data-view='home'] #endpoints .routepin span {
+    padding: 0.56em 0.7em;
+    font-size: 11px;
+  }
+}
+@container (width <= 414px) {
+  #stage[data-view='home'] #landing .pisteIndex span {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #coursesBtn svg {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #tune {
+    font-size: 13px;
+    gap: 7px;
+  }
+}
+@container (width <= 346px) {
+  #stage[data-view='home'] #landing .pisteIndex {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #coursesBtn {
+    padding-inline: 6px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    padding-inline: 14px;
+  }
+}
+@container (aspect-ratio < 1.1) and (height < 730px) {
+  #stage[data-view='home'] #landing {
+    --bottom-gap: max(24px, env(safe-area-inset-bottom));
+    --action-size: 46px;
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: clamp(42px, min(16cqw, 8.9cqh), 64px);
+    margin-block: 0.08em 0.19em;
+  }
+  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+    font-size: clamp(34px, min(13.45cqw, 8.2cqh), 63px);
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    margin-top: 13px;
+  }
+  #stage[data-view='home'] #fade {
+    background:
+      linear-gradient(to bottom, #071d34ef, #123858d7 17%, transparent 39%),
+      linear-gradient(to top, #02172afe 0, #041f35ea 22%, #061f35c9 36%, transparent 53%);
+  }
+  #stage[data-view='home'] #credits {
+    bottom: max(5px, env(safe-area-inset-bottom));
+    font-size: 8px;
+  }
+}
+
+@container (aspect-ratio < 1.1) and (height <= 555px) {
+  #stage[data-view='home'] #bar {
+    --bar-top: max(3px, env(safe-area-inset-top));
+    --tool-size: 34px;
+    gap: 0;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  #stage[data-view='home'] #landing {
+    --bottom-gap: max(18px, env(safe-area-inset-bottom));
+    --action-size: 44px;
+    --rail: 40px;
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    margin-top: 7px;
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: 38px;
+    margin-block: 0.03em 0.16em;
+  }
+  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+    font-size: 34px;
+  }
+}
+
+/* Teléfonos en horizontal. */
+@container (aspect-ratio >= 1.1) and (height <= 555px) {
+  #stage[data-view='home'] #bar {
+    --bar-top: max(5px, env(safe-area-inset-top));
+    --bar-side: max(9px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --tool-size: clamp(34px, 5cqw, 42px);
+    gap: 7px;
+  }
+  #stage[data-view='home'] #bar #brand .mark {
+    width: clamp(27px, 4.5cqw, 42px);
+  }
+  #stage[data-view='home'] #bar #brand span {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    font-size: clamp(11.5px, 1.85cqw, 15px);
+    gap: 3px;
+    padding: 0 2px;
+    height: 44px;
+  }
+  #stage[data-view='home'] #bar #modes button::before {
+    height: 2px;
+    bottom: 0;
+  }
+  #stage[data-view='home'] #bar #modes small {
+    font-size: 10.5px;
+  }
+  #stage[data-view='home'] #landing {
+    --rail: 42px;
+    --action-size: 44px;
+    --bottom-gap: max(20px, env(safe-area-inset-bottom));
+    inset-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: clamp(39px, 12.7cqh, 66px);
+    margin-block: 0.05em 0.22em;
+  }
+  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
+    font-size: clamp(36px, 11.4cqh, 55px);
+  }
+  #stage[data-view='home'] #landing .pisteRail {
+    gap: 5px;
+  }
+  #stage[data-view='home'] #landing #coursesBtn {
+    font-size: 12px;
+    padding-inline: 9px;
+    gap: 6px;
+  }
+  #stage[data-view='home'] #landing #coursesBtn #levelLabel,
+  #stage[data-view='home'] #landing #coursesBtn i {
+    display: none;
+  }
+  #stage[data-view='home'] #landing .pisteFacts {
+    gap: 13px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div {
+    gap: 4px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div + div {
+    padding-left: 13px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts b {
+    font-size: 20px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts span {
+    font-size: 11px;
+  }
+  #stage[data-view='home'] #landing #profileBtn {
+    width: 44px;
+    margin-left: 12px;
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    gap: 9px;
+    margin-top: 11px;
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    width: 141px;
+    font-size: 18px;
+  }
+  #stage[data-view='home'] #landing #tune {
+    font-size: 13px;
+    gap: 7px;
+    padding-inline: 4px;
+  }
+  #stage[data-view='home'] #landing #homeBest {
+    display: none;
+  }
+  #stage[data-view='home'] #credits {
+    bottom: 3px;
+    font-size: 8px;
+  }
+}
+@container (height <= 555px) and (width < 740px) {
+  #stage[data-view='home'] #bar #modes small {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes #dayBtn.saved .resumeDay {
+    display: block;
+  }
+  #stage[data-view='home'] #bar #helpBtn,
+  #stage[data-view='home'] #bar [data-action='records'] {
+    display: inline-flex;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    justify-content: center;
+  }
+}
+@container (height <= 555px) and (width < 600px) and (aspect-ratio >= 1.1) {
+  #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
+    display: inline;
+  }
+}
+@container (height <= 555px) and (width < 620px) {
+  #stage[data-view='home'] #landing .pisteIndex span {
+    display: none;
+  }
+  #stage[data-view='home'] #landing #coursesBtn {
+    padding-inline: 6px;
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    width: 122px;
+  }
+  #stage[data-view='home'] #landing #tune {
+    gap: 5px;
+    padding-inline: 0;
+  }
+  #stage[data-view='home'] #landing:has(#profileBtn[aria-expanded='true']) #courseTitle {
+    transform: scale(0.62);
+  }
+  #stage[data-view='home'] #landing #homeProfile .profileHead {
+    bottom: calc(100% + 1px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage.ready[data-view='home'] #summitName {
+    animation: alpineRise 0.85s cubic-bezier(0.16, 0.71, 0.24, 1) both;
+  }
+}
+@keyframes alpineRise {
+  from {
+    opacity: 0.25;
+    translate: -50% 12%;
+  }
+}
+
+@container (height <= 370px) and (aspect-ratio >= 1.1) {
+  #stage[data-view='home'] #landing {
+    --bottom-gap: 17px;
+    --rail: 38px;
+  }
+  #stage[data-view='home'] #landing #courseTitle {
+    font-size: clamp(34px, 11cqh, 42px);
+    margin-block: 0.08em 0.12em;
+  }
+  #stage[data-view='home'] #landing #playGroup {
+    margin-top: 8px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts {
+    gap: 9px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div + div {
+    padding-left: 9px;
+  }
+}
+
+@container (width < 480px) or (height <= 555px) {
+  #stage[data-view='home'] #landing #homeProfile .profileFoot {
+    display: none;
+  }
+}
+@container (width < 550px) and (height < 730px) {
+  #stage[data-view='home'] #endpoints .routepin b {
+    display: none;
+  }
+}
+@container (width < 550px) {
+  #stage[data-view='home'] #endpoints .routepin i {
+    width: 13px;
+  }
+}
+@container (width < 550px) and (aspect-ratio >= 1.1) {
+  #stage[data-view='home'] #bar {
+    gap: 4px;
+    --tool-size: 32px;
+    --bar-side: 6px;
+  }
+  #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
+    display: none;
+  }
+  #stage[data-view='home'] #bar #modes {
+    display: flex;
+    gap: 0;
+  }
+  #stage[data-view='home'] #bar #modes button {
+    font-size: 11px;
+    padding: 0 1px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts b {
+    font-size: 18px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts span {
+    font-size: 10px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts {
+    gap: 7px;
+  }
+  #stage[data-view='home'] #landing .pisteFacts > div + div {
+    padding-left: 7px;
+  }
+  #stage[data-view='home'] #landing #playBtn {
+    width: 102px;
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  #stage[data-view='home'] #landing #tune svg {
+    display: none;
+  }
+  #stage[data-view='home'] #endpoints .routepin span {
+    font-size: 11px;
+    padding: 0.56em 0.7em;
+  }
+}

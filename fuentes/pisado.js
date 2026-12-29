@@ -18,6 +18,7 @@ export function stamp(line, originX, originZ, w, h, band, rgba, err, saveWidth =
       x1 = Math.min(w, Math.ceil(Math.max(x, x + vx) + band));
     const z0 = Math.max(0, Math.floor(Math.min(z, z + vz) - band)),
       z1 = Math.min(h, Math.ceil(Math.max(z, z + vz) + band));
+    if (x1 <= x0 || z1 <= z0) continue;
     for (let i = z0; i < z1; i++)
       for (let m = x0; m < x1; m++) {
         const dx = m + 0.5 - x,

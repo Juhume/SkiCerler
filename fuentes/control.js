@@ -12,6 +12,28 @@ export function controls(a) {
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   };
   let previousTap = null;
+  // El esquí y la cámara leen la unión de las teclas físicas y los botones
+  // pulsados. Soltar un dedo no debe cancelar otro dedo ni el teclado.
+  function touched(code) {
+    for (const key of a.pressed.values()) if (key.dataset.key === code) return true;
+    return false;
+  }
+  function touchKey(e, key) {
+    const previous = a.pressed.get(e.pointerId);
+    if (previous === key) return;
+    if (key) {
+      a.pressed.set(e.pointerId, key);
+      a.keys.add(key.dataset.key);
+      key.classList.add('down');
+    } else a.pressed.delete(e.pointerId);
+    if (previous && !touched(previous.dataset.key)) {
+      if (!a.input.keyboard.has(previous.dataset.key)) a.keys.delete(previous.dataset.key);
+      previous.classList.remove('down');
+    }
+    const cancelJump = previous?.dataset.key === 'Space' && e.type !== 'pointerup';
+    a.input.capture(e, cancelJump);
+    a.dirty = true;
+  }
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' && !a.touch) {
@@ -23,35 +45,32 @@ export function controls(a) {
     if (key) {
       e.preventDefault();
       key.setPointerCapture(e.pointerId);
-      a.keys.add(key.dataset.key);
-      key.classList.add('down');
-      a.pressed.set(e.pointerId, key);
-      a.input.capture(e);
-      a.dirty = true;
+      touchKey(e, key);
     }
   });
-  function releaseKey(e) {
+  stage.addEventListener('pointermove', (e) => {
+    if (!a.pressed.size) return;
     const key = a.pressed.get(e.pointerId);
-    if (!key) return;
-    a.pressed.delete(e.pointerId);
-    if (![...a.pressed.values()].includes(key)) {
-      a.keys.delete(key.dataset.key);
-      key.classList.remove('down');
-    }
-    a.input.capture(e);
-    a.dirty = true;
-  }
+    const code = key?.dataset.key;
+    if (code !== 'ArrowLeft' && code !== 'ArrowRight') return;
+    // La captura sigue en la flecha inicial. Cambiar al entrar en la otra
+    // con un único evento, sin soltar el giro al cruzar el hueco.
+    const next = document.elementFromPoint(e.clientX, e.clientY)?.closest('button[data-key]');
+    const other = code === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    if (next?.dataset.key === other && next.parentElement === key.parentElement) touchKey(e, next);
+  });
   for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    stage.addEventListener(evt, releaseKey);
+    stage.addEventListener(evt, (e) => touchKey(e));
   canvas.addEventListener('pointerdown', (e) => {
     if (a.journey.active) return a.journey.down(canvas, e, local(e));
     if (a.view === 'race') return a.input.begin(canvas, e, local(e));
     a.hidePop();
     rig.interrupt();
     canvas.setPointerCapture(e.pointerId);
+    const p = local(e);
     drag.set(e.pointerId, {
-      ...local(e),
-      origin: local(e),
+      ...p,
+      origin: p,
       pan: e.button === 2 || e.button === 1 || e.shiftKey,
       ts: performance.now(),
     });
@@ -59,13 +78,21 @@ export function controls(a) {
     canvas.style.cursor = 'grabbing';
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (a.journey.active) return a.journey.move(e, local(e));
-    if (a.view === 'race') return a.input.move(e, local(e));
-    const p = local(e),
-      d = drag.get(e.pointerId);
+    // Solo consultar la geometría del escenario si se usan las coordenadas.
+    const steering = a.input.drag?.id === e.pointerId;
+    if (a.journey.active) {
+      if (!steering && a.journey.director.drag?.id !== e.pointerId) return a.journey.ui.show();
+      return a.journey.move(e, local(e));
+    }
+    if (a.view === 'race') {
+      if (steering) a.input.move(e, local(e));
+      return;
+    }
+    const d = drag.get(e.pointerId);
+    if (!d && (a.view !== 'explore' || a.watch.active || a.day.ride)) return;
+    const p = local(e);
     a.cursor = p;
     if (a.watch.active || a.day.ride) {
-      if (!d) return;
       if (a.day.ride) a.day.manual = true;
       else a.watch.manual = true;
     }
@@ -127,7 +154,6 @@ export function controls(a) {
     'wheel',
     (e) => {
       if (a.view === 'race') return;
-      const p = local(e);
       e.preventDefault();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
       if (a.journey.active) {
@@ -137,7 +163,10 @@ export function controls(a) {
       }
       if ((a.watch.active && a.watch.ride) || a.day.ride)
         rig.r = clamp(rig.r * Math.exp(delta * 0.00138), 0.55, 1.9);
-      else rig.wheel(delta, p.x, p.y);
+      else {
+        const p = local(e);
+        rig.wheel(delta, p.x, p.y);
+      }
       a.dirty = true;
     },
     { passive: false }
@@ -194,26 +223,17 @@ export function controls(a) {
     if (t.session) {
       a.freeSki = t.session === 'free';
       a.saveOptions();
+      const { panel } = a.dialog;
+      const expanded = panel.querySelector('.prefs')?.open;
+      const top = panel.scrollTop;
       a.dialog.show('settings');
+      panel.querySelector('.prefs').open = expanded;
+      panel.scrollTop = top;
+      panel.querySelector('[data-session="' + t.session + '"]').focus({ preventScroll: true });
     }
-    if (t.difficulty) {
-      a.mode = t.difficulty;
-      a.saveOptions();
-      a.dialog.show(a.dialog.opened);
-    }
-    if (t.snow) {
-      a.surface = t.snow;
-      a.saveOptions();
-      a.dialog.show(a.dialog.opened);
-    }
-    if (t.camera) {
-      a.chase = t.camera === 'chase';
-      a.preloadStart();
-      a.saveOptions();
-      a.dialog.show(a.dialog.opened);
-      a.resetCamera = true;
-      a.dirty = true;
-    }
+    if (t.difficulty) a.dialog.choose('difficulty', t.difficulty);
+    if (t.snow) a.dialog.choose('snow', t.snow);
+    if (t.camera) a.dialog.choose('camera', t.camera);
   });
   stage.addEventListener('change', (e) => {
     if (e.target === a.homeProfile.slider) return;
@@ -266,7 +286,11 @@ export function controls(a) {
       e.metaKey ||
       ((e.target.tagName === 'SELECT' || e.target.type === 'range') &&
         !['Escape', 'Tab', 'KeyT'].includes(e.code) &&
-        !(e.target === a.homeProfile.slider && ['Enter', 'KeyJ', 'KeyL', 'KeyM'].includes(e.code)) &&
+        !(e.target.id === 'openStop' && e.code === 'KeyB') &&
+        !(
+          e.target === a.homeProfile.slider &&
+          ['Enter', 'KeyJ', 'KeyL', 'KeyM', 'KeyB', 'KeyG', 'Digit1'].includes(e.code)
+        ) &&
         !(a.photo.active && e.target.matches('[data-light]') && ['KeyV', 'KeyP'].includes(e.code)))
     )
       return;
@@ -305,7 +329,8 @@ export function controls(a) {
     }
     if (a.photo.active) return a.photo.key(e);
     if (a.watch.active) return a.watch.key(e);
-    if (a.day.active && a.day.key(e)) return;
+    if ((a.day.active || a.day.ride) && a.day.key(e)) return;
+    if (a.mountain.key(e)) return;
     if (code === 'KeyJ' && !a.dialog.opened && !a.day.active && a.view !== 'race') {
       e.preventDefault();
       if (!e.repeat) a.action('day');
@@ -336,7 +361,10 @@ export function controls(a) {
       if (!e.repeat) {
         a.freeSki = !a.freeSki;
         a.saveOptions();
-        a.message(a.freeSki ? 'Esquí libre · Sin puertas ni reloj' : 'Contrarreloj · Cruza las puertas');
+        a.message(
+          (a.freeSki ? 'Esquí libre' : 'Contrarreloj') +
+            (a.mode === 'guia' ? ' · Con guía' : ' · Sin ayudas')
+        );
       }
       e.preventDefault();
       return;
@@ -345,6 +373,7 @@ export function controls(a) {
     if (special.has(code)) {
       e.preventDefault();
       if (e.repeat && a.view === 'race') return;
+      a.input.keyboard.add(code);
       a.keys.add(code);
       if (!e.repeat) a.input.capture(e);
       a.dirty = true;
@@ -379,7 +408,8 @@ export function controls(a) {
   }
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', (e) => {
-    a.keys.delete(e.code);
+    a.input.keyboard.delete(e.code);
+    if (!touched(e.code)) a.keys.delete(e.code);
     if (special.has(e.code)) a.input.capture(e);
     a.dirty = true;
   });

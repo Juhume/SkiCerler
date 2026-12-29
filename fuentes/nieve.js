@@ -15,3 +15,25 @@ export function gridFor([x, z, x1, z1], size, blocks) {
     }
   return { x, z, w, l, step: 1, values };
 }
+
+// Fuera de una ruta no hay un rectángulo pequeño que contenga todas las
+// bajadas. Mantener la precisión de origen (1/64 m) y solo las teselas
+// existentes. Un índice cero indica que en ese punto se usa el MDT base.
+export async function openGrid(blocks, cooperative = false) {
+  const keys = Object.keys(blocks);
+  const index = new Uint16Array(64 * 64);
+  const bases = new Float32Array(keys.length);
+  const size = 129 * 129;
+  const values = new Uint16Array(keys.length * size);
+  for (let i = 0; i < keys.length; i++) {
+    const [x, z] = keys[i].split(',').map(Number);
+    const [base, text] = blocks[keys[i]];
+    if (x % 128 || z % 128 || Math.max(Math.abs(x), Math.abs(z)) >= 4096)
+      throw Error('Tesela fuera del dominio de Cerler');
+    index[32 + (x >> 7) + (32 + (z >> 7)) * 64] = i + 1;
+    bases[i] = base;
+    inflate(text, 129, 0, 1, 129, values.subarray(i * size, (i + 1) * size));
+    if (cooperative && i % 24 === 23) await new Promise((ok) => setTimeout(ok, 0));
+  }
+  return { values, bases, index };
+}

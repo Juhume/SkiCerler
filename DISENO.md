@@ -8,6 +8,10 @@ Para conocer la montaña, la portada muestra Cogulla con el relieve y la trazada
 
 En la meta aparecen los tres parciales, la velocidad máxima, el salto más largo y el resultado de las puertas. Saltarse una añade dos segundos. Volver a pista cuesta tres. Cada fallo deja margen para recuperar en la misma partida.
 
+La [portada](fuentes/vuelo.js) encaja el rótulo de Cerler detrás de la cresta del terreno. El vuelo se puede cortar con la primera interacción. Si el navegador pide menos movimiento, se abre directamente el encuadre final. **Ver trazados** despliega la red para situar la pista. Los nombres se colocan donde dejan libres el relieve de referencia, los controles y las etiquetas de salida y meta.
+
+Al llegar, [los parciales](fuentes/parciales.js) conservan por separado la mejor duración de cada tercio de una carrera limpia. La carrera más rápida conserva su propia repetición. Si falta una puerta se propone practicarla. Si todas han entrado y hay margen en un parcial, el objetivo recorta hasta medio segundo de la mayor pérdida respecto a tu mejor tramo. La consulta de otras categorías en **Mis marcas** mantiene la configuración de la próxima salida hasta que elijas competir.
+
 **Practicar** recupera el estado físico de entrada a la puerta elegida. Conserva la velocidad, la posición, la dirección, la inclinación, la flexión, la carga y, si corresponde, el vuelo. La silueta azul reproduce el intento original. La práctica termina al cruzar la puerta y permite repetir el giro enseguida. La marca de carrera permanece intacta. Después se puede intentar una bajada completa con lo aprendido.
 
 En cada pista se guardan por separado las mejores marcas con y sin asistencia y sobre nieve pisada, dura o suelta. Se puede competir contra la propia trayectoria y ver la diferencia de tiempo al pasar por el mismo punto. La barra de progreso indica dónde van los dos esquiadores. La comparación numérica incluye las penalizaciones. El rival reproduce el movimiento en tiempo de pista. Las marcas de la física anterior siguen visibles con su propia etiqueta.
@@ -50,6 +54,16 @@ Los 960 bloques de 128 m de lado comparten los nodos de borde. La nieve procede 
 
 En WebGL 2, el detalle de pisado de todos los ramales comparte una textura de 320 × 320 × 4 bytes, unos 400 KiB. La ventana se desplaza en pasos de 96 m. En CPU se actualiza una ventana del mismo tamaño cada 128 m para respetar la capacidad del campo de distancias de WebAssembly. El detalle lejano procede de la cobertura general y la física conserva todo el terreno de la bajada, independientemente de la resolución de pantalla.
 
+## Montaña libre
+
+En [el mapa](fuentes/atlas.js) puedes partir de una de las quince zonas o tocar la ladera. El [punto de salida](fuentes/libre.js) apunta en el sentido de la pista o hacia la máxima pendiente local. Con un obstáculo delante se busca un pasillo de seis metros en un radio de hasta 28 m. En un embarque se empieza en reposo. Durante la primera selección se prepara el terreno de la vista elegida en los huecos de tiempo del navegador.
+
+El jugador puede abandonar cualquier eje. El buscador localiza los tramos cercanos en celdas de 128 m. Una franja de ocho metros alrededor del borde estimado interpola los parámetros de nieve hasta la nieve suelta. Las 960 teselas de la [capa de nieve](fuentes/nieve_abierta.js) comparten el relieve de contacto y el de dibujo. En los 24 m junto a un borde sin vecina se mezclan las cotas con el modelo general. Las discrepancias de nieve real se deben contrastar en invierno.
+
+El [tráfico](fuentes/grupo.js) distribuye 219 esquiadores virtuales en 25 recorridos. Se consultan las posiciones próximas al jugador y se pueden desactivar los acompañantes. Al chocar o alcanzar el borde del recorte, se recupera una posición anterior de apoyo, habitualmente entre nueve y dieciocho metros atrás. La distancia esquiada excluye ese traslado. La huella y la serie de virajes orientan a quien vuelve a abrir el mapa.
+
+La flecha de remonte marca el rumbo directo al embarque. A un máximo de 88 m, con los esquís en el suelo y a 4 m/s o menos, se habilita el acceso a la silla. El radio cubre las explanadas de llegada del modelo. El trayecto se suma al recuento al llegar arriba. La [ruta opcional de Gallinero a El Molino](fuentes/valle.js) señala cinco pasos. Con los mismos mandos, la posición y la velocidad son idénticas con y sin indicaciones. [Cómo se contrastó el trazado](AVANCE.md#4--cuánto-mide-la-ruta-al-valle).
+
 ## Qué vuelve difícil una pista
 
 La dificultad es el margen disponible para elegir una trayectoria y corregirla. En una curva que empieza a 30 m, a 36 km/h hay tres segundos para prepararse. A 72 km/h hay uno y medio. Si el radio es 25 m, la aceleración lateral necesaria aumenta de 4 a 16 m/s². En el modelo del juego ese segundo giro ya exige reducir velocidad o abrir la curva.
@@ -65,11 +79,13 @@ Las cuatro bajadas comparten gravedad, resistencia del aire, fricción y límite
 
 Labert tiene más desnivel y longitud que Cogulla. Sus máximas inclinaciones medias en una ventana horizontal de 50 m solo difieren en 0,4°. En el tramo final de Labert, varias puertas están separadas por unos 130 m. En Cogulla esa separación ronda los 90 m y hay menos margen lateral. En la combinación de Marmotas se reduce a 53–56 m, con unos 9,4 m de abertura. A 72 km/h sobre una superficie plana, 54 m se recorren en 2,7 s. Con pendiente cambia la relación entre velocidad sobre la nieve y distancia horizontal.
 
-Esas puertas, las balizas y la recuperación a 35 m del eje son reglas del juego. En Cerler todavía hace falta verificar anchuras útiles, cruces, peraltes, obstáculos, visibilidad y bordes de nieve. Los colores proceden de los ejes de referencia de OpenStreetMap. Los perfiles permiten estudiar los tramos sin atribuirles una clasificación oficial nueva.
+Esas puertas, las balizas y la recuperación a 35 m del eje en los circuitos son reglas del juego. En Cerler todavía hace falta verificar anchuras útiles, cruces, peraltes, obstáculos, visibilidad y bordes de nieve. Los colores combinan los ejes de OpenStreetMap con el [inventario de dificultades](datos/inventario.json). La [revisión de los tres sectores](AVANCE.md#5--qué-cubre-cada-sector) explica qué nombres siguen en duda.
 
 ### Cuánto ayudan los controles
 
 **Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
+
+En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
 
 Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre nieve pisada. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
 
@@ -78,9 +94,9 @@ Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición f
 | Guía sola, sin tocar los controles | 4/5 | 8/13 | 6/14 | 3/17 |
 | Guía con giros y frenadas | 5/5 | 13/13 | 14/14 | 17/17 |
 | Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 17/17 |
-| Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 15/17 |
+| Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 13/17 |
 
-Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 15 de 17 sobre pisada y 13 de 17 en las otras dos condiciones. En pisada tarda 64,45 s y suma 4 s por fallos. Los 68,45 s finales mejoran los 73,28 s de la bajada limpia de referencia. El ensayo muestra que se puede ganar tiempo arriesgando y que merece la pena comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 13 de 17 sobre pisada, 12 sobre dura y 13 sobre suelta. En pisada tarda 64,87 s y suma 8 s por fallos. Los 72,87 s finales mejoran los 73,25 s de la bajada manual limpia de referencia. Sigue siendo posible ganar tiempo arriesgando. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
 
 Las referencias para proponer el siguiente objetivo son 20 s, 1 min 38 s, 1 min 15 s y 1 min 14 s. Son metas provisionales de diseño. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
 
@@ -223,6 +239,8 @@ El [vestuario de los visitantes](fuentes/vestuario.js) combina dos cortes de cha
 El [esquiador](fuentes/esquiador.js) resuelve botas, rodillas, pelvis, hombros, codos y manos con la postura de la simulación. El [equipo](fuentes/equipo.js) se modela por secciones y se coloca en el sistema local de cada miembro. Conserva los refuerzos, los puños, las fijaciones, las hebillas, el casco y las correas al pasar de erguido a agachado. En primera persona se estabilizan los brazos respecto a la mirada y se conservan las espátulas visibles. En seguimiento se aprecia la inclinación y la descarga de la pierna interior.
 
 El [modo foto](fuentes/foto.js) encuadra los 17 puntos de la postura actual y detiene el reloj. El casco, la tela, los bastones y las lentes tienen acabados distintos. El horizonte reflejado en la máscara se estima con el terreno del juego. En WebGL, la sombra del cuerpo se genera cerca de los esquís con una resolución distinta de la usada para los elementos de la estación. Las partículas de nieve continúan en el aire tras la salida del canto.
+
+En las dos cámaras y en la foto, la [sombra](fuentes/sombras.js) parte de la misma malla articulada de cuerpo entero. En primera persona solo se ven algunas piezas del equipo, pero el cuerpo entero sigue tapando la luz. La alternativa de CPU rasteriza los triángulos con WebAssembly y conserva un cálculo equivalente en JavaScript. Al orbitar una foto se puede reutilizar la proyección mientras se mantengan la pose y la iluminación.
 
 [La posición solar](herramientas/sol.py) se calcula para el 10 de marzo de 2026 con las [ecuaciones de NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF), la longitud local y la convergencia de la proyección UTM. Los tres instantes son las 09:40, las 14:00 y las 17:25 en hora peninsular. El cielo cubierto se basa en el segundo instante con luz directa atenuada. Se [precalculan](herramientas/iluminacion.py) la sombra de las montañas y la exposición al cielo. Las sombras móviles, la neblina y las características de los materiales se resuelven durante el juego.
 

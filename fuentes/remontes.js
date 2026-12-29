@@ -316,16 +316,15 @@ export class HaulRope {
     const b = this.spans[lo];
     return this.point(b, (k - b.progress) / b.interval);
   }
-  point(b, t) {
-    return {
-      x: b.p.x + b.dx * t,
-      y: mix(b.y0, b.y1, t),
-      z: b.p.z + b.dz * t,
-      yaw: b.heading + b.turnBy * t,
-      pitch: this.suspension?.at(b.progress + t * b.interval) ?? 0,
-      up: b.up,
-      turn: b.turn,
-    };
+  point(b, t, p = {}) {
+    p.x = b.p.x + b.dx * t;
+    p.y = mix(b.y0, b.y1, t);
+    p.z = b.p.z + b.dz * t;
+    p.yaw = b.heading + b.turnBy * t;
+    p.pitch = this.suspension?.at(b.progress + t * b.interval) ?? 0;
+    p.up = b.up;
+    p.turn = b.turn;
+    return p;
   }
 }
 
@@ -632,6 +631,7 @@ export class SkiLifts {
     this.wheels = [];
     this.rollers = [];
     this.visible = [];
+    this.carrierPose = {};
     for (const l of this.lines) {
       l.visible = [];
       if (!l.data.seats) {
@@ -935,16 +935,20 @@ export class SkiLifts {
     if (l.lower) transfer(w, l.lower, phase);
     if (l.upper) transfer(w, l.upper, phase);
     const step = l.spacing;
-    const offset = phase - Math.floor(phase / step) * step;
+    const first = Math.floor(phase / step);
+    const offset = phase - first * step;
     const platter = l.data.kind === 'platter';
+    let distant;
     for (const b of l.visible) {
       const d = b.range;
       const j = Math.ceil((b.progress - offset) / step);
       const distance = offset + j * step;
       if (distance >= b.until) continue;
-      const index = mod(j - Math.floor(phase / step), l.amount);
+      const index = mod(j - first, l.amount);
       const t = (distance - b.progress) / b.interval;
-      const p = l.point(b, t);
+      // El lote copia los valores antes de pasar al siguiente vehículo.
+      // La cámara y el embarque siguen recibiendo posiciones independientes.
+      const p = l.point(b, t, this.carrierPose);
       const { x, y, z, yaw } = p;
       const level = d < this.fine ? 0 : d < this.mid ? 1 : 2;
       const selected = w.state.chair?.id === l.data.id && index === 0 && b.up && !b.turn;
@@ -1014,15 +1018,16 @@ export class SkiLifts {
         }
         w.stats.chairs3d++;
       } else {
-        const key = 'silla' + n + '-' + level + '-' + occupants + platter + '-' + (occupants ? palette : 0);
+        // En el nivel lejano la línea comparte una malla sin ocupantes.
+        // Los pasajeros de la silla seleccionada se colocan por separado.
+        let cabin = level === 2 ? distant : null;
+        if (!cabin) {
+          const key =
+            'silla' + n + '-' + level + '-' + occupants + platter + '-' + (occupants ? palette : 0);
+          cabin = g.use(key, () => vehicle(n, level, occupants, platter, palette), 24, level !== 2, true);
+          if (level === 2) distant = cabin;
+        }
         const length = n ? 1 : b.up && !b.turn ? 0.76 : 0.53;
-        const cabin = g.use(
-          key,
-          () => vehicle(n, level, occupants, platter, palette),
-          24,
-          level !== 2,
-          true
-        );
         if (n) cabin.hinge(x, y, z, yaw, pitch, d);
         else cabin.add(x, y, z, yaw, 1, length, 1, 0, 1, d);
       }

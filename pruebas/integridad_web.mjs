@@ -6,6 +6,7 @@ import { inflateSync } from 'node:zlib';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { classify } from '../herramientas/inventario.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
@@ -44,6 +45,11 @@ const images = ['light', 'cover', 'horizon', 'pines', 'map'];
 for (const key of images) initial[key] = uri(initial[key]);
 for (const key of Object.keys(initial.materials)) initial.materials[key] = uri(initial.materials[key]);
 compare('la estación de inicio', local, initial);
+compare(
+  'los trazados y las dificultades',
+  classify(JSON.parse(fs.readFileSync(resolve(root, 'datos/referencias.json'))).paths),
+  initial.paths
+);
 assert.ok(web(initial.music).equals(old(local.music)), 'Música opcional de Travesía');
 const terrain = { layers: decode(urls.url), light: uri(urls.light), map: uri(urls.map) };
 compare('las tres mallas de relieve, luz y mapa', payload('base', 'cerlerBase'), terrain);

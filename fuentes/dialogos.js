@@ -7,11 +7,16 @@ import { turnGoal } from './reto.js';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
-const tips = {
-  guia: 'Te ayuda a seguir el eje de la pista y a moderar la velocidad. Dirige los esquís hacia cada puerta. Cada fallo añade 2 s.',
-  libre:
-    'Tú decides la trayectoria y la frenada. Los esquís conservan la inercia. Empieza a girar antes de la puerta. Cada fallo añade 2 s.',
-};
+function tip(a) {
+  const guide = a.mode === 'guia';
+  const assist = guide
+    ? 'La guía corrige el rumbo y frena en curva o desde unos 79 km/h en recta.'
+    : 'Tú controlas el giro y la frenada. Anticipa las curvas para conservar el agarre.';
+  if (a.freeSki) return assist;
+  return (
+    assist + (guide ? ' Tú buscas las puertas. Cada fallo suma 2 s.' : ' Cada puerta perdida suma 2 s.')
+  );
+}
 const keys = (values) =>
   values
     .split(' ')
@@ -25,9 +30,38 @@ export class Dialogs {
     this.opened = null;
     this.icon = app.data.icons;
   }
+  choose(kind, value) {
+    const a = this.app;
+    if (this.opened === 'records') {
+      const { mode, surface } = this.category;
+      this.category = a.category(kind === 'difficulty' ? value : mode, kind === 'snow' ? value : surface);
+      this.show('records');
+      this.panel.querySelector('[data-' + kind + '="' + value + '"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (kind === 'difficulty') a.mode = value;
+    if (kind === 'snow') a.surface = value;
+    if (kind === 'camera') {
+      a.chase = value === 'chase';
+      a.preloadStart();
+      a.resetCamera = a.dirty = true;
+    }
+    a.saveOptions();
+    for (const button of this.panel.querySelectorAll('[data-' + kind + ']')) {
+      const selected = button.dataset[kind] === value;
+      button.classList.toggle('chosen', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    if (this.opened === 'settings') {
+      if (kind === 'difficulty') this.panel.querySelector('#guideTip').textContent = tip(a);
+      if (kind === 'snow') this.panel.querySelector('#snowTip').textContent = SNOWS[value].detail + '.';
+    }
+  }
   show(name) {
     const a = this.app,
       i = this.icon;
+    if (name === 'records' && this.opened !== 'records') this.category = a.category(a.mode, a.surface);
+    const selection = name === 'records' ? this.category : a;
     const btn = (act, t, icon = '', kind = 'secondary') =>
       '<button class="' + kind + '" data-action="' + act + '">' + (i[icon] || '') + t + '</button>';
     const row = (left, right) =>
@@ -80,12 +114,12 @@ export class Dialogs {
         ['guia', 'Con guía'],
         ['libre', 'Sin ayudas'],
       ],
-      a.mode,
+      selection.mode,
       'difficulty'
     );
     const snow = choice(
       Object.entries(SNOWS).map(([id, obj]) => [id, obj.name]),
-      a.surface,
+      selection.surface,
       'snow'
     );
     const condition = SNOWS[a.surface];
@@ -121,14 +155,13 @@ export class Dialogs {
               'ghost',
               a.run?.drill && name === 'pause' ? 'Ver mi intento original' : 'Ver mi mejor bajada',
               a.ghostEnabled
-            ) + setting('line', 'Línea de referencia', a.guide)) +
+            ) + setting('line', 'Línea de referencia visual', a.guide)) +
         (vibration ? setting('vibration', 'Vibración del mando', a.vibration) : '')
       );
     };
     const iconButton = (text, action) =>
       '<button data-action="' + action + '" class="smallLink">' + text + i.ChevronRight + '</button>';
-    const best = a.best,
-      course = a.course.def;
+    const course = a.course.def;
     const controlBlocks = () => {
       if (a.touch)
         return (
@@ -139,6 +172,9 @@ export class Dialogs {
           row('Mover la cámara', 'Arrastra con un dedo') +
           row('Acercar y desplazar', 'Dos dedos') +
           row('Caminar o volar', 'Palanca izquierda') +
+          '<h3>Montaña libre</h3>' +
+          row('Mapa', 'Toca el nombre de la pista') +
+          row('Telesilla', 'Frena junto al embarque y toca Subir') +
           '<h3>Jornada</h3>' +
           row('Elegir ramal', 'Toca el nombre en el cruce') +
           row('Mirar desde la silla', 'Arrastra con un dedo') +
@@ -156,6 +192,10 @@ export class Dialogs {
         row('Control gradual', 'Arrastra en la nieve') +
         row('Girar · frenar · agacharse', 'Palanca izq. · LT · RT') +
         row('Saltar · cámara · pausa', 'A · X · Menú') +
+        '<h3>Montaña libre</h3>' +
+        row('Entrar · abrir o cerrar mapa', keys('B')) +
+        row('Subir al frenar en la base', keys('E') + ' o LB · RB') +
+        row('En la silla con mando', 'X cámara · RB velocidad · Y llegada · B volver') +
         '<h3>Jornada</h3>' +
         row('Entrar · ver resumen', keys('J')) +
         row('Elegir y salir', keys('↑ ↓') + ' · ' + keys('Enter')) +
@@ -180,6 +220,11 @@ export class Dialogs {
       eyebrow = '',
       headerAction = '',
       close = 'dismiss';
+    if (name === 'mountain') {
+      eyebrow = 'Cerler · Sin ayudas';
+      title = 'Montaña libre';
+      content = a.mountain.panel();
+    }
     if (name === 'daySettings') {
       title = 'En pista';
       eyebrow = 'Un día en Cerler';
@@ -313,17 +358,13 @@ export class Dialogs {
         (a.freeSki
           ? '<p class="detail">Baja sin puertas ni cronómetro. Si chocas, volverás al centro de la pista.</p>'
           : '') +
-        '<h3>Dirección</h3>' +
+        '<h3>Giro y frenada</h3>' +
         difficulty +
-        '<p class="detail">' +
-        (a.freeSki
-          ? a.mode === 'guia'
-            ? 'Recibes ayuda para seguir el eje de la pista y moderar la velocidad.'
-            : 'Tú controlas la dirección y el frenado.'
-          : tips[a.mode]) +
+        '<p class="detail" id="guideTip">' +
+        tip(a) +
         '</p></div><div><h3>Nieve</h3>' +
         snow +
-        '<p class="detail">' +
+        '<p class="detail" id="snowTip">' +
         condition.detail +
         '.</p><h3>Cámara</h3>' +
         camera +
@@ -336,14 +377,15 @@ export class Dialogs {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
       content = difficulty + snow;
-      const series = !a.day.active && a.showTurns && a.bestSeries >= 2;
+      const { record: best, turns, prior, rolling, legacy: previous } = this.category;
+      const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
       if (series)
         content +=
           '<h3>Esquí libre</h3><p>Mejor serie · ' +
-          a.bestSeries +
+          turns +
           ' virajes. Intenta enlazar ' +
-          turnGoal(a.bestSeries) +
+          turnGoal(turns) +
           ' en la próxima bajada.</p>' +
           (replay ? btn('play', 'Superar mi serie', 'Play', 'primary') : '') +
           '<h3>Contrarreloj</h3>';
@@ -360,19 +402,16 @@ export class Dialogs {
           '<p>Completa ' +
           course.name +
           ' para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.</p>';
-      const prior = a.priorPhysics;
       if (Number.isFinite(prior))
         content +=
           '<p class="fine">Física anterior · ' +
           raceTime(prior) +
           '. Conservamos tu marca anterior por separado porque ha cambiado la física de los giros.</p>';
-      const rolling = a.rollingStart;
       if (Number.isFinite(rolling))
         content +=
           '<p class="fine">Salida lanzada · ' +
           raceTime(rolling) +
           '. Conservarás este tiempo aparte de los intentos desde parado.</p>';
-      const previous = a.legacy;
       if (Number.isFinite(previous))
         content +=
           '<p class="fine">Versión anterior · ' +
@@ -434,17 +473,26 @@ export class Dialogs {
         course.name +
         (a.run.drill ? ' · Práctica' : '') +
         ' · ' +
-        condition.name +
+        a.run.condition.name +
         ' · ' +
-        (a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
+        (a.mountain?.active ? 'Sin ayudas' : a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
       close = 'resume';
       content =
         btn('resume', 'Continuar', 'Play', 'primary') +
+        (a.mountain?.active ? btn('mountain', 'Mapa de la estación', 'MountainSnow') : '') +
         btn('photo', 'Modo foto', 'Camera') +
         btn('restart', a.run.drill ? 'Repetir giro' : 'Reiniciar', 'RotateCcw') +
         (a.run.drill
           ? btn('summary', 'Volver al resultado', 'Trophy')
-          : btn('recover', a.run.freeSki ? 'Volver a pista' : 'Volver a pista · +3 s', 'Navigation2')) +
+          : btn(
+              'recover',
+              a.mountain?.active
+                ? 'Retroceder unos metros'
+                : a.run.freeSki
+                  ? 'Volver a pista'
+                  : 'Volver a pista · +3 s',
+              'Navigation2'
+            )) +
         '<h3>Cámara</h3>' +
         camera +
         preferences() +
@@ -528,35 +576,54 @@ export class Dialogs {
         btn('home', 'Volver al inicio', 'Home');
     } else if (name === 'finish') {
       const res = a.last,
-        prev = a.previous;
-      const record = !prev || res.time < prev.time;
+        prev = a.previous,
+        report = a.splitReport;
       eyebrow =
         course.name + ' · ' + condition.name + ' · ' + (a.mode === 'guia' ? 'Con guía' : 'Sin ayudas');
-      title = record ? (prev ? '¡Nueva mejor marca!' : '¡Primera bajada!') : '¡Meta!';
+      title = report?.times && !report.gains ? '¡Primera bajada limpia!' : '¡Meta!';
+      if (prev && !res.penalty && res.time < prev.time) title = '¡Nueva mejor marca!';
       close = 'home';
       const delta = prev ? res.time - prev.time : 0;
+      const gain = report?.gains ? Math.max(...report.gains) : 0;
+      const note = res.penalty
+        ? '<p>' + raceTime(res.clock) + ' en pista + ' + res.penalty + ' s de penalización.</p>'
+        : gain > 0
+          ? '<p class="positive">Has mejorado «' +
+            course.sections[report.gains.indexOf(gain)] +
+            '» en ' +
+            (gain / 100).toFixed(2).replace('.', ',') +
+            ' s.</p>'
+          : '';
       content =
-        '<div class="bigTime">' +
+        '<div class="raceFinish"><div id="finishTime"><div class="bigTime">' +
         raceTime(res.time) +
         (prev
-          ? '<small class="' + (delta < 0 ? 'positive' : 'negative') + '">' + deltaTime(delta) + '</small>'
+          ? '<small class="' +
+            (delta < 0 && !res.penalty ? 'positive' : delta > 0 ? 'negative' : '') +
+            '">' +
+            deltaTime(delta) +
+            '<span>frente a tu marca</span></small>'
           : '') +
         '</div>' +
-        '<p>' +
-        raceTime(res.clock) +
-        ' en pista' +
-        (res.penalty ? ' + ' + res.penalty + ' s de penalización.' : ' · Sin penalizaciones.') +
-        '</p>' +
+        note +
+        '</div>' +
+        this.advice(report?.goal) +
+        '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
+        i.RotateCcw +
+        'Repetir bajada</button>' +
+        this.training(report?.goal.gate) +
+        this.splits(res, report) +
         this.stats(res) +
-        this.splits(res, prev) +
-        this.advice(res, prev) +
-        btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
-        this.training() +
+        (report?.saved === false
+          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
+          : '') +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
-        btn('home', 'Volver al inicio', 'Home');
+        btn('home', 'Volver al inicio', 'Home') +
+        '</div>';
     }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
+    this.panel.classList.toggle('mountainSheet', name === 'mountain');
     this.panel.innerHTML =
       '<header><div>' +
       (eyebrow ? '<div class="eyebrow">' + eyebrow + '</div>' : '') +
@@ -592,42 +659,55 @@ export class Dialogs {
       ' m</b><span>Mejor salto</span></div></div>'
     );
   }
-  splits(r, p) {
-    return this.app.course.def.sections
-      .map((text, n) => {
-        const delta = p ? split(r.splits, n) - split(p.splits, n) : 0;
+  splits(r, report) {
+    const sections = this.app.course.def.sections;
+    if (report?.gains) {
+      const rows = sections.map((text, n) => {
+        const gain = report.gains[n];
+        const best =
+          gain > 0
+            ? '<span class="positive">Nuevo</span>'
+            : gain === 0
+              ? 'Igualado'
+              : raceTime(report.best[n] / 100);
         return (
+          '<tr><th scope="row">' +
+          text +
+          '</th><td>' +
+          raceTime(report.times[n] / 100) +
+          '</td><td>' +
+          best +
+          '</td></tr>'
+        );
+      });
+      return (
+        '<table class="splitTimes"><thead><tr><th scope="col">Tramo</th>' +
+        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th></tr></thead><tbody>' +
+        rows.join('') +
+        '</tbody></table>'
+      );
+    }
+    return sections
+      .map(
+        (text, n) =>
           '<div class="splitRow"><span>' +
           text +
           '</span><small>' +
-          raceTime(split(r.splits, n)) +
-          '</small>' +
-          (p
-            ? '<small class="' +
-              (delta < 0 ? 'positive' : 'negative') +
-              '">' +
-              deltaTime(delta) +
-              '</small>'
-            : '<small>' + speedText(r.speeds[n]) + ' km/h</small>') +
-          '</div>'
-        );
-      })
+          raceTime(report?.times ? report.times[n] / 100 : split(r.splits, n)) +
+          '</small><small>' +
+          speedText(r.speeds[n]) +
+          ' km/h</small></div>'
+      )
       .join('');
   }
-  training() {
+  training(recommended) {
     const s = this.app.finishedRun;
     if (!s?.outcomes.length) return '';
     const options = s.outcomes
       .map((o, i) => {
         const label = 'Puerta ' + (i + 1) + (o.ok ? '' : ' · Fallo');
         return (
-          '<option value="' +
-          i +
-          '" ' +
-          (i === this.recommended ? 'selected' : '') +
-          '>' +
-          label +
-          '</option>'
+          '<option value="' + i + '" ' + (i === recommended ? 'selected' : '') + '>' + label + '</option>'
         );
       })
       .join('');
@@ -639,80 +719,44 @@ export class Dialogs {
       'Practicar</button></div>'
     );
   }
-  advice(r, p) {
-    const { sections: sectors, target: limit, gates } = this.app.course.def;
-    const total = gates.length,
-      goal = Math.ceil(total * 0.7);
-    const s = this.app.finishedRun;
-    const missed = s.outcomes.findIndex((o) => !o.ok);
-    const closest = s.outcomes.map((o, i) => Math.abs(o.gap) / gates[i][2]);
-    this.recommended = closest.indexOf(Math.max(...closest));
-    let msg = 'Tu mejor bajada queda disponible como rival en este navegador.';
-    if (p) {
-      let gap = p.splits.map((_, n) => split(r.splits, n) - split(p.splits, n));
-      let n = gap.indexOf(Math.max(...gap));
-      msg =
-        gap[n] > 0.05
-          ? 'En «' + sectors[n] + '» puedes recuperar ' + fmt(gap[n]) + ' s frente a tu marca anterior.'
-          : 'Has igualado o mejorado tus tres parciales.';
-      if (r.gates?.length === total && p.gates?.length === total) {
-        const costs = r.gates.map((gate, i) => {
-          const now =
-            gate[0] - (r.gates[i - 1]?.[0] || 0) + (gate[2] ? 0 : 2) - (i && !r.gates[i - 1][2] ? 2 : 0);
-          const old =
-            p.gates[i][0] -
-            (p.gates[i - 1]?.[0] || 0) +
-            (p.gates[i][2] ? 0 : 2) -
-            (i && !p.gates[i - 1][2] ? 2 : 0);
-          return now - old;
-        });
-        const idx = costs.indexOf(Math.max(...costs));
-        if (costs[idx] > 0.25) {
-          this.recommended = idx;
-          const text = idx ? 'Entre las puertas ' + idx + ' y ' + (idx + 1) : 'Hasta la primera puerta';
-          msg = text + ' perdiste ' + fmt(costs[idx]) + ' s frente a tu mejor bajada anterior.';
-        }
-      }
-    } else if (r.pass < total)
-      msg = 'Cada puerta que recuperes en tu siguiente intento te ahorra 2 s de penalización.';
-    if (missed >= 0) {
-      this.recommended = missed;
-      const gap = s.outcomes[missed].gap;
-      const outside = Math.abs(gap) - gates[missed][2];
-      const by = outside < 0.1 ? 'menos de 10 cm' : fmt(outside) + ' m';
-      msg =
-        'En la puerta ' +
-        (missed + 1) +
-        ' saliste ' +
-        by +
-        ' por la ' +
-        (gap < 0 ? 'izquierda' : 'derecha') +
-        '. Puedes practicarla desde la misma entrada.';
+  advice(goal) {
+    if (!goal) return '';
+    const { index, gate, gain, target } = goal;
+    const run = this.app.finishedRun;
+    const outcome = run.outcomes[gate];
+    let cue;
+    if (!outcome.ok) {
+      const side = outcome.gap < 0 ? 'derecha' : 'izquierda';
+      const by = Math.ceil((Math.abs(outcome.gap) - run.course.gates[gate].r) * 10) / 10;
+      cue = 'Prueba a pasar ' + fmt(by) + ' m más a la ' + side + '.';
+    } else if (!target) {
+      cue = 'Completa el tramo sin salirte de la pista.';
+    } else if (gain) {
+      cue =
+        'Recorta ' +
+        (gain / 100).toFixed(2).replace('.', ',') +
+        ' s para hacer ' +
+        raceTime(target / 100) +
+        '.';
+    } else {
+      cue = 'Repite el tramo en ' + raceTime(target / 100) + ' o menos.';
     }
-    const target = r.recovered
-      ? 'Baja sin salirte del recorrido.'
-      : r.pass < goal
-        ? 'Cruza al menos ' + goal + ' puertas.'
-        : r.pass < total
-          ? 'Enlaza las ' + total + ' puertas sin fallar.'
-          : r.time >= limit
-            ? 'Baja de ' + raceTime(limit, false) + ' sin penalizaciones.'
-            : r.mode === 'guia'
-              ? 'Prueba la bajada sin ayudas.'
-              : 'Rebaja tu mejor parcial.';
     return (
-      '<p>' +
-      msg +
-      '</p><div class="nextGoal">' +
+      '<div class="nextGoal" id="splitGoal">' +
       this.icon.FlagTriangleRight +
-      '<span>' +
-      target +
+      '<span><b>' +
+      run.course.def.sections[index] +
+      ' · Puerta ' +
+      (gate + 1) +
+      '</b><br>' +
+      cue +
       '</span></div>'
     );
   }
   hide() {
     if (!this.opened) return;
     this.modal.hidden = true;
+    if (this.opened === 'mountain') this.panel.replaceChildren();
     this.opened = null;
     if (document.hasFocus()) this.app.stage.focus({ preventScroll: true });
   }

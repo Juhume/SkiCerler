@@ -1,4 +1,4 @@
-# Cerler 3D · Descenso, jornada, exploración y travesía
+# Cerler 3D · Descenso, montaña libre, jornada, exploración y travesía
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 41 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
@@ -28,6 +28,22 @@ En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada ant
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
 
 En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. En pantallas estrechas pulsa **Perfil**. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
+
+## Montaña libre
+
+Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 15 salidas o toca un punto del mapa y pulsa **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano. El norte está arriba y la escala aparece abajo a la derecha.
+
+En este modo eres tú quien gira y frena. Al salir de la franja pisada la nieve se va haciendo más resistente. Si pierdes impulso, mantén **↑**, **Impulso** o **RT** para empujar con los bastones. Pulsa **F** para retroceder unos metros. Los choques y el borde del mapa también te devuelven a un punto anterior. Estos desplazamientos quedan fuera del contador de distancia.
+
+**Reto de virajes.** Enlaza tres curvas cambiando de canto. Si terminas una serie, el objetivo pasa a ser superar tu mejor serie de esta visita. Puedes cambiar de salida o tomar una silla y conservarla hasta salir de Montaña libre.
+
+**Para volver a subir**, sigue la flecha que señala en línea recta el embarque más cercano. Busca un acceso por la pista. Frena junto al telesilla y pulsa **E** o toca su nombre. En Ampriu puedes elegir entre dos. Usa los controles de la silla para mirar desde el asiento, acelerar o ir directamente a la llegada. El mapa registra los remontes utilizados tras llegar arriba. Cancelar el viaje conserva la posición de salida.
+
+**Con mando** pulsa **LB** para subir al primero y **RB** para el segundo. Si solo hay uno, sirven ambos botones. Ya sentado, usa **X** para cambiar la cámara, **Menú** para pausar o seguir, **RB** para la velocidad del remonte, **Y** para llegar arriba y **B** para cancelar. Suelta el botón de embarque antes de cambiar la velocidad. Los nombres de los botones siguen el esquema de un mando Xbox.
+
+**Para bajar hasta el valle**, selecciona **Gallinero** y pulsa **Marcar ruta a El Molino**. El mapa muestra el recorrido en amarillo. En pista, la flecha amarilla señala el próximo tramo. Pasa por Colladeta, Cota 2000, Robellons y Les Pllanes hasta El Molino. Puedes terminar la ruta y seguir esquiando o tomar otra silla. La referencia del juego mide unos 7,4 km. El [estado de la reconstrucción](AVANCE.md) explica la diferencia con el itinerario de la estación.
+
+Pulsa **B** o toca el nombre de la pista durante la bajada para detener el reloj y consultar tu huella. **Seguir esquiando** conserva la posición. Elegir otra salida o tomar un remonte inicia otro tramo. La distancia acumulada dura hasta que salgas de Montaña libre. Los remontes completados se guardan en este navegador si permite almacenamiento local. Las marcas de competición y el diario de Jornada quedan separados.
 
 ## Travesía
 
@@ -96,6 +112,10 @@ El aviso aparece entre 130 y 230 metros antes del desvío, según tu velocidad. 
 Los 41 itinerarios reúnen 57 de los 131 ejes de pista del inventario y se solapan. Hay 15 zonas de conexión. Al elegir la siguiente salida se resuelve el traslado entre puntos de una misma zona. Si la separación alcanza 20 m, se indica la distancia horizontal en línea recta. El camino real puede ser más largo. El mapa, las dificultades, las señales y estos enlaces forman parte de la simulación.
 
 ## Esquiar
+
+**Ayudas.** En **Descenso**, la configuración de bajada permite elegir entre **Con guía** y **Sin ayudas**, tanto en contrarreloj como en esquí libre. La guía orienta los esquís y frena antes de curvas o a partir de unos 79 km/h en recta. Si inclinas los esquís en el sentido contrario, tu orden tiene prioridad. En manual mandan tus controles, el terreno y la resistencia de la nieve y del aire. Montaña libre siempre usa el modo manual.
+
+**Parciales.** Una contrarreloj sin puertas perdidas ni rescates puede mejorar cualquiera de los tres tramos, aunque el total sea más lento. Tras la meta, **Repetir bajada** vuelve a la salida. **Practicar** carga la entrada a la puerta recomendada. Los ensayos se quedan fuera de las marcas. En **Mis marcas** cambiar de ayuda o nieve solo filtra los resultados hasta que decidas competir.
 
 **Marcas.** Las contrarrelojes de la 1.5 estrenan una clasificación por el cambio de física. Puedes consultar el tiempo anterior en **Mis marcas** al seleccionar la misma pista, ayuda y nieve en el mismo navegador. El fantasma y las comparaciones de parciales usan la física actual.
 
@@ -318,6 +338,12 @@ npm test
 
 ### Pruebas y distribución
 
+Tras compilar con `npm run build:web`, se puede verificar el terreno y el recorrido completo en los tres tipos de nieve con `npm run test:valle`. La prueba usa entradas analógicas simuladas y comprueba los cinco pasos, el tráfico y las colisiones. El piloto de prueba solo existe en [pruebas/valle.mjs](pruebas/valle.mjs).
+
+La integración de la web se comprueba sin abrir puertos. Ejecuta `python pruebas/inicio_web.py --caso montana` para entrar desde la portada, `--caso montana-directa --movil` para empezar desde el enlace y `--caso aprendizaje` para revisar los ajustes, las marcas y el primer arranque. Los tres admiten las opciones `--motor chromium`, `--motor webkit` o `--motor firefox`. Añade el caso `--caso montana-incidencias` para ensayar el reintento sin Worker, el guardado bloqueado y la elección de silla con mando simulado.
+
+Con `node pruebas/inventario.mjs` puedes contrastar el inventario de pistas y las dificultades con los datos preparados. La [revisión de las cinco fases](AVANCE.md) detalla las equivalencias de nombre aún pendientes.
+
 `npm test` comprueba la red en nieve pisada y los virajes con distintos dispositivos y frecuencias de entrada. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
 
 ```sh
@@ -365,6 +391,7 @@ python pruebas/navegador.py --completa --pista todas --practica --sin-ayudas
 npm run pendientes
 python pruebas/navegador.py --nvidia --sin-ayudas --completa --pista todas --pantalla 2560 1600 --medir /tmp/cerler-nativa
 python pruebas/navegador.py --nvidia --sin-ayudas --completa --pista todas --pantalla 1920 1080 --calidad alta --medir /tmp/cerler-1080
+python pruebas/navegador.py --nvidia --montana --pantalla 2560 1600 --calidad auto --medir /tmp/cerler-montana
 python herramientas/empaquetar.py
 sha256sum -c SHA256SUMS.txt
 ```

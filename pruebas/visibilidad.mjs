@@ -84,6 +84,14 @@ frame(false);
 dem.snow = { intersects: () => false };
 frame(false);
 frame(true);
+// La caché no debe mantener viva la matriz de una bajada al salir de ella.
+dem.snow = { tag: Symbol(), intersects: () => false };
+frame(false);
+assert.equal(ground.envelope.snow, dem.snow.tag);
+frame(true);
+dem.snow = { ...dem.snow, tag: Symbol() };
+frame(false);
+frame(true);
 frame(false, false);
 frame(false);
 ground.dispose();

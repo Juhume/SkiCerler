@@ -30,11 +30,15 @@
         <span id="descentLabel">{{FlagTriangleRight}}Descenso</span>
         <small id="descentDetail">4 pistas<span> con o sin reloj</span></small>
       </button>
+      <button data-action="mountain" id="mountainBtn" title="Montaña libre · B" aria-keyshortcuts="B" aria-label="Montaña libre" aria-describedby="mountainDetail">
+        <span id="mountainLabel">{{MountainSnow}}<span>Montaña<span class="modeFree"> libre</span></span><kbd aria-hidden="true">B</kbd></span>
+        <small id="mountainDetail">Sin meta</small>
+      </button>
       <button data-action="day" id="dayBtn" title="Un día en Cerler" aria-keyshortcuts="J" aria-labelledby="dayLabel" aria-describedby="dayDetail">
         <span id="dayLabel">{{CableCar}}<span>Jornada<span class="resumeDay"> en curso</span></span><kbd aria-hidden="true">J</kbd></span>
-        <small id="dayDetail"><span>Enlaza </span>41 itinerarios<span class="linkedLifts"> y 9 remontes</span></small>
+        <small id="dayDetail">41 itinerarios<span class="linkedLifts"> y 9 remontes</span></small>
       </button>
-      <button data-action="explore" id="exploreBtn" aria-labelledby="exploreLabel" aria-describedby="exploreDetail">
+      <button data-action="explore" id="exploreBtn" title="Explorar la estación · 1" aria-keyshortcuts="1" aria-labelledby="exploreLabel" aria-describedby="exploreDetail">
         <span id="exploreLabel">{{Orbit}}Explorar</span>
         <small id="exploreDetail">Vuela o camina</small>
       </button>
@@ -51,34 +55,50 @@
       <button class="round fs" data-action="full" title="Pantalla completa" aria-label="Pantalla completa">{{Maximize}}</button>
     </div>
   </header>
+  <div id="alpineSky" aria-hidden="true">
+    <svg id="summitName" viewBox="0 0 817 164" preserveAspectRatio="none" fill="currentColor">
+      <path d="M142 66H98C97 49 90 38 73 38C53 38 46 54 46 82S53 126 73 126C90 126 97 115 98 97H142C141 135 118 164 73 164C24 164 0 132 0 82S24 0 73 0C117 0 141 29 142 66Z"/>
+      <path id="summitE" d="M155 3H271V39H199V64H264V99H199V125H273V161H155Z"/>
+      <path id="summitR" fill-rule="evenodd" d="M286 3H357C395 3 418 21 418 56C418 79 409 95 390 103L424 161H374L347 110H331V161H286ZM331 39V76H352C366 76 373 70 373 57C373 45 366 39 352 39Z"/>
+      <path d="M433 3H478V119H534V161H433Z"/>
+      <use href="#summitE" x="393"/>
+      <use href="#summitR" x="393"/>
+    </svg>
+  </div>
   <section id="landing" data-course="cogulla" aria-labelledby="courseTitle">
-    <div class="courseRail" role="group" aria-label="Pistas de descenso">
-      <button id="prevCourse" data-action="prevCourse" aria-label="Pista anterior" title="Pista anterior" aria-describedby="courseTitle">{{ChevronLeft}}</button>
-      <button class="eyebrow location" id="coursesBtn" data-action="courses" title="Elegir pista" aria-haspopup="dialog" aria-labelledby="courseChange" aria-describedby="courseTitle levelLabel courseSkill">
-        <span class="red"></span><span id="levelLabel">Pista roja</span><i></i><span id="courseChange">Cambiar pista</span>{{ChevronDown}}
-      </button>
-      <button id="nextCourse" data-action="nextCourse" aria-label="Pista siguiente" title="Pista siguiente" aria-describedby="courseTitle">{{ChevronRight}}</button>
-      <span class="courseCue"><span class="courseNumber"><b id="courseIndex">03</b> / 04</span><span id="courseSkill">Cambios de canto</span></span>
+    <div class="pisteInfo">
+      <div class="pisteRail" role="group" aria-label="Pistas de descenso">
+        <button id="prevCourse" data-action="prevCourse" aria-label="Pista anterior" title="Pista anterior" aria-describedby="courseTitle">{{ChevronLeft}}</button>
+        <span class="pisteIndex"><b id="courseIndex">03</b><span> / 04</span></span>
+        <button id="nextCourse" data-action="nextCourse" aria-label="Pista siguiente" title="Pista siguiente" aria-describedby="courseTitle">{{ChevronRight}}</button>
+        <button id="coursesBtn" data-action="courses" title="Elegir pista" aria-haspopup="dialog" aria-labelledby="courseChange" aria-describedby="courseTitle levelLabel courseSkill">
+          <span class="red"></span><span id="levelLabel">Pista roja</span><i></i><span id="courseChange">Cambiar pista</span>{{ChevronDown}}
+        </button>
+      </div>
+      <h1 id="courseTitle" aria-live="polite">Cogulla</h1>
+      <div class="pisteFacts">
+        <div><b id="courseDistance">1,34 <small>km</small></b><span>Recorrido</span></div>
+        <div><b id="courseDrop">372 <small>m</small></b><span>Desnivel</span></div>
+        <div><b id="gateCount">14</b><span>Puertas</span></div>
+      </div>
+      <div class="pisteMap">
+        <div id="dragHint">{{Rotate3d}}<span class="mouse-only">Arrastra para girar</span><span class="touch-only">Desliza para girar</span></div>
+        <button id="routesBtn" aria-pressed="false" aria-label="Trazados de pistas" title="Mostrar los trazados y nombres sobre el relieve">{{Layers}}<span>Ver trazados</span></button>
+      </div>
+      <button id="profileBtn" data-action="homeProfile" aria-controls="homeProfile" aria-expanded="false" aria-label="Perfil de pista" title="Perfil de pista">{{ChartSpline}}{{X}}<span>Perfil</span></button>
+      <section id="homeProfile" aria-label="Perfil de la pista" hidden></section>
+      <div id="playGroup">
+        <button data-action="play" class="primary" id="playBtn" aria-label="Esquiar" aria-keyshortcuts="Enter" aria-describedby="courseTitle modeName snowName"><span>Esquiar</span><kbd aria-hidden="true">Intro</kbd>{{ArrowRight}}</button>
+        <button data-action="settings" id="tune" title="Configurar bajada · L para alternar entre contrarreloj y esquí libre" aria-label="Configurar bajada" aria-describedby="modeName snowName" aria-haspopup="dialog">{{Settings2}}<span><span id="modeName">Con guía</span><small id="snowName">Nieve pisada</small></span>{{ChevronDown}}</button>
+      </div>
+      <button id="homeBest" class="smallLink" data-action="records" hidden>{{Trophy}}<span></span>{{ChevronRight}}</button>
     </div>
-    <h1 id="courseTitle" aria-live="polite">Cogulla</h1>
-    <div class="facts">
-      <div>{{Route}}<b id="courseDistance">1,34 <small>km</small></b><span>Recorrido</span></div>
-      <div>{{MountainSnow}}<b id="courseDrop">372 <small>m</small></b><span>Desnivel</span></div>
-      <div>{{FlagTriangleRight}}<b id="gateCount">14</b><span>Puertas</span></div>
-    </div>
-    <button id="profileBtn" data-action="homeProfile" aria-controls="homeProfile" aria-expanded="false" aria-label="Perfil de pista" title="Perfil de pista">{{ChartSpline}}{{X}}<span>Perfil</span></button>
-    <section id="homeProfile" aria-label="Perfil de la pista" hidden></section>
-    <div id="playGroup">
-      <button data-action="settings" id="tune" title="Configurar bajada · L para alternar entre contrarreloj y esquí libre" aria-label="Configurar bajada" aria-describedby="modeName snowName" aria-haspopup="dialog">{{Settings2}}<span><span id="modeName">Con guía</span><small id="snowName">Nieve pisada</small></span>{{ChevronDown}}</button>
-      <button data-action="play" class="primary" id="playBtn" aria-label="Esquiar" aria-keyshortcuts="Enter" aria-describedby="courseTitle modeName snowName"><span>Esquiar</span><kbd aria-hidden="true">Intro</kbd>{{ArrowRight}}</button>
-    </div>
-    <button id="homeBest" class="smallLink" data-action="records" hidden>{{Trophy}}<span></span>{{ChevronRight}}</button>
+    <span id="courseSkill">Cambios de canto</span>
   </section>
   <div id="endpoints">
     <div id="topPin" class="routepin"><span>{{FlagTriangleRight}}Salida <b>2368 m</b></span><i></i></div>
     <div id="endPin" class="routepin"><span>{{Flag}}Meta <b>1996 m</b></span><i></i></div>
   </div>
-  <div id="dragHint">{{Rotate3d}}<span class="mouse-only">Arrastra para girar</span><span class="touch-only">Desliza para girar</span></div>
   <section id="explore">
     <div id="places">
       <button class="glass pill" id="placeBtn" data-action="places">{{MapPin}}<span>Toda la estación</span>{{ChevronDown}}</button>
@@ -213,6 +233,13 @@
     </div>
   </section>
   <section id="ride">
+    <div id="mountainHUD" hidden>
+      <button id="openAtlas" class="glass" data-action="mountain" title="Mapa de la estación · B" aria-keyshortcuts="B" aria-label="Abrir mapa de la estación">
+        {{Map}}<span><strong></strong><small></small></span><kbd aria-hidden="true">B</kbd>
+      </button>
+      <div id="liftBearing" class="glass">{{Navigation2}}<span></span></div>
+      <div id="liftOptions" hidden></div>
+    </div>
     <div id="dayHUD" hidden>
       <div id="dayDirection" class="glass"><span class="grade"></span><div><strong></strong><small></small></div>{{Navigation2}}</div>
       <div id="dayTotal"></div>

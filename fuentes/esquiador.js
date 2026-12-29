@@ -180,9 +180,12 @@ class Batch {
       this.appearanceStream.addUpdateRange(0, (this.rigging?.upload ?? this.n) * 7);
       this.appearanceStream.needsUpdate = true;
     }
-    this.geo.index.clearUpdateRanges();
-    this.geo.index.addUpdateRange(0, this.rigging?.faces ?? this.j);
-    this.geo.index.needsUpdate = true;
+    const faces = this.rigging?.faces ?? this.j;
+    if (faces) {
+      this.geo.index.clearUpdateRanges();
+      this.geo.index.addUpdateRange(0, faces);
+      this.geo.index.needsUpdate = true;
+    }
     this.mesh.visible = true;
   }
 }
@@ -570,10 +573,135 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
       v[i + 4]
     );
   }
-  for (let i = 0; i < faces.length; i++) b.index[b.j++] = base + faces[i];
+  // El jugador articulado conserva los mismos índices en ambas cámaras.
+  if (b.castShadow && b.rigging?.indices) b.j += faces.length;
+  else for (let i = 0; i < faces.length; i++) b.index[b.j++] = base + faces[i];
   if (fullBody) b.outfit.boot(b, side, transform);
   const ankle = transform(0, 0.17, -0.02);
   return { ankle, tail: transform(0, 0, -0.8), nose: transform(0, 0, 1.04) };
+}
+
+// Máscara para snowPass de WebAssembly. Al esquiar de frente sólo las
+// tablas y el cuello llegan aquí deformados. Las prendas se proyectan
+// directamente desde sus bases, sin calcular colores de un cuerpo oculto.
+export class Silhouette {
+  static fromWasm(api) {
+    const mem = api.memory.buffer;
+    const mask = new Silhouette(
+      new Uint8Array(mem, api.silhouette(), 512 * 512 * 4),
+      new Float32Array(mem, api.buffer(), 2 * 16384)
+    );
+    mask.faces = new Uint16Array(mem, api.indices(), 7 * 16384);
+    mask.api = api;
+    return mask;
+  }
+  constructor(data = new Uint8Array(512 * 512 * 4), scratch = new Float32Array(2 * 16384)) {
+    this.data = data;
+    this.pixels = new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
+    this.u = scratch.subarray(0, 16384);
+    this.v = scratch.subarray(16384, 32768);
+  }
+  begin(s, light, photo = false) {
+    this.run = s;
+    this.ray = light.projection;
+    this.width = photo ? 512 : 128;
+    this.side = photo ? 512 : 256;
+    this.pixels.fill(0, 0, this.side * this.side);
+  }
+  project(body) {
+    const { u, v, run: s, side: width, ray } = this;
+    const verts = body.data;
+    const unit = width * ray.z,
+      center = (width - 1) * 0.5;
+    for (let i = 0, j = 0; i < body.n; i++, j += 7) {
+      const h = verts[j + 1] - s.y - 0.89;
+      u[i] = center + (verts[j] - s.x + ray.x * h) * unit;
+      v[i] = center + (verts[j + 2] - s.z + ray.y * h) * unit;
+    }
+    this.fill(body.index, body.j);
+    this.run = null;
+    if (this.side === this.width) return;
+    if (this.api) return this.api.shadowReduce();
+    // Cuatro muestras por texel en movimiento. Su cobertura mantiene el
+    // trazo de los bastones finos. Reducir en el propio búfer de snowPass.
+    const { pixels } = this;
+    let out = 0;
+    for (let y = 0; y < width; y += 2)
+      for (let i = y * width, end = i + width; i < end; i += 2) {
+        const sum =
+          (pixels[i] & 1) + (pixels[i + 1] & 1) + (pixels[i + width] & 1) + (pixels[i + width + 1] & 1);
+        pixels[out++] = Math.min(255, sum * 64) << 24;
+      }
+  }
+  place(body, part, p, right, up, back, sign, scale) {
+    const { u, v, run: s, side: width, ray } = this;
+    const m = body.transform.elements,
+      unit = width * ray.z;
+    // Componer la rotación, la dirección del sol y la escala de la máscara
+    // una vez por prenda. El origen permanece cerca de los pies.
+    const ax = unit * (m[0] + ray.x * m[1]),
+      ay = unit * (m[4] + ray.x * m[5]),
+      az = unit * (m[8] + ray.x * m[9]);
+    const bx = unit * (m[2] + ray.y * m[1]),
+      by = unit * (m[6] + ray.y * m[5]),
+      bz = unit * (m[10] + ray.y * m[9]);
+    const h = m[13] - s.y - 0.89;
+    const x0 = (width - 1) * 0.5 + unit * (m[12] - s.x + ray.x * h) + ax * p.x + ay * p.y + az * p.z;
+    const y0 = (width - 1) * 0.5 + unit * (m[14] - s.z + ray.y * h) + bx * p.x + by * p.y + bz * p.z;
+    const ux = sign * (ax * right.x + ay * right.y + az * right.z),
+      uy = scale * (ax * up.x + ay * up.y + az * up.z),
+      uz = ax * back.x + ay * back.y + az * back.z;
+    const vx = sign * (bx * right.x + by * right.y + bz * right.z),
+      vy = scale * (bx * up.x + by * up.y + bz * up.z),
+      vz = bx * back.x + by * back.y + bz * back.z;
+    const a = part.vertices;
+    for (let i = 0, j = 0; i < part.count; i++, j += 10) {
+      const x = a[j],
+        y = a[j + 1],
+        z = a[j + 2];
+      u[i] = x0 + ux * x + uy * y + uz * z;
+      v[i] = y0 + vx * x + vy * y + vz * z;
+    }
+    this.fill(part.index, part.index.length);
+  }
+  fill(triangles, count) {
+    if (this.api) {
+      this.faces.set(count === triangles.length ? triangles : triangles.subarray(0, count));
+      return this.api.shadowFaces(this.side, count);
+    }
+    const { u, v, side, pixels } = this;
+    // Proyectar ambas caras. Descartar en seguida las que no contienen
+    // ninguna fila de la máscara, frecuentes en costuras y hebillas.
+    for (let i = 0; i < count; i += 3) {
+      let a = triangles[i],
+        b = triangles[i + 1],
+        c = triangles[i + 2];
+      const ya = Math.ceil(v[a]),
+        yb = Math.ceil(v[b]),
+        yc = Math.ceil(v[c]);
+      const hi = Math.min(side, Math.max(ya, yb, yc));
+      let y = Math.max(0, Math.min(ya, yb, yc));
+      if (y >= hi) continue;
+      if (v[a] > v[b]) [a, b] = [b, a];
+      if (v[b] > v[c]) [b, c] = [c, b];
+      if (v[a] > v[b]) [a, b] = [b, a];
+      const slope = (u[c] - u[a]) / (v[c] - v[a]);
+      for (let k = 0; k < 2; k++) {
+        const l = k ? b : a,
+          r = k ? c : b,
+          stop = k ? hi : Math.min(hi, Math.ceil(v[b]));
+        if (stop <= y) continue;
+        const short = (u[r] - u[l]) / (v[r] - v[l]);
+        for (; y < stop; y++) {
+          const x = u[a] + (y - v[a]) * slope,
+            z = u[l] + (y - v[l]) * short;
+          const left = Math.max(0, Math.ceil(Math.min(x, z))),
+            right = Math.min(side, Math.ceil(Math.max(x, z)));
+          for (let j = y * side + left, end = y * side + right; j < end; j++) pixels[j] = 0xffffffff;
+        }
+      }
+    }
+  }
 }
 
 export class Athlete extends Batch {
@@ -590,94 +718,16 @@ export class Athlete extends Batch {
     this.outfit = new Equipment();
     this.eye = vec(0, 0.2, 1);
     this.joints = Array.from({ length: 17 }, () => vec());
-    this.projected = this.joints.map(() => vec());
     this.inverse = new Matrix4();
     this.tails = [vec(), vec()];
     this.tips = [vec(), vec()];
   }
-  shadow(ctx, s) {
-    const points = this.projected;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const { x: dx, y: dz, z: scale } = this.lighting.projection,
-      width = ctx.canvas.width;
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.setTransform(
-      width * scale,
-      0,
-      0,
-      width * scale,
-      width * (0.5 - 0.89 * dx * scale),
-      width * (0.5 - 0.89 * dz * scale)
-    );
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i].copy(this.joints[i]).applyMatrix4(this.transform);
-      p.x = p.x - s.x + dx * (p.y - s.y);
-      p.z = p.z - s.z + dz * (p.y - s.y);
-    }
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const stroke = (w, ...list) => {
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      for (const i of list) ctx.lineTo(points[i].x, points[i].z);
-      ctx.stroke();
-    };
-    ctx.strokeStyle = '#fff';
-    stroke(0.38, 0, 1);
-    stroke(0.25, 1, 2);
-    for (const k of [3, 10]) {
-      stroke(0.148, 0, k + 1, k);
-      stroke(0.119, 1, k + 2, k + 3);
-      stroke(0.042, k + 3, k + 4);
-      stroke(0.108, k + 5, k + 6);
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  // En pausa proyectamos los triángulos reales, incluidos casco, dragoneras,
-  // fijaciones y espátulas. Al orbitar sólo cambia el punto de vista.
+  // En la ruta de CPU la misma proyección sirve para las fotos de cerca.
   photoShadow(s) {
-    const side = 512,
-      pixels = (this.mask ??= new Uint32Array(side * side));
-    const verts = this.data,
-      triangles = this.index;
-    const u = new Float32Array(this.n),
-      v = new Float32Array(this.n);
-    const { x: dx, y: dz, z: scale } = this.lighting.projection;
-    pixels.fill(0);
-    for (let i = 0; i < this.n; i++) {
-      const j = 7 * i,
-        h = verts[j + 1] - s.y;
-      u[i] = ((verts[j] - s.x + dx * (h - 0.89)) * scale + 0.5) * side - 0.5;
-      v[i] = ((verts[j + 2] - s.z + dz * (h - 0.89)) * scale + 0.5) * side - 0.5;
-    }
-    // Rellenar cada mitad por líneas entre el lado largo y el corto.
-    // Se proyectan ambas caras sin importar el orden de los vértices.
-    for (let i = 0; i < this.j; i += 3) {
-      let a = triangles[i],
-        b = triangles[i + 1],
-        c = triangles[i + 2];
-      if (v[a] > v[b]) [a, b] = [b, a];
-      if (v[b] > v[c]) [b, c] = [c, b];
-      if (v[a] > v[b]) [a, b] = [b, a];
-      const hi = Math.min(side, Math.ceil(v[c]));
-      let y = Math.max(0, Math.ceil(v[a]));
-      if (y >= hi) continue;
-      const slope = (u[c] - u[a]) / (v[c] - v[a]);
-      for (let k = 0; k < 2; k++) {
-        const l = k ? b : a,
-          r = k ? c : b,
-          stop = Math.min(hi, Math.ceil(v[r]));
-        if (stop <= y) continue;
-        const short = (u[r] - u[l]) / (v[r] - v[l]);
-        for (; y < stop; y++) {
-          const x = u[a] + (y - v[a]) * slope,
-            z = u[l] + (y - v[l]) * short;
-          const left = Math.max(0, Math.ceil(Math.min(x, z))),
-            right = Math.min(side, Math.ceil(Math.max(x, z)));
-          if (left < right) pixels.fill(0xffffffff, y * side + left, y * side + right);
-        }
-      }
-    }
-    return { data: new Uint8Array(pixels.buffer), width: side };
+    const mask = (this.mask ??= new Silhouette());
+    mask.begin(s, this.lighting, true);
+    mask.project(this);
+    return mask;
   }
   boots(s, pitch, roll, fullBody, cam) {
     const a = s.skiAngle,
@@ -747,14 +797,23 @@ export class Athlete extends Batch {
     const pole = tip.clone().sub(hand);
     this.outfit.hand(this, side, local(upper), palm, palm.clone().add(pole));
   }
-  pose(s, fullBody, cam) {
+  pose(s, external, cam) {
     this.reset();
+    const view = !external && this.castShadow;
+    const fullBody = external || view;
+    const mask = view && this.mask;
+    if (mask) {
+      mask.begin(s, this.lighting);
+      this.rigging = mask;
+    }
     const bank = s.bank,
       pressure = s.pressure - 0.5;
     const pitch = s.airborne ? s.pitch : (s.slope ?? s.pitch);
     const sideways = s.airborne ? 0 : s.cross === undefined ? s.roll : Math.atan(s.cross * Math.cos(pitch));
     this.frame(s.x, s.y + 0.017, s.z, s.yaw + (s.airTurn || 0), pitch, sideways);
-    this.boots(s, pitch, sideways, fullBody, cam);
+    this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam);
+    this.skiFaces = this.j;
+    const skiVertices = this.n;
     // Las botas se fijan antes de resolver la cadera. La pierna exterior
     // se alarga, la interior se recoge, el tronco mira hacia la salida.
     const key = this.joints,
@@ -851,6 +910,11 @@ export class Athlete extends Batch {
       key[k + 2].copy(elbow);
       key[k + 3].copy(hand);
       key[k + 4].copy(tip);
+      if (view && !mask) {
+        this.rigging.beginHand();
+        this.nearArm(s, cam, elbow, hand, tip, side);
+        this.rigging.endHand();
+      }
       if (fullBody) this.outfit.hand(this, side, elbow, hand, tip);
       else if (cam) this.nearArm(s, cam, elbow, hand, tip, side);
     }
@@ -871,9 +935,25 @@ export class Athlete extends Batch {
         ],
         14
       );
+      if (mask) this.localViewer = null;
       this.outfit.head(this, head, s, flex);
     }
+    if (mask) {
+      // El rasterizador ya tiene la figura entera. Conservar las tablas,
+      // sustituir el cuello por los antebrazos y sombrear sólo lo visible.
+      mask.project(this);
+      this.rigging = null;
+      this.n = skiVertices;
+      this.j = this.skiFaces;
+      this.nearArm(s, cam, key[5], key[6], key[7], -1);
+      this.nearArm(s, cam, key[12], key[13], key[14], 1);
+    }
     this.done();
+    if (this.rigging?.viewJoints) {
+      const rig = this.rigging;
+      this.mesh.material.uniforms.joints = view ? rig.viewJoints : rig.uniforms.joints;
+      if (view) this.geo.setDrawRange(this.j, rig.viewFaces);
+    }
   }
 }
 

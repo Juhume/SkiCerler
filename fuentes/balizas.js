@@ -211,8 +211,28 @@ const setup = {
 };
 const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const toward = (a, b) => Math.atan2(b.x - a.x, a.z - b.z);
-const drop = (w, p) => w.dem.get(p.x, p.z);
 const position = (c, d, off) => ({ ...c.at(d, off), off });
+
+// Un mismo poste puede cerrar un tramo de red y abrir el siguiente. Se
+// consulta su apoyo incluso si es el extremo que queda fuera de cámara.
+function drop(w, p) {
+  if (w.revision === undefined || p.groundRevision !== w.revision) {
+    p.groundY = w.dem.get(p.x, p.z);
+    p.groundRevision = w.revision;
+  }
+  return p.groundY;
+}
+
+function section(points) {
+  const x = points.map((p) => p.x),
+    z = points.map((p) => p.z);
+  return { points, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) };
+}
+// Si la caja en planta queda fuera del alcance, también lo están todos
+// sus postes. Dentro se conserva el orden y la prueba 3D de cada uno.
+function beyond(s, p, range) {
+  return p && (s.x0 - p.x > range || p.x - s.x1 > range || s.z0 - p.z > range || p.z - s.z1 > range);
+}
 
 export class TrailSigns {
   constructor(data) {
@@ -223,6 +243,7 @@ export class TrailSigns {
     this.nets = [];
     this.guns = [];
     this.poles = [];
+    this.poleSections = [];
     for (const c of this.routes) {
       const code = c.def.slug;
       const { boards, net, guns } = setup[code];
@@ -236,6 +257,12 @@ export class TrailSigns {
         const parts = Array.from({ length: n + 1 }, (_, i) =>
           position(c, a + ((b - a) * i) / n, s * (code === 'ampriu' ? 16.9 : 19.1))
         );
+        for (let i = 0; i < n; i++) {
+          const a = parts[i],
+            b = parts[i + 1];
+          a.span = Math.hypot(b.x - a.x, b.z - a.z);
+          a.spanYaw = toward(a, b);
+        }
         this.nets.push(parts);
       }
       for (const [d, off] of guns) {
@@ -281,10 +308,12 @@ export class TrailSigns {
         continue;
       this.boards.push(b);
     }
+    this.netSections = this.nets.map(section);
     const blocked = [...this.boards, ...this.badges, ...this.guns, ...this.nets.flat()];
     const fixed = data.resort.lifts.flatMap((l) => l.nodes.map(([x, z]) => ({ x, z })));
     for (const c of this.routes) {
       const rand = seeded(c.def.id);
+      const start = this.poles.length;
       // Alternar los márgenes evita crear falsas puertas. Mantener el
       // hueco en cruces, redes y remontes aunque falte alguna baliza.
       let side = rand() < 0.5 ? -1 : 1;
@@ -298,14 +327,18 @@ export class TrailSigns {
         p.color = parseInt(colors[c.def.slug].slice(1), 16);
         this.poles.push(p);
       }
+      for (let i = start; i < this.poles.length; i += 16)
+        this.poleSections.push(section(this.poles.slice(i, i + 16)));
     }
   }
 
   place(w) {
     const { batches: g, cards, stats, cpu } = w;
     const fine = cpu ? (w.quality === 0 ? 35 : 58) : 146,
-      range = cpu ? 265 : 601;
-    const dist = (p, r) => w.distanceAtGround(p.x, p.z, 1, r, range);
+      range = cpu ? 265 : 601,
+      shortRange = range * 0.62;
+    const eye = w.camera?.position;
+    const dist = (p, r) => w.distanceAtGround(p.x, p.z, 1, r, range, p);
     Object.assign(stats, { signs: 0, nets: 0, guns: 0 });
     for (const p of this.boards) {
       const d = dist(p, 5);
@@ -334,7 +367,7 @@ export class TrailSigns {
     }
     for (const p of this.badges) {
       const d = dist(p, 3);
-      if (d < 0 || d > range * 0.62) continue;
+      if (d < 0 || d > shortRange) continue;
       const y = drop(w, p);
       g.use('disco' + p.color + (d < fine), () => stake(p.color, d < fine)).add(
         p.x,
@@ -361,23 +394,27 @@ export class TrailSigns {
       stats.signs++;
     }
     stats.edgePoles = stats.lances = stats.snowmakers3d = 0;
-    for (const p of this.poles) {
-      const d = dist(p, 2);
-      if (d < 0 || d > (cpu ? 121 : 208)) continue;
-      const right = p.off > 0;
-      g.use('baliza' + p.color + right, () => edgePole(p.color, right), 12).add(
-        p.x,
-        drop(w, p),
-        p.z,
-        p.yaw,
-        1,
-        p.scale,
-        1,
-        0,
-        1,
-        d
-      );
-      stats.edgePoles++;
+    const poleRange = cpu ? 121 : 208;
+    for (const s of this.poleSections) {
+      if (beyond(s, eye, poleRange)) continue;
+      for (const p of s.points) {
+        const d = dist(p, 2);
+        if (d < 0 || d > poleRange) continue;
+        const right = p.off > 0;
+        g.use('baliza' + p.color + right, () => edgePole(p.color, right), 12).add(
+          p.x,
+          drop(w, p),
+          p.z,
+          p.yaw,
+          1,
+          p.scale,
+          1,
+          0,
+          1,
+          d
+        );
+        stats.edgePoles++;
+      }
     }
     for (const p of this.guns) {
       const d = dist(p, p.lance ? 8 : 4);
@@ -396,21 +433,22 @@ export class TrailSigns {
       part.add(p.x, y, p.z, p.yaw, 1, 1, 1, 0, 1, d);
       stats.guns++;
     }
-    for (const parts of this.nets) {
+    let post, tape, mesh;
+    for (const s of this.netSections) {
+      if (beyond(s, eye, shortRange)) continue;
+      const parts = s.points;
       for (let i = 0; i < parts.length; i++) {
         const a = parts[i],
           d = dist(a, 7);
-        if (d < 0 || d > range * 0.62) continue;
+        if (d < 0 || d > shortRange) continue;
         const y = drop(w, a);
-        g.use('redPoste', perimeter, 142).add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
+        (post ??= g.use('redPoste', perimeter, 142)).add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
         const b = parts[i + 1];
         if (!b) continue;
-        const dy = drop(w, b) - y,
-          len = Math.hypot(b.x - a.x, b.z - a.z),
-          yaw = toward(a, b);
-        g.use('redCinta', cord, 142).add(a.x, y, a.z, yaw, 1, 1, len, dy, 1, d);
+        const dy = drop(w, b) - y;
+        (tape ??= g.use('redCinta', cord, 142)).add(a.x, y, a.z, a.spanYaw, 1, 1, a.span, dy, 1, d);
         if (d < fine * 1.58) {
-          g.use(
+          mesh ??= g.use(
             'redMalla',
             () => {
               const m = new Model();
@@ -419,7 +457,8 @@ export class TrailSigns {
             },
             142,
             false
-          ).add(a.x, y, a.z, yaw, 1, 1, len, dy, 1, d);
+          );
+          mesh.add(a.x, y, a.z, a.spanYaw, 1, 1, a.span, dy, 1, d);
         }
         stats.nets++;
       }
@@ -427,7 +466,7 @@ export class TrailSigns {
     if (w.state.skiing && !w.state.freeSki) {
       const c = w.state.track,
         f = c.finish;
-      const d = dist(f, 22);
+      const d = w.distanceAtGround(f.x, f.z, 1, 22, range);
       if (d >= 0 && d < 433) {
         const y = Math.max(c.at(c.length, 15).y, c.at(c.length, -15).y);
         cards.add(

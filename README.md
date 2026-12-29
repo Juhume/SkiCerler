@@ -4,7 +4,15 @@ Juego de esquí y explorador 3D de Cerler para navegador. **Un día en Cerler** 
 
 [Jugar en el navegador](https://skicerler.vercel.app/) · [Empezar la jornada](https://skicerler.vercel.app/#jornada) · [Novedades de la 1.5](VERSIONES.md#v150) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 
+La web pública sigue en la **1.5.0**. Las instrucciones de Montaña libre y Travesía se refieren a esta copia local. Tras compilar o descomprimir el paquete puedes abrir [el juego](index.html) con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
+
 ## Jugar
+
+En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para situar las pistas en el paisaje. En **Esquí libre** comprueba si pone **Con guía** o **Sin ayudas**. En contrarreloj, una bajada limpia puede mejorar uno de tus tres parciales aunque tardes más en llegar. Desde la meta puedes practicar el giro que te haya costado más.
+
+**Montaña libre** se abre con **B** o desde [el mapa de la copia local](index.html#montana). Elige una de las 15 salidas o toca directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
+
+**De la cima al valle.** En Montaña libre selecciona **Gallinero → Marcar ruta a El Molino → Bajar al valle**. Sigue los cinco puntos amarillos. La flecha indica el camino y tú eliges la trazada. El itinerario reconstruido mide unos 7,4 km. [Alcance de la reconstrucción y pruebas](AVANCE.md).
 
 **Travesía** recorre Cerler de la mañana al atardecer. Pulsa **G** en la portada o abre `Travesia-Cerler.html` para entrar directamente. Enlaza doce bajadas y los nueve telesillas. Puedes dejar que el guía esquíe, tomar los mandos con las flechas o elegir otra pista con **L**. [Controles y cámaras](LEEME.md#travesía) · [Cómo se hizo](TRAVESIA.md).
 
@@ -34,7 +42,7 @@ npm test
 
 Después abre `index.html` directamente en el navegador. Para servir la versión ligera de la web, ejecuta `npm run build:web` y publica el contenido de `dist/`. Con `node pruebas/integridad_web.mjs` puedes comparar los datos de las dos ediciones. Los archivos generados se pueden volver a crear para cualquier versión. Si cambias de versión con Git, repite estos pasos antes de abrir el juego.
 
-Para comprobar los encuadres de Travesía en horizontal y vertical usa `npm run test:travesia`. Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
+Para comprobar los encuadres de Travesía en horizontal y vertical usa `npm run test:travesia`. Para recorrer los 41 itinerarios con tráfico en nieve pisada, dura y suelta ejecuta `npm run test:jornada`. El ensayo `npm run test:valle` recorre la ruta a El Molino con las tres nieves. La [guía de pruebas](LEEME.md#pruebas-y-distribución) explica cómo verificar una jornada completa y medir la cadencia con el navegador.
 
 El repositorio incluye los 224 mosaicos, los datos preparados, los modelos, el motor WebAssembly y el código editable. La compilación normal funciona sin los vuelos originales, Blender, Python ni un servidor web. El cuaderno de decisiones y la comparación de velocidad conservan los originales de sus imágenes y vídeos.
 
@@ -44,6 +52,8 @@ Desde una versión etiquetada en Git, `npm run historial` genera una copia port�
 
 ## Documentación
 
+- [Estado frente al plan original](AVANCE.md)
+- [Experiencia de esquí y decisiones pendientes de probar](EXPERIENCIA.md)
 - [Guía de juego y herramientas](LEEME.md)
 - [Diseño y física](DISENO.md)
 - [Estudio de la interfaz y el acceso al juego](UX.md)

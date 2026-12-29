@@ -182,17 +182,17 @@ def empty_canvas(browser, viewport, timing):
             "<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>"
         )
         return page.evaluate(
-            """async ({ warmup, count }) => {
+            """async ({ warmup, count, antialias, size }) => {
           const canvas = document.querySelector('canvas');
           const gl = canvas.getContext('webgl2', {
-            alpha:false, antialias:true, powerPreference:'high-performance'
+            alpha:false, antialias, powerPreference:'high-performance'
           });
           const ext = gl.getExtension('WEBGL_debug_renderer_info');
           const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
           const results = [];
           for (const draw of [false, true, true, false]) {
-            canvas.width = innerWidth;
-            canvas.height = innerHeight;
+            canvas.width = size[0];
+            canvas.height = size[1];
             let begin, now;
             for (let frame=0; frame<=warmup+count; frame++) {
               now = await new Promise(resolve => requestAnimationFrame(resolve));
@@ -204,7 +204,8 @@ def empty_canvas(browser, viewport, timing):
             }
             results.push({draw, elapsed: +(now-begin).toFixed(3)});
           }
-          return {gpu, antialias:gl.getContextAttributes().antialias, results};
+          return {gpu, antialias:gl.getContextAttributes().antialias,
+            size:[gl.drawingBufferWidth,gl.drawingBufferHeight], results};
         }""",
             timing,
         )
@@ -259,8 +260,15 @@ def compare_cost(browser, opts):
             "ms en el bucle",
             flush=True,
         )
-    empty = empty_canvas(browser, viewport, timing)
-    assert (empty["gpu"], empty["antialias"]) == (report["gpu"], report["antialias"])
+    # El tamaño interno de Auto puede ser menor que el de la ventana.
+    # El lienzo de control debe usar el mismo muestreo que el del juego.
+    empty = empty_canvas(
+        browser,
+        viewport,
+        {**timing, "antialias": report["antialias"], "size": report["size"]},
+    )
+    for field in ("gpu", "antialias", "size"):
+        assert empty[field] == report[field], (field, empty[field], report[field])
     report["empty"] = empty["results"]
     opts.coste.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

@@ -170,10 +170,20 @@ export class FrameBudget {
     this.longest = Math.max(this.longest, dt);
     if (dt > 1.125 / target) this.missed++;
     this.lock = Math.max(0, this.lock - dt);
+    // Con una salida corta, anticipar el siguiente cambio de resolución
+    // mientras los esquís están quietos. Solo en escritorio, después de
+    // 16 cuadros regulares y sin saltar peldaños por falta de mediciones.
+    const earlyStart =
+      countdown &&
+      this.best === 0 &&
+      this.level > 0 &&
+      this.missed === 0 &&
+      this.samples >= 16 &&
+      this.seconds >= 0.23;
     // Durante el primer encuadre se mide la cadencia real. Si no alcanza
     // el objetivo, saltar directamente al tamaño sostenible y evitar una
     // sucesión de reservas. Un solo fotograma largo no basta para decidir.
-    if (this.starting && this.samples >= 10 && this.seconds >= 0.44) {
+    if (this.starting && this.samples >= 10 && (earlyStart || this.seconds >= 0.44)) {
       const rate = this.samples / this.seconds;
       const delays = this.missed / this.samples;
       if (rate < target * 0.86 && delays >= 0.13) {

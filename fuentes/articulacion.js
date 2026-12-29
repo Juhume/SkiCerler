@@ -27,17 +27,29 @@ export class RiderRig {
   }
   begin() {
     this.count = 0;
+    this.visibleParts = 0;
+    this.viewSlot = 0;
+  }
+  // La cámara estabilizada recoloca los antebrazos. Conserva los mismos
+  // vértices y segmentos, pero esas matrices sólo se usan al dibujar color.
+  beginHand() {
+    this.viewJoints ??= { value: new Float32Array(this.matrices.length) };
+    this.viewSlot = this.count + 1;
+  }
+  endHand() {
+    this.viewSlot = 0;
   }
   place(body, part, p, right, up, back, sign, scale) {
-    const i = ++this.count;
+    const i = this.viewSlot ? this.viewSlot++ : ++this.count;
     if (i >= slots) throw Error('Capacidad de articulaciones excedida');
     const m = body.transform.elements;
     if (i === 1) this.origin.set(Math.floor(m[12]), Math.floor(m[13]), Math.floor(m[14]));
-    if (this.parts[i - 1] !== part) {
+    if (this.viewSlot) this.visibleParts |= 1 << i;
+    else if (this.parts[i - 1] !== part) {
       this.resetBody = true;
       this.parts[i - 1] = part;
     }
-    const a = this.matrices;
+    const a = this.viewSlot ? this.viewJoints.value : this.matrices;
     const k = 16 * i;
     // Trasladar a un origen entero cercano antes de redondear a float32.
     // Así se preserva el ajuste milimétrico de hebillas y costuras.
@@ -102,11 +114,36 @@ export class RiderRig {
       this.indices = body.j;
       this.upload = body.n;
       this.faces = body.j;
+      this.viewParts = 0;
     } else {
       this.upload = this.base;
-      this.faces = this.start;
+      // Al cambiar de cámara las tablas y el cuello del jugador conservan
+      // los mismos triángulos. Basta con actualizar los vértices flexibles.
+      this.faces = body.castShadow ? 0 : this.start;
       body.n = this.total;
       body.j = this.indices;
+    }
+    if (this.visibleParts && this.viewParts !== this.visibleParts) {
+      // Al final del mismo búfer queda espacio para la selección de cámara.
+      // Copiar sus índices sólo al cambiar de equipo, nunca al mover un brazo.
+      const indices = body.index;
+      let out = body.j,
+        start = this.start;
+      indices.copyWithin(out, 0, body.skiFaces);
+      out += body.skiFaces;
+      for (let i = 0; i < this.parts.length; i++) {
+        const part = this.parts[i],
+          count = compact ? part.coarse[1] : part.index.length;
+        if (this.visibleParts & (1 << (i + 1))) {
+          indices.copyWithin(out, start, start + count);
+          out += count;
+        }
+        start += count;
+      }
+      if (out > indices.length) throw Error('Capacidad de geometría excedida');
+      this.viewParts = this.visibleParts;
+      this.viewFaces = out - body.j;
+      this.faces = out;
     }
   }
 }

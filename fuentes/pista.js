@@ -4,7 +4,7 @@ import { inflate, clamp, smooth, mix, wrap } from './dem.js';
 
 // B-spline cúbica uniforme. Reproduce un plano y da continuidad a la normal
 // al atravesar la diagonal y los bordes de las celdas del MDT acondicionado.
-function cubic(a, b, c, d, t) {
+export function cubic(a, b, c, d, t) {
   return (a + 4 * b + c + t * (3 * (c - a) + t * (3 * (a - 2 * b + c) + t * (d - a + 3 * (b - c))))) / 6;
 }
 function row(h, k, t) {

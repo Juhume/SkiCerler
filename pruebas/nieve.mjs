@@ -100,6 +100,22 @@ assert.equal(requests.length, 2);
 done();
 assert.equal(await final, grid);
 depot.clear();
+// Cerrar y abrir el mapa antes de que responda el Worker no duplica
+// los 32 MB del relieve. Tras un error se permite reintentar.
+const one = depot.open();
+assert.equal(depot.open(), one);
+await pause();
+assert.equal(requests.length, 3);
+depot.jobs.get(requests[2]).reject(Error('descarga interrumpida'));
+depot.jobs.delete(requests[2]);
+await assert.rejects(one, /interrumpida/);
+const retry = depot.open();
+await pause();
+assert.equal(requests.length, 4);
+done();
+assert.equal(await retry, grid);
+assert.equal(depot.opening, null);
+assert.equal(depot.jobs.size, 0);
 // Dos teselas pueden llegar tras pasar desde la silla al descenso.
 const dem = Object.assign(Object.create(Survey.prototype), {
   limit: 39,

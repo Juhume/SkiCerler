@@ -6,28 +6,39 @@ function axis(value, dead) {
   return Math.sign(value) * v * (0.6 + 0.4 * v);
 }
 
+function cancelCharge(run) {
+  if (!run?.wasHeld || run.completed) return;
+  run.wasHeld = false;
+  run.charge = 0;
+}
+
 // Los eventos de teclado y de puntero llevan hora. Un toque breve no se
 // pierde si empieza y termina entre dos cuadros, incluso en la ruta de CPU.
 export class RideInput {
   constructor(app) {
     this.app = app;
+    this.keyboard = new Set();
     this.pause = false;
     this.camera = false;
-    this.active = false;
     this.nextBuzz = 0;
     this.reset();
   }
   reset() {
+    cancelCharge(this.app.run);
     this.drag = null;
+    this.chairKeys = null;
     this.leftBumper = this.rightBumper = false;
     this.events = [];
     this.held = idle;
     this.pad = idle;
+    this.active = false;
+    this.padIndex = -1;
+    this.keyboard.clear();
     this.app.keys.clear();
     for (const b of this.app.pressed.values()) b.classList.remove('down');
     this.app.pressed.clear();
   }
-  capture(event) {
+  capture(event, cancelJump = false) {
     const a = this.app;
     const tour = a.journey;
     const skiing = tour?.active && tour.run && !tour.paused && !tour.ui.opened;
@@ -46,7 +57,7 @@ export class RideInput {
     };
     const now = performance.now(),
       at = event.timeStamp;
-    this.events.push({ time: at > 0 && at <= now + 3 ? at : now, state });
+    this.events.push({ time: at > 0 && at <= now + 3 ? at : now, state, cancelJump });
   }
   begin(canvas, event, p) {
     if (this.drag || event.button !== 0 || this.app.dialog.opened) return;
@@ -75,50 +86,105 @@ export class RideInput {
   poll() {
     const a = this.app;
     const tour = a.journey?.active ? a.journey : null;
-    if (this.blocked || (a.view !== 'race' && !tour) || tour?.ui.opened || a.run?.completed) return;
-    let pad;
+    const chair = a.view === 'day' && !!a.day?.ride;
+    if (
+      this.blocked ||
+      (a.view !== 'race' && !tour && !chair) ||
+      tour?.ui.opened ||
+      (!chair && a.run?.completed)
+    )
+      return;
+    let list;
     try {
-      const list = navigator.getGamepads?.();
-      if (list)
-        for (const entry of list) {
-          if (entry?.mapping === 'standard' && entry.connected !== false) {
-            pad = entry;
-            break;
-          }
-        }
+      list = navigator.getGamepads?.();
     } catch {
       this.blocked = true;
     }
+    let pad, steer, brake, tuck, jump, pause, camera, leftBumper, rightBumper, back, end;
+    let otherPause = false;
+    // El primer mando que actúa conserva el control incluso al centrar
+    // la palanca. Si desaparece, pausar antes de aceptar otro mando.
+    for (let i = 0; i < (list?.length ?? 0); i++) {
+      const entry = list[i];
+      if (entry?.mapping !== 'standard' || entry.connected === false) continue;
+      const index = entry.index ?? i;
+      if (this.active && index !== this.padIndex) {
+        otherPause ||= !!entry.buttons[9]?.pressed;
+        continue;
+      }
+      pad = entry;
+      const buttons = pad.buttons;
+      steer = axis(pad.axes[0] || 0, 0.115);
+      brake = axis(clamp(buttons[6]?.value || 0, 0, 1), 0.04);
+      tuck = axis(clamp(buttons[7]?.value || 0, 0, 1), 0.04);
+      jump = !!buttons[0]?.pressed;
+      pause = !!buttons[9]?.pressed;
+      camera = !!buttons[2]?.pressed;
+      leftBumper = !!buttons[4]?.pressed;
+      rightBumper = !!buttons[5]?.pressed;
+      back = chair && !!buttons[1]?.pressed;
+      end = chair && !!buttons[3]?.pressed;
+      const action =
+        pause ||
+        camera ||
+        back ||
+        end ||
+        ((a.day?.active || a.mountain?.active) && (leftBumper || rightBumper));
+      if (this.active || steer || brake || tuck || jump || action) {
+        this.active = true;
+        this.padIndex = index;
+        break;
+      }
+    }
     if (!pad) {
-      if (this.active && !a.dialog.opened && !tour?.paused) a.action('pause');
+      if (this.active && !a.dialog.opened && !tour?.paused) {
+        if (!chair) a.action('pause');
+        else if (!a.day.paused) a.action('chairPause');
+      }
+      this.chairKeys = null;
       this.active = false;
-      this.pause = this.camera = false;
+      this.padIndex = -1;
+      // Menú ya pulsado en otro mando no debe reanudar al siguiente sondeo.
+      this.pause = otherPause;
+      this.camera = false;
+      this.leftBumper = this.rightBumper = false;
       this.pad = idle;
       this.actuator = null;
       return;
     }
-    const button = (i) => !!pad.buttons[i]?.pressed;
-    const value = (i) => clamp(pad.buttons[i]?.value || 0, 0, 1);
-    const steer = axis(pad.axes[0] || 0, 0.115);
-    const brake = axis(value(6), 0.04),
-      tuck = axis(value(7), 0.04),
-      jump = button(0);
-    this.pad = { steer, brake, tuck, jump };
+    if (chair) {
+      // El botón de embarque puede seguir pulsado al sentarse. Esperar una
+      // nueva pulsación, también al conectar el mando a mitad de la subida.
+      const keys = +pause | (+camera << 1) | (+rightBumper << 2) | (+back << 3) | (+end << 4);
+      const press = this.chairKeys === null ? 0 : keys & ~this.chairKeys;
+      this.chairKeys = keys;
+      this.pause = pause;
+      this.camera = camera;
+      if (press & 1) a.action('chairPause');
+      else if (press & 2) a.action('chairCamera');
+      else if (press & 4) a.action('chairSpeed');
+      else if (press & 8) a.action('chairBack');
+      else if (press & 16) a.action('chairEnd');
+      return;
+    }
+    this.pad = steer || brake || tuck || jump ? { steer, brake, tuck, jump, digital: false } : idle;
     this.actuator = pad.vibrationActuator;
-    if (steer || brake || tuck || jump) this.active = true;
-    if (button(9) && !this.pause) {
+    if (pause && !this.pause) {
       if (a.dialog.opened === 'pause') a.action('resume');
       else if (!a.dialog.opened) a.action('pause');
     }
-    if (!a.dialog.opened && button(2) && !this.camera) a.action('camera');
+    if (!a.dialog.opened && camera && !this.camera) a.action('camera');
     if (a.day?.active && !a.dialog.opened) {
-      if (button(4) && !this.leftBumper) a.day.turn(0);
-      if (button(5) && !this.rightBumper) a.day.turn(1);
+      if (leftBumper && !this.leftBumper) a.day.turn(0);
+      if (rightBumper && !this.rightBumper) a.day.turn(1);
+    } else if (a.mountain?.active && !a.dialog.opened && !pause) {
+      if (leftBumper && !this.leftBumper) a.mountain.boardOption(0);
+      else if (rightBumper && !this.rightBumper) a.mountain.boardOption(1);
     }
-    this.leftBumper = button(4);
-    this.rightBumper = button(5);
-    this.pause = button(9);
-    this.camera = button(2);
+    this.leftBumper = leftBumper;
+    this.rightBumper = rightBumper;
+    this.pause = pause;
+    this.camera = camera;
   }
   buzz(amount, impact = false, brief = false) {
     if (!this.active || !this.app.vibration || !this.actuator?.playEffect || amount < 0.2) return;
@@ -141,6 +207,7 @@ export class RideInput {
     const h = this.held,
       g = this.pad;
     if (g === idle) return h;
+    if (h === idle) return g;
     return {
       steer: h.steer || g.steer,
       digital: !!h.digital,
@@ -152,12 +219,15 @@ export class RideInput {
   advance(s, dt, end) {
     let cursor = end - 1000 * dt;
     while (this.events.length && this.events[0].time <= end) {
-      const { time, state } = this.events.shift();
+      const { time, state, cancelJump } = this.events.shift();
       if (time > cursor) {
         s.advance((time - cursor) / 1000, this.current());
         cursor = time;
       }
       this.held = state;
+      // Si el sistema interrumpe el gesto, descartar la carga en ese
+      // instante salvo que otra entrada siga manteniendo el salto.
+      if (cancelJump && !state.jump && !this.pad.jump) cancelCharge(s);
     }
     if (end > cursor) s.advance((end - cursor) / 1000, this.current());
     if (this.active && this.app.vibration && !s.completed && !s.airborne && s.speed > 4) {

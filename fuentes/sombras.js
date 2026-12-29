@@ -78,7 +78,7 @@ export class CharacterShadows {
     this.scene = new Scene();
     this.cam = new OrthographicCamera(-2.3, 2.3, 2.3, -2.3, 0.02, 48);
     this.center = new Vector3();
-    this.end = new Vector3();
+    this.lastSun = new Vector3();
     Object.assign(render.u, {
       bodyDepth: { value: null },
       bodyVP: { value: new Matrix4() },
@@ -87,24 +87,22 @@ export class CharacterShadows {
     });
   }
   prepare(body) {
-    if (!this.mesh) {
-      this.mesh = new Mesh(
-        body.geo,
-        new ShaderMaterial({
+    const material = body.rigging
+      ? (body.rigging.shadow ??= articulatedShadow(body.rigging))
+      : (this.simpleMaterial ??= new ShaderMaterial({
           vertexShader: 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
           fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
           colorWrite: false,
           side: DoubleSide,
-        })
-      );
-      this.simpleMaterial = this.mesh.material;
+        }));
+    if (!this.mesh) {
+      this.mesh = new Mesh(body.geo, material);
       this.mesh.frustumCulled = false;
       this.scene.add(this.mesh);
+    } else {
+      this.mesh.material = material;
+      this.mesh.geometry = body.geo;
     }
-    this.mesh.material = body.rigging
-      ? (body.rigging.shadow ??= articulatedShadow(body.rigging))
-      : this.simpleMaterial;
-    this.mesh.geometry = body.geo;
   }
   draw(body) {
     const { gpu, u, compact } = this.render;
@@ -119,19 +117,20 @@ export class CharacterShadows {
       this.target = new WebGLRenderTarget(size, size, { format: RedFormat, depthTexture: depth });
       u.bodyDepth.value = depth;
       u.bodyPixel.value = 1 / size;
+      this.lastBody = null;
     }
-    this.prepare(body);
+    // Orbitar o tomar varias muestras de una foto no cambia la postura.
+    // La versión del lote cambia en cuanto vuelve a moverse el deportista.
+    if (this.lastBody === body && this.version === body.stream.version && this.lastSun.equals(u.sun.value))
+      return;
+    if (this.mesh?.geometry !== body.geo) this.prepare(body);
     const c = this.cam,
       target = this.center.setFromMatrixPosition(body.transform);
     if (!u.descent.value) u.rider.value.set(target.x, target.z, target.y, 1);
     for (let i = 0; i < 2; i++) {
-      const ski = (i ? u.bootB : u.bootA).value;
-      const tail = this.end.copy(body.joints[8 + 7 * i]).applyMatrix4(body.transform);
-      ski.x = tail.x;
-      ski.y = tail.z;
-      const tip = this.end.copy(body.joints[9 + 7 * i]).applyMatrix4(body.transform);
-      ski.z = tip.x;
-      ski.w = tip.z;
+      const tail = body.tails[i],
+        tip = body.tips[i];
+      (i ? u.bootB : u.bootA).value.set(tail.x, tail.z, tip.x, tip.z);
     }
     target.y += 0.77;
     c.position.copy(target).addScaledVector(u.sun.value, 12);
@@ -139,10 +138,21 @@ export class CharacterShadows {
     c.updateMatrixWorld(true);
     u.bodyVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     const last = gpu.getRenderTarget();
-    gpu.setRenderTarget(this.target);
-    gpu.clear();
-    gpu.render(this.scene, c);
-    gpu.setRenderTarget(last);
+    const { start, count } = body.geo.drawRange;
+    try {
+      // El sol siempre ve el cuerpo completo, también desde el casco.
+      if (start) body.geo.setDrawRange(0, body.j);
+      this.lastBody = null;
+      gpu.setRenderTarget(this.target);
+      gpu.clear(false, true, false);
+      gpu.render(this.scene, c);
+      this.lastBody = body;
+      this.version = body.stream.version;
+      this.lastSun.copy(u.sun.value);
+    } finally {
+      gpu.setRenderTarget(last);
+      if (start) body.geo.setDrawRange(start, count);
+    }
   }
 }
 

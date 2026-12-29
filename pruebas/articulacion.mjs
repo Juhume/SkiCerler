@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Vector4 } from 'three';
 import { SeatedRider, jackets } from '../fuentes/visitantes.js';
-import { Athlete } from '../fuentes/esquiador.js';
+import { Athlete, Silhouette } from '../fuentes/esquiador.js';
 import { RiderRig } from '../fuentes/articulacion.js';
+import { Sports } from '../fuentes/deporte.js';
+import { CharacterShadows } from '../fuentes/sombras.js';
+import { LIGHTS } from '../fuentes/luz.js';
 import { SkiRun } from '../fuentes/esqui.js';
 import { Rig } from '../fuentes/camara.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
@@ -145,4 +149,174 @@ assert.ok(error < 0.00031, 'Desajuste en metros ' + error);
 assert.ok(normal < 0.000003, 'Desajuste de normales ' + normal);
 console.log(
   count + ' vértices articulados comprobados, desviación máxima ' + (error * 1000).toFixed(3) + ' mm'
+);
+
+// Hacer pasar el mismo instante por las dos cámaras de Sports. La malla de
+// luz (incluidas las manos sin estabilizar) debe ser idéntica a la de foto.
+const u = {
+  sun: { value: LIGHTS[0].sun.clone() },
+  detailLevel: { value: 1 },
+  descent: { value: true },
+  bootA: { value: new Vector4() },
+  bootB: { value: new Vector4() },
+};
+let target = null,
+  passes = 0,
+  interrupt = false;
+const render = {
+  u,
+  lighting: LIGHTS[0],
+  raceLine() {},
+  gpu: {
+    getRenderTarget: () => target,
+    setRenderTarget: (t) => {
+      target = t;
+    },
+    clear(color, depth, stencil) {
+      assert.deepEqual([color, depth, stencil], [false, true, false]);
+    },
+    render(scene, cam) {
+      const mesh = scene.children[0];
+      assert.ok(cam.isOrthographicCamera);
+      assert.equal(mesh.geometry, player.geo);
+      assert.deepEqual(mesh.geometry.drawRange, { start: 0, count: player.j });
+      assert.equal(mesh.material.uniforms.joints.value, rig.matrices);
+      assert.equal(mesh.material.colorWrite, false);
+      if (interrupt) throw Error('Sombra interrumpida');
+      passes++;
+    },
+  },
+  rider(s, body) {
+    this.body = body;
+  },
+};
+const shadows = new CharacterShadows(render);
+globalThis.document = { getElementById: () => null };
+const sports = new Sports(render, { getContext: () => null }, course, snow);
+delete globalThis.document;
+const { player } = sports,
+  rig = player.rigging;
+const foreground = new Athlete();
+foreground.anticipate = true;
+foreground.enableMaterials();
+foreground.rigging = new RiderRig(foreground);
+const near = new Athlete(),
+  whole = new Athlete();
+near.anticipate = whole.anticipate = near.castShadow = true;
+near.mask = new Silhouette();
+const reference = new Silhouette();
+const {instance}=await WebAssembly.instantiate(readFileSync(new URL('../datos/raster.wasm',import.meta.url)));
+const nativeMask=Silhouette.fromWasm(instance.exports);
+let divergence = 0;
+for (const [i, light] of LIGHTS.entries()) {
+  run.reset();
+  run.place(43, 16);
+  run.advance(0.19, [{ steer: -1 }, { tuck: true }, { brake: true }, { steer: 0.9 }][i]);
+  const pose = run.visiblePose();
+  if (i === 3) Object.assign(pose, { airborne: true, airTurn: 0.31, height: 0.78, y: pose.y + 0.78 });
+  const before = passes;
+  u.sun.value.copy(light.sun);
+  sports.setLighting(light);
+  snow.ski(pose, 0, false, true);
+  sports.render(pose, null, false, 0);
+  assert.equal(render.body, player);
+  const range = { ...player.geo.drawRange };
+  assert.equal(range.start, player.j);
+  assert.equal(player.mesh.material.uniforms.joints, rig.viewJoints);
+  const visible = new Set();
+  for (let k = range.start; k < range.start + range.count; k++) {
+    const vertex = player.index[k],
+      segment = rig.segment.array[vertex];
+    if (segment) visible.add(rig.parts[segment - 1]);
+    else assert.ok(k < range.start + player.skiFaces);
+  }
+  const { arm, cuff, pole, glove } = player.outfit.kit;
+  assert.deepEqual(visible, new Set([arm, cuff, pole, glove]));
+  // La estabilización conserva las dos manos originales y no desplaza
+  // las matrices de su postura real, que se usarán en la pasada del sol.
+  foreground.pose(pose, false, snow.cam);
+  const hands = foreground.rigging;
+  assert.deepEqual(rig.origin, hands.origin);
+  let slot = 0;
+  for (let j = 1; j <= rig.count; j++) {
+    if (!(rig.visibleParts & (1 << j))) continue;
+    assert.equal(rig.parts[j - 1], hands.parts[slot++]);
+    assert.deepEqual(
+      rig.viewJoints.value.subarray(16 * j, 16 * (j + 1)),
+      hands.matrices.subarray(16 * slot, 16 * (slot + 1))
+    );
+  }
+  assert.equal(slot, hands.count);
+  const matrices = rig.matrices.slice(),
+    faces = player.geo.index.version;
+  const boards = player.data.slice(0, rig.base * 7);
+  shadows.draw(render.body);
+  assert.deepEqual(player.geo.drawRange, range);
+  for (const [k, boot] of [u.bootA, u.bootB].entries()) {
+    const a = player.tails[k],
+      b = player.tips[k];
+    assert.deepEqual(boot.value.toArray(), [a.x, a.z, b.x, b.z]);
+  }
+  const vp = u.bodyVP.value.clone();
+  const depth = u.bodyDepth.value;
+  for (const photo of [false, true, true]) {
+    snow.ski(pose, 0, true, true);
+    sports.render(pose, null, true, 0, photo);
+    shadows.draw(render.body);
+    assert.equal(player.mesh.material.uniforms.joints, rig.uniforms.joints);
+    assert.equal(player.geo.drawRange.start, 0);
+    assert.deepEqual(rig.matrices, matrices);
+    assert.deepEqual(player.data.subarray(0, rig.base * 7), boards);
+    assert.equal(player.geo.index.version, faces);
+    assert.equal(rig.upload, rig.base);
+    assert.equal(u.bodyDepth.value, depth);
+    assert.ok(u.bodyVP.value.equals(vp));
+  }
+  assert.equal(passes - before, 3, 'Girar una foto inmóvil debe reutilizar la sombra');
+  // WebAssembly recibe los mismos triángulos. La proyección directa de las
+  // prendas evita el redondeo de sus posiciones mundiales a float32.
+  near.lighting = whole.lighting = light;
+  snow.ski(pose, 0, false, true);
+  near.pose(pose, false, snow.cam);
+  whole.pose(pose, true, snow.cam);
+  reference.begin(pose, light);
+  reference.project(whole);
+  nativeMask.begin(pose,light);
+  nativeMask.project(whole);
+  assert.deepEqual(nativeMask.pixels.subarray(0,128**2),reference.pixels.subarray(0,128**2));
+  const mask=near.mask;
+  near.mask=nativeMask;
+  near.pose(pose,false,snow.cam);
+  assert.deepEqual(nativeMask.pixels.subarray(0,128**2),mask.pixels.subarray(0,128**2));
+  near.mask=mask;
+  nativeMask.begin(pose,light,true);
+  nativeMask.project(whole);
+  const photoMask=whole.photoShadow(pose);
+  assert.deepEqual(nativeMask.pixels,photoMask.pixels);
+  assert.ok(near.n < whole.n / 2);
+  let total = 0,
+    diff = 0;
+  for (let k = 3; k < 4 * reference.width ** 2; k += 4) {
+    total += reference.data[k];
+    diff += Math.abs(near.mask.data[k] - reference.data[k]);
+  }
+  assert.ok(total > 10000);
+  divergence = Math.max(divergence, diff / total);
+}
+assert.ok(divergence < 0.005);
+u.detailLevel.value = 2;
+shadows.draw(player);
+assert.equal(shadows.target.width, 1024);
+sports.render(run, null, false, 0);
+const saved = { ...player.geo.drawRange };
+interrupt = true;
+assert.throws(() => shadows.draw(player), /Sombra interrumpida/);
+assert.equal(shadows.lastBody, null);
+assert.equal(target, null);
+assert.deepEqual(player.geo.drawRange, saved);
+shadows.draw(null);
+assert.equal(u.hasBody.value, false);
+console.log(
+  'Sombra del jugador · cuatro luces, casco, seguimiento y foto. Diferencia máxima CPU',
+  (100 * divergence).toFixed(3) + ' %'
 );

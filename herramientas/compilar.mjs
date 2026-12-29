@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { trajectories } from './trazadas.mjs';
+import { classify } from './inventario.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -69,9 +70,15 @@ const ascent = await loadingScreen();
 const styleTemplate =
   read('fuentes/estilo.css') +
   '\n' +
+  read('fuentes/parciales.css') +
+  '\n' +
   read('fuentes/jornada.css') +
   '\n' +
   read('fuentes/travesia.css') +
+  '\n' +
+  read('fuentes/montana.css') +
+  '\n' +
+  read('fuentes/portada.css') +
   '\n' +
   ascent.css;
 const style = styleTemplate.replace(
@@ -144,13 +151,16 @@ for (const { id, title } of CIRCUITS) {
     throw Error('Perfil incoherente de ' + title);
   p.samples = samples;
 }
+const references = data('referencias');
+const paths = classify(references.paths);
 const common = {
-  ...data('referencias'),
+  ...references,
+  paths,
   profiles,
   icons: glyphs,
   layers: data('ligero'),
   forest: data('copas'),
-  visitors: trajectories(data('referencias').paths, data('circuitos')),
+  visitors: trajectories(paths, data('circuitos')),
   resort: data('estacion'),
   models: {
     ...data('sillas'),

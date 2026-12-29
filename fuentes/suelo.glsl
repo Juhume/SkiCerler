@@ -10,7 +10,6 @@ uniform vec4 trailBounds;
 uniform sampler2D skiArea;
 uniform vec4 areaUV;
 uniform float passages;
-uniform sampler2D silhouette;
 uniform vec4 rider;
 #ifdef PISTE_DETAIL
 const int style=1;
@@ -32,7 +31,6 @@ vec3 slopeColor(float steep){
 }
 
 uniform sampler2D mountainSun,forestSun,snowMap,rockMap;
-uniform vec3 shadowRay;
 uniform vec4 bootA,bootB;
 
 // Los estratos tienen continuidad entre orientaciones. Las tres proyecciones
@@ -368,20 +366,15 @@ void main(){
             contact+=texture2D(skiArea,uv).a*(1.-smoothstep(15.,23.,d));
         }
     }
-    if(hasBody||descent){
+    if(hasBody){
         vec2 foot=wp.xz-rider.xy;
-        if(d<120.){
-            float body;
-            if(hasBody) body=bodyShade(wp,.000021);
-            else{
-                vec2 uvShadow=(foot+(wp.y-rider.z-.89)*shadowRay.xy)*shadowRay.z+.5;
-                body=texture2D(silhouette,uvShadow).a;
-            }
-            shade=max(shade,body*rider.w);
-        }
-        if(dot(foot,foot)<6.25){
+        float dist2=dot(foot,foot);
+        // El mapa de 4,6 m termina 36 m detrás del centro. Fuera de
+        // este radio ni sus esquinas alcanzan el punto del terreno.
+        if(d<120. && dist2<37.*37.) shade=max(shade,bodyShade(wp,.000021)*rider.w);
+        if(dist2<6.25){
             float height=abs(rider.z-wp.y);
-            contact+=.19*exp(-dot(foot,foot)*1.78)*exp(-height*1.53);
+            contact+=.19*exp(-dist2*1.78)*exp(-height*1.53);
             contact+=.254*max(skiContact(bootA),skiContact(bootB))*exp(-height*1.69);
         }
     }

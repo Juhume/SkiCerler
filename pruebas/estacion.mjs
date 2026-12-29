@@ -1,4 +1,5 @@
 import { checkTransfer } from './embarque.mjs';
+import { checkDistantChairs, checkSigns } from './instalaciones.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Survey, wrap, inflate } from '../fuentes/dem.js';
@@ -291,6 +292,8 @@ assert.equal(
   network.lines.filter((l) => l.belt).reduce((n, l) => n + l.school.count, 0)
 );
 assert.equal(w.stats.carriers, carriers);
+checkDistantChairs(network);
+checkSigns(signs, courses, survey);
 assert.equal(signs.poles.length, 242);
 for (const route of signs.routes) {
   const poles = signs.poles.filter((p) => {

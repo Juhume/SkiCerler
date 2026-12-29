@@ -25,11 +25,11 @@ export function bytes(text) {
   }
   return unzlibSync(packed);
 }
-export function inflate(text, n, base, scale, rows = n) {
+export function inflate(text, n, base, scale, rows = n, out) {
   const len = n * rows,
     raw = bytes(text);
   if (raw.length !== 2 * len) throw Error('Longitud de rejilla incorrecta');
-  const h = new Float32Array(len),
+  const h = out ?? new Float32Array(len),
     last = new Uint16Array(n);
   for (let i = 0, k = 0; i < rows; i++) {
     let left = 0;

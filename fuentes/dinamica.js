@@ -231,7 +231,15 @@ function controls(s, input) {
   const brake = clamp(Number(input.brake) || 0, 0, 1);
   const tuck = clamp(Number(input.tuck) || 0, 0, 1) * (1 - brake);
   const steer = steering(s, input, brake);
-  const aim = limit(steer + assist * (1 - 0.88 * Math.abs(steer)), 1);
+  const effort = Math.abs(steer);
+  let correction = assist * (1 - 0.88 * effort);
+  if (steer * correction < 0) {
+    // Al oponerse, la guía deja al menos la mitad del giro solicitado.
+    // Cerca del centro recupera su autoridad gradualmente al soltar.
+    const cap = mix(1, 0.5 * effort, smooth(effort / 0.1));
+    correction = limit(correction, cap);
+  }
+  const aim = limit(steer + correction, 1);
   s.steer = damp(s.steer, aim, 13);
   s.brake = damp(s.brake, Math.max(brake, automatic), 9);
   s.tuck = damp(s.tuck, tuck * (1 - automatic), 6);

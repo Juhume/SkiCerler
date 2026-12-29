@@ -1,7 +1,7 @@
 import layout from '../datos/jornada.json' with { type: 'json' };
 import { PreparedSnow, Course } from './pista.js';
 import { smooth, wrap } from './dem.js';
-import { gridFor } from './nieve.js';
+import { gridFor, openGrid } from './nieve.js';
 import { localWorker } from './codec.js';
 import { readPack } from './descarga.js';
 
@@ -104,6 +104,23 @@ export class SnowDepot {
     );
     return ready;
   }
+  open() {
+    // Al cerrar y reabrir el mapa durante la preparación, compartir el
+    // trabajo en curso. Liberar la matriz cuando termine la partida.
+    return (this.opening ??= this.openOnce().finally(() => {
+      this.opening = null;
+    }));
+  }
+  async openOnce() {
+    await this.load();
+    if (!this.worker) return openGrid(this.blocks, true);
+    return new Promise((resolve, reject) => {
+      const id = ++this.serial;
+      const local = () => resolve(openGrid(this.blocks, true));
+      this.jobs.set(id, { resolve, reject, local });
+      this.worker.postMessage({ id, open: true });
+    });
+  }
   clear() {
     this.current = null;
     this.ready = null;
@@ -153,7 +170,7 @@ function divergence(a, b) {
 // Desplazamientos de la mirada del guía, en metros respecto al eje OSM.
 // Se rodean las redes y las pilonas con los mismos cantos y frenos del jugador.
 // Las coordenadas de la pista, el MDT y las colisiones no se modifican.
-function lineOfSight(course) {
+export function lineOfSight(course) {
   const { key, sections } = course.route;
   const last = sections.at(-1)[0];
   const clear = [];

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { Ground } from './relieve.js';
+import { Silhouette } from './esquiador.js';
 import { snowMarks } from './huellas.js';
 import { clamp } from './dem.js';
 import { palette } from './webgl.js';
@@ -44,9 +45,9 @@ export class Software {
     this.faces = new Uint16Array(mem, api.indices(), 16384 * 7);
     this.view = new Float32Array(mem, api.camera(), 16);
     this.depth = new Float32Array(mem, api.zbuffer(), 2400000);
-    this.shadowCanvas = document.createElement('canvas');
-    this.shadowCanvas.width = this.shadowCanvas.height = 96;
-    this.shadow = new Uint8Array(mem, api.silhouette(), 512 * 512 * 4);
+    // Antes de dibujar el suelo, el búfer de vértices está libre. La máscara
+    // se escribe directamente sobre el canal que lee snowPass, sin copias.
+    this.shadow = Silhouette.fromWasm(api);
     this.tr = new Vector3();
     this.lightMap(light);
   }
@@ -124,6 +125,17 @@ export class Software {
   }
   raceLine(course) {
     this.course = course;
+    this.lines = course.line;
+    if (course.open) {
+      // Una sola llamada a WASM y una sola ventana para toda la red.
+      // Separar los ejes evita pisar nieve en línea recta entre dos pistas.
+      this.lines = [];
+      const gap = [0, 0, -1, -1];
+      for (const { line } of course.family.values()) {
+        this.lines.push(gap, ...line);
+      }
+      this.lines.push(gap);
+    }
     this.skier = null;
     this.readyField = false;
   }
@@ -137,7 +149,7 @@ export class Software {
       this.windowZ = Math.round(this.skier.z / 128) * 128;
       a = { x: this.windowX - 216, z: this.windowZ - 216, w: 433, l: 433 };
     }
-    const fields = day ? [this.course.line] : [this.course.line, this.course.ideal];
+    const fields = day ? [this.lines] : [this.lines, this.course.ideal];
     for (const [j, line] of fields.entries()) {
       for (let i = 0; i < line.length; i++) {
         this.vertex[i * 4] = line[i][0];
@@ -150,10 +162,13 @@ export class Software {
     }
     this.readyField = true;
   }
-  rider(s, mask) {
+  rider(s, body) {
     this.skier = s;
-    this.shadowWidth = mask?.width || 96;
-    this.shadow.set(mask?.data || this.shadowCanvas.getContext('2d').getImageData(0, 0, 96, 96).data);
+    if (body?.photograph) body.photoShadow(s);
+    else if (body) {
+      this.shadow.begin(s, this.lighting);
+      this.shadow.project(body);
+    }
   }
   resize(width, height) {
     this.previous = null;
@@ -370,7 +385,7 @@ export class Software {
         state.guide,
         kind,
         this.quality === 'alta' || state.photo ? 1 : this.slow === 2 ? 3 : 2,
-        this.shadowWidth
+        this.shadow.width
       );
     }
     if (shaded) layers.shadeCPU(cam, state.photo, reusable ? true : undefined, cached);

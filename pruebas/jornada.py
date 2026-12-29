@@ -618,7 +618,9 @@ def interruptions():
         "!a.day.pending&&document.getElementById('dayGo').textContent.includes('Reintentar')"
     )
     assert state("a.day.log.lifts===1&&!a.day.log.meters")
-    page.evaluate("cerler.day.depot.download=window.fetchSnow")
+    # La expresión de asignación devuelve una función. Encapsularla para
+    # que Playwright no intente llamarla sin el contexto del depósito.
+    page.evaluate("() => { cerler.day.depot.download=window.fetchSnow }")
     click("#dayGo")
     wait("a.run?.clock>0")
     assert state("!a.day.depot.worker")

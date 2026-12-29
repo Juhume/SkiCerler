@@ -22,6 +22,8 @@ def assets():
         "terreno/altura.mp3",
         "Jugar-con-NVIDIA.sh",
         "README.md",
+        "AVANCE.md",
+        "EXPERIENCIA.md",
         "VERSIONES.md",
         "LICENCIAS.txt",
         "LEEME.md",

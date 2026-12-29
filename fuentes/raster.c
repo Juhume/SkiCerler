@@ -993,10 +993,59 @@ EXPORT(instances) void instances(int count,int indicesLength,int records,int sno
 #define FIELD_MAX 1400000
 static short piste[FIELD_MAX], guide[FIELD_MAX];
 static u8 bankWidth[FIELD_MAX];
-static u8 shadow[512*512*4];
+static u32 silhouetteBuffer[512*512];
+#define shadow ((u8*)silhouetteBuffer)
 static int cols,rows;
 static float ox,oz;
 EXPORT(silhouette) u8* silhouette(){return shadow;}
+// Coordenadas u y v ya proyectadas en las dos primeras filas de data.
+// Usar la misma regla de relleno semiabierto que la máscara de referencia.
+// Los dos lados de una costura comparten el último píxel sin huecos.
+static inline void coverEdge(int side,int i,int j,int y,int end,double x,double top,double m) {
+ if (end<=y) return;
+ const float *u=data,*v=data+VERTICES;
+ double n=((double)u[j]-u[i])/((double)v[j]-v[i]);
+ for(;y<end;y++){
+   double a=x+(y-top)*m,b=u[i]+((double)y-v[i])*n;
+   int left=(int)__builtin_ceil(a<b?a:b);
+   int right=(int)__builtin_ceil(a>b?a:b);
+   if(left<0)left=0;
+   if(right>side)right=side;
+   for(int k=left;k<right;k++)silhouetteBuffer[y*side+k]=0xffffffffu;
+ }
+}
+EXPORT(shadowFaces) void shadowFaces(int side,int count){
+ const float *u=data,*v=data+VERTICES;
+ if((side!=256 && side!=512)||count>VERTICES*7)return;
+ for(int i=0;i+2<count;i+=3){
+   int a=idx[i],b=idx[i+1],c=idx[i+2];
+   if((a|b|c)>=VERTICES)continue;
+   int ya=(int)__builtin_ceilf(v[a]),yb=(int)__builtin_ceilf(v[b]),yc=(int)__builtin_ceilf(v[c]);
+   if(ya==yb && yb==yc)continue;
+   if(v[a]>v[b]){int k=a;a=b;b=k;}
+   if(v[b]>v[c]){int k=b;b=c;c=k;}
+   if(v[a]>v[b]){int k=a;a=b;b=k;}
+   int lo=(int)__builtin_ceilf(v[a]),hi=(int)__builtin_ceilf(v[c]);
+   if(lo<0)lo=0;
+   if(hi>side)hi=side;
+   if(hi<=lo)continue;
+   int mid=(int)__builtin_ceilf(v[b]);
+   if(mid<lo)mid=lo;
+   if(mid>hi)mid=hi;
+   const double slope=((double)u[c]-u[a])/((double)v[c]-v[a]);
+   coverEdge(side,a,b,lo,mid,u[a],v[a],slope);
+   coverEdge(side,b,c,mid,hi,u[a],v[a],slope);
+ }
+}
+EXPORT(shadowReduce) void shadowReduce(){
+ u32* row=silhouetteBuffer;
+ u32* dest=row;
+ for(int y=0;y<256;y+=2,row+=512)
+   for(int x=0;x<256;x+=2){
+     unsigned n=(row[x]&1)+(row[x+1]&1)+(row[x+256]&1)+(row[x+257]&1);
+     *dest++=(n==4?255u:n*64u)<<24;
+   }
+}
 EXPORT(field) int field(float x,float z,int w,int h,int count,int ideal){
  if(w<2||h<2||w>FIELD_MAX/h||count>VERTICES)return 0;
  cols=w; rows=h; ox=x; oz=z;
@@ -1007,6 +1056,8 @@ EXPORT(field) int field(float x,float z,int w,int h,int count,int ideal){
  }
  int pad=ideal?7:22;
  for(int k=1;k<count;k++){
+   // Una semianchura negativa separa dos trazados de la ventana.
+   if(data[4*k-2]<0.f||data[4*k+2]<0.f)continue;
    float ax=data[4*k-4]-x,az=data[4*k-3]-z;
    float bx=data[4*k]-x,bz=data[4*k+1]-z;
    float dx=bx-ax,dz=bz-az,len=dx*dx+dz*dz;

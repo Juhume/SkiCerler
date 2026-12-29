@@ -92,11 +92,11 @@ export class HomeProfile {
       '<path d="M0 17H300M0 34H300M0 51H300" stroke="#c1e7f2" opacity=".26" stroke-dasharray="2 4"/>' +
       '<polygon fill="url(#snowField)"/><polyline fill="none" stroke="#f7faf8" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
       '<line y1="0" y2="68" stroke="#ff9262" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
-      '<circle r="4" fill="#ff642f" stroke="#f7faf8" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
+      '</svg><i class="profileDot" aria-hidden="true"></i>' +
       '<input id="homeDistance" type="range" min="0" step="1" aria-label="Distancia desde la salida" title="Recorre el trazado para consultar la cota"></div>' +
       '<div class="profileFoot"><span>Salida</span><span class="profileSlope"></span><span>Meta</span></div>';
     this.slider = panel.querySelector('input');
-    this.dot = panel.querySelector('circle');
+    this.dot = panel.querySelector('.profileDot');
     this.line = panel.querySelector('line');
     this.read = panel.querySelector('output');
     const input = this.slider;
@@ -144,7 +144,7 @@ export class HomeProfile {
     this.panel.querySelector('polygon').setAttribute('points', '0,68 ' + shape + ' 300,68');
     this.panel.querySelector('polyline').setAttribute('points', shape);
     this.panel.querySelector('.profileSlope').textContent =
-      'Máx. 50 m · ' + section.peak.toFixed(1).replace('.', ',') + '°';
+      'Máx. ' + section.peak.toFixed(1).replace('.', ',') + '° en 50 m';
     this.slider.max = Math.ceil(section.length);
     this.slider.value = Math.round(section.middle);
     this.update(+this.slider.value, false);
@@ -152,11 +152,12 @@ export class HomeProfile {
   update(d, active) {
     const s = this.section.at(d);
     const x = (300 * s.distance) / this.section.length;
-    this.dot.setAttribute('cx', x);
-    this.dot.setAttribute('cy', 6 + 56 * s.y);
+    // El panel cambia de proporción. El cursor queda redondo también en móvil.
+    this.dot.style.left = x / 3 + '%';
+    this.dot.style.top = ((6 + 56 * s.y) / 68) * 100 + '%';
     this.line.setAttribute('x1', x);
     this.line.setAttribute('x2', x);
-    this.read.textContent = fmt(s.distance) + ' m · Cota ' + fmt(s.height);
+    this.read.textContent = fmt(s.distance) + ' m · Cota ' + fmt(s.height) + ' m';
     this.slider.setAttribute(
       'aria-valuetext',
       Math.round(s.distance) + ' m desde la salida, cota ' + Math.round(s.height) + ' m'

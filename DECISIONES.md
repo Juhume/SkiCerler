@@ -320,3 +320,45 @@ Decisiones para la versión 1.5.0. Las cifras de control proceden de pruebas en 
 | Separar la demostración del juego | Permite volver a ver el desembarque sin recargar la estación ni cambiar las marcas del jugador. | Un botón de repetición permanente en la portada o reiniciar el juego para volver a ver la escena. |
 | Enlazar la llegada con la portada | Una aproximación aérea breve orienta al jugador. La interacción permite pasar directamente al descenso y se respeta la preferencia de movimiento reducido. | Una panorámica fija o un vuelo obligatorio antes de cada bajada. |
 | Iniciar la descarga de la estación | Compartir la petición iniciada en la cabecera con el juego. En WebKit, al desactivar la caché, la precarga declarativa podía repetir la solicitud de 4,43 MB. | Mantener el enlace de precarga o esperar al final del documento para pedir los datos. |
+
+## Montaña libre y portada
+
+Revisión local posterior a la [1.5.0](VERSIONES.md#v150). [Pruebas de la experiencia](EXPERIENCIA.md) · [Estado del plan](AVANCE.md).
+
+### Lo que ve el jugador
+
+| Decisión | Elección y motivo | Otras opciones consideradas |
+|---|---|---|
+| Primera vista | Componer un cartel alpino con el relieve del propio juego. La palabra CERLER queda detrás de la cresta. Un vuelo breve reencuadra la pista y se puede interrumpir al instante. | Una foto, un vídeo de fondo, una única imagen estática o una cámara en bucle. |
+| Letras y contraste | Dibujar letras anchas e inclinadas en blanco. Oscurecer el cielo y los bordes lo justo para leer los mandos. El naranja señala la acción y la pista elegida. | Letras de contorno fino, teñir toda la montaña de azul, recuadros opacos o una tipografía de sistema. |
+| Cuánta información mostrar | Mostrar una bajada, salida, meta y perfil. A petición, **Ver trazados** revela otras pistas. El lienzo adicional se crea en la primera consulta y se reutiliza. | Etiquetar todos los ejes al abrir, cargar un segundo plano desde el principio o prescindir de la red. |
+| Portada pequeña | Conservar el acceso directo a los cinco modos y a Esquiar. En poco espacio se puede alternar entre perfil y cifras. Se respeta la preferencia del navegador de reducir el movimiento. | Hacer desplazable la portada, esconder todos los modos en un menú o reducir el texto por debajo del umbral de lectura. |
+| Dos formas de esquiar libremente | Conservar **Esquí libre** en la pista elegida, con la asistencia configurada. Dar acceso propio a **Montaña libre** para elegir cualquier ladera en manual. | Reemplazar Esquí libre, obligar a entrar por Jornada o poner la estación entera dentro de la contrarreloj. |
+| Sombra | Proyectar el modelo articulado completo en todas las cámaras. En la foto se puede reutilizar la sombra si la postura y el sol siguen iguales. | Engrosar los trazos de la antigua silueta, proyectar solo los brazos visibles o usar una textura fija por postura. |
+| Orientación en el mapa | Norte arriba, escala en kilómetros, etiquetas de las quince zonas y pista recorrida. Poder elegir mediante lista, ratón o toque. | Un plano artístico con orientación libre, solo una lista o un mapa que gire con la cámara. |
+
+### Cómo se esquía
+
+| Decisión | Elección y motivo | Otras opciones consideradas |
+|---|---|---|
+| Salida | Proponer Gallinero, ofrecer otras catorce zonas o un punto libre. Buscar un claro con seis metros despejados y avisar si no aparece. | Aparecer siempre en la base, forzar la pista más cercana o comenzar justo donde se tocó aunque hubiera un obstáculo. |
+| Atravesar el borde | Mantener el rumbo y mezclar las propiedades de la nieve con la suelta en una franja suave de ocho metros. Los choques y la salida del mapa permiten recuperar un apoyo reciente. | Recuperación a 35 m del eje, barreras invisibles, nieve homogénea en toda la ladera o cambio brusco de agarre. |
+| Qué hace la guía | Explicar que también frena. Una orden de giro clara conserva al menos la mitad de la dirección solicitada cuando la guía quiere corregir en sentido contrario. | Mantener la corrección anterior, desactivar toda la guía con el menor toque o cambiar por defecto a manual a todos los jugadores. |
+| Quedarse parado | Mostrar el gesto de impulso solo al detenerse un momento sin estar frenando. Reservar la zona del embarque para la elección de silla. | Tutorial obligatorio, empuje constante en llano o instrucciones permanentes. |
+| Mando y pantalla táctil | Escuchar el mando en uso. Permitir deslizar el dedo entre direcciones y anular un salto si se cancela el toque. En la silla se exige otra pulsación para acelerar. | Prioridad fija al mando del primer puerto, soltar y volver a tocar en cada cambio o hacer saltar al perder el contacto. |
+| Señalar la ruta al valle | Cinco pasos y una flecha hacia el siguiente tramo. Se puede quitar la ruta sin cambiar ni la posición ni la velocidad. | Piloto automático, carrera con puertas, línea de color sobre toda la nieve o ausencia de referencias. |
+| Longitud y fidelidad | Mostrar 7,4 km según los datos disponibles, dibujar el enlace sin eje a trazos y documentar la discrepancia. | Llamar a la ruta «9 km», alterar la escala o esperar a disponer de la traza de invierno para poder jugar. |
+| Acceso al telesilla | Permitir subir al frenar dentro de 88 m del embarque, a un máximo de 4 m/s y con apoyo. Con dos sillas se puede elegir. El recuento solo cambia al llegar. | Teletransporte automático al pasar, acople exacto a una silla en marcha o menú de remontes desde cualquier punto de la montaña. |
+| Motivos para seguir | Conservar los remontes completados en el navegador. La distancia y la mejor serie de virajes de Montaña libre duran una visita. | Reiniciar todo en cada remonte, mezclar estadísticas de Jornada, añadir moneda o exigir rachas diarias. |
+| Objetivo de contrarreloj | Conservar tres mejores parciales de bajadas limpias por categoría. Priorizar una puerta perdida o recuperar hasta medio segundo en el tramo con mayor margen. | Mostrar solo el tiempo final, sumar parciales de distintos intentos como récord o contar parciales de una práctica. |
+| Marcas anteriores | Mantener las marcas actuales separadas por pista, asistencia y nieve. La corrección de giro deja intactas las puertas, el terreno, el reloj y las reglas de puntuación. Consultar otro filtro conserva los ajustes de salida. | Reiniciar todas las marcas, abrir una categoría nueva solo para guiadas o cambiar las preferencias al mover un filtro. |
+
+### Coste y procedencia
+
+| Decisión | Elección y motivo | Otras opciones consideradas |
+|---|---|---|
+| Alturas | Cargar la nieve de la estación al abrir el mapa, compartir la descarga, preparar las 960 teselas en otro hilo cuando sea posible y liberar la matriz al salir. El contacto usa nodos de un metro. | Descargar todo el MDT de 50 cm en portada, detenerse al cambiar de tramo o usar las alturas generales bajo los esquís. |
+| Tráfico | Distribuir 219 esquiadores virtuales en 25 recorridos y consultar solo las trayectorias que pueden acercarse. Mantener el ajuste para esquiar sin acompañantes. | Mover el mismo grupo junto al jugador, dibujar los 219 a la vez o vaciar los tramos entre pistas. |
+| Preparar la salida | Calcular el terreno del punto elegido mientras se consulta el mapa. En escritorio, si llegan 16 cuadros regulares y hay margen, adelantar un paso de calidad antes de moverse. | Preparar siempre Cogulla, forzar la resolución nativa o alargar el tiempo de espera fijo en todas las salidas. |
+| Dibujo por CPU | Rasterizar la malla de sombra con el módulo de WebAssembly ya incluido. Mantener una implementación equivalente en JavaScript para la comprobación y el respaldo. | Seguir con una silueta esquemática, duplicar el motor gráfico o desactivar las sombras al bajar la calidad. |
+| Colores de pista | Ajustar las cinco discrepancias de clasificación al compilar y conservar los ejes y los atributos de origen. Separar coincidencias de nombre, variantes y pendientes. | Editar la copia original, asignar las pistas por proximidad sin comprobarlas o dar por equivalente cada tramo y cada pista. |

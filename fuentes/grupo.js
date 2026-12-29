@@ -1,4 +1,6 @@
 import { clamp, mix, smooth, wrap } from './dem.js';
+import { Course } from './pista.js';
+import { lineOfSight } from './red.js';
 
 // Velocidad de paseo por estación de la curva. La bajada aporta energía y el
 // rozamiento la disipa. Una pasada hacia atrás limita la velocidad de entrada
@@ -24,15 +26,26 @@ function schedule(course) {
   for (let i = n - 1; i >= 0; i--)
     speed[i] = Math.min(speed[i], Math.hypot(speed[i + 1], Math.sqrt(6 * interval)));
   for (let i = 1; i <= n; i++) time[i] = time[i - 1] + (2 * interval) / (speed[i] + speed[i - 1]);
-  return { course, speed, time, duration: time[n] };
+  // El índice solo acota la búsqueda. La interpolación sigue usando el
+  // instante exacto y los mismos dos nodos incluso al cambiar de segundo.
+  const first = new Uint32Array(Math.ceil(time[n]) + 1);
+  for (let second = 1, i = 0; second < first.length; second++) {
+    while (i + 1 < n && time[i + 1] < second) i++;
+    first[second] = i;
+  }
+  return { course, speed, time, first, duration: time[n] };
 }
 
 function progress(person, seconds) {
   const { line, lead, pace } = person;
-  const { course, time, duration } = line;
-  const t = clamp(lead + pace * seconds, 0, duration);
-  let lo = 0,
-    hi = course.n;
+  const { course, time, first, duration } = line;
+  const clock = lead + pace * seconds;
+  const t = person.cycle ? clock % person.cycle : clamp(clock, 0, duration);
+  if (t > duration + 2.5) return -1;
+  if (t >= duration) return course.length;
+  const second = Math.floor(t);
+  let lo = first[second],
+    hi = first[second + 1] + 1;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
     if (time[mid] < t) lo = mid;
@@ -45,9 +58,15 @@ function progress(person, seconds) {
 // Cada acompañante elige un recorrido al salir. En la bifurcación sigue
 // el suyo, aunque el jugador cambie de plan. La cámara no decide su rumbo.
 export class DayParty {
-  constructor(run, space) {
+  constructor(run, space, traffic, elapsed = 0) {
     this.run = run;
     this.space = space;
+    if (traffic) {
+      this.id = run.course.def.id;
+      this.people = traffic.map((p) => ({ ...p, lead: p.lead + p.pace * elapsed, avoid: 0 }));
+      this.count = this.people.length;
+      return;
+    }
     const courses = Array.from(run.course.family.values());
     const lines = courses.map(schedule);
     this.id = courses[0].def.id;
@@ -68,13 +87,33 @@ export class DayParty {
       };
     });
   }
-  position(seconds, i) {
+  position(seconds, i, range = 450) {
     const person = this.people[i];
-    const { course } = person.line;
+    const line = person.line,
+      { course } = line;
+    if (person.cycle) {
+      // Si toda la pista queda fuera del alcance, ni siquiera hay que
+      // consultar el reloj individual. La pausa y la vuelta a la cima
+      // se deducen del reloj de la partida al volver a acercarse.
+      const { x, z } = this.run;
+      const pad = range + course.interval;
+      if (x + pad < line.minX || x - pad > line.maxX || z + pad < line.minZ || z - pad > line.maxZ)
+        return null;
+    }
     const travel = progress(person, seconds);
+    if (travel < 0) return null;
     const tail = person.tail;
     const stop = clamp(1 - (course.length - travel) / (2 * tail), 0, 1);
     const d = travel - tail * stop * stop;
+    if (person.cycle) {
+      // Los nodos están separados como máximo dos metros. Con un margen
+      // de un intervalo podemos descartar a distancia antes de interpolar
+      // la pose o de consultar la cota. Al entrar en el radio se usa at().
+      const node = course.nodes[Math.min(course.n, Math.floor(d / course.interval))];
+      const dx = node.x - this.run.x,
+        dz = node.z - this.run.z;
+      if (dx * dx + dz * dz > (range + course.interval) ** 2) return null;
+    }
     return { travel, d, stop, q: course.at(d) };
   }
   nearPlayer() {
@@ -84,7 +123,12 @@ export class DayParty {
       // Una comprobación lejana se puede reutilizar varios pasos. El cálculo
       // de contacto cercano siempre se resuelve a 120 Hz.
       if (s.ticks < p.nextCheck) continue;
-      const pos = this.position(s.clock, i);
+      const pos = this.position(s.clock, i, 120);
+      if (!pos) {
+        p.avoid = 0;
+        p.nextCheck = s.ticks + 24;
+        continue;
+      }
       const dx = s.x - pos.q.x,
         dz = s.z - pos.q.z,
         r2 = dx * dx + dz * dz;
@@ -104,6 +148,7 @@ export class DayParty {
     return false;
   }
   sample(seconds, i, pos = this.position(seconds, i)) {
+    if (!pos) return null;
     const { q, travel, d, stop } = pos;
     const { line, pace, side, seed, avoid } = this.people[i];
     const { course } = line;
@@ -117,8 +162,10 @@ export class DayParty {
     const v = pace * mix(line.speed[k], line.speed[k + 1], t - k) * (1 - stop);
     const cos = Math.cos(q.yaw),
       sin = Math.sin(q.yaw);
-    const incline = clamp((course.at(d - 6).y - course.at(d + 6).y) / 12, 0, 0.65);
-    const bend = wrap(course.at(d + 6).yaw - course.at(d - 6).yaw);
+    const before = course.at(d - 6),
+      after = course.at(d + 6);
+    const incline = clamp((before.y - after.y) / 12, 0, 0.65);
+    const bend = wrap(after.yaw - before.yaw);
     const arc = smooth(1 - Math.abs(bend) * 0.84);
     // Una horquilla puede acercar dos tramos con sentidos opuestos. La
     // proximidad por sí sola no debe empujar a nadie hacia el carril vecino.
@@ -183,4 +230,45 @@ export class DayParty {
       forceR: 9.81 * Math.tan(turn) * (1 - weight),
     };
   }
+}
+
+// Un flujo por salida compartida. El reloj avanza con el esquiador y cada
+// grupo regresa a la cabecera tras una pausa. No depende del encuadre.
+export async function mountainTraffic(network, snow) {
+  const people = [];
+  let started = performance.now();
+  for (const branches of network.sectors.values()) {
+    const route = branches.reduce((a, b) => (a.distance >= b.distance ? a : b));
+    const course = new Course([route], snow, route.def);
+    course.route = route;
+    lineOfSight(course);
+    const line = schedule(course);
+    line.minX = line.minZ = Infinity;
+    line.maxX = line.maxZ = -Infinity;
+    for (const { x, z } of course.nodes) {
+      line.minX = Math.min(line.minX, x);
+      line.maxX = Math.max(line.maxX, x);
+      line.minZ = Math.min(line.minZ, z);
+      line.maxZ = Math.max(line.maxZ, z);
+    }
+    const count = clamp(Math.round(course.length / 207), 1, 15);
+    for (let i = 0; i < count; i++) {
+      const n = people.length;
+      const place = (i + 0.38) / count;
+      people.push({
+        line,
+        lead: line.duration * place,
+        pace: 0.81 + 0.15 * place,
+        cycle: line.duration + 9,
+        side: n % 2 ? 1 : -1,
+        seed: 1.209 + n * 2.176,
+        tail: 8.6 + 1.6 * (i % 4),
+      });
+    }
+    if (performance.now() - started > 7) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      started = performance.now();
+    }
+  }
+  return people;
 }

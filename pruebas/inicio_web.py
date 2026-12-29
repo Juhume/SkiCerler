@@ -21,7 +21,11 @@ parser.add_argument(
     choices=(
         "pista",
         "libre",
+        "aprendizaje",
         "jornada",
+        "montana",
+        "montana-directa",
+        "montana-incidencias",
         "visita",
         "explora",
         "travesia",
@@ -66,6 +70,283 @@ def serve(route):
 
 def total():
     return sum(files[key] for key in requested)
+
+
+def learning(page):
+    """Probar las decisiones de una primera partida, incluida la ayuda al parar."""
+
+    def choose(selector):
+        elem = page.locator("#dialog " + selector).first
+        elem.click()
+        assert elem.get_attribute("aria-pressed") == "true", selector
+        assert elem.evaluate("(e) => e === document.activeElement"), selector
+
+    page.locator("#tune").click()
+    page.locator("#dialog .prefs summary").click()
+    choose('[data-session="free"]')
+    assert "79 km/h" in page.locator("#guideTip").text_content()
+    choose('[data-difficulty="libre"]')
+    assert "Tú controlas" in page.locator("#guideTip").text_content()
+    choose('[data-snow="dura"]')
+    assert "agarre" in page.locator("#snowTip").text_content()
+    choose('[data-camera="chase"]')
+    assert page.locator("#dialog .prefs").evaluate("e => e.open")
+    page.keyboard.press("Escape")
+    assert "Sin ayudas" in page.locator("#snowName").text_content()
+    stored = page.evaluate("localStorage.getItem('cerler.v1.options')")
+    page.locator('#bar [data-action="records"]').click()
+    choose('[data-difficulty="guia"]')
+    choose('[data-snow="suelta"]')
+    assert page.evaluate("""() => {
+        const c = cerler.dialog.category
+        return c.mode==='guia' && c.surface==='suelta' &&
+          cerler.mode==='libre' && cerler.surface==='dura'
+    }""")
+    page.keyboard.press("Escape")
+    assert stored == page.evaluate("localStorage.getItem('cerler.v1.options')")
+    page.keyboard.press("Enter")
+    page.wait_for_function("cerler.run?.clock>0")
+    assert page.evaluate("""() => {
+        const a=cerler, s=a.run
+        if(!s.freeSki || s.mode!=='libre' || !a.chase || s.surface!=='dura') return false
+        const h=document.querySelector('#firstHint')
+        // Aislar el reloj de la ayuda de la pendiente de la salida.
+        const atRest={...s,speed:0,brake:0,tuck:0,airborne:false,clock:9}
+        a.stoppedAt=null
+        a.rideHint(atRest)
+        if(!h.hidden) return false
+        atRest.clock+=2
+        a.rideHint(atRest)
+        if(h.hidden || !/impuls/i.test(h.textContent)) return false
+        a.rideHint({...atRest,brake:1})
+        return h.hidden && a.stoppedAt===null
+    }""")
+    print(
+        "Configuración, filtros, selección de ayuda y aviso de impulso verificados",
+        flush=True,
+    )
+
+
+def mountain_incidents(page):
+    """Compartir una preparación en curso, reintentar sin worker y jugar sin espacio local."""
+    page.evaluate("""() => {
+        const get = window.fetch;
+        window.attempts = 0;
+        window.fetch = async (...args) => {
+            if (String(args[0]).endsWith('jornada.bin') && ++window.attempts === 1) {
+                await new Promise(resolve => window.resumeRequest = resolve);
+                return new Response('', {status:503});
+            }
+            return get(...args);
+        };
+        const put = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+            if (key === 'cerler.v1.remontes') throw new DOMException('Lleno','QuotaExceededError');
+            return put.call(this, key, value);
+        };
+    }""")
+    page.locator("#mountainBtn").click()
+    page.wait_for_function("!!window.resumeRequest")
+    assert page.locator("#openGo").is_disabled()
+    page.keyboard.press("Escape")
+    assert page.evaluate("!cerler.mountain.pending && !cerler.dialog.opened")
+    page.keyboard.press("b")
+    assert page.locator("#openGo").is_disabled()
+    page.locator("#openStop").select_option("ampriu")
+    page.evaluate("resumeRequest()")
+    page.wait_for_function("cerler.mountain.failed")
+    assert page.evaluate("attempts===1 && !cerler.run && !cerler.mountain.course")
+    assert "Reintentar" in page.locator("#openGo").inner_text()
+    page.locator("#openGo").click()
+    page.wait_for_function("!!cerler.mountain.course")
+    assert page.evaluate(
+        "attempts===2 && !cerler.day.depot.worker && !cerler.mountain.pending"
+    )
+    # La elección hecha en el mapa sigue siendo válida tras reintentar.
+    assert page.locator("#openStop").input_value() == "ampriu"
+    page.locator("#openGo").click()
+    page.wait_for_function(
+        "document.querySelectorAll('#liftOptions button').length===2"
+    )
+    # Mando estándar. En Ampriu RB elige la segunda silla. La misma
+    # pulsación no debe además acelerar el viaje al cambiar de contexto.
+    page.evaluate("""() => {
+        const pad=window.testPad={mapping:'standard',connected:true,axes:[0,0],buttons:[]};
+        Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[null,pad]});
+        pad.buttons[5]={pressed:true};
+    }""")
+    page.wait_for_function("cerler.day.ride && cerler.day.time>0")
+    assert page.evaluate("cerler.day.selected.name==='Basibé' && cerler.day.rate===1")
+    page.evaluate("testPad.buttons[5].pressed=false")
+    page.wait_for_function("cerler.input.chairKeys===0")
+    page.evaluate("testPad.buttons[5].pressed=true")
+    page.wait_for_function("cerler.day.rate===4")
+    page.evaluate("testPad.buttons[3]={pressed:true}")
+    page.wait_for_function("cerler.view==='race' && cerler.mountain.stamps.size===1")
+    assert "Solo esta sesión" in page.locator("#notice").text_content()
+    assert page.evaluate("localStorage.getItem('cerler.v1.remontes')===null")
+    page.keyboard.press("b")
+    assert "1 / 9" in page.locator(".atlasPass b").text_content()
+    page.locator('#dialog [data-action="home"]').click()
+    assert page.evaluate("!cerler.mountain.course && !cerler.mountain.pending")
+    assert requested.count("terreno/jornada.bin") == 1, requested
+    print(
+        "Montaña · interrupción, reintento, navegador sin workers y sin almacenamiento",
+        flush=True,
+    )
+
+
+def mountain(page):
+    def click(selector):
+        elem = page.locator(selector).first
+        if opts.movil:
+            elem.tap()
+        else:
+            elem.click()
+
+    def check(expression):
+        assert page.evaluate("()=>{const a=cerler; return " + expression + "}"), (
+            expression,
+            errors,
+        )
+
+    original = page.evaluate("""() => {
+        const a=cerler
+        window.originalGame={
+          course:a.course,mode:a.mode,surface:a.surface,freeSki:a.freeSki,
+          log:JSON.stringify(a.day.log.entries),records:JSON.stringify(a.records)
+        }
+        return a.course.def.name
+    }""")
+    if case == "montana":
+        click("#mountainBtn")
+    page.wait_for_function(
+        "cerler.dialog.opened==='mountain' && !!cerler.mountain.course"
+    )
+    assert requested.count("terreno/jornada.bin") == 1
+    check("a.mountain.stops.size===15 && !a.day.active && !a.run")
+    if page.evaluate("!!cerler.render.gpu"):
+        # Cambiar de punto mientras se prepara la primera cámara debe cancelar
+        # el trabajo antiguo sin modificar la salida, la sesión ni la nieve.
+        page.select_option("#openStop", "ampriu")
+        page.select_option("#openStop", "pico")
+        page.wait_for_function("!cerler.warming")
+        check("!a.mountain.course.spawn && !a.run && !a.dem.snow && !a.mountain.active")
+        check(
+            "[...a.render.raceGround().pool.values()].some(p => p.snow === a.mountain.course.snow.tag)"
+        )
+    assert "Perdiz Blanca" in page.locator("#atlasInfo").inner_text()
+    click("#valleyToggle")
+    check("a.mountain.point.valley && !a.mountain.stops.get('pico').valley")
+    assert "Bajar al valle" in page.locator("#openGo").text_content()
+    if opts.movil:
+        click("#openGo")
+    else:
+        page.locator("#openGo").press("Enter")
+    page.wait_for_function("cerler.run?.clock>.24")
+    check(
+        "a.mountain.active && a.run.freeSki && a.run.mode==='libre' && a.run.meters>0 && a.run.course.open && a.dem.snow===a.run.snow"
+    )
+    check("a.run.itinerary.next.name==='Colladeta' && a.run.itinerary.count===0")
+    assert "Colladeta" in page.locator("#liftBearing").text_content()
+    click("#openAtlas")
+    frozen = page.evaluate("cerler.run.ticks")
+    page.wait_for_timeout(225)
+    assert page.evaluate("cerler.run.ticks") == frozen
+    click("#valleyToggle")
+    click("#openGo")
+    page.wait_for_function("cerler.run.ticks>" + str(frozen))
+    check("!a.run.itinerary && a.run.mode==='libre'")
+    # Ejecutar la misma secuencia en todas las cadencias. El indicador se
+    # evalúa antes de que transcurran cuatro segundos sin cambiar de lado.
+    series = page.evaluate("""() => {
+        const a=cerler;
+        a.action('restart');
+        a.count=-1;
+        a.run.advance(2);
+        for(let i=0;i<5;i++){
+            a.run.advance(.5,{steer:i%2 ? .8 : -.8,digital:true});
+            a.run.advance(.42);
+        }
+        a.updateRide(0);
+        const box=document.querySelector('#turnSeries'), r=box.getBoundingClientRect();
+        return [a.run.turns.current,a.run.recovered,box.innerText,!box.hidden &&
+            r.width>0 && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight];
+    }""")
+    assert series[:2] == [5, 0] and "5 seguidos" in series[2] and series[3], series
+    page.keyboard.press("v")
+    page.wait_for_function("cerler.photo.active")
+    page.keyboard.press("Escape")
+    click('#dialog [data-action="mountain"]')
+    page.locator("#openStop").focus()
+    page.keyboard.press("b")
+    check("a.dialog.opened==='pause'")
+    click('#dialog [data-action="mountain"]')
+    # Un punto libre en la ladera sin indicaciones ni accesos cercanos.
+    page.locator("#atlas").click(position={"x": 20, "y": 17})
+    check("!a.mountain.point.stop && !a.mountain.point.current")
+    click("#openGo")
+    page.wait_for_function("cerler.run?.clock>0 && !cerler.dialog.opened")
+    check("a.run.offTrail===1 && a.run.recovered===0 && a.run.x < -2900")
+    check("a.mountain.bestTurns===5 && a.challenge.goal===6")
+    click("#pauseBtn")
+    assert "Suelta · Sin ayudas" in page.locator("#dialog .eyebrow").text_content()
+    click('#dialog [data-action="resume"]')
+    page.evaluate("window.beforeRestart=cerler.mountain.total+cerler.run.meters")
+    page.keyboard.press("r")
+    page.wait_for_function("cerler.mountain.total>=beforeRestart && cerler.run.clock>0")
+    click("#openAtlas")
+    page.locator("#openStop").select_option("ampriu")
+    click("#openGo")
+    page.wait_for_function(
+        "document.querySelectorAll('#liftOptions button').length===2"
+    )
+    check("!a.mountain.lifts.hidden")
+    # Mantener la referencia dentro de la página. Devolver el esquiador a
+    # Playwright serializaría también los millones de cotas de la estación.
+    page.evaluate("() => {window.beforeLift=cerler.run}")
+    if opts.movil:
+        click("#liftOptions button")
+    else:
+        page.keyboard.press("e")
+    page.wait_for_function("cerler.view==='day' && !!cerler.day.ride")
+    click("#chairBack")
+    check(
+        "a.view==='race' && a.run===beforeLift && !a.mountain.stamps.size && !a.day.ride"
+    )
+    click("#liftOptions button:nth-child(2)")
+    page.wait_for_function("cerler.view==='day' && !!cerler.day.ride")
+    check("a.day.selected.name==='Basibé'")
+    click("#chairPause")
+    check("a.day.paused")
+    click("#chairCamera")
+    check("a.day.ride.onboard")
+    click("#chairSpeed")
+    check("a.day.rate===4")
+    click("#chairEnd")
+    page.wait_for_function("cerler.view==='race' && cerler.run?.clock>0")
+    check(
+        "!a.day.ride && a.run!==beforeLift && a.run.x>1450 && a.mountain.stamps.has(a.day.selected.id) && a.mountain.elapsed>=a.day.tour.duration"
+    )
+    check("JSON.parse(localStorage.getItem('cerler.v1.remontes')).length===1")
+    check("a.mountain.bestTurns===5 && a.challenge.goal===6")
+    click("#openAtlas")
+    click('#dialog [data-action="home"]')
+    check(
+        "!a.day.active && !a.mountain.active && a.view==='home' && !a.dem.snow && !a.mountain.traffic && !a.run && !a.party && !document.querySelector('#atlas')"
+    )
+    check(
+        "a.course===originalGame.course && a.rig.course===a.course && a.sports.course===a.course && a.mode===originalGame.mode && a.freeSki===originalGame.freeSki && a.surface===originalGame.surface"
+    )
+    check(
+        "originalGame.log===JSON.stringify(a.day.log.entries) && originalGame.records===JSON.stringify(a.records)"
+    )
+    assert requested.count("terreno/jornada.bin") == 1
+    print(
+        "Montaña · mapa, pausa, foto, nieve suelta, dos embarques, subida y vuelta a",
+        original,
+        flush=True,
+    )
 
 
 def free_run(page):
@@ -170,13 +451,20 @@ with sync_playwright() as pw:
     page.set_default_timeout(120000)
     if opts.alternativo:
         page.add_init_script("window.DecompressionStream = undefined")
+    if case == "montana-incidencias":
+        page.add_init_script("window.Worker = undefined")
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on(
         "console", lambda m: errors.append(m.text[:180]) if m.type == "error" else None
     )
     page.route("https://**/*", serve)
     page.goto(
-        base + {"jornada": "#jornada", "visita": "#telesilla"}.get(case, ""),
+        base
+        + {
+            "jornada": "#jornada",
+            "visita": "#telesilla",
+            "montana-directa": "#montana",
+        }.get(case, ""),
         wait_until="domcontentloaded",
     )
     page.wait_for_function(
@@ -191,7 +479,17 @@ with sync_playwright() as pw:
         page.wait_for_function("document.getElementById('splash').hidden")
     if case == "anterior":
         page.wait_for_function("cerler.full")
-    if case in {"pista", "libre", "explora", "travesia", "clasica", "anterior"}:
+    if case in {
+        "pista",
+        "libre",
+        "aprendizaje",
+        "explora",
+        "travesia",
+        "clasica",
+        "anterior",
+        "montana",
+        "montana-incidencias",
+    }:
         page.wait_for_function("!cerler.flight?.active")
         assert page.evaluate("cerler.view==='home'")
         print(
@@ -209,7 +507,13 @@ with sync_playwright() as pw:
                 assert len([k for k in requested if k.endswith(".webp")]) == 17, (
                     requested
                 )
-            if case == "libre":
+            if case == "montana":
+                mountain(page)
+            elif case == "montana-incidencias":
+                mountain_incidents(page)
+            elif case == "aprendizaje":
+                learning(page)
+            elif case == "libre":
                 free_run(page)
             elif case == "travesia":
                 page.locator("#cineStart").click()
@@ -226,6 +530,8 @@ with sync_playwright() as pw:
             else:
                 page.keyboard.press("Enter")
                 page.wait_for_function("cerler.view==='race'&&cerler.run?.clock>0")
+    if case == "montana-directa":
+        mountain(page)
     if case == "jornada":
         page.wait_for_function("cerler.view==='day'")
         page.evaluate("async ()=>{await cerler.day.depot.load()}")

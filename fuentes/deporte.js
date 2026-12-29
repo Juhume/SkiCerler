@@ -17,12 +17,13 @@ export class Sports {
     this.player = new Athlete();
     this.player.anticipate = true;
     this.player.survey = rig.survey;
+    this.player.castShadow = true;
     if (render.gpu) {
       lightSnow(this.powder, render.u);
       this.player.enableMaterials();
       this.player.rigging = new RiderRig(this.player);
       lightSkier(this.player.mesh, render.u, true, this.player.rigging);
-    }
+    } else this.player.mask = render.shadow;
     this.ghost = new Athlete(true);
     this.changeCourse(course);
   }
@@ -59,6 +60,7 @@ export class Sports {
   }
   reset() {
     this.tracks.clear();
+    this.captured = false;
     this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
     this.powder.mesh.visible = false;
     this.live = false;
@@ -77,26 +79,23 @@ export class Sports {
     this.player.photograph = photo;
     this.player.compact = !!(chase && !photo && this.rendering.slow === 2 && !this.rendering.gpu);
     if (this.rendering.api) this.player.exposure = this.rendering.api.visibility(run.x, run.z);
-    this.player.pose(run, chase, this.rig.cam);
+    const gpu = !!this.rendering.gpu;
+    // En foto sólo el acabado de las gafas en CPU depende de la cámara.
+    if (!photo || !this.captured || !gpu) this.player.pose(run, chase || photo, this.rig.cam);
     if (!photo) this.tracks.update(run, this.player, chase);
     this.ghost.mesh.visible = false;
     if (ghost && Math.hypot(run.x - ghost.x, run.z - ghost.z) > 2.1) this.ghost.pose(ghost, true);
     if (photo) {
       if (!this.captured) {
         this.tracks.paint(run, this.player);
-        this.rendering.rider(run, this.rendering.gpu ? this.player : this.player.photoShadow(run));
+        this.rendering.rider(run, this.player);
       }
       this.powder.update(this.spray.flakes, this.rig.cam);
       this.captured = true;
       return;
     }
     this.captured = false;
-    if (chase && this.rendering.gpu) this.rendering.rider(run, this.player);
-    else {
-      const shadow = this.rendering.shadowCanvas.getContext('2d', { willReadFrequently: true });
-      this.player.shadow(shadow, run);
-      this.rendering.rider(run);
-    }
+    this.rendering.rider(run, gpu || chase ? this.player : null);
     if (dt > 0) this.spray.step(run, Math.min(dt, 0.12), this.player.tails, this.player.tips);
     if (chase || this.spray.hasTips) this.powder.update(this.spray.flakes, this.rig.cam, !chase);
     else this.powder.mesh.visible = false;
