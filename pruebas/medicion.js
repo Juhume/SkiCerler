@@ -53,7 +53,7 @@
   a.tick = function (now) {
     const begin = performance.now(),
       before = submitted;
-    if (a.run && !observed) observe(a.run);
+    if (a.view === 'race' && a.run && !observed) observe(a.run);
     const value = tick.call(this, now);
     if (before !== submitted && a.view === 'race' && !document.hidden && !a.photo.active) {
       const canvas = renders.canvas;
@@ -218,18 +218,20 @@
     a.tick = tick;
     renders.render = draw;
     if (observed) observed.step = step;
+    // Jornada libera la pista al llegar. Conservarla solo hasta cerrar el ensayo.
+    const run = observed ?? a.run;
     return {
       gpu: a.gpuName || renders.mode,
       viewport: [a.w, a.h],
       dpr: devicePixelRatio,
       selected: a.quality,
-      mode: a.run.mode,
-      surface: a.run.surface,
-      gates: a.run.pass,
-      jumps: a.run.jumps,
-      recoveries: a.run.recovered,
-      finish: rounded(a.run.clock),
-      peak: rounded(a.run.maxSpeed * 3.6),
+      mode: run.mode,
+      surface: run.surface,
+      gates: run.pass,
+      jumps: run.jumps,
+      recoveries: run.recovered,
+      finish: rounded(run.clock),
+      peak: rounded(run.maxSpeed * 3.6),
       countdown: profile(frames.filter((f) => f.clock === 0)),
       descent: profile(frames.filter((f) => f.clock > 0)),
       all: profile(frames),

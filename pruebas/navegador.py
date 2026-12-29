@@ -1,4 +1,4 @@
-"""Prueba de integración desde file://. Usa un perfil de prueba aislado y no toca los récords del usuario."""
+"""Prueba desde archivo o desde la web con un perfil aislado del navegador."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import time
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -67,7 +68,13 @@ ROUTES = {
 }
 parser.add_argument("--pista", choices=[*ROUTES, "todas"], default="cogulla")
 parser.add_argument("--directorio", type=Path, default=ROOT)
+parser.add_argument(
+    "--url", help="Dirección de la web completa en lugar del archivo local"
+)
 opt = parser.parse_args()
+if opt.url and (opt.ligero or opt.incrustado):
+    parser.error("Las pruebas de --ligero e --incrustado usan los archivos locales")
+remote = urlparse(opt.url or "")
 if opt.frecuencias and not (opt.completa and opt.medir):
     parser.error("--frecuencias requiere --completa y --medir")
 
@@ -1000,6 +1007,8 @@ with (
         lambda r: (
             external.append(r.url)
             if r.url.startswith(("http://", "https://"))
+            and (urlparse(r.url).scheme, urlparse(r.url).netloc)
+            != (remote.scheme, remote.netloc)
             else None
         ),
     )
@@ -1024,15 +1033,20 @@ with (
 
     page.on("console", report)
     url = (
-        opt.directorio.resolve()
-        / ("Cerler-ligero.html" if opt.ligero else "index.html")
-    ).as_uri() + ("#cpu" if opt.cpu else "")
+        opt.url
+        or (
+            opt.directorio.resolve()
+            / ("Cerler-ligero.html" if opt.ligero else "index.html")
+        ).as_uri()
+    )
+    if opt.cpu:
+        url = url.split("#")[0] + "#cpu"
     try:
         if opt.incrustado:
             embedded()
             kind = "incrustado"
         else:
-            page.goto(url, timeout=60000)
+            page.goto(url, timeout=115000)
             startup()
             if opt.paisaje:
                 landscape()
