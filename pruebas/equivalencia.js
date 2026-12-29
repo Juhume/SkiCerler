@@ -22,6 +22,7 @@
   // Mantener en las dos versiones el perfil que usó Auto en estas bajadas.
   // El piloto separado verifica cuándo se selecciona y cuándo se abandona.
   if (quality === 'auto') {
+    r.budget.begin?.();
     r.budget.level = 6;
     const profile = r.budget.active;
     r.quality = profile.quality;

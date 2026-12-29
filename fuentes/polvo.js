@@ -25,7 +25,7 @@ export class SnowSpray {
     const high = capacity > 100;
     // Incluso en paralelo las colas levantan una estela fina al acelerar.
     // En derrape ya hay nieve arrancada por los cantos y prevalece esa nube.
-    const wake = smooth((s.speed - 6) / 17) * s.condition.spray * (high ? 1.84 : 0.61);
+    const wake = smooth((s.speed - 6) / 17) * s.condition.spray * (high ? 2.73 : 0.61);
     let count = 0;
     this.hasTips = false;
     for (const a of flakes) {
@@ -61,7 +61,7 @@ export class SnowSpray {
         ? 0.44 * smooth((Math.abs(k.slip) + 2.4 * s.brake + s.impact - 0.45) / 3.6) * smooth(s.load / 0.65)
         : 0;
       const trail = wake * (1 - smooth(volume * 4));
-      this.debt[j] += dt * s.speed * (0.24 + trail + shear * (high ? 18 : 6));
+      this.debt[j] += dt * s.speed * (0.24 + trail + shear * (high ? 24 : 6));
       const n = s.airborne ? 0 : Math.min(16, Math.floor(this.debt[j]), capacity - count);
       this.debt[j] %= 1;
       for (let m = 0; m < n && flakes.length < capacity; m++) {
@@ -74,17 +74,21 @@ export class SnowSpray {
         const lat = side * (0.04 + roll() * 0.1);
         const vx = side * (0.42 + 0.19 * s.speed * roll()) * (0.44 + volume);
         const vf = s.speed * ((tip ? 0.4 : 0.18) + 0.31 * roll());
-        const cloud = roll() < (volume < 0.1 ? 0.23 : 0.38);
-        const radius = cloud
-          ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
-          : 0.007 + roll() * 0.02;
+        const cloud = roll() < (volume < 0.1 ? 0.34 : 0.49);
+        // La nube de la cola se abre al abandonar el canto. Mantener el
+        // grano más fino de las espátulas, junto a la cámara de los ojos.
+        const radius = !cloud
+          ? 0.007 + roll() * 0.02
+          : tip
+            ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
+            : (0.094 + roll() * 0.164) * (0.63 + 0.54 * smooth(3 * volume));
         flakes.push({
           x: mix(from.x, to.x, t) + cs * lat,
           y: mix(from.y, to.y, t) + (tip ? -0.035 : 0.028),
           z: mix(from.z, to.z, t) + sn * lat,
           vx: cs * vx + sn * vf,
           vz: sn * vx - cs * vf,
-          vy: 0.65 + roll() * (0.65 + 1.47 * volume) + vf * s.grade + vx * s.cross,
+          vy: 0.61 + roll() * (0.81 + 2.17 * volume) + vf * s.grade + vx * s.cross,
           age: 0,
           duration: 0.19 + roll() * 0.32,
           radius: tip ? radius * 0.48 : radius,

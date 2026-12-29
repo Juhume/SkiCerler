@@ -1,3 +1,4 @@
+import { vapour, CloudLayer } from './nubes.js';
 import { Contact } from './contacto.js';
 import { DepthLayer } from './profundidad.js';
 import { SurfaceFilter } from './filtro.js';
@@ -133,7 +134,7 @@ export class WebScene {
     this.gpu = new WebGLRenderer({
       canvas,
       context,
-      antialias: true,
+      antialias: false,
       alpha: false,
       logarithmicDepthBuffer: false,
       powerPreference: 'high-performance',
@@ -171,6 +172,11 @@ export class WebScene {
       shadePixel: { value: 1 / 1024 },
       lightSize: { value: light.width },
       grain: { value: grain },
+      vapourMap: { value: vapour() },
+      clouds: { value: null },
+      screenPixel: { value: new Vector2() },
+      skyVolume: { value: false },
+      windTime: { value: 0 },
       style: { value: 0 },
       winter: { value: 0 },
       trail: { value: null },
@@ -195,11 +201,18 @@ export class WebScene {
       inv: { value: new Matrix4() },
       world: { value: new Matrix4() },
     });
-    this.mat = new ShaderMaterial({
+    // Durante el descenso el compilador puede descartar la topografía
+    // y el material de verano. Las variantes leen el mismo relieve y las
+    // mismas texturas. Alta y la fotografía usan el programa completo.
+    const terrain = {
       uniforms: values,
       vertexShader: vertex,
       fragmentShader: sunMap + atmosphere + surface,
-    });
+    };
+    this.mat = this.allSeasons = new ShaderMaterial(terrain);
+    this.snow = ['0.0', '1.0'].map(
+      (PISTE_DETAIL) => new ShaderMaterial({ ...terrain, defines: { PISTE_DETAIL } })
+    );
     this.sky = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
@@ -263,6 +276,7 @@ export class WebScene {
     this.surfaceFilter = new SurfaceFilter(this.gpu, values.snowMap, values.rockMap);
     this.characterShadows = new CharacterShadows(this);
     this.contact = new Contact(this);
+    this.cloudLayer = new CloudLayer(this, solar, this.sky.material.vertexShader);
     this.reflectionMaps();
   }
   reflectionMaps() {
@@ -288,7 +302,11 @@ export class WebScene {
     u.glow.value.fromArray(light.glow);
     u.cloudiness.value = light.cloudy;
     u.mist.value = light.mist;
-    u.dome.value = this.skies[light.map];
+    const sky = this.skies[light.map];
+    // Las cuatro panorámicas no se mezclan. No retener la copia de GPU
+    // de otra hora del día en memoria compartida del móvil.
+    if (this.compact && u.dome.value !== sky) u.dome.value?.dispose();
+    u.dome.value = sky;
   }
   raceLine(course) {
     // Usar el eje redondeado en pantalla, manteniendo el trazado original en datos.
@@ -355,11 +373,97 @@ export class WebScene {
       this.movingShadow.needsUpdate = true;
     }
   }
-  lightMap(img) {
+  // Las normales y la oclusión del valle están horneadas cada 2 m.
+  // Preparar en paralelo una copia de 4 m para móviles, sin alterar
+  // ninguna cota, la malla próxima, la iluminación solar ni la física.
+  async compactLight(img) {
+    if (!this.compact || img.width <= 2049) return;
+    const size = Math.min(2049, this.gpu.capabilities.maxTextureSize);
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(img, {
+          resizeWidth: size,
+          resizeHeight: size,
+          resizeQuality: 'high',
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        });
+        if (bitmap.width === size && bitmap.height === size) return bitmap;
+        bitmap.close?.();
+      } catch {
+        // Algunos motores permiten ImageBitmap pero no cambian su tamaño.
+      }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) return;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(img, 0, 0, size, size);
+    return canvas;
+  }
+  lightMap(img, compact) {
+    const renewed = this.u.atlas.value.image !== img;
     this.u.atlas.value.dispose();
-    this.u.atlas.value = imageTexture(img);
+    this.lights?.preview.image.close?.();
+    const full = imageTexture(img);
+    this.lights = compact ? { full, preview: imageTexture(compact) } : null;
+    this.u.atlas.value = full;
     this.u.lightSize.value = img.width;
-    this.reflectionMaps();
+    if (renewed) this.reflectionMaps();
+  }
+  suspend() {
+    // Three conserva los datos de las mallas. Desvincular sus antiguos
+    // búferes antes de reconstruir WebGL evita borrar un recurso de otro
+    // contexto al redimensionar un lote o cambiar de pista después.
+    const { lens } = this.contact;
+    const batches = this.resort.batches;
+    const resources = new Set([
+      batches.target,
+      this.characterShadows.target,
+      this.forestShadows?.target,
+      this.contact.buffer,
+      ...lens.buffers,
+      ...(this.cloudLayer.buffers ?? []),
+      ...Object.values(this.skies),
+      this.dayTrail,
+      this.raceMap,
+    ]);
+    for (const scene of [
+      this.scene,
+      this.objects,
+      batches.scene,
+      this.characterShadows.scene,
+      this.forestShadows?.scene,
+      this.cloudLayer.draw,
+      this.contact.scene,
+      this.contact.edges,
+      lens.reduce,
+      lens.measure,
+      lens.accumulate,
+    ])
+      scene?.traverse(({ geometry }) => {
+        if (geometry) resources.add(geometry);
+      });
+    for (const { value } of Object.values(this.u))
+      if (value?.isTexture && !value.isRenderTargetTexture && !value.isDepthTexture) resources.add(value);
+    lens.reset();
+    for (const resource of resources) resource?.dispose();
+  }
+  restored() {
+    // Volver a dibujar el cielo y las sombras, incluso con la cámara quieta.
+    if (this.forestShadows) this.forestShadows.base = null;
+    this.cloudLayer.lastLight = null;
+    this.budget?.reset();
+    this.wasLive = this.readyMaterials = false;
+  }
+  selectLight(full) {
+    if (!this.lights) return;
+    const texture = full ? this.lights.full : this.lights.preview;
+    if (texture === this.u.atlas.value) return;
+    this.u.atlas.value.dispose();
+    this.u.atlas.value = texture;
+    this.u.lightSize.value = texture.image.width;
   }
   resize(w, h) {
     this.w = w;
@@ -394,6 +498,7 @@ export class WebScene {
       Math.min(devicePixelRatio || 1.0, Math.sqrt(cap / (w * h)), this.compact ? 1.55 : 1.75);
     if (this.lastWidth !== w || this.lastHeight !== h || this.lastScale !== scale) {
       this.gpu.setDrawingBufferSize(w, h, scale);
+      this.u.screenPixel.value.set(1 / this.canvas.width, 1 / this.canvas.height);
       this.lastWidth = w;
       this.lastHeight = h;
       this.lastScale = scale;
@@ -402,10 +507,30 @@ export class WebScene {
   setQuality(q) {
     this.budget = q === 'auto' ? new FrameBudget(this.compact) : null;
     this.samples = this.elapsed = 0;
-    this.slow = 0;
-    this.constrained = false;
-    this.quality = this.budget?.active.quality ?? q;
+    if (this.race) this.budget?.begin();
+    this.profile(this.budget?.active || { quality: q });
+  }
+  profile({ quality, slow = 0, constrained = false }) {
+    this.quality = quality;
+    this.slow = slow;
+    this.constrained = constrained;
     this.resize(this.w, this.h);
+  }
+  prepareView(state) {
+    const live = !!(state.skiing || state.riding) && !state.photo;
+    const lite = !!(state.air?.lite && this.budget);
+    if (lite !== !!this.flightLite) {
+      this.flightLite = lite;
+      if (this.race === live) this.resize(this.w, this.h);
+    }
+    if (this.race === live) return;
+    if (live && this.compact) this.ground.dispose();
+    this.race = live;
+    this.samples = this.elapsed = 0;
+    if (this.budget) {
+      if (live) this.budget.begin();
+      this.profile(live ? this.budget.active : { quality: this.compact ? 'media' : 'alta' });
+    } else this.resize(this.w, this.h);
   }
   setupLines(clearance, state) {
     const size = this.compact || state.air ? 2048 : 4096;
@@ -453,11 +578,7 @@ export class WebScene {
           countdown
         )
       ) {
-        const { quality, slow, constrained } = this.budget.active;
-        this.quality = quality;
-        this.slow = slow;
-        this.constrained = !!constrained;
-        this.resize(this.w, this.h);
+        this.profile(this.budget.active);
       }
       return;
     }
@@ -478,10 +599,14 @@ export class WebScene {
     else if (prev === 2 && fps < 26) this.constrained = true;
     if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
   }
+  cinemaRange(camera, photo) {
+    const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
+    return Math.round(232 * zoom * (photo ? 1.19 : 1));
+  }
   raceGround() {
-    const g = this.quality === 'alta' ? this.close : this.fast;
-    g.range =
-      g === this.close ? 232 : this.slow === 2 || this.quality === 'baja' ? 71 : this.slow === 1 ? 83 : 96;
+    const { quality, slow } = this.budget?.fresh ? this.budget.initial : (this.budget?.active ?? this);
+    const g = quality === 'alta' ? this.close : this.fast;
+    g.range = g === this.close ? 232 : slow === 2 || quality === 'baja' ? 71 : slow === 1 ? 83 : 96;
     return g;
   }
   prepareMaterials(camera, body) {
@@ -500,8 +625,13 @@ export class WebScene {
     try {
       gpu.setRenderTarget(target);
       gpu.compile(this.objects, camera);
+      gpu.compile(this.cloudLayer.draw, camera);
+      gpu.compile(this.contact.lens.accumulate, camera);
+      gpu.compile(this.contact.lens.reduce, camera);
+      gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
+      for (const snow of this.snow) gpu.compile(new Mesh(body.geo, snow), camera, this.scene);
       gpu.compile(batches.scene, camera);
       gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);
       gpu.compile(this.characterShadows.scene, this.characterShadows.cam);
@@ -511,26 +641,38 @@ export class WebScene {
       target.dispose();
     }
     gpu.compile(this.contact.scene, camera);
+    gpu.compile(this.contact.edges, camera);
   }
   render(camera, state) {
-    const live = !!(state.skiing || state.riding) && !state.photo;
-    const moving = this.race && live;
-    const lite = !!(state.air?.lite && this.budget);
-    if (lite !== !!this.flightLite) {
-      this.flightLite = lite;
-      if (this.race === live) this.resize(this.w, this.h);
+    // Muestras subpíxel en el plano de proyección. Toda la escena, incluido
+    // el cielo, usa el mismo rayo sin desplazar la cámara ni el esquiador.
+    if (!this.exportOffset) return this.draw(camera, state);
+    const [x, y] = this.exportOffset;
+    const m = camera.projectionMatrix;
+    const left = m.elements[8],
+      top = m.elements[9];
+    try {
+      m.elements[8] += (2 * x) / this.canvas.width;
+      m.elements[9] += (2 * y) / this.canvas.height;
+      camera.projectionMatrixInverse.copy(m).invert();
+      this.draw(camera, state);
+    } finally {
+      m.elements[8] = left;
+      m.elements[9] = top;
+      camera.projectionMatrixInverse.copy(m).invert();
     }
-    if (this.race !== live) {
-      this.race = live;
-      this.budget?.reset();
-      this.resize(this.w, this.h);
-      this.samples = 0;
-      this.elapsed = 0;
-    }
+  }
+  draw(camera, state) {
+    this.prepareView(state);
+    const live = this.race;
+    this.selectLight(state.photo || this.quality === 'alta');
+    const lite = this.flightLite;
     const p = camera.position;
     const isNear = state.skiing || (this.quality !== 'alta' && p.y - this.ground.dem.get(p.x, p.z) < 390);
     const desired = live ? this.raceGround() : isNear ? this.close : this.ground;
-    const g = this.transition.select(desired, camera, moving && this.budget && !this.countdown);
+    const continuous = live && this.wasLive && !state.cut;
+    this.wasLive = live;
+    const g = this.transition.select(desired, camera, continuous && this.budget && !this.countdown);
     const u = this.u;
     if (!live)
       g.range = isNear
@@ -549,11 +691,17 @@ export class WebScene {
               ? 290
               : 332;
     if (lite) g.range = Math.min(g.range, 313);
-    const blocks = g.update(camera);
+    // Un teleobjetivo aumenta el tamaño en pantalla de los bloques del valle.
+    // Conservar la pendiente medida al acercarnos y en las copias impresas.
+    if (this.quality === 'alta' && g === this.close && (state.cinema || state.photo)) {
+      g.range = this.cinemaRange(camera, state.photo);
+    }
+    const blocks = g.update(camera, live && !state.cut);
     u.inv.value.copy(camera.projectionMatrixInverse);
     u.world.value.copy(camera.matrixWorld);
     u.lod.value.set(g.range, g.vertical);
     u.style.value = state.style;
+    u.windTime.value = state.seconds || 0;
     u.winter.value = state.style === 1 ? 1 : 0;
     u.gridLines.value = state.contours;
     u.showLines.value = state.paths || !!state.focusPath || !!state.air;
@@ -568,10 +716,23 @@ export class WebScene {
         : this.quality === 'baja' || (live && this.slow === 2)
           ? 0
           : 1;
+    const piste =
+      u.detailLevel.value < 2 &&
+      live &&
+      state.skiing &&
+      state.style === 1 &&
+      this.resort.active &&
+      !u.showLines.value &&
+      !state.contours;
+    const material = piste ? this.snow[u.detailLevel.value] : this.allSeasons;
+    if (material !== this.mat) {
+      this.mat = this.batches.material = material;
+      for (const { mesh } of this.batches.pages) mesh.material = material;
+    }
     // Conservar los dos relieves, la resolución de origen y las mipmaps.
     // En equipos lentos limitar las lecturas oblicuas sólo durante el
     // descenso. Las fotografías siempre recuperan el filtro completo.
-    this.surfaceFilter.apply(live && u.detailLevel.value === 0);
+    this.surfaceFilter.apply(live && u.detailLevel.value === 0, live && this.slow === 1);
     const area = this.resort.grooming;
     if (this.resort.groomed && this.areaVersion !== area.version) {
       const texture = (u.skiArea.value ??= new DataTexture(area.data, area.size, area.size, RGBAFormat));
@@ -583,7 +744,19 @@ export class WebScene {
     u.hasResort.value = this.resort.active;
     u.snowKind.value = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
     if (u.showLines.value) this.setupLines(g.above, state);
-    const uploaded = this.batches.update(g.cells, blocks);
+    else if (live && this.lines) {
+      // La ruta de la portada usa un lienzo y una textura de 2048 o
+      // 4096 píxeles de lado. En pista las huellas usan su propio mapa.
+      u.tracks.value.dispose();
+      u.tracks.value = null;
+      this.lines.width = this.lines.height = 1;
+      this.lines = null;
+    }
+    const uploaded =
+      g.reused && this.lastGround === g
+        ? { draws: this.stats.draws, changed: 0 }
+        : this.batches.update(g.cells, blocks);
+    this.lastGround = g;
     if (
       this.resort.active &&
       g.above < 380 &&
@@ -603,6 +776,7 @@ export class WebScene {
     this.wakeLayer.show(state.wake?.scene);
     this.crossingLayer.show(state.crossing?.scene);
     this.riderLayer.show(state.skiing && this.objects);
+    this.cloudLayer.render(this, camera, state);
     this.contact.begin(camera, state);
     this.gpu.clear();
     // Los pinos situados detrás del jugador ya han proyectado su sombra.

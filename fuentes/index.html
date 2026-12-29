@@ -14,7 +14,8 @@
   <!--CARGA-->
   <canvas id="vista" aria-label="Relieve navegable de Cerler"></canvas>
   <canvas id="gateSign" width="176" height="120" aria-hidden="true" hidden></canvas>
-  <canvas id="efectos" aria-hidden="true" hidden></canvas>
+  <canvas id="efectos" width="480" height="128" aria-hidden="true" hidden></canvas>
+  <div id="steerPad" aria-hidden="true" hidden><i></i></div>
   <div id="fade"></div>
   <div id="labels"></div>
   <header id="bar">
@@ -31,11 +32,15 @@
       </button>
       <button data-action="day" id="dayBtn" title="Un día en Cerler" aria-keyshortcuts="J" aria-labelledby="dayLabel" aria-describedby="dayDetail">
         <span id="dayLabel">{{CableCar}}<span>Jornada<span class="resumeDay"> en curso</span></span><kbd aria-hidden="true">J</kbd></span>
-        <small id="dayDetail"><span>Enlaza </span>41 itinerarios y 9 remontes</small>
+        <small id="dayDetail"><span>Enlaza </span>41 itinerarios<span class="linkedLifts"> y 9 remontes</span></small>
       </button>
       <button data-action="explore" id="exploreBtn" aria-labelledby="exploreLabel" aria-describedby="exploreDetail">
         <span id="exploreLabel">{{Orbit}}Explorar</span>
         <small id="exploreDetail">Vuela o camina</small>
+      </button>
+      <button data-action="cine" id="cineStart" aria-labelledby="cineLabel" aria-describedby="cineDetail" aria-keyshortcuts="G" title="Travesía en cine. Recorre Cerler en automático y toma el control cuando quieras · G">
+        <span id="cineLabel">{{Play}}Travesía<kbd aria-hidden="true">G</kbd></span>
+        <small id="cineDetail">Cine<span class="interactive"> interactivo</span></small>
       </button>
     </nav>
     <div class="tools">
@@ -266,6 +271,7 @@
       <button data-action="photoIn" title="Acercar" aria-label="Acercar">{{Plus}}</button>
     </div>
   </section>
+  <!--TRAVESIA-->
   <button id="credits" data-action="about">IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA</button>
   <div id="notice" role="status" hidden></div>
   <section id="modal" hidden><div id="dialog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></section>

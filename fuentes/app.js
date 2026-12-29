@@ -5,6 +5,7 @@ import { Flight } from './vuelo.js';
 import { Walkways } from './paseo.js';
 import { SkiParty } from './bajadas.js';
 import { DayMode } from './jornada.js';
+import { Journey } from './travesia.js';
 import { TurnChallenge, supportLabel } from './reto.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
@@ -261,7 +262,13 @@ class App {
     const safe = location.hash === '#cpu';
     const gl =
       !safe &&
-      canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+      canvas.getContext('webgl2', {
+        alpha: false,
+        depth: false,
+        antialias: false,
+        desynchronized: true,
+        powerPreference: 'high-performance',
+      });
     if (gl) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
@@ -283,12 +290,17 @@ class App {
     }
     this.data.materials = null;
     this.render.materialMaps(Object.fromEntries(materials));
+    if (this.data.cinema && this.render.compact) {
+      const preview = await this.render.compactLight?.(light);
+      if (preview) this.render.lightMap(light, preview);
+    }
     this.render.setLighting(this.lighting);
     syncLighting(this.lighting, this.data.icons);
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
     this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
+    this.journey = new Journey(this);
     this.pressure = $$('.pressure i');
     this.progress = $('#progressBar b');
     this.runner = $('#progressBar em');
@@ -310,6 +322,10 @@ class App {
     );
     this.home();
     if (location.hash === '#jornada' && !this.data.frame) this.day.enter();
+    if (location.hash === '#travesia' || (this.data.cinema && !location.hash)) {
+      this.render.budget?.direct(canvas.width * canvas.height);
+      this.journey.enter();
+    }
     const liftTour = location.hash === '#telesilla';
     if (this.data.frame || location.hash === '#espectador' || liftTour) {
       this.explore(false);
@@ -350,8 +366,8 @@ class App {
       // En la web los tres recursos viajan en paralelo. Aplazar el cambio de
       // malla evita instalar solo parte del detalle si falta una imagen.
       const pack = this.data.terrain ?? (await localTerrain());
-      const [img, map, layers] = await Promise.all([
-        image(pack.light),
+      const [[img, preview], map, layers] = await Promise.all([
+        image(pack.light).then(async (img) => [img, await this.render.compactLight?.(img)]),
         image(pack.map),
         pack.layers ?? readPack(pack.url),
       ]);
@@ -364,7 +380,7 @@ class App {
       this.render.close?.dispose();
       this.render.fast?.dispose();
       this.preloadStart();
-      this.render.lightMap(img);
+      this.render.lightMap(img, preview);
       this.dirty = true;
       this.initPlaces();
     } catch (e) {
@@ -393,10 +409,6 @@ class App {
     this.h = h;
     this.render.resize(w, h);
     this.rig.resize(w, h);
-    const ratio = Math.min(2, devicePixelRatio || 1);
-    const fx = $('#efectos');
-    fx.width = Math.round(w * ratio);
-    fx.height = Math.round(h * ratio);
     if (this.view === 'home' && changed) {
       this.flight?.clear();
       this.rig.home();
@@ -517,7 +529,7 @@ class App {
     const idle = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(fn, 16));
     let work;
     const prepare = (deadline) => {
-      if (this.warming !== token || this.view !== view || document.hidden) return;
+      if (this.warming !== token || this.view !== view || document.hidden || this.contextLost) return;
       if (!work) {
         const rig = new Rig(this.dem);
         const ride = new SkiRun(course, this.mode, undefined, this.surface, this.freeSki);
@@ -614,6 +626,7 @@ class App {
       resort: !exp || $('#resort').checked,
       track: this.course,
       skiing,
+      stable: this.stable,
       surface: this.surface,
     };
     if (this.view === 'day') {
@@ -655,6 +668,11 @@ class App {
     }
   }
   async action(name) {
+    if (name === 'cine') return this.journey.enter();
+    if (this.journey.active && name !== 'audio' && name !== 'full') {
+      if (name === 'home' || name === 'dismiss') return this.journey.leave();
+      return this.journey.ui.action(name);
+    }
     const d = this.dialog,
       rig = this.rig;
     if (name === 'watch' || name === 'tour') return this.watch.enter(false, name === 'tour');
@@ -1174,8 +1192,13 @@ class App {
   }
   tick(now, animate = true) {
     if (animate) requestAnimationFrame((t) => this.tick(t));
-    const dt = clamp((now - this.lastFrame) / 1000, 0, this.view === 'race' ? 0.4 : 0.12);
+    // Tras una carga, una foto o una pausa puede quedar pendiente un
+    // refresco anterior a la reanudación. Retroceder el reloj aquí haría
+    // avanzar al jugador de golpe en el siguiente intervalo.
+    if (this.contextLost || now < this.lastFrame) return;
+    const dt = Math.min((now - this.lastFrame) / 1000, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
+    if (this.journey.active) return this.journey.frame(dt, now);
     if (this.watch.active) return this.watch.frame(dt, now);
     if (this.photo.active) {
       if (this.dirty) this.photo.draw();
@@ -1194,7 +1217,7 @@ class App {
       (!this.resort.cpu || now - (this.lastStationFrame || 0) >= 85);
     if (this.render.refineAt && now >= this.render.refineAt) this.dirty = true;
     if (!this.dirty) {
-      if (this.view === 'home' && !document.hidden) this.render.budget?.idle(dt);
+      if ((this.view === 'home' || this.dialog.opened) && !document.hidden) this.render.budget?.idle(dt);
       if (this.dialog.opened) return;
       if (!racing && !this.keys.size && !this.joy.x && !this.joy.z && !rig.motion) {
         if (moving) {

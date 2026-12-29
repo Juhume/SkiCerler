@@ -173,7 +173,9 @@ export class Forest {
           : 350
         : 2350
       : quality === 2 || !near
-        ? 2600
+        ? quality === 2
+          ? 4270
+          : 3290
         : quality === 0
           ? 1140
           : 1750;
@@ -191,6 +193,7 @@ export class Forest {
       this.frustum.setFromProjectionMatrix(
         this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       );
+    if (far) w.envelope?.expand(this.frustum);
     let candidates = 0;
     let drawn = 0,
       close = 0;

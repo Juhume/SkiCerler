@@ -7,8 +7,8 @@ export class SurfaceFilter {
     this.full = snow.anisotropy;
     this.current = this.full;
   }
-  apply(quick) {
-    const level = quick ? 1 : this.full;
+  apply(quick, balanced = false) {
+    const level = quick ? 1 : balanced ? Math.min(this.full, 4) : this.full;
     if (level === this.current || this.full <= 1) return;
     this.current = level;
     const gpu = this.gpu;

@@ -65,7 +65,7 @@ vec3 brushed(float gloss,vec3 ray){
 `;
 
 export const station = `
- uniform sampler2D timberMap,wallMap,snowMap,barkMap;
+ uniform sampler2D timberMap,wallMap,snowMap,barkMap,rockMap;
  varying vec3 rgb;
  varying vec3 smoothN;
  varying vec2 faceUV;
@@ -81,6 +81,19 @@ export const station = `
     vec3 albedo=rgb;
     float gloss=.025;
     float veins=0.;
+    if(kind==14){
+      // La veta se prolonga entre caras contiguas. Nieve únicamente
+      // en repisas orientadas hacia arriba y en sus grietas.
+      vec2 uv=vec2(dot(p.xz,vec2(.736,.642))+.19*p.y,-p.y+.204*p.x-.21*p.z);
+      uv=mix(uv,p.xz,smoothstep(.57,.91,n.y));
+      vec3 slab=texture2D(rockMap,uv/4.7).rgb-.5;
+      vec3 grit=texture2D(rockMap,uv.yx/1.49).rgb-.5;
+      float mineral=slab.z+.59*grit.z;
+      albedo*=clamp(.984+mineral*2.13,.436,1.62);
+      float cap=smoothstep(.527,.843,n.y+.49*slab.y-.43*mineral);
+      snowLoad=max(snowLoad,winter*cap);
+      n=normalize(n+vec3(slab.x,slab.y,-slab.x*.84)*.93*(1.-snowLoad));
+    }
     if(fine>0.){
       if(kind==1||kind==2){
         vec2 st=(faceUV+vec2(.07,.66))/(kind==1?vec2(2.84,2.08):vec2(3.74,2.93));
@@ -237,7 +250,7 @@ export const vegetation = `
     vec3 p=siteWorld+cameraPosition;
     float d=length(siteWorld);
     vec3 viewDir=siteWorld/max(.01,d);
-    float sky=directAt(p.xz-.25);
+    float sky=directAt(p.xz-.25)*cloudSun(p);
     float fog=min(.78,ink.y*mist);
     bool tree=ink.z < -1.5;
     if(tree){
@@ -321,6 +334,33 @@ void main(){
       n=fibre.xyz*inversesqrt(max(.0000001,dot(fibre.xyz,fibre.xyz)));
       if(dot(n,eye)<0.)n=-n;
     }
+    float gloss=rigid?.116:clamp(fibre.w,.0,.92);
+    float hard=smoothstep(.061,.227,gloss);
+    float fabricWeight=rigid||lens?0.:1.-smoothstep(.053,.108,gloss);
+    float mat=0.;
+    vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
+    if(d<25. && detailLevel>.5 && fabricWeight>0.){
+       mat=fabricWeight*fabric(uv,d);
+       // Altura en metros sobre la pieza antes de articularla. Los pliegues
+       // largos se curvan al envolver el codo y cambian de dirección en la
+       // cara opuesta. Las costuras finas se atenúan con la huella del píxel.
+       float bend=thread(uv*.026);
+       vec2 crease=vec2(uv.x*.042+.053*pattern.z,
+           .123*uv.y+pattern.x*(.044+.29*pattern.z)+.0041*bend);
+       float wrinkle=thread(crease);
+       float wrinkle2=thread(crease*vec2(.67,1.94)+.41);
+       float wear=1.-smoothstep(8.,25.,d);
+       float pinch=exp(-116.*square(wrinkle+.296));
+       float h=(.00448*wrinkle+.00138*wrinkle2-.00161*pinch)*fabricWeight*wear;
+       // Derivada de superficie en el espacio del mundo. La inclinación
+       // del tejido modifica la luz directa y el brillo a ras de la prenda.
+       vec3 dx=dFdx(siteWorld), dy=dFdy(siteWorld);
+       vec3 a=cross(dy,n), b=cross(n,dx);
+       float det=dot(dx,a);
+       vec3 grad=(a*dFdx(h)+b*dFdy(h))*sign(det)/max(1.e-10,abs(det));
+       n=normalize(n-grad*min(1.,.51/max(.0001,length(grad))));
+       mat+=fabricWeight*wear*(.071*bend+.125*wrinkle-.111*pinch);
+    }
     float cosine=clamp(dot(n,eye),0.,1.);
     float facing=dot(n,sun);
     float lit=siteLight(p,n,facing);
@@ -329,18 +369,9 @@ void main(){
       gl_FragColor=vec4(clamp(visor(p,r,cosine,lit),0.,1.),1.);
       return;
     }
-    float gloss=rigid?.116:clamp(fibre.w,.0,.92);
-    float hard=smoothstep(.061,.227,gloss);
-    float fabricWeight=rigid?0.:1.-smoothstep(.053,.108,gloss);
-    float mat=0.;
-    vec2 uv=vec2(pattern.x-.458*pattern.z,pattern.y+.168*pattern.z);
-    if(d<11. && detailLevel>.5){
-       mat=fabricWeight*fabric(uv,d);
-       mat+=.062*thread(uv*vec2(.121,.037))*fabricWeight;
-    }
     float rim=fifth(1.-cosine);
     float ao=normalMap(p.xz-.25).b;
-    vec3 bounce=vec3(.273,.267,.273)*(1.-n.y);
+    vec3 bounce=vec3(.251,.265,.286)*(1.-n.y);
     vec3 ambient=skylight*(1.015+.37*n.y)+bounce;
     ambient=(ambient+.046)*(.756+.309*ao);
     vec3 key=sunlight*lit*(.067+.967*max(0.,facing));

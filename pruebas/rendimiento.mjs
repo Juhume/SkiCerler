@@ -40,6 +40,13 @@ import { Texture } from 'three';
     ['roca', 4, 34, 8],
   ]);
   assert.equal(snow.version + rock.version, 0);
+  filter.apply(false, true);
+  filter.apply(false, true);
+  assert.deepEqual(calls.slice(4), [
+    ['nieve', 4, 34, 4],
+    ['roca', 4, 34, 4],
+  ]);
+  assert.equal(snow.version + rock.version, 0);
   handles.clear();
   filter.apply(true);
   assert.deepEqual([snow.anisotropy, rock.anisotropy, snow.version, rock.version], [1, 1, 1, 1]);
@@ -59,11 +66,83 @@ function play(budget, time, rate, pixels = native, countdown = false) {
   }
   return switches;
 }
+{
+  for (const compact of [false, true]) {
+    const budget = new FrameBudget(compact);
+    budget.begin();
+    assert.equal(budget.target, 60);
+    assert.equal(budget.active.cap, 620000);
+    assert.deepEqual(play(budget, 3.2, 60), compact ? [4, 3] : [4, 3, 2, 1, 0]);
+    assert.equal(budget.level, budget.best);
+    play(budget, 5, 30);
+    assert.ok(budget.level >= 6, 'El viaje guiado y el control libre buscan la misma cadencia');
+    const before = budget.level;
+    budget.begin();
+    assert.equal(budget.level, before, 'La cámara siguiente recuerda el rendimiento del equipo');
+    const cold = new FrameBudget(compact);
+    cold.begin();
+    assert.deepEqual(play(cold, 0.8, 24), [8], 'Evitar pasos intermedios si ni siquiera se llega a 30 FPS');
+    const warm = new FrameBudget(compact);
+    warm.begin();
+    play(warm, 0.4, 60);
+    warm.sample(0.13, native);
+    play(warm, 0.35, 60);
+    assert.equal(warm.level, 5, 'Una carga aislada no sacrifica detalle');
+  }
+}
+for (const touch of [false, true]) {
+  const b = new FrameBudget(touch);
+  for (let i = 0; i < 60; i++) b.flight(1 / 60, false);
+  b.begin();
+  assert.equal(b.level, b.best, 'Usar el margen demostrado por el vuelo de portada');
+  const jitter = new FrameBudget(touch);
+  let changes = 0;
+  for (let i = 1; i <= 248; i++) {
+    if (jitter.flight((i % 24 ? 1 : 2) / 60, false)) changes++;
+  }
+  assert.equal(changes, 1, 'No reiniciar la precarga por pulsos perdidos cerca del umbral');
+  assert.equal(jitter.entry, jitter.best);
+  assert.deepEqual(play(b, 3, 60), []);
+  const direct = new FrameBudget(touch);
+  direct.direct(1920 * 1200);
+  direct.begin();
+  assert.equal(direct.level, direct.best);
+  assert.deepEqual(play(direct, 0.25, 20), [5]);
+  const heavy = new FrameBudget(touch);
+  for (let i = 0; i < 32; i++) heavy.flight(1 / 24, i > 12);
+  heavy.begin();
+  assert.equal(heavy.level, 5, 'La portada aligerada no justifica volver a Alta');
+}
 assert.equal(current.active.cap, native);
-for (const hz of [48, 50, 60, 90, 120, 144]) {
+for (const hz of [30, 48, 50, 60, 90, 120, 144, 240]) {
   for (let i = 0; i < 32; i++) current.idle(1 / hz);
   assert.equal(current.target, Math.min(60, hz));
   assert.deepEqual(play(current, 3, hz), []);
+}
+{
+  const stable = new FrameBudget(false);
+  for (let n = 0; n < 128; n++) stable.idle(1 / (n % 16 ? 60 : 30));
+  assert.equal(stable.target, 60, 'Pulsos perdidos no equivalen a un panel de 30 Hz');
+  for (let n = 0; n < 32; n++) stable.idle(1 / 30);
+  assert.equal(stable.target, 30);
+  play(stable, 1.4, 60);
+  assert.equal(stable.target, 60, 'Salir del ahorro de batería durante la partida');
+}
+for (const [result, expected] of [
+  [40, 7],
+  [42, 7],
+  [48, 8],
+  [60, 8],
+]) {
+  const b = new FrameBudget(false);
+  b.level = 7;
+  assert.deepEqual(play(b, 1.2, 40), [8]);
+  play(b, 4, result);
+  assert.equal(b.level, expected, 'Conservar el último escalón sólo cuando mejoró la cadencia');
+  if (expected === 7) {
+    assert.deepEqual(play(b, 30, result), [], 'Evitar un vaivén cuando domina la CPU');
+    assert.deepEqual(play(b, 2, 21), [8], 'Reaccionar si la escena se vuelve mucho más cara');
+  }
 }
 current.sample(0.19, native);
 play(current, 2, 60);
@@ -101,7 +180,7 @@ for (const sustained of [false, true]) {
 }
 const low = new FrameBudget(false);
 assert.deepEqual(play(low, 1.4, 28), [3]);
-assert.deepEqual(play(low, 7, 24), [4, 5, 6]);
+assert.deepEqual(play(low, 7, 24), [4, 5, 6, 7, 8]);
 assert.equal(low.active.constrained, true);
 assert.ok(levels.every((level, i) => !i || level.cap < levels[i - 1].cap));
 const phone = new FrameBudget(true);
@@ -109,13 +188,13 @@ const stalled = new FrameBudget(false);
 assert.deepEqual(play(stalled, 1, 2.5), []);
 assert.deepEqual(play(stalled, 1, 60), []);
 assert.equal(stalled.level, 0, 'Una interrupción aislada no cambia la resolución');
-assert.deepEqual(play(stalled, 4, 2.5), [4, 6]);
-assert.deepEqual(play(stalled, 65, 60), [5, 4, 3, 2, 1, 0]);
+assert.deepEqual(play(stalled, 4, 2.5), [4, 8]);
+assert.deepEqual(play(stalled, 85, 60), [7, 6, 5, 4, 3, 2, 1, 0]);
 for (const [intervals, level] of [
-  [[0.38, 0.19, 0.2, 0.18], 6],
-  [[0.4, 0.4, 0.4, 0.4], 6],
-  [[0.117, 0.183, 0.2, 0.2], 6],
-  [[0.1333, 0.15, 0.14, 0.1333], 6],
+  [[0.38, 0.19, 0.2, 0.18], 8],
+  [[0.4, 0.4, 0.4, 0.4], 8],
+  [[0.117, 0.183, 0.2, 0.2], 8],
+  [[0.1333, 0.15, 0.14, 0.1333], 8],
   [[0.18, 0.11, 0.11, 0.3], 4],
   [[0.11, 0.11, 0.11, 0.4], 4],
   [[0.11, 0.11, 0.11, 0.11], 4],
@@ -124,7 +203,7 @@ for (const [intervals, level] of [
   const start = new FrameBudget(false);
   for (const dt of intervals) start.sample(dt, native, true);
   assert.equal(start.level, level);
-  play(start, 70, 60);
+  play(start, 85, 60);
   assert.equal(start.level, 0, 'Se vuelve a Alta cuando el equipo recupera margen');
 }
 const limited = new FrameBudget(false);
@@ -153,14 +232,14 @@ assert.deepEqual(panel90([1, 1, 1, 1, 1, 1, 1, 1, 1, 3]), [], 'Evitar subidas co
 assert.deepEqual(panel90([1, 2]), [], '60 FPS justos en un panel de 90 Hz');
 
 for (const [fps, countdown, expected] of [
-  [21, true, 6],
+  [21, true, 8],
   [21, false, 5],
   [31, true, 5],
 ]) {
   const start = new FrameBudget(false);
   assert.deepEqual(play(start, 0.8, 5), [4]);
   assert.deepEqual(play(start, 1.4, fps, native, countdown), [expected]);
-  assert.deepEqual(play(start, 65, 60).at(-1), 0);
+  assert.deepEqual(play(start, 85, 60).at(-1), 0);
 }
 
 const cold = new FrameBudget(false);
@@ -168,7 +247,7 @@ assert.deepEqual(play(cold, 0.8, 5), [4]);
 cold.sample(0.4, native, true);
 assert.deepEqual(play(cold, 0.55, 20, native, true), []);
 assert.ok(cold.sample(0.05, native, true));
-assert.equal(cold.level, 6);
+assert.equal(cold.level, 8);
 assert.deepEqual(play(cold, 3, 20), [], 'Sin otra reserva de lienzo al empezar la bajada');
 const isolated = new FrameBudget(false);
 assert.deepEqual(play(isolated, 0.8, 5), [4]);
@@ -214,4 +293,4 @@ for (let f = 0; f < 40; f++) meter.update(6020 + f * 20, ride, false);
 assert.equal(meter.rate.textContent, '50 FPS · RTX 4060');
 meter.toggle(false);
 assert.ok(panel.hidden);
-console.log('Perfil automático, pantallas de 48 a 144 Hz, velocidad y pendiente verificados');
+console.log('Perfil automático, pantallas de 30 a 240 Hz, velocidad y pendiente verificados');

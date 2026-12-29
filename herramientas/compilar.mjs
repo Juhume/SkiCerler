@@ -66,7 +66,14 @@ const fonts = {
   mono: '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
 };
 const ascent = await loadingScreen();
-const styleTemplate = read('fuentes/estilo.css') + '\n' + read('fuentes/jornada.css') + '\n' + ascent.css;
+const styleTemplate =
+  read('fuentes/estilo.css') +
+  '\n' +
+  read('fuentes/jornada.css') +
+  '\n' +
+  read('fuentes/travesia.css') +
+  '\n' +
+  ascent.css;
 const style = styleTemplate.replace(
   /@(inter|barlow|mono)\b/g,
   (_, font) => 'data:font/woff2;base64,' + b64('node_modules/' + fonts[font])
@@ -82,6 +89,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
+  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => ascent.html)
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
   .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
@@ -151,6 +159,7 @@ const common = {
     ...data('canones'),
     ...data('pinos'),
   },
+  scree: data('canchales'),
   cover: img('ambiente'),
   pines: img('coniferas'),
   horizon: img('horizonte'),
@@ -174,9 +183,12 @@ const common = {
   map: img('mapa_min'),
   raster: fs.existsSync('datos/raster.wasm') ? b64('datos/raster.wasm') : null,
 };
-function payload(mini, frame) {
+function payload(mini, frame, cinema = false) {
   return {
     ...common,
+    ...(cinema ? terrain() : {}),
+    cinema,
+    music: frame ? null : mini ? 'data:audio/mpeg;base64,' + b64('datos/altura.mp3') : 'terreno/altura.mp3',
     mini,
     frame,
     daySnow: mini ? daySnow : null,
@@ -186,14 +198,22 @@ function payload(mini, frame) {
     ski: data('circuitos'),
   };
 }
-function write(name, mini, frame) {
-  const json = JSON.stringify(payload(mini, frame)).replaceAll('<', '\\u003c');
+function write(name, mini, frame, cinema = false) {
+  const json = JSON.stringify(payload(mini, frame, cinema)).replaceAll('<', '\\u003c');
   const css =
     style +
     (frame
       ? '\n#stage{position:relative;inset:auto;width:auto;height:574px;border-radius:var(--radius,14px)}@media(max-width:520px){#stage{height:602px}}'
       : '');
-  const html = base
+  const template = cinema
+    ? base
+        .replace(/<title>.*?<\/title>/, '<title>Travesía · Cerler</title>')
+        .replace(
+          /<meta name="description" content="[^"]*">/,
+          '<meta name="description" content="Recorre Cerler de la mañana al atardecer en doce bajadas y nueve remontes. Elige cámara y toma los mandos cuando quieras.">'
+        )
+    : base;
+  const html = template
     .replace('/*STYLE*/', () => css)
     .replace('/*DATA*/', () => json)
     .replace('/*APP*/', () => js);
@@ -203,9 +223,11 @@ function write(name, mini, frame) {
 if (!args.includes('--ligero')) {
   fs.mkdirSync('terreno', { recursive: true });
   fs.writeFileSync('terreno/jornada.js', 'window.cerlerSnow(' + JSON.stringify(daySnow) + ');\n');
+  fs.copyFileSync('datos/altura.mp3', 'terreno/altura.mp3');
   write('index.html', false, false);
 }
 write('Cerler-ligero.html', true, false);
+write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
 if (args.includes('--visor-carga'))
   await writeSample('Ver-remonte.html', ascent, 5 + Object.keys(common.materials).length);

@@ -18,7 +18,16 @@ parser.add_argument(
 )
 parser.add_argument(
     "--caso",
-    choices=("pista", "libre", "jornada", "visita", "explora", "anterior", "clasica"),
+    choices=(
+        "pista",
+        "libre",
+        "jornada",
+        "visita",
+        "explora",
+        "travesia",
+        "anterior",
+        "clasica",
+    ),
     default="pista",
 )
 parser.add_argument(
@@ -182,7 +191,7 @@ with sync_playwright() as pw:
         page.wait_for_function("document.getElementById('splash').hidden")
     if case == "anterior":
         page.wait_for_function("cerler.full")
-    if case in {"pista", "libre", "explora", "clasica", "anterior"}:
+    if case in {"pista", "libre", "explora", "travesia", "clasica", "anterior"}:
         page.wait_for_function("!cerler.flight?.active")
         assert page.evaluate("cerler.view==='home'")
         print(
@@ -202,6 +211,15 @@ with sync_playwright() as pw:
                 )
             if case == "libre":
                 free_run(page)
+            elif case == "travesia":
+                page.locator("#cineStart").click()
+                page.wait_for_function("cerler.journey.run?.d>0.1")
+                assert requested.count("terreno/jornada.bin") == 1, requested
+                assert not any(key.endswith(".mp3") for key in requested)
+                page.keyboard.press("m")
+                page.wait_for_function("cerler.journey.ui.music?.currentTime>0")
+                assert "terreno/altura.mp3" in requested, requested
+                page.keyboard.press("m")
             elif case == "explora":
                 page.locator("button[data-action='explore']").first.click()
                 page.wait_for_function("cerler.view==='explore'")

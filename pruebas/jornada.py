@@ -647,6 +647,15 @@ def mesh_switch():
     assert state("!!a.render.gpu && a.render.budget?.level===0"), (
         "Se necesita WebGL en Auto de escritorio"
     )
+    # Este ensayo sintético exige que la malla de partida sea la de Alta.
+    # El piloto de rendimiento mide por separado la adaptación automática.
+    page.evaluate("""() => {
+      const r = cerler.render;
+      r.budget.begin();
+      r.budget.starting = false;
+      r.budget.level = 0;
+      r.tune = () => {};
+    }""")
     click("#dayBtn")
     hub("molino")
     travel("lift-19138503", "mirador")

@@ -29,7 +29,9 @@ export class RideInput {
   }
   capture(event) {
     const a = this.app;
-    if (a.view !== 'race' || a.dialog.opened) return;
+    const tour = a.journey;
+    const skiing = tour?.active && tour.run && !tour.paused && !tour.ui.opened;
+    if ((a.view !== 'race' && !skiing) || a.dialog.opened) return;
     const k = a.keys,
       down = (x, y) => k.has(x) || k.has(y);
     const fine = down('ShiftLeft', 'ShiftRight');
@@ -72,7 +74,8 @@ export class RideInput {
   }
   poll() {
     const a = this.app;
-    if (this.blocked || a.view !== 'race' || a.run?.completed) return;
+    const tour = a.journey?.active ? a.journey : null;
+    if (this.blocked || (a.view !== 'race' && !tour) || tour?.ui.opened || a.run?.completed) return;
     let pad;
     try {
       const list = navigator.getGamepads?.();
@@ -87,7 +90,7 @@ export class RideInput {
       this.blocked = true;
     }
     if (!pad) {
-      if (this.active && !a.dialog.opened) a.action('pause');
+      if (this.active && !a.dialog.opened && !tour?.paused) a.action('pause');
       this.active = false;
       this.pause = this.camera = false;
       this.pad = idle;
@@ -169,24 +172,5 @@ export class RideInput {
       );
       this.buzz(Math.max(skid, surface), false, surface > skid);
     }
-  }
-  draw(ctx) {
-    const d = this.drag;
-    if (!d) return;
-    ctx.save();
-    ctx.translate(d.x, d.y);
-    ctx.strokeStyle = '#f9ffffae';
-    ctx.fillStyle = '#12233335';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, d.r * 0.48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.fillStyle = '#ff5a37';
-    ctx.arc(d.angle * d.r * 0.48, -d.power * d.r * 0.48, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   }
 }

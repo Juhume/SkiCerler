@@ -123,7 +123,7 @@ export class DayParty {
     // Una horquilla puede acercar dos tramos con sentidos opuestos. La
     // proximidad por sí sola no debe empujar a nadie hacia el carril vecino.
     const relative = (s.x - q.x) * cos + (s.z - q.z) * sin;
-    const adjacent = course !== s.course || Math.abs(d - s.d) > 26;
+    const adjacent = course.def.id !== s.course.def.id || Math.abs(d - s.d) > 26;
     const separate = adjacent ? smooth((Math.abs(relative) - 2.4) / 4.3) : 0;
     const change = avoid ? smooth((46 - distance) / 30) * (1 - separate) : 0;
     const active = (1 - park) * (1 - 0.8 * change);

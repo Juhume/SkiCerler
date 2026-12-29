@@ -44,6 +44,7 @@ const images = ['light', 'cover', 'horizon', 'pines', 'map'];
 for (const key of images) initial[key] = uri(initial[key]);
 for (const key of Object.keys(initial.materials)) initial.materials[key] = uri(initial.materials[key]);
 compare('la estación de inicio', local, initial);
+assert.ok(web(initial.music).equals(old(local.music)), 'Música opcional de Travesía');
 const terrain = { layers: decode(urls.url), light: uri(urls.light), map: uri(urls.map) };
 compare('las tres mallas de relieve, luz y mapa', payload('base', 'cerlerBase'), terrain);
 compare('la nieve de Jornada', payload('jornada', 'cerlerSnow'), decode(dayUrl));

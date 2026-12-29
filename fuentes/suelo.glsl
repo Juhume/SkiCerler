@@ -1,7 +1,6 @@
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D coverMap;
 uniform sampler2D horizonMap;
-uniform bool hasResort;
 uniform sampler2D tracks;
 uniform highp sampler2DArray trail;
 uniform highp sampler2DShadow canopyDepth;
@@ -13,12 +12,15 @@ uniform vec4 areaUV;
 uniform float passages;
 uniform sampler2D silhouette;
 uniform vec4 rider;
+#ifdef PISTE_DETAIL
+const int style=1;
+const bool hasResort=true,descent=true,gridLines=false,showLines=false;
+#else
 uniform int style;
-uniform bool gridLines;
-uniform bool showLines;
+uniform bool hasResort,descent,gridLines,showLines;
+#endif
 uniform vec4 aerial;
 uniform float guiding;
-uniform bool descent;
 uniform int snowKind;
 varying vec3 wp;
 varying vec3 nv;
@@ -46,6 +48,14 @@ vec4 crag(vec3 n,float broad,float high,float d) {
     float pigment=dot(w,vec3(a.z,b.z,c.z));
     // Rotura de los estratos a media distancia. Variar la escala con
     // el relieve conserva el corte fino de las repisas en las crestas.
+    if(detailLevel>.5){
+        // Fallas a distinta escala en el mismo frente. Dos paredes con la
+        // misma inclinación no comparten la misma veta ni el mismo hielo.
+        vec2 face=vec2(dot(wp.xz,vec2(.553,.833))-.26*wp.y,seam+.21*p.x);
+        vec3 plates=texture2D(rockMap,face/vec2(357.,231.)).xyz-.5;
+        tangent+=vec3(.62*plates.x,-.74*plates.y,.91*plates.x);
+        pigment+=.71*plates.z;
+    }
     if(detailLevel>.5 && d<3900.){
         vec2 face=vec2(dot(wp.xz,vec2(.827,-.562))+.372*wp.y,seam);
         vec3 chips=texture2D(rockMap,face/vec2(27.5,19.1)).xyz-.5;
@@ -63,19 +73,23 @@ vec4 crag(vec3 n,float broad,float high,float d) {
     return vec4(tangent-n*dot(n,tangent),pigment);
 }
 vec3 geology(vec3 n,vec4 relief,float lit,float ao,float broad,float fine,float rock){
-    vec3 h=normalize(n+relief.xyz*1.12);
+    vec3 h=normalize(n+relief.xyz*1.87);
     float face=dot(h,sun);
-    float direct=lit*max(0.,face);
+    // Las juntas más oscuras ven menos hemisferio y reciben menos luz
+    // rasante que una placa. Se conserva la sombra del propio macizo.
+    float fissure=smoothstep(-.223,.134,relief.w+.20*(fine-.5));
+    float ledge=smoothstep(-.19,.47,face+.21*fissure);
+    float direct=lit*max(0.,face)*mix(.36,1.,ledge);
     float altitude=smoothstep(1440.,2740.,wp.y+260.*(broad-.5));
     vec3 ground=mix(vec3(.384,.411,.285),vec3(.701,.606,.471),altitude);
-    vec3 granite=mix(vec3(.363,.361,.346),vec3(.544,.508,.465),broad);
-    granite*=mix(1.,.945,winter);
+    vec3 granite=mix(vec3(.262,.276,.305),vec3(.583,.538,.474),broad);
+    granite*=mix(1.,.972,winter);
     vec3 winterGrass=mix(vec3(.268,.244,.191),vec3(.547,.462,.312),broad);
     ground=mix(ground,winterGrass,winter);
     vec3 albedo=mix(ground,granite,rock);
-    albedo*=clamp(.936+relief.w*1.164+.49*(fine-.5),.32,1.62);
+    albedo*=clamp(1.015+relief.w*1.83+.58*(fine-.5),.266,1.69);
     vec3 bounce=vec3(.086,.092,.098)*(.14+.86*winter)*(1.08-h.y);
-    vec3 incident=skylight*(.53+.47*h.y)*ao+bounce*ao+sunlight*direct;
+    vec3 incident=(skylight*(.57+.43*h.y)+bounce)*ao*(.55+.58*fissure)+sunlight*direct;
     return expose(albedo*albedo*incident);
 }
 
@@ -86,25 +100,25 @@ float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
     float px=fwidth(across);
     float lane=abs(fract(across*.2222)-.5);
     float seam=(1.-smoothstep(.004,.028,lane))*(1.-smoothstep(.018,.09,px));
-    float joints=(.006*cos(across*1.396)-.032*seam)*lines;
+    float joints=(.004*cos(across*1.396)-.024*seam)*lines;
     // A partir de 45 m se ha desvanecido la última marca individual.
     // Las juntas entre las pasadas de la máquina aún se distinguen.
     if(d>=45.){ripple=vec2(0.);return joints;}
     float broken=noise2(p*.39);
     float churn=noise2(p*.257+across*vec2(.164,.53));
-    float disturbed=smoothstep(.447,.812,.68*churn+.32*broken+.342*(passages-1.));
-    float u=across+.009*(noise2(p*1.85)-.5)+.038*(broken-.5)+.029*disturbed*(broken-.32);
+    float disturbed=smoothstep(.412,.796,.66*churn+.34*broken+.306*(passages-1.));
+    float u=across+.011*(noise2(p*1.85)-.5)+.055*(broken-.5)+.029*disturbed*(broken-.32);
     float phase=94.24778*u;
     float teeth=cos(phase);
     float ribs=teeth*.74+.26*(2.*teeth*teeth-1.);
-    float weight=lines*(.628+.54*broken)*(1.-.94*disturbed)*(1.-smoothstep(.007,.045,px))*(1.-smoothstep(6.,24.,d));
+    float weight=lines*(.328+.586*broken)*(1.-.986*disturbed)*(1.-smoothstep(.009,.036,px))*(1.-smoothstep(6.,24.,d));
     vec2 dx=dFdx(p),dy=dFdy(p);
     vec2 grad=vec2(dFdx(across),dFdy(across));
     float det=dx.x*dy.y-dx.y*dy.x;
     vec2 lateral=(grad.x*vec2(dy.y,-dy.x)+grad.y*vec2(-dx.y,dx.x))*sign(det);
     lateral*=inversesqrt(max(dot(lateral,lateral),1.e-19));
-    ripple=lateral*weight*.191*sin(phase)*(.82+.47*teeth);
-    float g=.041*weight*ribs+joints;
+    ripple=lateral*weight*.162*sin(phase)*(.82+.47*teeth);
+    float g=.036*weight*ribs+joints;
     // Marcas de giros anteriores en metros del terreno. Dos orientaciones,
     // distinta escala y reparto irregular para que no aparezca una trama
     // al avanzar. Los mipmaps filtran a distancia las incisiones finas.
@@ -193,8 +207,10 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         loose=snowKind==1?path:0.;
         ice=snowKind<0?path:0.;
         float lines=snowKind==1?.065:snowKind<0?.36:1.;
-        ribs=grooming(wp.xz,across,d,lines,cord)*groomed;
-        cord*=groomed;
+        if(groomed>0.){
+            ribs=grooming(wp.xz,across,d,lines,cord)*groomed;
+            cord*=groomed;
+        }
         float b=abs(across)-margin+.6+.68*(broad-.5)+.24*(grit-.5);
         bank=(-.063*exp(-b*b*1.62)+.047*exp(-square(b-.68)*2.8))*path;
     }else if(areaUV.w>.5 && d<54.){
@@ -221,7 +237,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         float structure=1.-.346*prepared+.82*loose-.16*ice;
         vec2 flow=(.416*a.xy+.615*(b.xy*r))*structure;
         grain=(.094*a.z+.132*b.z)*structure;
-        float dunes=noise2(planar*vec2(1.31,3.62))-.5;
+        float dunes=snowKind!=0?noise2(planar*vec2(1.31,3.62))-.5:0.;
         grain+=loose*(.023+.091*dunes);
         float bumps=1.-smoothstep(7.,60.,d);
         vec2 h=(flow*bumps+cord)*nearFade;
@@ -243,21 +259,45 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
             grain+=.051*(fleck-.5)*fade;
         }
     }
+    // En laderas abiertas, el transporte eólico alisa una cara y talla
+    // costillas en la opuesta. A ras de pista se acumula en los bordes
+    // del pisado. Las dunas siguen coordenadas métricas, incluso al cambiar LOD.
+    float slab=0.;
+    if(detailLevel>.5){
+        const mat2 drift=mat2(.821,-.571,.571,.821);
+        vec2 st=drift*(wp.xz+wp.y*vec2(.191,-.254));
+        float outside=1.-.821*prepared;
+        float turbulence=noise2(st*vec2(.019,.052))-.5;
+        vec2 uv=st*vec2(.0141,.0294)+vec2(.22,-.33)*(broad-.5)+.058*turbulence;
+        vec3 lip=texture2D(snowMap,uv).rgb-.5;
+        float edge=smoothstep(.22,.753,1.-perturbed.y+abs(turbulence)+.26*grit);
+        vec2 bump=lip.xy*drift*outside*(.26+.54*edge);
+        slab=(.219*lip.z+.052*turbulence)*outside;
+        perturbed=normalize(perturbed+vec3(bump.x,0.,bump.y));
+        if(d<95.){
+            vec2 scuff=st*vec2(.337,.947)+.107*grit;
+            vec3 wear=texture2D(snowMap,scuff).rgb-.5;
+            float k=(1.-smoothstep(24.,95.,d))*(.41+.96*loose+.361*(1.-piste*grit));
+            vec2 relief=wear.xy*drift*k;
+            perturbed=normalize(perturbed+vec3(relief.x,0.,relief.y));
+            slab+=k*(.199*wear.z+.041*(noise2(scuff.yx*3.35)-.5));
+        }
+    }
     float face=dot(perturbed,sun);
-    float scatter=pow(clamp((face+.048)/1.048,0.,1.),.867);
+    float scatter=pow(clamp((face+.019)/1.019,0.,1.),1.053);
     float diffuse=mix(scatter,.46+.32*n.y,cloudiness);
     float solar=lit*diffuse;
-    float open=(.674+.326*perturbed.y)*(.534+.507*ao);
+    float open=(.577+.423*perturbed.y)*(.245+.816*ao);
     vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-n.y)*ao;
     // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
     fill+=vec3(.012,.018,.024)*(.5+.5*perturbed.z)+vec3(.013,.025,.041)*grazing;
     float wind=(broad-.5)*.136+(grit-.5)*.072;
-    float albedo=.952+wind*(1.-.38*prepared)+.018*prepared+grain*nearFade;
+    float albedo=.947+wind*(1.-.49*prepared)+.019*prepared+grain*nearFade+slab;
     vec3 snowLight=albedo*(fill+sunlight*(solar+specular*lit));
     snowLight*=vec3(1.)+ice*vec3(-.174,-.067,.044);
     vec3 color=expose(snowLight);
     color+=sparkle+nearFade*(ribs+bank)*vec3(1.,.965,.876);
-    color+=(broad-.5)*.046+(grit-.5)*.032;
+    color+=(broad-.5)*.052+(grit-.5)*.043+slab*.32;
     return color;
 }
 
@@ -277,8 +317,8 @@ void main(){
         baked=mix(texture2D(horizonMap,uv).rgb,baked,inner);
         lit=mix(dot(texture2D(mountainSun,uv).rgb,lightChannel),lit,inner);
     }
-    lit=mix(1.,lit,within);
-    float ao=mix(1.,baked.b,within);
+    lit=mix(1.,lit,within)*cloudSun(wp);
+    float ao=mix(1.,clamp(.918+(baked.b-.91)*1.47,.31,1.),within);
     vec2 normalXZ=baked.rg*2.-1.;
     vec3 fine=normalize(vec3(normalXZ.x,sqrt(max(.002,1.-dot(normalXZ,normalXZ))),normalXZ.y));
     vec3 n=normalize(mix(nv,fine,within*mix(.81,.939,inner)*smoothstep(44.,292.,d)));
@@ -348,11 +388,11 @@ void main(){
     // Ningún objeto suma una segunda sombra solar a la de la montaña.
     lit*=1.-shade;
     lit=mix(lit,1.-.7*shade,cloudiness);
-    float weather=.111*(broad-.5)+.126*(grit-.5);
+    float weather=.168*(broad-.5)+.153*(grit-.5);
     float abrupt=steep+weather;
     float mineral=max(0.,1.-cover.g*1.875);
     float exposed=mix(.81*mineral+.19*land.g,land.g,outer);
-    float rock=smoothstep(.35,.76,abrupt+.21*exposed);
+    float rock=smoothstep(.246,.658,abrupt+.235*exposed);
     float canopyBase=mix(cover.r,land.r,outer);
     vec3 color=vec3(0.);
     float pistes=cover.b;
@@ -379,24 +419,40 @@ void main(){
             if(slope>.338 || thaw>.001){
                 relief=crag(n,broad,grit,d);
                 float chips=.109*(noise2(planar*.91)-.5);
-                float ledge=relief.y+.35*relief.w;
-                float material=slope+.183*(grit-.5)-.525*ledge+chips;
+                float ledge=relief.y+.49*relief.w;
+                // Lenguas de nieve en las juntas donde la pared se quiebra.
+                // La geología subyacente queda visible también a contraluz.
+                float material=slope+.239*(grit-.5)-.823*ledge+chips+.106*(ao-.81);
                 // La nieve se adhiere incluso a un corredor escarpado si
                 // hay peldaños donde apoyarse.
                 float cornice=smoothstep(.083,.287,ledge+.223*(grit-.5)+chips);
-                material-=.192*cornice;
-                bare=max(thaw,smoothstep(.338,.505,slope)*smoothstep(.552,.649,material));
+                material-=.282*cornice;
+                bare=max(thaw,smoothstep(.338,.486,slope)*smoothstep(.552,.621,material));
+                n=normalize(n+relief.xyz*(.27*smoothstep(.338,.719,slope)));
             }
-            color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
+            if(bare<1.)color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
         }else relief=crag(n,broad,grit,d);
         if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
         if(hasResort && within>0.){
             float bushes=detailLevel<.5?grit-.5:noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
-            float woods=canopyBase*(.96+.44*bushes);
-            float canopy=woods*mix(.056,.967,max(outer,smoothstep(80.,1780.,d)));
-            vec3 pine=mix(vec3(.104,.201,.137),vec3(.127,.169,.175),winter);
-            float coverage=clamp(canopy,0.,.954);
-            vec3 needles=pine*(.447+1.06*lit*clamp(cosine+.07,0.,1.)+.394*broad+.32*grit-.21*bushes);
+            // Las celdas de cobertura representan porcentajes de bosque.
+            // Descomponerlos en claros y árboles en vez de entintar la nieve.
+            float foliage=canopyBase;
+            float fleck=grit;
+            if(canopyBase>.001 && detailLevel>.5){
+                vec2 copse=wp.xz+wp.y*vec2(-.35,.193);
+                float clumps=noise2(copse*.057+vec2(.38,.47));
+                fleck=noise2(copse*.249);
+                float density=canopyBase+.92*bushes+.87*(clumps-.5)+.89*(fleck-.5);
+                foliage=mix(canopyBase,smoothstep(.274,.688,density),.852);
+                foliage*=smoothstep(.0,.115,canopyBase);
+            }
+            float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
+            float canopy=foliage*mix(.091,.991,forestBlend);
+            vec3 pine=mix(vec3(.099,.179,.124),vec3(.103,.144,.143),winter);
+            float coverage=clamp(canopy,0.,.988);
+            vec3 needles=pine*(.163+1.34*lit*clamp(cosine+.13,0.,1.)+.674*broad+.82*fleck-.34*bushes);
+            needles+=winter*lit*vec3(.22,.216,.213)*smoothstep(.63,.98,grit+.227*bushes);
             color=mix(color,needles,coverage);
             float water=land.b*(1.-smoothstep(.014,.22,steep))*(1.-pistes);
             float ice=0.94*winter*smoothstep(1390.,2150.,wp.y);

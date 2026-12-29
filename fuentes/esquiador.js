@@ -440,11 +440,19 @@ function joint(a, b, bend, l1, l2) {
     .addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - reach * reach)));
 }
 
-export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
-  const b = batch,
-    cos = Math.cos(toeAngle),
-    sin = Math.sin(toeAngle);
-  const accent = b.outfit?.ski ?? orange;
+// La sección, los colores y los índices de cada tabla son fijos. Guardar
+// sus cotas locales una vez, antes de aplicar el canto y la flexión de
+// este instante. La suela y la decoración se deforman con la misma curva.
+const boards = new Map();
+function boardProfile(accent, tip, side, fullBody, ghost) {
+  const vertices = [],
+    faces = [];
+  const quad = (a, b, c, d) => faces.push(a, b, c, a, c, d);
+  const panel = (a, b, c, d, col) => {
+    const k = vertices.length / 5;
+    for (const p of [a, b, c, d]) vertices.push(p.x, p.y, p.z, col, 1);
+    quad(k, k + 1, k + 2, k + 3);
+  };
   const stations = [
     [-0.82, 0.036, 0.026, night],
     [-0.804, 0.053, 0.019, night],
@@ -467,25 +475,15 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
     [0.992, 0.064, 0.079, accent],
     [1.046, 0.058, 0.116, accent],
     [1.075, 0.046, 0.14, accent],
-    [1.092, 0.031, 0.156, b.outfit?.ski ?? red],
+    [1.092, 0.031, 0.156, tip],
     [1.099, 0.017, 0.163, night],
     [1.1, 0.003, 0.164, night],
   ];
-  const cr = Math.cos(roll),
-    sr = Math.sin(roll);
-  const transform = (x, y, len) => {
-    const u = x * cr - y * sr + arc * len * len;
-    return vec(
-      at.x + u * cos + len * sin,
-      at.y + y * cr + x * sr + len * (rise + bow * len),
-      at.z + u * sin - len * cos
-    );
-  };
   // Suela, flanco de color, canto de acero y dos nervaduras que siguen la
   // flexión de la tabla. El gráfico se deforma junto a los mismos apoyos.
   for (let i = 0; i < stations.length; i++) {
     const [len, w, y, col] = stations[i],
-      k = b.n;
+      k = vertices.length / 5;
     const edge = w - 0.0036;
     for (const [x, h, c, light] of [
       [-w, y - 0.014, metal, 0.84],
@@ -501,22 +499,21 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
       [w - 0.002, y - 0.017, night, 0.74],
       [-w + 0.002, y - 0.017, night, 0.74],
     ]) {
-      const p = transform(x, h, len);
-      b.pt(p.x, p.y, p.z, c, light);
+      vertices.push(x, h, len, c, light);
     }
     if (i > 0)
-      for (let j = 0; j < 12; j++) b.quad(k - 12 + j, k - 12 + ((j + 1) % 12), k + ((j + 1) % 12), k + j);
+      for (let j = 0; j < 12; j++) quad(k - 12 + j, k - 12 + ((j + 1) % 12), k + ((j + 1) % 12), k + j);
   }
-  if (!b.ghost) {
+  if (!ghost) {
     const top = (x, d) => {
       let i = 1;
       while (stations[i][0] < d && i < stations.length - 1) i++;
       const a = stations[i - 1],
         q = stations[i];
       const t = (d - a[0]) / (q[0] - a[0]);
-      return transform(side * x * mix(a[1] - 0.006, q[1] - 0.006, t), mix(a[2], q[2], t) + 0.0039, d);
+      return vec(side * x * mix(a[1] - 0.006, q[1] - 0.006, t), mix(a[2], q[2], t) + 0.0039, d);
     };
-    const dash = (x, y, u, z, w, c) => b.panel(top(x, y), top(u, z), top(u, z + w), top(x, y + w), c);
+    const dash = (x, y, u, z, w, c) => panel(top(x, y), top(u, z), top(u, z + w), top(x, y + w), c);
     dash(-0.94, 0.305, -0.89, 0.307, 0.248, accent);
     dash(0.86, 0.306, 0.93, 0.307, 0.197, white);
     for (let i = 0; i < 5; i++) dash(0.32, 0.435 + 0.019 * i, 0.71, 0.421 + 0.019 * i, 0.006, metal);
@@ -524,8 +521,8 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
     dash(-0.99, 0.64, 0.99, 0.739, 0.018, white);
     dash(-0.869, 0.673, 0.97, 0.766, 0.007, metal);
     dash(-0.57, 0.807, 0.121, 0.924, 0.047, white);
-    b.panel(top(-0.49, 0.808), top(0.134, 0.945), top(0.237, 0.887), top(0.092, 0.86), white);
-    b.panel(top(-0.115, 0.808), top(0.409, 0.919), top(0.682, 0.809), top(0.379, 0.832), accent);
+    panel(top(-0.49, 0.808), top(0.134, 0.945), top(0.237, 0.887), top(0.092, 0.86), white);
+    panel(top(-0.115, 0.808), top(0.409, 0.919), top(0.682, 0.809), top(0.379, 0.832), accent);
     dash(-0.94, 0.966, 0.93, 0.966, 0.007, white);
     if (fullBody) {
       dash(-0.975, -0.729, 0.97, -0.676, 0.033, white);
@@ -534,6 +531,46 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
       dash(0.37, -0.423, 0.49, -0.42, 0.098, metal);
     }
   }
+  return { vertices: new Float64Array(vertices), faces: new Uint16Array(faces) };
+}
+
+export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody) {
+  const b = batch,
+    cos = Math.cos(toeAngle),
+    sin = Math.sin(toeAngle);
+  const accent = b.outfit?.ski ?? orange;
+  const cr = Math.cos(roll),
+    sr = Math.sin(roll);
+  const transform = (x, y, len) => {
+    const u = x * cr - y * sr + arc * len * len;
+    return vec(
+      at.x + u * cos + len * sin,
+      at.y + y * cr + x * sr + len * (rise + bow * len),
+      at.z + u * sin - len * cos
+    );
+  };
+  const id = ((b.outfit?.ski ?? -1) + 1) * 8 + (side > 0 ? 1 : 0) + (fullBody ? 2 : 0) + (b.ghost ? 4 : 0);
+  let board = boards.get(id);
+  if (!board) {
+    board = boardProfile(accent, b.outfit?.ski ?? red, side, fullBody, b.ghost);
+    boards.set(id, board);
+  }
+  const { vertices: v, faces } = board;
+  const base = b.n;
+  for (let i = 0; i < v.length; i += 5) {
+    const x = v[i],
+      y = v[i + 1],
+      len = v[i + 2];
+    const u = x * cr - y * sr + arc * len * len;
+    b.pt(
+      at.x + u * cos + len * sin,
+      at.y + y * cr + x * sr + len * (rise + bow * len),
+      at.z + u * sin - len * cos,
+      v[i + 3],
+      v[i + 4]
+    );
+  }
+  for (let i = 0; i < faces.length; i++) b.index[b.j++] = base + faces[i];
   if (fullBody) b.outfit.boot(b, side, transform);
   const ankle = transform(0, 0.17, -0.02);
   return { ankle, tail: transform(0, 0, -0.8), nose: transform(0, 0, 1.04) };
@@ -726,12 +763,18 @@ export class Athlete extends Batch {
     const phase = 1 - s.pole;
     const swing = smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
     const push = smooth((phase - 0.04) / 0.5);
+    // La postura de deslizamiento se comprime antes de llegar al huevo
+    // de velocidad. Anticipar el apoyo del canto con las manos, sin mover
+    // las botas ni alterar la integración física de las dos piernas.
+    const glide = smooth(((s.speed ?? 0) - 3) / 17) * (1 - swing) * (1 - s.crouch);
+    const loading = Math.min(1, Math.abs(bank) * 1.31 + Math.abs(pressure));
+    const riding = s.airborne ? 0 : (0.368 - 0.183 * loading) * glide + 0.073 * loading;
     const flex = clamp(
-      s.crouch + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
+      s.crouch + riding + 3.45 * s.flex + 0.1 * s.impact + (s.airborne ? 0.81 : 0) + swing * 0.17,
       0,
       1.22
     );
-    const lean = clamp(0.53 * Math.sin(bank) + 0.18 * pressure, -0.53, 0.53);
+    const lean = clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.56, 0.56);
     const hip = vec(
       lean,
       0.962 - 0.22 * flex - 0.125 * Math.abs(bank),
@@ -740,8 +783,8 @@ export class Athlete extends Batch {
     const lowerTwist = 0.37 * angle - 0.16 * turn;
     const pelvis = vec(Math.cos(lowerTwist), -0.19 * bank, Math.sin(lowerTwist)).normalize();
     const incline = 0.355 + 0.61 * flex + 0.09 * s.brake + 0.08 * Math.abs(bank) + 0.31 * swing * push;
-    const along = vec(0.15 * bank - 0.2 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
-    const twist = -0.29 * turn + 0.18 * angle;
+    const along = vec(0.093 * bank - 0.29 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
+    const twist = -0.362 * turn + 0.206 * angle;
     const cross = vec(Math.cos(twist), -0.19 * bank, Math.sin(twist)).normalize();
     for (const i of [-1, 1]) {
       const ankle = key[i === -1 ? 3 : 10];
@@ -778,15 +821,16 @@ export class Athlete extends Batch {
             (1 - 0.55 * s.brake) *
             (1 - swing)
           : 0;
+      const reachForward = side * (0.124 * turn + 0.078 * pressure);
       const hand = vec(
-        root.x + side * (0.205 + 0.1 * Math.abs(bank) - 0.2 * flex - 0.115 * swing) - 0.058 * turn,
+        root.x + side * (0.222 + 0.142 * Math.abs(bank) - 0.205 * flex - 0.115 * swing) - 0.068 * turn,
         hip.y +
           0.098 +
           flex * 0.128 +
           (outer ? 0.045 : -0.065) * Math.abs(bank) -
           plant * 0.065 +
           0.033 * reachAhead,
-        hip.z - 0.41 - flex * 0.29 - side * turn * 0.115 + plant * 0.09 - 0.109 * reachAhead
+        hip.z - 0.415 - flex * 0.358 - reachForward + plant * 0.082 - 0.109 * reachAhead
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
@@ -857,7 +901,7 @@ export class Powder extends Batch {
       const depth = -((a.x - eye.x) * m[8] + (a.y - eye.y) * m[9] + (a.z - eye.z) * m[10]);
       if (depth < 0.42 || depth > 32) continue;
       const t = a.age / a.duration;
-      const alpha = clamp((depth - 0.42) * 2, 0, 1) * (1 - t) * (a.cloud ? 0.398 : 0.91);
+      const alpha = clamp((depth - 0.42) * 2, 0, 1) * (1 - t) * (a.cloud ? 0.46 : 0.88);
       if (alpha < 0.016) continue;
       const radius = a.radius * (a.cloud ? 1.13 + 1.62 * t : 1.04);
       // Los cristales se alargan en la dirección del movimiento proyectado.

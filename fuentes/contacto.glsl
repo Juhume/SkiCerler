@@ -5,6 +5,10 @@ uniform sampler2D frame,rangeMap;
 uniform vec2 pixel,extent,clipRange;
 uniform float lens,amount;
 uniform int taps;
+uniform sampler2D reduction,exposure;
+uniform mat4 reproject;
+uniform vec3 subject;
+uniform float shutter,finish;
 
 float distanceAt(vec2 uv) {
     float z=texture(rangeMap,uv).r;
@@ -48,13 +52,71 @@ float obscurance(vec2 uv,float z) {
     return min(.423,1.56*sum/float(taps))*(1.-smoothstep(68.,148.,z));
 }
 
+// Desplazamiento óptico desde la última vista. La profundidad impide que
+// una roca tiña la pista detrás de ella. La silueta que sigue la cámara
+// viaja con el objetivo y queda fuera de la integración del paisaje.
+vec3 motion(vec3 center,vec2 uv,float z) {
+    if(shutter<=.0 || z<1.46 || z>1240.)return center;
+    vec3 point=viewPoint(uv,z);
+    vec4 projected=reproject*vec4(point,1.);
+    if(projected.w<=.0)return center;
+    vec2 delta=(uv-.5-.5*projected.xy/projected.w)*shutter;
+    float keep=smoothstep(1.37,2.52,length(point-subject));
+    delta*=keep*smoothstep(1.42,2.71,z);
+    float span=length(delta/pixel);
+    if(span<1.09)return center;
+    float maximum=taps>15?19.:11.;
+    delta*=min(1.,maximum/span);
+    vec3 outColor=center;
+    float weight=1.;
+    int pairs=taps>15?4:2;
+    for(int i=1;i<=4;i++) {
+        if(i>pairs)break;
+        float t=float(i)/(float(pairs)+.38);
+        vec2 shift=delta*.5*t;
+        vec2 a=uv-shift,b=uv+shift;
+        vec2 err=abs(vec2(distanceAt(a),distanceAt(b))/z-1.);
+        vec2 k=(1.-smoothstep(vec2(.037),vec2(.168),err))*(1.-.56*t*t);
+        outColor+=texture2D(frame,a).rgb*k.x+texture2D(frame,b).rgb*k.y;
+        weight+=k.x+k.y;
+    }
+    return mix(center,outColor/weight,smoothstep(1.,3.,span));
+}
+
+float value(vec3 rgb) {return dot(rgb,vec3(.2126,.7152,.0722));}
+vec3 develop(vec3 col,vec2 uv){
+    vec2 readout=texture2D(exposure,vec2(.5)).rg;
+    float ev=dot(readout,vec2(1.,1./255.))-.5;
+    float y=value(col);
+    vec3 close=sqrt(textureLod(reduction,uv,.74).rgb);
+    vec3 wide=sqrt(textureLod(reduction,uv,3.54).rgb);
+    // El efecto local actúa sobre luminancia. El límite protege el borde
+    // de un casco oscuro contra la nieve y las siluetas de las cumbres.
+    float local=clamp(y-value(close),-.084,.084);
+    float contrast=clamp(y-value(wide),-.136,.136);
+    col+=.211*local+.153*contrast;
+    col*=1.+ev*(.355-.274*y);
+    // Respuesta suave en el hombro. Las sombras del cielo conservan su
+    // matiz y los reflejos blancos se acercan gradualmente al blanco.
+    float mid=mix(.489,.544,finish);
+    col+=.524*col*(1.-col)*(col-mid);
+    col=mix(vec3(value(col)),col,1.061);
+    vec3 halo=.42*close*smoothstep(.851,.979,value(close))
+             +.58*wide*smoothstep(.813,.963,value(wide));
+    col+=.086*halo*(1.-col);
+    float r2=dot(uv-.5,uv-.5);
+    col*=1.-.35*r2*r2;
+    float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    return clamp(col+(.5-grain)*.009,0.,1.);
+}
+
 void main(){
     vec2 uv=gl_FragCoord.xy*pixel;
     float z=distanceAt(uv);
-    vec3 col=texture(frame,uv).rgb;
+    vec3 col=motion(texture(frame,uv).rgb,uv,z);
     if(z<148.){
         float occlusion=obscurance(uv,z)*amount;
         col*=1.-occlusion*vec3(1.,.945,.849);
     }
-    gl_FragColor=vec4(col,1.);
+    gl_FragColor=vec4(develop(col,uv),1.);
 }

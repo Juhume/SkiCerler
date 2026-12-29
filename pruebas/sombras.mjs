@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3, Matrix4, PerspectiveCamera, Frustum, Scene } from 'three';
+import { SeatedRider } from '../fuentes/visitantes.js';
 import { Batches, Model, intersectsInstance } from '../fuentes/mallas.js';
 import { Resort } from '../fuentes/estacion.js';
 import { Forest } from '../fuentes/bosque.js';
@@ -110,7 +111,7 @@ draw.padY = Math.hypot(1, draw.tanY);
 let saved = 0;
 const visited = new Set();
 for (const quality of [0, 1, 2]) {
-  const cap = [1140, 1750, 2600][quality];
+  const cap = [1140, 1750, 4270][quality];
   draw.quality = quality;
   for (let k = 0; k < 8; k++) {
     camera.position.copy(p);
@@ -191,6 +192,9 @@ const create = () => {
   m.box(0, 2, 0, 0.5, 4, 0.5, 0xeeeeee);
   return m;
 };
+const chair = batches.use('pasajero', () => new SeatedRider(), 1, true, true);
+const clothing = chair.mesh.material;
+chair.add(0, 0, 0);
 const posts = batches.use('postes', create);
 const cables = batches.use('cables', create);
 posts.add(-1800, 1900, -701);
@@ -199,6 +203,9 @@ cables.add(1400, 1800, -2250);
 batches.finish();
 let fail = false;
 gpu.render = () => {
+  assert.equal(chair.mesh.material, chair.model.rigging.shadow);
+  assert.equal(chair.mesh.material.allowOverride, false);
+  assert.equal(chair.mesh.material.uniforms.joints, clothing.uniforms.joints);
   assert.equal(posts.mesh.geometry.instanceCount, 1);
   assert.equal(cables.mesh.visible, false);
   if (fail) throw new Error('Interrupción de prueba');
@@ -206,6 +213,7 @@ gpu.render = () => {
 for (fail of [false, true]) {
   if (fail) assert.throws(() => batches.shadow(view, true, true), /Interrupción de prueba/);
   else batches.shadow(view, true, true);
+  assert.equal(chair.mesh.material, clothing);
   assert.equal(posts.mesh.geometry.instanceCount, 2);
   assert.equal(cables.mesh.visible, true);
   assert.equal(batches.scene.overrideMaterial, null);

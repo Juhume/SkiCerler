@@ -44,6 +44,7 @@ export function controls(a) {
   for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture'])
     stage.addEventListener(evt, releaseKey);
   canvas.addEventListener('pointerdown', (e) => {
+    if (a.journey.active) return a.journey.down(canvas, e, local(e));
     if (a.view === 'race') return a.input.begin(canvas, e, local(e));
     a.hidePop();
     rig.interrupt();
@@ -58,6 +59,7 @@ export function controls(a) {
     canvas.style.cursor = 'grabbing';
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (a.journey.active) return a.journey.move(e, local(e));
     if (a.view === 'race') return a.input.move(e, local(e));
     const p = local(e),
       d = drag.get(e.pointerId);
@@ -90,6 +92,7 @@ export function controls(a) {
     a.dirty = true;
   });
   const release = (e) => {
+    if (a.journey.active) return a.journey.up(e);
     a.input.end(e);
     const d = drag.get(e.pointerId);
     drag.delete(e.pointerId);
@@ -127,6 +130,11 @@ export function controls(a) {
       const p = local(e);
       e.preventDefault();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      if (a.journey.active) {
+        a.journey.director.scale(delta);
+        a.dirty = true;
+        return;
+      }
       if ((a.watch.active && a.watch.ride) || a.day.ride)
         rig.r = clamp(rig.r * Math.exp(delta * 0.00138), 0.55, 1.9);
       else rig.wheel(delta, p.x, p.y);
@@ -264,6 +272,12 @@ export function controls(a) {
       return;
     const code = e.code;
     if (a.data.frame && document.activeElement !== stage && !stage.contains(document.activeElement)) return;
+    if (a.journey.active) return a.journey.key(e);
+    if (code === 'KeyG' && a.view === 'home' && !a.dialog.opened) {
+      e.preventDefault();
+      if (!e.repeat) a.action('cine');
+      return;
+    }
     if (code === 'KeyI' && a.view === 'race' && !a.dialog.opened && !a.photo.active) {
       e.preventDefault();
       if (!e.repeat) {
@@ -372,11 +386,31 @@ export function controls(a) {
   const stop = () => {
     drag.clear();
     if (a.day.ride) a.day.pause(true);
+    if (a.journey.active) a.journey.pause(true);
     a.input.reset();
     a.joy.x = a.joy.z = 0;
     if (a.view === 'race' && !a.dialog.opened && !a.photo.active) a.action('pause');
   };
   window.addEventListener('blur', stop);
+  if (a.render.gpu) {
+    // Algunos móviles desalojan WebGL al cambiar de aplicación. Detener
+    // la partida igual que al perder el foco y dejar la reanudación al jugador.
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      a.contextLost = true;
+      stop();
+      a.render.suspend();
+      a.message('Recuperando la imagen…', 15000);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      a.render.restored();
+      a.contextLost = false;
+      a.lastFrame = performance.now();
+      a.dirty = true;
+      a.message('');
+      a.preloadStart();
+    });
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });

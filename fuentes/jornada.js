@@ -371,7 +371,10 @@ export class DayMode {
     if (document.hidden || a.dialog.opened) return;
     const ride = this.ride;
     if (ride) {
-      if (this.paused && !a.dirty) return;
+      if (this.paused && !a.dirty) {
+        a.render.budget?.idle(dt);
+        return;
+      }
       if (!this.paused) {
         this.time = Math.min(ride.duration, this.time + dt * this.rate);
         if (this.time >= ride.duration) return this.arrive();

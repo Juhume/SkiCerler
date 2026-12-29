@@ -30,6 +30,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   };
   for (const name of ['light', 'map', 'cover', 'pines', 'horizon'])
     initial[name] = image(name, startup[name]);
+  if (startup.music) fs.copyFileSync(startup.music, dist + startup.music);
   const url = pack('recursos/estacion', initial);
   // Iniciar una sola petición al leer la cabecera. WebKit podía volver a
   // descargar la estación al pasar de preload a fetch sin caché HTTP.

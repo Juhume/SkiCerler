@@ -20,9 +20,11 @@ import {
   LinearFilter,
   LessEqualCompare,
   NearestFilter,
+  RedFormat,
   UnsignedIntType,
 } from 'three';
-import { receiveSun, lightUniforms, lightSkier } from './sombras.js';
+import { RiderRig } from './articulacion.js';
+import { articulatedShadow, receiveSun, lightUniforms, lightSkier } from './sombras.js';
 import { reflection, station, vegetation } from './acabados.js';
 
 export const iron = 0x465465,
@@ -52,6 +54,7 @@ export const SURFACE = Object.freeze({
   shell: 11,
   rope: 12,
   smoked: 13,
+  schist: 14,
 });
 const finishFor = (col) =>
   col === 0x263139
@@ -244,14 +247,10 @@ export function intersectsInstance(a, i, bounds, planes) {
   return true;
 }
 
-function geometry(data, index, deformed) {
+function geometry(data, index) {
   const g = new InstancedBufferGeometry(),
     d = new InterleavedBuffer(data, 7);
   g.setIndex(new BufferAttribute(index, 1));
-  if (deformed) {
-    d.setUsage(DynamicDrawUsage);
-    g.index.setUsage(DynamicDrawUsage);
-  }
   g.setAttribute('position', new InterleavedBufferAttribute(d, 3, 0));
   g.setAttribute('paint', new InterleavedBufferAttribute(d, 4, 3));
   return g;
@@ -266,7 +265,7 @@ function extent(g) {
 // El hilo auxiliar usa los mismos atributos y el mismo cálculo de normales
 // que una pieza construida en la escena. El contexto WebGL se queda aquí.
 export function staticAttributes(v, i) {
-  const g = geometry(v, i, false);
+  const g = geometry(v, i);
   g.computeVertexNormals();
   return { normals: g.getAttribute('normal').array, extent: extent(g) };
 }
@@ -279,23 +278,29 @@ class Group {
     this.capacity = limit;
     this.arr = new Float32Array(12 * limit);
     if (!world.gpu) return;
-    const g = geometry(model.data, model.index, model.deformed);
-    if (shaded && !model.deformed) this.extent = model.extent ?? extent(g);
-    if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
-    else if (!model.deformed && !model.printed) g.computeVertexNormals();
-    this.mesh = new Mesh(g, model.printed ? world.print : world.material);
     if (model.deformed) {
+      // Un único deportista por plaza. Su lote ya actualiza la parte
+      // flexible y las matrices de las prendas al resolver la postura.
+      this.mesh = model.mesh;
       model.enableMaterials();
-      for (const name of ['finish', 'seam']) g.setAttribute(name, model.geo.getAttribute(name));
-      this.mesh.material = model.mesh.material;
-      lightSkier(this.mesh, world.render.u, true);
+      const rig = (model.rigging = new RiderRig(model));
+      lightSkier(this.mesh, world.render.u, true, rig);
+      rig.shadow = articulatedShadow(rig);
+      this.clothing = this.mesh.material;
+      world.actors.push(this);
+    } else {
+      const g = geometry(model.data, model.index);
+      if (shaded) this.extent = model.extent ?? extent(g);
+      if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
+      else if (!model.printed) g.computeVertexNormals();
+      this.mesh = new Mesh(g, model.printed ? world.print : model.cable ? world.wire : world.material);
+      this.attach();
     }
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.mesh.matrixAutoUpdate = false;
     if (shaded) this.mesh.layers.enable(2);
     world.scene.add(this.mesh);
-    this.attach();
   }
   attach() {
     const d = (this.stream = new InstancedInterleavedBuffer(this.arr, 12, 1));
@@ -343,21 +348,8 @@ class Group {
   finish() {
     if (!this.mesh) return;
     this.mesh.visible = this.used > 0;
-    if (!this.used) return;
+    if (!this.used || this.model.deformed) return;
     this.mesh.geometry.instanceCount = this.used;
-    if (this.model.deformed) {
-      const g = this.mesh.geometry,
-        d = g.getAttribute('position').data;
-      g.setDrawRange(0, this.model.j);
-      for (const [attr, used] of [
-        [d, this.model.n * 7],
-        [g.index, this.model.j],
-      ]) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, used);
-        attr.needsUpdate = true;
-      }
-    }
     this.useData(this.arr, this.used);
   }
   useData(data, count) {
@@ -397,6 +389,7 @@ class Group {
 export class Batches {
   constructor(render) {
     this.groups = new Map();
+    this.actors = [];
     this.render = render;
     this.gpu = render.gpu;
     this.stats = {};
@@ -407,6 +400,45 @@ export class Batches {
         fragmentShader: frag,
         side: DoubleSide,
         uniforms,
+      });
+      // El diámetro lejano puede ser menor que un píxel. Proyectar los
+      // dos extremos y cubrir sólo la fracción de cada píxel atravesada.
+      // Se conserva la profundidad de cada vano, también en las curvas.
+      this.wire = new ShaderMaterial({
+        uniforms: { ...uniforms, pixel: render.u.screenPixel },
+        transparent: true,
+        side: DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true,
+        vertexShader: `
+          attribute vec4 site, axes, pitch;
+          uniform vec2 pixel;
+          varying vec2 profile;
+          varying float fog;
+          void main(){
+            vec4 a=projectionMatrix*viewMatrix*vec4(site.xyz,1.);
+            vec4 dir=projectionMatrix*viewMatrix*vec4(axes.z,pitch.y,axes.w,0.);
+            vec4 p=a+position.z*dir;
+            vec2 line=(a.xy*dir.w-dir.xy*a.w)/pixel;
+            vec2 normal=vec2(-line.y,line.x)*inversesqrt(max(dot(line,line),1.e-10));
+            float radius=.25*projectionMatrix[1][1]*length(axes.xy)/(pixel.y*max(.1,p.w));
+            float side=position.x*(radius+.75);
+            profile=vec2(side*p.w,radius);
+            fog=pitch.z;
+            p.xy+=2.*pixel*p.w*normal*side;
+            gl_Position=p;
+          }`,
+        fragmentShader: `
+          uniform vec3 haze;
+          uniform float mist;
+          varying vec2 profile;
+          varying float fog;
+          void main(){
+            float d=abs(profile.x*gl_FragCoord.w);
+            float r=profile.y;
+            float coverage=clamp(r+.5-d,0.,min(1.,2.*r));
+            gl_FragColor=vec4(mix(vec3(.107,.145,.16),haze,min(.66,fog*mist)),coverage);
+          }`,
       });
       this.print = new ShaderMaterial({
         vertexShader: printed,
@@ -467,12 +499,18 @@ export class Batches {
     u.hasShade.value = enabled;
     if (!enabled) {
       this.shadowStats = null;
+      if (this.target && this.render.race && this.render.quality === 'baja') {
+        this.target.dispose();
+        this.target = u.sceneryDepth.value = null;
+      }
       return;
     }
     const dim = high ? 2048 : explore && !this.render.compact ? 1536 : 1024;
     if (!this.target || this.target.width !== dim) {
       this.target?.dispose();
       const target = (this.target = new WebGLRenderTarget(dim, dim, {
+        // Sólo se lee la profundidad de este mapa.
+        format: RedFormat,
         minFilter: NearestFilter,
         magFilter: NearestFilter,
         depthBuffer: true,
@@ -513,9 +551,11 @@ export class Batches {
     this.gpu.clear();
     this.scene.overrideMaterial = this.shade;
     try {
+      for (const actor of this.actors) actor.mesh.material = actor.model.rigging.shadow;
       this.shadowStats = this.clip(light, true);
       this.gpu.render(this.scene, light);
     } finally {
+      for (const actor of this.actors) actor.mesh.material = actor.clothing;
       this.restore();
       this.scene.overrideMaterial = null;
       this.gpu.setRenderTarget(last);
@@ -635,7 +675,7 @@ export class DistantTrees {
        siteWorld=vec3(p.x,h,p.y)-cameraPosition;
        gl_Position=projectionMatrix*viewMatrix*vec4(p.x,h,p.y,1.);
        coord=vec2(info.w*256.+128.+position.x*(126.-252.*position.z),1532.-position.y*506.)/2048.;
-       ink=vec3(1.019+.326*info.z,min(.62,d*.000173),-2.);
+       ink=vec3(1.019+.326*info.z,min(.56,d*.000078),-2.);
     }`,
         fragmentShader: printColor,
       })

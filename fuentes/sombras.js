@@ -8,6 +8,7 @@ import {
   Matrix4,
   Mesh,
   OrthographicCamera,
+  RedFormat,
   Scene,
   ShaderMaterial,
   Vector3,
@@ -26,6 +27,7 @@ export function lightUniforms(u) {
     'mist',
     'dome',
     'cloudiness',
+    'windTime',
     'lightChannel',
     'detailLevel',
     'winter',
@@ -33,6 +35,7 @@ export function lightUniforms(u) {
     'timberMap',
     'wallMap',
     'barkMap',
+    'rockMap',
     'snowMap',
     'sceneryDepth',
     'shadeVP',
@@ -50,6 +53,21 @@ export function lightUniforms(u) {
     'coverMap',
   ];
   return Object.fromEntries(keys.map((k) => [k, u[k]]));
+}
+
+// Cada cuerpo tiene sus propias transformaciones. La cámara de luz y
+// la de la escena leen los mismos índices y la misma postura.
+export function articulatedShadow(rig) {
+  const mat = new ShaderMaterial({
+    uniforms: rig.uniforms,
+    vertexShader:
+      poseShader + 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(articulated(),1.); }',
+    fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
+    colorWrite: false,
+    side: DoubleSide,
+  });
+  mat.allowOverride = false;
+  return mat;
 }
 
 // Segundo frustum de 4,6 m, centrado en el esquiador. Un mapa de toda la
@@ -83,18 +101,9 @@ export class CharacterShadows {
       this.mesh.frustumCulled = false;
       this.scene.add(this.mesh);
     }
-    if (body.rigging) {
-      this.jointMaterial ??= new ShaderMaterial({
-        uniforms: body.rigging.uniforms,
-        vertexShader:
-          poseShader + 'void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(articulated(),1.); }',
-        fragmentShader: this.simpleMaterial.fragmentShader,
-        colorWrite: false,
-        side: DoubleSide,
-      });
-      this.jointMaterial.uniforms = body.rigging.uniforms;
-    }
-    this.mesh.material = body.rigging ? this.jointMaterial : this.simpleMaterial;
+    this.mesh.material = body.rigging
+      ? (body.rigging.shadow ??= articulatedShadow(body.rigging))
+      : this.simpleMaterial;
     this.mesh.geometry = body.geo;
   }
   draw(body) {
@@ -107,7 +116,7 @@ export class CharacterShadows {
       const depth = new DepthTexture(size, size);
       depth.minFilter = depth.magFilter = LinearFilter;
       depth.compareFunction = LessEqualCompare;
-      this.target = new WebGLRenderTarget(size, size, { depthTexture: depth });
+      this.target = new WebGLRenderTarget(size, size, { format: RedFormat, depthTexture: depth });
       u.bodyDepth.value = depth;
       u.bodyPixel.value = 1 / size;
     }
@@ -139,7 +148,12 @@ export class CharacterShadows {
 
 export const solar = `
 uniform vec3 sun,skylight,sunlight,glow,haze,lightChannel;
-uniform float cloudiness,mist,detailLevel,winter;
+uniform float cloudiness,mist,windTime;
+#ifdef PISTE_DETAIL
+const float detailLevel=PISTE_DETAIL,winter=1.;
+#else
+uniform float detailLevel,winter;
+#endif
 uniform sampler2D dome;
 uniform sampler2D grain;
 const float TAU=6.28318530718;
@@ -149,12 +163,30 @@ vec2 skyUV(vec3 ray){
 vec3 skySample(vec3 ray,float lod){
   return textureLod(dome,skyUV(ray),lod).rgb;
 }
+// Capa de cúmulos en metros de la estación. Tanto los materiales como el
+// cielo consultan el mismo campo advectado. No se gasta otro muestreador
+// en el programa del suelo (debe caber en 16 unidades de textura).
+vec2 cloudPoint(vec2 xz){
+  return xz-vec2(4.7,-1.7)*windTime;
+}
+float humidity(vec2 p){
+  vec2 uv=p/vec2(2030.,1520.)+vec2(48.37,169.21);
+  float large=textureLod(grain,uv/256.,0.).r;
+  float small=textureLod(grain,(uv*2.35+11.57)/256.,0.).r;
+  return .72*large+.28*small;
+}
+float cloudSun(vec3 p){
+  if(cloudiness>.5 || detailLevel<.5 || p.y>=5340.)return 1.;
+  vec2 q=cloudPoint(p.xz+sun.xz*((4380.-p.y)/sun.y));
+  float misty=humidity(q);
+  return 1.-.66*smoothstep(.578,.83,misty);
+}
 // Exposición común. Mantener el contraste a media luz y comprimir las altas
 // luces sobre el blanco para conservar estrías y nieve a pleno sol.
 vec3 expose(vec3 radiance){
   vec3 c=sqrt(max(radiance,vec3(0.)));
-  vec3 h=max(c-.865,vec3(0.));
-  return min(c,vec3(.865))+.135*(1.-exp(-h*7.40741));
+  vec3 h=max(c-.843,vec3(0.));
+  return min(c,vec3(.843))+.157*(1.-exp(-h*6.36943));
 }
 float square(float x){return x*x;}
 float fifth(float x){return x*x*x*x*x;}
@@ -218,7 +250,7 @@ float siteLight(vec3 p,vec3 n,float cosine) {
     float bias=.000073+shadePixel*(.046+.264*(1.-abs(cosine)));
     float coarse=stationShade(p+n*.021,bias);
     float close=bodyShade(p+n*.0034,.00005+bodyPixel*.146*(1.-abs(cosine)));
-    return directAt(p.xz-.25)*(1.-max(coarse,close));
+    return directAt(p.xz-.25)*cloudSun(p)*(1.-max(coarse,close));
 }
 vec3 daylight(vec3 base,float directional){
     vec3 p=siteWorld+cameraPosition;
@@ -241,10 +273,12 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   const mat = mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms));
   if (detailed) {
-    if (rig) Object.assign(mat.uniforms, rig.uniforms);
+    if (rig) Object.assign(mat.uniforms, rig.uniforms, { screenPixel: uniforms.screenPixel });
     mat.vertexShader =
       (rig ? poseShader + '\n#define ARTICULATED\n' : '') +
       `
+      uniform vec2 screenPixel;
+      uniform float detailLevel;
       attribute vec4 paint,finish;
       attribute vec3 seam;
       varying vec4 tone,fibre;
@@ -256,6 +290,15 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
         if(segment>.5){
           mat4 joint=joints[int(segment)];
           p=rigOrigin+(joint*vec4(position,1.)).xyz;
+          // Evitar huecos cuando la varilla ocupa menos de un píxel.
+          // Sólo se ajusta su contorno en pantalla. El apoyo, la sombra
+          // proyectada y el grosor en las fotos conservan la medida real.
+          if(detailLevel<.5 && joint[0].w>.5 && position.y<-.12 && position.y>-1.14) {
+            vec3 radius=mat3(joint)*vec3(position.x,0.,position.z);
+            float z=-(viewMatrix*vec4(p,1.)).z;
+            float limit=1.18*screenPixel.y*z/projectionMatrix[1].y;
+            p+=radius*clamp(limit/max(.001,length(radius))-1.,0.,.83);
+          }
           fibre.xyz=mat3(joint)*vec3(finish.x,finish.y*joint[3].w,finish.z);
         }
         #endif
@@ -306,7 +349,7 @@ export function lightSnow(batch, uniforms) {
     uniform int effect;
     void main() {
       vec3 p=local+cameraPosition;
-      float lit=directAt(p.xz-.25)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
+      float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
       if(effect==3){
         gl_FragColor=vec4(pigment.rgb,pigment.a*lit);
         return;
