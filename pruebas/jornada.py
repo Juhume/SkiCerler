@@ -55,7 +55,9 @@ if opt.cambio_malla and (opt.incidencias or opt.medir):
         "El cambio de malla se comprueba por separado de las pruebas de incidencias y cadencia"
     )
 if opt.incidencias and (opt.ligero or opt.medir):
-    parser.error("--incidencias comprueba la carga independiente de terreno/jornada.js")
+    parser.error(
+        "--incidencias comprueba la descarga independiente de la nieve de Jornada"
+    )
 if opt.frecuencias and not opt.medir:
     parser.error("--frecuencias requiere --medir")
 url = (
@@ -117,6 +119,11 @@ def shot(name):
 
 
 def ready():
+    if opt.url:
+        # La portada HTTP aplaza el relieve hasta elegir destino. Preparar
+        # la misma malla de 4 m que en disco antes del tramo cronometrado.
+        wait("a.view==='home' && a.stage.classList.contains('ready')")
+        page.evaluate("window.cerler.requestTerrain?.()")
     wait(
         "a.view==='home' && a.stage.classList.contains('ready') && (a.full||a.data.mini)"
     )
@@ -124,7 +131,8 @@ def ready():
     if opt.nvidia:
         assert state("a.render.gpu!==undefined&&/NVIDIA/.test(a.gpuName)")
     assert state(
-        "a.data.mini||!performance.getEntriesByType('resource').some(r=>r.name.endsWith('jornada.js'))"
+        """a.data.mini || !performance.getEntriesByType('resource').some(r =>
+           ['jornada.js','jornada.bin'].includes(new URL(r.name).pathname.split('/').pop()))"""
     )
 
 
