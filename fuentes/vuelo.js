@@ -136,6 +136,7 @@ export class Flight {
     if (this.a.render.budget && t > 0.055 && t < 0.8) {
       this.slowFrames = dt > 0.031 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
       if (this.slowFrames >= 4) this.air.lite = true;
+      if (this.a.render.budget.flight(dt, this.air.lite)) this.a.preloadStart();
     }
     if (t === 1) this.air.lite = false;
     this.time = t;

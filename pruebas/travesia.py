@@ -103,7 +103,14 @@ def run(browser):
     assert test("t.run.freeSki&&t.run.mode==='guia'")
     page.keyboard.press("i")
     wait("!t.ui.meter.panel.hidden && /^\\d+ FPS/.test(t.ui.meter.rate.textContent)")
-    assert test("t.ui.meter.size.textContent.startsWith(a.render.canvas.width+' × ')")
+    wait(
+        "t.ui.meter.size.textContent.startsWith(a.render.canvas.width+' × '+a.render.canvas.height+' · ')"
+    )
+    light_test = opt.nvidia and opt.movil and (standalone or test("a.full"))
+    if light_test:
+        wait(
+            "a.render.u.lightSize.value===2049 && a.render.lights?.full.image.width===4097"
+        )
     page.keyboard.press("i")
     assert test("t.ui.meter.panel.hidden")
     # Una carga lenta y varios bloqueos al dibujar no deben esconder
@@ -151,6 +158,10 @@ def run(browser):
     page.select_option("#cineReadings", "0")
     page.select_option("#cineQuality", "alta" if opt.nvidia else "baja")
     assert test("a.render.lighting.id===2")
+    if light_test:
+        wait("a.render.u.lightSize.value===4097")
+        page.select_option("#cineQuality", "auto")
+        wait("a.render.u.lightSize.value===2049")
     page.keyboard.press("Escape")
     assert test("t.active&&!t.ui.opened")
     # El desplazamiento conserva los apoyos y respeta la pausa.
@@ -187,6 +198,15 @@ def run(browser):
     wait("t.director.zoom<1")
     projection = test("a.rig.cam.projectionMatrix.toArray()")
     before = test("[a.render.canvas.width,a.render.canvas.height,t.run.ticks]")
+    if light_test:
+        page.evaluate("""() => {
+            const r = cerler.render, select = r.selectLight.bind(r);
+            window.lightSizes = [];
+            r.selectLight = full => {
+                select(full);
+                window.lightSizes.push(r.u.lightSize.value);
+            };
+        }""")
     with page.expect_download(timeout=60000) as item:
         page.keyboard.press("v")
     download = item.value
@@ -199,6 +219,9 @@ def run(browser):
     assert projection == test("a.rig.cam.projectionMatrix.toArray()")
     assert before == test("[a.render.canvas.width,a.render.canvas.height,t.run.ticks]")
     assert test("!a.render.exportOffset&&!a.render.exportScale")
+    if light_test:
+        assert test("lightSizes.includes(4097) && lightSizes.at(-1)===2049")
+        assert test("a.render.gpu.getContext().getError()===0")
     click("#cineSound")
     click("#cineTrack")
     assert test("a.audio.enabled&&t.ui.playMusic&&t.ui.music.paused")

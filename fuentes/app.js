@@ -322,7 +322,10 @@ class App {
     );
     this.home();
     if (location.hash === '#jornada' && !this.data.frame) this.day.enter();
-    if (location.hash === '#travesia' || (this.data.cinema && !location.hash)) this.journey.enter();
+    if (location.hash === '#travesia' || (this.data.cinema && !location.hash)) {
+      this.render.budget?.direct(canvas.width * canvas.height);
+      this.journey.enter();
+    }
     const liftTour = location.hash === '#telesilla';
     if (this.data.frame || location.hash === '#espectador' || liftTour) {
       this.explore(false);
@@ -1210,7 +1213,7 @@ class App {
       (!this.resort.cpu || now - (this.lastStationFrame || 0) >= 85);
     if (this.render.refineAt && now >= this.render.refineAt) this.dirty = true;
     if (!this.dirty) {
-      if (this.view === 'home' && !document.hidden) this.render.budget?.idle(dt);
+      if ((this.view === 'home' || this.dialog.opened) && !document.hidden) this.render.budget?.idle(dt);
       if (this.dialog.opened) return;
       if (!racing && !this.keys.size && !this.joy.x && !this.joy.z && !rig.motion) {
         if (moving) {

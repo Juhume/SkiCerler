@@ -20,6 +20,9 @@ export class FrameBudget {
   constructor(compact) {
     this.best = compact ? 3 : 0;
     this.level = this.best;
+    this.entry = 5;
+    this.flightFrames = 0;
+    this.flightTime = 0;
     this.target = 60;
     this.fresh = true;
     this.starting = false;
@@ -33,15 +36,41 @@ export class FrameBudget {
   get active() {
     return levels[this.level];
   }
-  // Antes de conocer el coste, evitar llenar la cola de la GPU con
-  // varios lienzos de 4 Mpx. Un descenso y sus siguientes remontes
-  // comparten el último nivel útil, incluidas las pausas para hacer fotos.
+  get initial() {
+    return levels[this.entry];
+  }
+  // Tomar la medida durante el vuelo de portada, cuando ya hay relieve,
+  // materiales y cielo en movimiento. No hace falta dibujar otra escena.
+  flight(dt, lite) {
+    if (!this.fresh || !(dt > 0)) return false;
+    const previous = this.entry;
+    if (lite) {
+      this.entry = 5;
+    } else {
+      this.flightTime += Math.min(dt, 0.12);
+      this.flightFrames++;
+      if (this.flightTime < 0.46) return false;
+      const rate = this.flightFrames / this.flightTime;
+      // Evitar reanudar la precarga en cada oscilación de un solo cuadro.
+      const good = this.target * (previous === this.best ? 0.92 : 0.958);
+      const fair = this.target * (previous <= 3 ? 0.78 : 0.81);
+      this.entry = rate >= good ? this.best : rate >= fair ? 3 : 5;
+    }
+    return previous !== this.entry;
+  }
+  // Un enlace directo no pasa por la portada. Probar como máximo 2,3 Mpx
+  // y ajustar en cuanto se conozca el coste real de la primera bajada.
+  direct(pixels) {
+    if (this.fresh) this.entry = Math.max(this.best, pixels > levels[1].cap ? 1 : 0);
+  }
+  // El descenso y sus siguientes remontes comparten el último nivel útil,
+  // incluidas las pausas para hacer fotos.
   begin() {
     this.reset();
     if (!this.fresh) return;
     this.fresh = false;
     this.starting = true;
-    this.level = 5;
+    this.level = this.entry;
   }
   improve(pixels) {
     if (this.level <= this.best) return;
@@ -57,6 +86,7 @@ export class FrameBudget {
   }
   reset() {
     this.stalled = 0;
+    this.slowStart = 0;
     this.extreme = 0;
     this.seconds = 0;
     this.samples = 0;
@@ -92,6 +122,18 @@ export class FrameBudget {
     // Al pulsar una tecla no se descarta la medición del tramo anterior.
     const target = this.target;
     const severe = target * 0.63;
+    // Si la primera escena resulta mucho más pesada que la portada, salir
+    // de Alta sin agotar varias resoluciones ni esperar toda una ventana.
+    if (this.starting && this.level < 4) {
+      this.slowStart = dt > 2.4 / target && dt <= 0.4 ? this.slowStart + 1 : 0;
+      if (this.slowStart >= 4) {
+        this.level = dt > 5.5 / target ? 6 : 5;
+        this.starting = false;
+        this.lock = this.retry;
+        this.reset();
+        return true;
+      }
+    }
     // Cuatro dibujos consecutivos a menos de 10 FPS son carga sostenida.
     // Si todos tardan más de 250 ms, descartar cada uno por separado
     // dejaría la bajada bloqueada para siempre en resolución nativa.
@@ -137,8 +179,10 @@ export class FrameBudget {
       if (rate < target * 0.86 && delays >= 0.13) {
         const previous = this.level;
         const affordable = (Math.min(pixels, this.active.cap) * rate) / target;
-        if (previous < 4) this.level++;
-        else {
+        if (previous < 4) {
+          this.level = rate < severe ? 4 : previous + 1;
+          while (this.level < 3 && this.active.cap >= pixels) this.level++;
+        } else {
           do this.level++;
           while (this.level < levels.length - 1 && this.active.cap > affordable * 1.16);
         }

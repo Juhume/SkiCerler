@@ -543,7 +543,7 @@ export class WebScene {
     if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
   }
   raceGround() {
-    const { quality, slow } = this.budget?.fresh ? { quality: 'media', slow: 2 } : this;
+    const { quality, slow } = this.budget?.fresh ? this.budget.initial : this;
     const g = quality === 'alta' ? this.close : this.fast;
     g.range = g === this.close ? 232 : slow === 2 || quality === 'baja' ? 71 : slow === 1 ? 83 : 96;
     return g;

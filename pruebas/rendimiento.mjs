@@ -83,6 +83,29 @@ function play(budget, time, rate, pixels = native, countdown = false) {
     assert.equal(warm.level, 5, 'Una carga aislada no sacrifica detalle');
   }
 }
+for (const touch of [false, true]) {
+  const b = new FrameBudget(touch);
+  for (let i = 0; i < 60; i++) b.flight(1 / 60, false);
+  b.begin();
+  assert.equal(b.level, b.best, 'Usar el margen demostrado por el vuelo de portada');
+  const jitter = new FrameBudget(touch);
+  let changes = 0;
+  for (let i = 1; i <= 248; i++) {
+    if (jitter.flight((i % 24 ? 1 : 2) / 60, false)) changes++;
+  }
+  assert.equal(changes, 1, 'No reiniciar la precarga por pulsos perdidos cerca del umbral');
+  assert.equal(jitter.entry, jitter.best);
+  assert.deepEqual(play(b, 3, 60), []);
+  const direct = new FrameBudget(touch);
+  direct.direct(1920 * 1200);
+  direct.begin();
+  assert.equal(direct.level, direct.best);
+  assert.deepEqual(play(direct, 0.25, 20), [5]);
+  const heavy = new FrameBudget(touch);
+  for (let i = 0; i < 32; i++) heavy.flight(1 / 24, i > 12);
+  heavy.begin();
+  assert.equal(heavy.level, 5, 'La portada aligerada no justifica volver a Alta');
+}
 assert.equal(current.active.cap, native);
 for (const hz of [30, 48, 50, 60, 90, 120, 144, 240]) {
   for (let i = 0; i < 32; i++) current.idle(1 / hz);

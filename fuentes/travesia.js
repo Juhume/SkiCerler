@@ -364,7 +364,10 @@ export class Journey {
     const { app: a } = this;
     if (document.hidden || this.pending || this.failure) return;
     a.input.poll();
-    if (this.paused && !a.dirty) return;
+    if (this.paused && !a.dirty) {
+      a.render.budget?.idle(elapsed);
+      return;
+    }
     a.dirty = false;
     const dt = this.paused || this.fresh ? 0 : elapsed;
     this.ui.idle(dt);
