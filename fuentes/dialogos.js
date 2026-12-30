@@ -294,7 +294,7 @@ export class Dialogs {
         (a.render.gpu ? setting('wind', 'Nieve en el aire', a.render.windEnabled) : '') +
         (a.freeSki
           ? setting('company', 'Otros esquiadores en la pista', a.company)
-          : setting('technique', 'Mostrar apoyo de cada esquí', a.technique)) +
+          : setting('technique', 'Apoyo de cada esquí en pantalla horizontal', a.technique)) +
         (a.freeSki ? setting('turns', 'Mostrar el reto de virajes', a.showTurns) : '') +
         setting('sound', 'Sonido', a.audio.enabled) +
         (a.freeSki

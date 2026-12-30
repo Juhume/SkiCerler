@@ -2,6 +2,14 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.8.2
+
+30 de diciembre de 2026
+
+**Velocidad en vertical.** Durante la bajada se ven solo la cifra y km/h en la esquina inferior izquierda. En el móvil, el aviso de virajes se sitúa a la derecha para despejar el centro. Al girar la pantalla a horizontal vuelve el marcador completo con la escala y, en carrera, el indicador de apoyo si lo tienes activado. Se conserva el cálculo de la velocidad.
+
+[Decisiones y alternativas](DECISIONES.md#velocidad-en-vertical)
+
 ## v1.8.1
 
 30 de diciembre de 2026
@@ -254,14 +262,14 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.8.0..v1.8.1
+git diff --stat v1.8.1..v1.8.2
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
 
 ```sh
-git clone --no-hardlinks --branch v1.8.0 . ../Cerler-1.8.0
-cd ../Cerler-1.8.0
+git clone --no-hardlinks --branch v1.8.1 . ../Cerler-1.8.1
+cd ../Cerler-1.8.1
 npm ci
 npm run build
 npm test
@@ -271,11 +279,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.8.1.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.8.2.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.8.1.bundle.sha256
-git clone Cerler-v1.8.1.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.8.2.bundle.sha256
+git clone Cerler-v1.8.2.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -295,7 +303,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.8.1.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.8.2.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 

@@ -539,3 +539,11 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Descodificar hasta cuatro imágenes a la vez en la vista previa y componer los carteles a la resolución de los pinos del móvil | Reduce las reservas simultáneas y evita ampliar de 1536 a 2048 píxeles una imagen ya adaptada. Si se sube la calidad se reconstruye el atlas completo. | Descodificar todos los mapas a la vez, leerlos uno por uno o reducir de forma permanente la resolución. |
 | Abrir en calidad automática en iPhone y iPad si había una calidad superior guardada | Evita solicitar los mapas completos del valle durante el arranque. Se mantiene la preferencia del usuario y puede seleccionar otra calidad en la partida. | Cargar Ultra al entrar o bloquear los ajustes altos. |
 | Ofrecer el modo compatible tras un inicio interrumpido y con `?seguro=1` | Se usa el motor de CPU existente. La señal de inicio vive en la pestaña, caduca en dos minutos y se elimina al mostrar la escena o al salir de forma normal. El enlace funciona aunque se bloquee el almacenamiento. | Reintentar WebGL indefinidamente, guardar la calidad baja para siempre o desactivar la aceleración en todos los iPhone. |
+
+## Velocidad en vertical
+
+| Elección | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Mostrar la cifra y km/h en una línea sobre los mandos de la izquierda | Deja a la vista las puntas de los esquís. Al girar la pantalla vuelve la placa con la escala y el apoyo de cada esquí si está activado en carrera. | Encoger la placa o quitarla en ambas orientaciones. |
+| Usar azul oscuro con una sombra blanca fina y reservar espacio para tres cifras | La lectura destaca sobre la nieve y la unidad se queda quieta al pasar de 99 a 100 km/h. | Cifras blancas con contorno oscuro, unidad debajo del número o ancho variable. |
+| Llevar el aviso temporal de virajes al borde derecho del móvil en vertical | Cuando se encadenan curvas, la reducción de la placa de velocidad dejaba el aviso sobre los dos esquís. | Mantenerlo junto a la cifra, colocarlo encima u ocultar el reto. |

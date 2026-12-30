@@ -208,7 +208,7 @@
   transform: translateX(-50%);
 }
 
-/* Velocidad. La cifra manda y el resto de la placa se ordena a su alrededor. */
+/* Velocidad. En horizontal la cifra comparte placa con la técnica. */
 #stage #velocity {
   left: var(--space);
   bottom: calc(var(--bottom) - 4px);
@@ -642,11 +642,53 @@
     min-width: 120px;
     padding: 7px 16px 9px 12px;
   }
+}
+@container (height <= 515px) or ((orientation: portrait) and (width <= 900px)) {
   #stage #turnSeries b {
     font-size: 19px;
   }
   #stage #turnSeries span {
     font-size: 12px;
+  }
+}
+/* En vertical dejamos libre la punta del esquí. La unidad no se desplaza
+   al pasar de dos a tres cifras. */
+@container (orientation: portrait) {
+  #stage #pace::before,
+  #stage #speedScale,
+  #stage #balance {
+    display: none;
+  }
+  #stage #pace {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 0;
+    color: var(--tinta);
+    text-shadow: 0 0 2px white, 0 1px 5px white;
+  }
+  #stage #pace strong {
+    min-width: 1.55em;
+    font-size: clamp(34px, 9.5cqw, 48px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  #stage #pace > small {
+    align-self: auto;
+    font-size: 14px;
+    color: inherit;
+  }
+}
+/* Al encoger la velocidad, el aviso de virajes quedaría sobre los esquís. */
+@container (orientation: portrait) and (width <= 900px) {
+  #stage #velocity {
+    right: var(--space);
+    justify-content: space-between;
+  }
+  #stage #turnSeries {
+    min-width: 0;
+    padding: 5px 12px 8px;
+    gap: 1px;
   }
 }
 /* La penalización baja junto a la puerta: arriba empujaría al recorrido. */

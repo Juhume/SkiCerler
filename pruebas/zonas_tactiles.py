@@ -44,6 +44,20 @@ AUDIT = """([lefty,penalty,top,side,bottom])=>{
     a.feedback(penalty?'Puerta perdida  +2 s':'Puerta 12 · ¡Bien!',penalty?'bad':'good');
     const targets=[...document.querySelectorAll('#rideKeys button,#raceActions button')];
     const rects=[],issues=[];
+    const pace=$('#pace'), digits=$('#pace strong'), unit=$('#pace small');
+    const landscape=a.w>a.h, label=box(unit);
+    if(!box(digits).width || !label.width || unit.textContent!=='km/h' ||
+       box(digits).right>label.left || label.right>a.w-side)issues.push('velocidad ilegible');
+    const plate=getComputedStyle(pace,'::before');
+    const hasPlate=plate.display!=='none' && plate.content!=='none';
+    if(hasPlate!==landscape || Boolean(box($('#speedScale')).width)!==landscape ||
+       Boolean(box($('#balance')).width)!==landscape)issues.push('marcador según orientación');
+    if(!landscape){
+        if(box(pace).width>a.w/3)issues.push('velocímetro demasiado ancho');
+        digits.textContent='9';
+        if(Math.abs(box(unit).left-label.left)>.5)issues.push('la unidad cambia de posición');
+        digits.textContent='103';
+    }
     const tag=box($('#splitTag'));
     if((tag.width>0)!==penalty||tag.right>a.w||tag.bottom>a.h)issues.push('penalización');
     for(const el of targets){
