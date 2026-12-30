@@ -306,7 +306,8 @@
 }
 
 /* Dedos. Los botones pequeños conservan su dibujo y responden, como mínimo,
-   en un cuadro de 44 px centrado en ellos. */
+   en un cuadro de 44 px. Crece hacia arriba y a la izquierda porque hacia el
+   otro lado contaría como contenido desbordado. */
 #stage.touch
   :is(
     #bar .tools button,
@@ -342,7 +343,7 @@
   )::after {
   content: '';
   position: absolute;
-  inset: min(0px, calc(50% - 22px));
+  inset: min(0px, calc(100% - 44px)) 0 0 min(0px, calc(100% - 44px));
 }
 
 /* Tu bajada: qué, cómo y dónde, en dos columnas cuando caben. */

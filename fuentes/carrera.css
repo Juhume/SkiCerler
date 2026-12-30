@@ -351,7 +351,7 @@
 /* La cuenta atrás es el dorsal de salida. Va por encima del casco y del
    número de la primera puerta, que el jugador necesita ver antes de salir. */
 #stage #countdown {
-  top: 13%;
+  top: calc(var(--top) + 112px);
   left: 50%;
   display: grid;
   place-items: center;
