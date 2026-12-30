@@ -198,12 +198,25 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 
 | Decisión | Opción elegida y motivo | Otras opciones consideradas |
 | --- | --- | --- |
-| Nube del giro | Dos poblaciones en la GPU. El grano sigue una parábola y brilla suelto. La nube se frena en el aire, crece, recibe luz y proyecta sombra en la ladera. El caudal nace del canto, el derrape, la carga y la nieve de cada pista. | Aumentar las partículas anteriores, usar una textura de humo animada o simular un fluido. |
+| Nieve del giro | Una lámina que sale del canto, sube a crestas desiguales y cae, como en [este vídeo a contraluz en Engelberg](https://commons.wikimedia.org/wiki/File:Skiing_in_Engelberg_Titlis.webm). La base queda en sombra y la cresta recibe el sol. Alrededor vuelan grano y terrones sueltos, y detrás queda un velo bajo que se lleva el aire. El caudal nace del canto, el derrape, la carga y la nieve de cada pista, y llega a tirones según la distancia recorrida. | La nube redonda y uniforme de la primera versión, que parecía humo, una textura de humo animada o simular un fluido. |
+| Altura de la cortina | Rara vez pasa de la cintura, por rápido que sea el giro. | Dejar que crezca con la velocidad: a 55 km/h tapaba al esquiador. |
 | Equipos con menos margen | El emisor anterior sigue en móvil, calidad baja, dibujo por CPU y esquiadores visitantes. | Sustituirlo en todas partes o mantener una sola versión reducida. |
 | Tiempo cubierto | Nevada fina en una caja de 26 m que acompaña a la cámara. Cada copo conserva su sitio en el valle y se alarga al cruzarlo deprisa. Con cielo despejado no cae nada. | Cristales flotando en los días de sol, una textura delante de la cámara o miles de copos simulados en la CPU. |
 | Recepción de un salto | Un golpe de cámara menor de un grado que se apaga en medio segundo. La vista estable lo anula. En recta el horizonte no tiembla. | Vibración continua a gran velocidad, un golpe idéntico para todos los saltos o ninguna respuesta visual. |
 | Desenfoque | Obturador corto. Lo lejano apenas se arrastra al girar la cámara y la nieve cercana conserva el cordón de la pisadora. | El mismo arrastre en todo el paisaje o eliminarlo. |
 | Coste | Alrededor de un 10 % más de tiempo de GPU a 1600×900 y calidad alta: 4,8 ms frente a 4,3 ms de 1.7.0 en Labert, con la misma tarjeta y las dos versiones alternadas. | Aplicar todos los efectos en cualquier calidad. |
+
+## Postura al esquiar
+
+Revisión hecha fotograma a fotograma sobre [una bajada de eslalon](https://commons.wikimedia.org/wiki/File:Erika_Terai_als_voorloper_bij_de_slalom_wedstrijd,_-8_feb_2013_a.webm) y el vídeo de Engelberg citado arriba.
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Piernas | Rodilla cerca de 60° en marcha y algo más al cargar el canto. La pierna exterior se alarga sin llegar a estirarse. | Mantener las piernas casi rectas, que daban aspecto de ir de pie sobre una plataforma. |
+| Tronco | Espalda curvada por encima de la cintura. El tronco acompaña un tercio de la inclinación de las piernas y la cadera hace el resto. | Un tronco recto o inclinado lo mismo que las piernas. |
+| Brazos | Manos abiertas y por delante, a una altura estable mientras las piernas absorben el terreno. Las puntas de los bastones quedan atrás, hacia fuera y lejos de la nieve. Cada mano corrige el equilibrio con su propio ritmo, unos milímetros. | Manos pegadas al cuerpo que subían y bajaban con la cadera, o un balanceo visible. |
+| Recogido | Pecho bajo, manos juntas y bastones casi horizontales bajo los brazos. Los codos quedan a los lados. | Codos delante de las rodillas, como en descenso. La muñeca obligaría a los bastones a cruzarse o a saltar de lado al entrar en un giro. |
+| Pantalón | La tela cuelga entre las dos perneras por detrás. | Marcar el tiro, que lo convertía en una malla ceñida. |
 
 ## Rendimiento sin perder detalle
 

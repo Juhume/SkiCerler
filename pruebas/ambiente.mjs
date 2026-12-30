@@ -39,8 +39,20 @@ for (let i = 0; i < 600; i++) {
   peak = Math.max(peak, plume.count);
 }
 assert.ok(peak > 600 && peak <= 3200, 'El giro cargado levanta nieve dentro del límite: ' + peak);
-assert.ok(plume.geo.instanceCount * 12 <= plume.data.length, 'Las sombras no desbordan el lote');
+assert.ok(plume.geo.instanceCount * plume.stream.stride <= plume.data.length, 'Las sombras no desbordan el lote');
 assert.ok(plume.data.every(Number.isFinite));
+// La lámina sube a crestas desiguales, entre la rodilla y el pecho, y cada
+// jirón conoce la altura de la suya para oscurecer la base.
+const crests = [];
+let top = 0;
+for (let i = 0; i < plume.count; i++) {
+  const [y, kind, floor, crest] = [1, 10, 12, 14].map((k) => plume.pool[15 * i + k]);
+  if (kind !== 1) continue;
+  crests.push(crest);
+  top = Math.max(top, y - floor);
+}
+assert.ok(top > 0.55 && top < 1.7, 'Altura de la cortina: ' + top);
+assert.ok(Math.max(...crests) > 1.6 * Math.min(...crests), 'La cortina sale lisa');
 for (let i = 0; i < 240; i++) plume.step(run({ airborne: true }), 1 / 60, ...feet(z));
 plume.draw();
 assert.equal(plume.count, 0, 'La nube se disipa en el aire');
@@ -70,6 +82,8 @@ for (const [more, active] of [
 const front = 'dir*corner.y*reach+vec2(dir.y,-dir.x)*corner.x*radius';
 const snow = new Snowfall(render());
 for (const { material } of [plume.mesh, snow.mesh]) assert.ok(material.vertexShader.includes(front));
+// La sombra de la nube se tumba boca arriba. Con los ejes al revés no se ve.
+assert.ok(plume.mesh.material.vertexShader.includes('along=cross(slope,side)'));
 // Los copos ocupan la caja por igual también al dibujar sólo una parte.
 const seed = snow.mesh.geometry.attributes.seed.array;
 for (const part of [1200, 9000]) {

@@ -12,68 +12,94 @@ import { clamp, mix, smooth } from './dem.js';
 import { seeded } from './mallas.js';
 import { lightUniforms, sunMap } from './sombras.js';
 
-// Nieve que arrancan los cantos en la edición de escritorio. Dos poblaciones
-// que se mueven de forma distinta: el grano es balístico y brilla suelto, y la
-// nube se frena enseguida en el aire, crece y queda suspendida tras el giro.
+// Nieve que arrancan los cantos en la edición de escritorio. No es humo: sale
+// como una lámina del filo del esquí, sube a crestas y vuelve a caer. Cuatro
+// papeles que se mueven de forma distinta:
+//   grano   cristales y terrones sueltos, balísticos
+//   lámina  la cortina densa, con la base en sombra y la cresta al sol
+//   velo    polvo fino que se queda a ras de pista y se lo lleva el aire
+//   sombra  la que proyecta lo anterior sobre la ladera
 // Todo vive en vectores fijos, sin crear objetos durante la bajada.
 const CAPACITY = 3200;
-const STRIDE = 12;
+const STRIDE = 13;
+const FIELDS = 15;
 const GRAIN = 0,
-  CLOUD = 1,
-  SHADE = 2;
+  SHEET = 1,
+  VEIL = 2,
+  SHADE = 3;
+
+// Rozamiento con el aire, caída y arrastre del viento de cada papel.
+const AIR = [
+  { drag: 0.6, fall: 9.81, drift: 0 },
+  { drag: 1.9, fall: 5.1, drift: 0.3 },
+  { drag: 2.7, fall: 0.35, drift: 1 },
+];
 
 const vertexShader = `
 ${sunMap}
 attribute vec4 place,motion,trait;
+attribute float crest;
 uniform vec3 slope;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float ground,back;
+varying float relief,back;
 void main(){
   vec3 p=place.xyz;
   vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
   vec3 up=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
   float t=motion.w,kind=trait.x,seed=trait.y;
-  float depth=-(viewMatrix*vec4(p,1.)).z;
   vec2 corner=position.xy;
   spot=corner;
+  // El aire deshace la cortina. El remolino crece con la edad del copo.
+  if(kind>.5)p.xz+=sin(p.zx*2.7+p.y*3.9+vec2(0.,1.7)+seed*2.)*.075*t;
+  float depth=-(viewMatrix*vec4(p,1.)).z;
   vec2 offset;
+  vec2 flow=vec2(dot(motion.xyz,right),dot(motion.xyz,up));
+  float speed=length(flow);
+  vec2 dir=speed>.01?flow/speed:vec2(0.,1.);
+  float appear=smoothstep(0.,.05,t),fade=1.;
+  sunSide=vec3(0.);
   if(kind<.5){
     // Un grano dibuja el trazo que recorre durante la exposición.
-    vec2 flow=vec2(dot(motion.xyz,right),dot(motion.xyz,up));
-    float speed=length(flow);
-    vec2 dir=speed>.01?flow/speed:vec2(0.,1.);
     // Nunca por debajo del píxel: se conserva el brillo repartido.
     float radius=max(place.w,depth*.00082);
-    float reach=radius+min(.13,speed*.0062);
+    float reach=radius+min(.075,speed*.0044);
     offset=dir*corner.y*reach+vec2(dir.y,-dir.x)*corner.x*radius;
-    look=vec4(t,seed,(1.-t*t)*min(1.,place.w/radius*1.25),kind);
-  }else if(kind>1.5){
+    appear=1.;
+    fade=(1.-t*t)*min(1.,place.w/radius*1.25);
+  }else if(kind>2.5){
     // Sombra de la nube, tumbada sobre la pendiente en la dirección del sol.
     vec3 side=normalize(cross(slope,vec3(.31,.07,.95)));
-    vec3 along=cross(side,slope);
+    vec3 along=cross(slope,side);
     float climb=max(0.,p.y-trait.z);
     p=vec3(p.x,trait.z,p.z)-climb*(sun-slope*dot(sun,slope))/max(.2,dot(sun,slope));
     p+=slope*.035;
-    float appear=smoothstep(0.,.07,t),fade=1.-smoothstep(.34,1.,t);
-    look=vec4(t,seed,appear*fade*trait.w,kind);
+    fade=1.-smoothstep(.45,1.,t);
     right=side;up=along;
-    offset=corner*place.w*(1.06+.25*climb);
+    offset=corner*(.09+place.w*1.45+.12*climb);
+  }else if(kind>1.5){
+    // El velo se tumba con el viento. Ancho y bajo, nunca una bola.
+    appear=smoothstep(0.,.18,t);
+    fade=1.-smoothstep(.3,1.,t);
+    offset=corner*place.w*vec2(1.75,.62);
+    sunSide=vec3(dot(sun,right),dot(sun,up),-(viewMatrix*vec4(sun,0.)).z);
+    // Pasa por delante de la cámara de seguimiento: abrirse a su paso.
+    appear*=smoothstep(1.,4.2,depth);
   }else{
-    float angle=TAU*seed+(seed-.5)*1.9*t;
-    mat2 turn=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
-    offset=turn*corner*place.w;
-    spot=corner;
-    float appear=smoothstep(0.,.07,t),fade=1.-smoothstep(.34,1.,t);
-    look=vec4(t,seed,appear*fade*trait.w,kind);
-    vec3 s=vec3(dot(sun,right),dot(sun,up),0.);
-    sunSide=vec3(transpose(turn)*s.xy,-(viewMatrix*vec4(sun,0.)).z);
+    // Cada jirón se estira en la dirección en la que vuela la nieve.
+    float pull=min(1.,speed*.22)*(1.-.75*t);
+    vec2 across=vec2(dir.y,-dir.x);
+    offset=(dir*corner.y*(1.+.8*pull)+across*corner.x*(1.-.22*pull))*place.w;
+    vec2 s=vec2(dot(sun,right),dot(sun,up));
+    sunSide=vec3(dot(s,across),dot(s,dir),-(viewMatrix*vec4(sun,0.)).z);
+    fade=1.-smoothstep(.42,1.,t);
   }
+  look=vec4(t,seed,appear*fade*trait.w,kind);
   // Lo que roza el visor se deshace antes de cruzar el plano cercano.
   look.z*=smoothstep(.3,1.25,depth);
   vec3 world=p+right*offset.x+up*offset.y;
-  ground=(world.y-trait.z)/max(.05,place.w);
+  relief=(world.y-trait.z)/max(.12,crest);
   float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.0001),.72*bodyShade(p,.00005)));
   sunFlux=sunlight*lit;
   skyFlux=skylight;
@@ -87,47 +113,73 @@ uniform float film,cloudiness;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float ground,back;
+varying float relief,back;
 void main(){
   float r2=dot(spot,spot);
   if(r2>1.)discard;
   float t=look.x,seed=look.y,alpha=look.z;
   vec3 light;
-  if(look.w>1.5){
-    float lit=dot(sunFlux,vec3(.333));
-    alpha*=(1.-r2)*(1.-r2)*.62*min(1.,lit*1.4)*(1.-cloudiness);
-    light=skyFlux*.78;
+  float sunny=min(1.,dot(sunFlux,vec3(.36)));
+  // Los cristales en suspensión reenvían la luz hacia delante: a contraluz
+  // la nieve en el aire brilla mucho más que la del suelo.
+  float forward=back*back*back*back;
+  if(look.w>2.5){
+    alpha*=(1.-r2)*(1.-r2)*.56*min(1.,1.15*sunny)*(1.-cloudiness);
+    light=skyFlux*.74;
   }else if(look.w<.5){
-    alpha*=1.-smoothstep(.12,1.,r2);
-    float spark=.75+1.9*step(.86,fract(seed*37.7))*(1.-cloudiness);
-    light=skyFlux*1.05+sunFlux*(.86+1.4*back*back*back)*spark;
+    // Terrones rotos y cristales, no discos.
+    float a=atan(spot.y,spot.x);
+    float rim=.72+.17*sin(a*3.+seed*41.)+.11*sin(a*5.+seed*97.);
+    alpha*=1.-smoothstep(.3*rim,rim,r2);
+    float spark=.72+1.9*step(.86,fract(seed*37.7))*(1.-cloudiness);
+    light=skyFlux*1.02+sunFlux*(.82+1.5*back*forward)*spark;
+  }else if(look.w>1.5){
+    vec2 q=spot*vec2(.17,.052)+vec2(fract(seed*7.13)+.05*t,fract(seed*3.71));
+    float n=.6*texture2D(grain,q).r+.4*texture2D(grain,q*2.3+.41).r;
+    alpha*=(1.-r2)*(1.-r2)*smoothstep(.2,.74,n)*smoothstep(-.1,.5,relief);
+    float side=.5+.5*dot(vec3(spot*.8,.5),sunSide);
+    light=skyFlux*(1.+.35*(1.-sunny))+sunFlux*(.42+.34*side+1.35*forward);
   }else{
-    // Deshilachar el borde a medida que la nube se expande.
-    vec2 q=spot*.088+vec2(fract(seed*7.13),fract(seed*3.71));
-    float n=.62*texture2D(grain,q).r+.38*texture2D(grain,q*2.63+.31-.045*t).r;
-    float dense=(1.-r2)*1.32-(1.-n)*(.72+1.08*t);
-    float body=smoothstep(0.,.62,dense);
-    alpha*=body;
-    vec3 normal=normalize(vec3(spot*(.8+.5*n),sqrt(max(.02,1.-r2))));
+    // Hebras finas a lo largo del vuelo y grumos que se abren con la edad.
+    vec2 q=vec2(spot.x*.103,spot.y*.066)+vec2(fract(seed*7.13),fract(seed*3.71));
+    float n=.56*texture2D(grain,q).r+.44*texture2D(grain,q*2.9+vec2(.31,.17-.07*t)).r;
+    float fine=texture2D(grain,q*8.7+.63).r;
+    float dense=(1.-r2)*1.3-(1.-n)*(.8+1.05*t);
+    float body=smoothstep(0.,mix(.36,.68,t),dense);
+    // De cerca se ve que está hecha de granos.
+    alpha*=body*mix(smoothstep(.24,.66,fine),1.,.35+.65*t);
+    // El sol llega a la cresta y se pierde hacia la base. Ese núcleo gris
+    // azulado es lo que distingue la nieve en el aire de un desenfoque.
+    float high=clamp(relief,0.,1.);
+    float reach=mix(.27,1.,high*high*(3.-2.*high));
+    reach=mix(reach,1.,.45*t);
+    vec3 normal=normalize(vec3(spot*(.85+.5*n),sqrt(max(.02,1.-r2))));
     float side=.5+.5*dot(normal,sunSide);
-    // A contraluz los bordes finos dejan pasar el sol y se encienden.
-    float through=back*back*back*back*(1.55-.95*body);
-    // La cara opuesta al sol cae a un azul claro: sin ella la nube se
-    // confunde con la pista y parece un simple desenfoque.
-    // En la umbría manda la luz del cielo, que le llega por todas partes.
-    float open=1.-min(1.,dot(sunFlux,vec3(.36)));
-    light=skyFlux*(.96+.27*normal.y+.40*open)+sunFlux*(.40+.76*side*side*side+through);
-    alpha*=smoothstep(-.08,.42,ground);
+    float through=forward*(1.75-1.2*body);
+    light=skyFlux*(.66+.46*high+(.16+.34*high)*(1.-sunny))+sunFlux*reach*(.3+.82*side*side+through);
+    alpha*=smoothstep(-.12,.2,relief);
   }
   if(alpha<.004)discard;
   vec3 c=sqrt(max(light*.95,vec3(0.)));
   gl_FragColor=vec4(film>.5?min(c,vec3(3.)):min(c,vec3(1.)),alpha);
 }`;
 
+// Ruido suave a lo largo del recorrido, entre 0 y 1. El canto muerde y suelta
+// la nieve a tirones: sin él la cortina sale lisa como un chorro.
+function chatter(distance, seed) {
+  const n = Math.floor(distance),
+    f = distance - n;
+  const at = (i) => {
+    const v = Math.sin(127.1 * i + 311.7 * seed) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  return mix(at(n), at(n + 1), f * f * (3 - 2 * f));
+}
+
 export class Plume {
   constructor(render) {
     this.render = render;
-    this.pool = new Float32Array(CAPACITY * 14);
+    this.pool = new Float32Array(CAPACITY * FIELDS);
     this.data = new Float32Array(1.25 * CAPACITY * STRIDE);
     this.count = 0;
     const geo = (this.geo = new InstancedBufferGeometry());
@@ -140,6 +192,7 @@ export class Plume {
     ['place', 'motion', 'trait'].forEach((name, i) =>
       geo.setAttribute(name, new InterleavedBufferAttribute(this.stream, 4, 4 * i))
     );
+    geo.setAttribute('crest', new InterleavedBufferAttribute(this.stream, 1, 12));
     geo.instanceCount = 0;
     this.mesh = new Mesh(
       geo,
@@ -166,16 +219,17 @@ export class Plume {
     this.snow = snow;
     this.random = seeded(seed);
     this.count = 0;
-    this.debt = [0, 0, 0, 0];
+    this.debt = [0, 0, 0, 0, 0, 0];
+    this.trail = [0, 0];
     this.grounded = false;
     this.impact = 0;
     this.beat = 0;
     this.mesh.visible = false;
   }
-  add(x, y, z, vx, vy, vz, life, size, growth, kind, alpha) {
+  add(x, y, z, vx, vy, vz, life, size, growth, kind, alpha, crest = 1) {
     if (this.count >= this.limit) return;
     const a = this.pool,
-      k = 14 * this.count++;
+      k = FIELDS * this.count++;
     a[k] = x;
     a[k + 1] = y;
     a[k + 2] = z;
@@ -190,32 +244,36 @@ export class Plume {
     a[k + 11] = this.random();
     a[k + 12] = this.snow.height(x, z);
     a[k + 13] = alpha;
+    a[k + 14] = crest;
   }
   move(dt) {
     const a = this.pool;
-    const slow = Math.exp(-3.1 * dt),
-      thin = Math.exp(-0.55 * dt);
     this.beat++;
     for (let i = this.count - 1; i >= 0; i--) {
-      const k = 14 * i;
-      const cloud = a[k + 10] === CLOUD;
+      const k = FIELDS * i;
+      const { drag, fall, drift } = AIR[a[k + 10]];
+      const keep = Math.exp(-drag * dt);
       a[k + 6] += dt;
-      const drag = cloud ? slow : thin;
-      a[k + 3] *= drag;
-      a[k + 4] = a[k + 4] * drag - (cloud ? 1.25 : 9.81) * dt;
-      a[k + 5] *= drag;
-      // La nube acaba viajando con el aire de la ladera.
-      a[k] += (a[k + 3] + (cloud ? 0.85 : 0)) * dt;
+      a[k + 3] *= keep;
+      a[k + 4] = a[k + 4] * keep - fall * dt;
+      a[k + 5] *= keep;
+      // El polvo acaba viajando con el aire de la ladera.
+      a[k] += (a[k + 3] + 0.95 * drift) * dt;
       a[k + 1] += a[k + 4] * dt;
-      a[k + 2] += (a[k + 5] - (cloud ? 0.31 : 0)) * dt;
+      a[k + 2] += (a[k + 5] - 0.35 * drift) * dt;
       if ((i + this.beat) % 4 === 0) a[k + 12] = this.snow.height(a[k], a[k + 2]);
-      if (cloud && a[k + 1] < a[k + 12] + 0.04) {
-        a[k + 1] = a[k + 12] + 0.04;
+      const low = a[k + 1] - a[k + 12];
+      if (a[k + 10] === GRAIN) {
+        if (low < -0.01) a[k + 6] = a[k + 7];
+      } else if (low < 0.03) {
+        a[k + 1] = a[k + 12] + 0.03;
         a[k + 4] = Math.max(0, a[k + 4]);
+        // Lo que vuelve a la pista se posa. No resbala como una niebla.
+        if (a[k + 10] === SHEET) a[k + 6] += 1.1 * dt;
       }
-      if (a[k + 6] >= a[k + 7] || (!cloud && a[k + 1] < a[k + 12] - 0.01)) {
-        const last = 14 * --this.count;
-        if (last !== k) a.copyWithin(k, last, last + 14);
+      if (a[k + 6] >= a[k + 7]) {
+        const last = FIELDS * --this.count;
+        if (last !== k) a.copyWithin(k, last, last + FIELDS);
       }
     }
   }
@@ -250,12 +308,24 @@ export class Plume {
         const weight = Math.sqrt(Math.max(0, k.weight)) * (0.5 + 0.5 * clamp(s.load, 0, 2));
         const pace = smooth((s.speed - 1.6) / 10.5);
         const wake = 0.09 * smooth((s.speed - 7) / 16);
+        this.trail[j] += s.speed * dt;
+        // Dos escalas de tirones: el mordisco del canto y la presión del giro.
+        const bite = chatter(this.trail[j] / 0.38, j + 1),
+          press = chatter(this.trail[j] / 1.25, j + 5);
+        const gust = smooth(clamp((0.55 * bite + 0.45 * press - 0.22) / 0.56, 0, 1));
         const power = (cut * weight + wake) * fluff * pace;
-        this.debt[j] += dt * rate * (40 + 62 * s.speed) * power;
-        this.debt[j + 2] += dt * rate * (11 + 13 * s.speed) * power;
+        const flow = dt * rate * power * (0.42 + 1.2 * gust);
+        this.debt[j] += flow * (45 + 50 * s.speed);
+        this.debt[j + 2] += flow * (24 + 27 * s.speed);
+        this.debt[j + 4] += flow * (2 + 2.5 * s.speed);
         // El canto aparta la nieve hacia fuera de la curva.
         const side = Math.abs(k.force) < 0.65 ? k.side : -Math.sign(k.force);
-        for (const kind of [GRAIN, CLOUD]) {
+        // Por fuerte que muerda el canto, la cortina rara vez pasa de la cintura.
+        const lift = 4.9 * Math.tanh(((0.7 + 2.75 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
+        const throwing = (0.5 + 0.27 * s.speed) * (0.3 + 0.62 * cut);
+        const crest = clamp(0.12 + 0.045 * lift * lift, 0.16, 1.5);
+        const solid = clamp(0.36 + 0.7 * cut * weight + 0.06 * (fluff - 1), 0.25, 0.92);
+        for (const kind of [GRAIN, SHEET, VEIL]) {
           const slot = j + 2 * kind;
           const n = Math.min(90, Math.floor(this.debt[slot]));
           this.debt[slot] -= n;
@@ -273,39 +343,49 @@ export class Plume {
             const x = mix(ax, bx, along * 0.78) + cs * lat,
               y = mix(ay, by, along * 0.78) - 0.012,
               z = mix(az, bz, along * 0.78) + sn * lat;
-            const out = side * (0.5 + s.speed * (0.05 + 0.27 * roll())) * (0.3 + 0.62 * cut);
-            const ahead = s.speed * (0.2 + 0.42 * roll());
-            const rise =
-              (0.35 + roll() * (0.7 + 2.35 * cut)) * (0.55 + 0.45 * pace) + ahead * s.grade + out * s.cross;
+            // Una sola energía para subir, abrirse y avanzar: lo que sale con
+            // más fuerza llega más alto y más lejos, y juntos forman la lámina.
+            const force = 0.18 + 0.82 * Math.sqrt(roll()),
+              stray = () => 0.88 + 0.24 * roll();
+            const out = side * throwing * force * stray();
+            const ahead = s.speed * (0.2 + 0.3 * force) * stray();
+            const rise = lift * force * stray() + ahead * s.grade + out * s.cross;
             const vx = cs * out + sn * ahead,
               vz = sn * out - cs * ahead;
-            if (kind === GRAIN)
+            if (kind === GRAIN) {
+              const lump = roll() < 0.07;
+              const size = lump ? 0.005 + 0.008 * roll() ** 2 : 0.0022 + 0.0036 * roll() ** 2;
+              const fling = lump ? 0.7 : 1.1;
+              this.add(x, y, z, vx * fling, rise * fling, vz * fling, 0.35 + 0.8 * roll(), size, 0, GRAIN, 1);
+            } else if (kind === SHEET)
               this.add(
                 x,
-                y,
+                y + 0.02,
                 z,
                 vx,
-                rise * 1.16,
+                rise,
                 vz,
-                0.24 + 0.62 * roll(),
-                0.0035 + 0.0075 * roll() ** 2,
-                0,
-                GRAIN,
-                1
+                0.7 + 0.75 * roll() + 0.25 * Math.min(1, cut),
+                0.035 + 0.05 * roll(),
+                0.17 + 0.4 * roll() * (0.5 + 0.6 * cut),
+                SHEET,
+                solid * (0.75 + 0.25 * gust),
+                crest
               );
             else
               this.add(
                 x,
-                y + 0.03,
+                y + 0.07,
                 z,
-                vx * 0.82,
-                rise * 0.8,
-                vz * 0.82,
-                0.5 + 0.95 * roll() + 0.28 * Math.min(1, cut),
-                0.055 + 0.1 * roll(),
-                0.34 + 0.62 * roll() * (0.55 + 0.6 * cut),
-                CLOUD,
-                clamp(0.2 + 0.42 * cut * weight + 0.05 * (fluff - 1), 0.12, 0.66)
+                vx * 0.7,
+                rise * 0.5 + 0.12,
+                vz * 0.7,
+                1.5 + 1.6 * roll(),
+                0.14 + 0.1 * roll(),
+                0.5 + 0.75 * roll(),
+                VEIL,
+                clamp(0.09 + 0.13 * cut * weight, 0.07, 0.26),
+                0.5
               );
           }
         }
@@ -330,21 +410,23 @@ export class Plume {
     for (let i = 0; i < n; i++) {
       const a = 2 * Math.PI * roll(),
         v = (0.9 + 2.9 * roll()) * Math.min(1.4, 0.5 + force);
-      const cloud = i % 3 === 0;
+      const kind = i % 9 === 0 ? VEIL : i % 3 === 0 ? SHEET : GRAIN;
       const dx = Math.cos(a),
         dz = Math.sin(a);
+      const lift = 0.5 + 2.6 * roll() * Math.min(1.3, force + 0.3);
       this.add(
         p.x + 0.22 * dx,
         p.y + 0.02,
         p.z + 0.22 * dz,
         vx + dx * v,
-        0.5 + 2.5 * roll() * Math.min(1.3, force + 0.3),
+        kind === VEIL ? 0.4 * lift : lift,
         vz + dz * v,
-        cloud ? 0.75 + 0.85 * roll() : 0.35 + 0.55 * roll(),
-        cloud ? 0.1 + 0.13 * roll() : 0.004 + 0.008 * roll(),
-        cloud ? 0.7 + 0.6 * roll() : 0,
-        cloud ? CLOUD : GRAIN,
-        cloud ? 0.4 : 1
+        [0.35 + 0.55 * roll(), 0.55 + 0.6 * roll(), 1.4 + 1.2 * roll()][kind],
+        [0.0025 + 0.006 * roll() ** 2, 0.06 + 0.07 * roll(), 0.18 + 0.12 * roll()][kind],
+        [0, 0.25 + 0.3 * roll(), 0.6 + 0.6 * roll()][kind],
+        kind,
+        [1, 0.62, 0.2][kind],
+        0.55
       );
     }
   }
@@ -364,18 +446,19 @@ export class Plume {
       out[q + 9] = a[k + 11];
       out[q + 10] = a[k + 12];
       out[q + 11] = alpha;
+      out[q + 12] = a[k + 14];
       q += STRIDE;
     };
     const swell = (k, t) => a[k + 8] + a[k + 9] * (1 - (1 - t) ** 2.2);
     // Primero las sombras, que quedan debajo de cualquier grano.
     const room = this.data.length / STRIDE - count;
-    for (let i = 0, k = 0, shade = 0; i < count && shade < room; i++, k += 14) {
-      if (a[k + 10] !== CLOUD || i % 2) continue;
+    for (let i = 0, k = 0, shade = 0; i < count && shade < room; i++, k += FIELDS) {
+      if (a[k + 10] === GRAIN || i % 2) continue;
       const t = a[k + 6] / a[k + 7];
-      put(k, t, swell(k, t), SHADE, 0.42 * a[k + 13]);
+      put(k, t, swell(k, t), SHADE, 0.5 * a[k + 13]);
       shade++;
     }
-    for (let i = 0, k = 0; i < count; i++, k += 14) {
+    for (let i = 0, k = 0; i < count; i++, k += FIELDS) {
       const t = a[k + 6] / a[k + 7];
       put(k, t, swell(k, t), a[k + 10], a[k + 13]);
     }

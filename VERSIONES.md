@@ -7,7 +7,9 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 **La nieve vuela.** Prueba **Marmotas** por la mañana y carga un giro largo.
 
 - **Luz.** La nieve al sol, el hielo y el cielo ya no se funden en el mismo blanco. El sol deslumbra al asomar por una cresta.
-- **Nieve.** Los cantos levantan una nube con volumen y sombra. El cordón de la pisadora se distingue desde más lejos.
+- **Nieve del giro.** El canto levanta una cortina con crestas, grano suelto y base en sombra. Detrás queda un velo que se lleva el aire.
+- **Postura.** Piernas flexionadas, espalda curvada y brazos abiertos por delante. En recogido los bastones van bajo los brazos.
+- **Pista.** El cordón de la pisadora se distingue desde más lejos.
 - **Cubierto.** Con este cielo nieva.
 - **Cámara.** El campo se abre a gran velocidad y la recepción de un salto se nota. La vista estable queda igual.
 
