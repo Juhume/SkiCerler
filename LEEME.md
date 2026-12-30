@@ -264,12 +264,14 @@ El comando de compilación genera las dos ediciones, la vista incrustada, la bas
 
 `npm run build:web -- --visor-carga` genera también dos salidas destinadas a usos distintos.
 
-- `Ver-remonte.html` incluye solo el dibujo y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
+- `Ver-maqueta.html` incluye solo la maqueta de papel y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
 - `dist/` contiene la web para servir mediante HTTP o HTTPS, incluida la cartografía. Conserva juntas las carpetas `recursos/` y `terreno/`. Las imágenes WebP y las fuentes viajan por separado. Los archivos `.bin` contienen JSON comprimido con zlib que descomprime el juego. Sírvelos como archivos binarios, sin añadirles manualmente una cabecera `Content-Encoding`. Para jugar desde disco se mantienen las dos ediciones anteriores.
+
+Las láminas de la maqueta salen del relieve con `node herramientas/maqueta.mjs`, que escribe `fuentes/laminas.js`. Solo hace falta repetirlo si cambian el MDT, los trazados o las cuatro bajadas.
 
 Con Playwright, `python pruebas/inicio_web.py --caso libre` prueba el reto de Ampriu en la web compilada. Admite `--movil`, `--reducir` y `--url https://skicerler.vercel.app` si la versión publicada coincide con la local.
 
-`node pruebas/integridad_web.mjs` compara los datos de las ediciones local y web, incluidas las 224 teselas. Con Playwright para Python, `python pruebas/visor_remonte.py` recorre los controles y las poses en seis tamaños. `python pruebas/inicio_web.py` comprueba en un navegador qué archivos carga la portada y verifica que el detalle se active al jugar. Usa rutas interceptadas y archivos locales. Admite `--motor firefox`, `--motor webkit`, `--caso jornada`, `--caso explora`, `--caso visita` y `--alternativo` para el lector sin descompresión nativa.
+`node pruebas/integridad_web.mjs` compara los datos de las ediciones local y web, incluidas las 224 teselas. Con Playwright para Python, `python pruebas/visor_maqueta.py` recorre los controles, las láminas y el vuelo en seis tamaños. `python pruebas/inicio_web.py` comprueba en un navegador qué archivos carga la portada y verifica que el detalle se active al jugar. Usa rutas interceptadas y archivos locales. Admite `--motor firefox`, `--motor webkit`, `--caso jornada`, `--caso explora`, `--caso visita` y `--alternativo` para el lector sin descompresión nativa.
 
 ### Preparar las herramientas de Blender
 

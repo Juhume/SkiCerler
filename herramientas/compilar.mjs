@@ -259,7 +259,7 @@ write('Cerler-ligero.html', true, false);
 write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
 if (args.includes('--visor-carga'))
-  await writeSample('Ver-remonte.html', ascent, 5 + Object.keys(common.materials).length);
+  await writeSample('Ver-maqueta.html', ascent, 5 + Object.keys(common.materials).length);
 function terrain() {
   return { layers: data('niveles'), light: img('luz'), map: img('mapa') };
 }

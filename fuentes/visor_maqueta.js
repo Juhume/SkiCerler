@@ -1,4 +1,4 @@
-// Vista reproducible para revisar la subida sin volver a iniciar el juego.
+// Vista reproducible para revisar la carga sin volver a iniciar el juego.
 const q = (id) => document.getElementById(id);
 const splash = q('splash'),
   button = q('demoButton'),
@@ -6,8 +6,16 @@ const splash = q('splash'),
 const bar = q('bootMeter'),
   reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const top = 6900,
-  gliding = 2770,
-  duration = top + gliding;
+  diving = 2100,
+  duration = top + diving;
+// Llegada a Cogulla en una pantalla de 1600 × 900.
+const cogulla = {
+  pivot: { x: -1798.8, y: 2309.7, z: -156.4 },
+  yaw: 2.1436,
+  pitch: -0.1106,
+  r: 2108.5,
+  cam: { fov: 46 },
+};
 const total = Number(range.dataset.count);
 range.max = duration;
 let playing = !reduce.matches;
@@ -15,10 +23,14 @@ let time = playing ? 0 : 3400,
   handle = 0,
   last = 0;
 function paint() {
-  const p = Math.min(1, time / top);
-  const t = Math.max(0, (time - top) / gliding);
-  const progress = p * (1.12 - 0.12 * p);
-  splash.lift.seek(progress, t, time * 0.001);
+  const t = Math.max(0, (time - top) / diving);
+  const sheets = splash.model.total + 4;
+  splash.model.seek(
+    Math.min(sheets, 2 + (time / 5900) * (sheets - 2)),
+    Math.min(time, top) / 1000,
+    t,
+    cogulla
+  );
   const n = Math.max(0, Math.min(total, Math.floor(((time - 800) * (total + 1)) / 4690)));
   const [key, text, val] =
     time < 800
@@ -40,15 +52,11 @@ function paint() {
   if (val) bar.setAttribute('aria-valuenow', val);
   else bar.removeAttribute('aria-valuenow');
   range.value = time;
-  range.setAttribute(
-    'aria-valuetext',
-    t > 0 ? (t < 0.3 ? 'Levantando la barra' : t < 0.62 ? 'Bajando del telesilla' : 'En pista') : text
-  );
+  range.setAttribute('aria-valuetext', t > 0 ? (t < 1 ? 'Volando hacia la pista' : 'Ante la pista') : text);
 }
 function label() {
   const complete = time >= duration;
   const title = complete ? 'Repetir' : reduce.matches ? 'Avanzar' : playing ? 'Pausa' : 'Seguir';
-  splash.classList.toggle('liftStill', !playing);
   button.setAttribute('aria-label', title + ' · Demostración');
   button.querySelector('span').textContent = title;
   button
@@ -84,7 +92,7 @@ function change() {
 }
 button.addEventListener('click', () => {
   if (reduce.matches) {
-    time = [800, 2500, 4300, 5600, 6270, 6900, 7580, 8000, 8430, 9000, duration].find((x) => x > time) ?? 0;
+    time = [800, 2500, 4300, 5600, 6270, 6900, 7600, 8300, duration].find((x) => x > time) ?? 0;
     playing = false;
   } else {
     if (time >= duration) time = 0;
@@ -110,4 +118,5 @@ reduce.addEventListener('change', () => {
 document.addEventListener('visibilitychange', () => {
   last = 0;
 });
+new ResizeObserver(paint).observe(splash);
 change();

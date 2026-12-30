@@ -1,0 +1,442 @@
+import model from './laminas.js';
+import { clamp, ease, lens, mix, still, travel, unpack } from './maqueta.js';
+
+// Cerler se levanta en papel mientras carga. Cada imagen recibida coloca una
+// lámina recortada por su curva de nivel, del valle a la cumbre. Al terminar,
+// la cámara de la maqueta viaja hasta la del juego y el papel se funde con la
+// montaña, que ocupa exactamente el mismo sitio de la pantalla.
+const get = (id) => document.getElementById(id);
+const root = get('splash'),
+  table = get('modelTable'),
+  spin = get('modelSpin'),
+  word = get('modelWord'),
+  drum = get('modelDrum');
+const demo = !!get('demoButton');
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+const { radius, unit, floor, step, cuts } = model;
+const total = cuts.length;
+// Cada lámina representa sesenta metros y se apoya a mitad de su franja, que es
+// donde menos se aparta de la ladera real.
+const level = (i) => (floor + (i + 0.5) * step) / unit;
+
+// Tres láminas forman la base. En la web, las siguientes hasta la duodécima
+// suben con la descarga de la estación y las demás con las imágenes.
+const ground = 3;
+const middle = 12;
+// Altura desde la que cae una hoja, en unidades, y espera hasta la siguiente.
+const drop = 150;
+const gap = 75;
+// Segundos del vuelo final y radianes por segundo del giro.
+const dive = 2.1;
+const pace = (2 * Math.PI) / 105;
+
+// Del azul del valle en sombra al blanco de las cumbres.
+const inks = [
+  [13, 40, 64],
+  [44, 95, 134],
+  [122, 169, 201],
+  [193, 219, 235],
+  [235, 244, 250],
+  [255, 255, 255],
+];
+function ink(i, light = 0) {
+  const f = (i / (total - 1)) * (inks.length - 1),
+    k = Math.min(inks.length - 2, f | 0);
+  return 'rgb(' + inks[k].map((c, j) => Math.round(mix(mix(c, inks[k + 1][j], f - k), 255, light))) + ')';
+}
+
+// Redondea los vértices pasando por el punto medio de cada lado.
+function cut(loops) {
+  const path = new Path2D();
+  for (const loop of loops) {
+    const at = (i) => loop[i % loop.length];
+    const mid = (i) => [(at(i)[0] + at(i + 1)[0]) / 2, (at(i)[1] + at(i + 1)[1]) / 2];
+    path.moveTo(...mid(loop.length - 1));
+    loop.forEach((p, i) => path.quadraticCurveTo(...p, ...mid(i)));
+    path.closePath();
+  }
+  return path;
+}
+function print(text) {
+  const path = new Path2D();
+  for (const run of text.split(' '))
+    unpack(run).forEach((p, i) => (i ? path.lineTo(...p) : path.moveTo(...p)));
+  return path;
+}
+
+// Cada hoja se pinta una sola vez. Después solo la mueve el compositor del
+// navegador, que no se detiene aunque WebGL ocupe el hilo principal.
+function leaf(points, scale, paint) {
+  const xs = points.map((p) => p[0]),
+    zs = points.map((p) => p[1]);
+  const x = Math.min(...xs) - 1,
+    z = Math.min(...zs) - 1,
+    w = Math.max(...xs) + 1 - x,
+    h = Math.max(...zs) + 1 - z;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(w * scale);
+  canvas.height = Math.ceil(h * scale);
+  canvas.style.cssText = 'left:' + x + 'px;top:' + z + 'px;width:' + w + 'px;height:' + h + 'px';
+  const c = canvas.getContext('2d');
+  c.scale(canvas.width / w, canvas.height / h);
+  c.translate(-x, -z);
+  c.lineJoin = c.lineCap = 'round';
+  paint(c);
+  spin.append(canvas);
+  return canvas;
+}
+function build(scale) {
+  const loops = cuts.map((text) => text.split(' ').map(unpack)),
+    points = loops.map((l) => l.flat()),
+    outlines = loops.map(cut);
+  const pistes = print(model.pistes),
+    lifts = print(model.lifts),
+    courses = model.courses.map(([color, text]) => [color, print(text)]);
+  const edge = radius / unit;
+  const stroke = (c, path, width, color) => {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(path);
+  };
+  return outlines.map((outline, i) => {
+    // La sombra sobre la lámina de abajo está desenfocada: le basta con una
+    // cuarta parte de la resolución.
+    const shade = i
+      ? leaf(points[i - 1], scale / 4, (c) => {
+          const k = scale / 4,
+            away = 4 * edge;
+          c.save();
+          c.shadowColor = '#0a2238';
+          c.shadowBlur = 15 * k;
+          c.shadowOffsetX = (away + 13) * k;
+          c.shadowOffsetY = 13 * k;
+          c.translate(-away, 0);
+          c.fill(outline, 'evenodd');
+          c.restore();
+          c.globalCompositeOperation = 'destination-in';
+          c.fill(outlines[i - 1], 'evenodd');
+        })
+      : get('modelFloor');
+    const paper = leaf(points[i], scale, (c) => {
+      const wash = c.createLinearGradient(-edge, -edge, edge, edge);
+      wash.addColorStop(0, ink(i, 0.16));
+      wash.addColorStop(1, ink(i));
+      c.fillStyle = wash;
+      c.fill(outline, 'evenodd');
+      // Las pistas y los remontes van impresos en el papel. Pintar solo sobre
+      // lo que ya hay cuesta mucho menos que recortar con el contorno.
+      c.globalCompositeOperation = 'source-atop';
+      const dark = i < 9;
+      stroke(c, pistes, 2.2, dark ? '#ffffff3d' : '#2a5f8a4d');
+      c.setLineDash([5, 4]);
+      stroke(c, lifts, 1.3, dark ? '#ffffff70' : '#12324b80');
+      c.setLineDash([]);
+      for (const [color, path] of courses) {
+        stroke(c, path, 11, '#fff');
+        stroke(c, path, 7, color);
+      }
+      // El canto recibe la luz del noroeste.
+      stroke(c, outline, 2.4, ink(i, 0.62));
+    });
+    return { paper, shade };
+  });
+}
+
+// k va de la hoja en el aire a la hoja apoyada.
+const flying = (i, k) => ({
+  transform: 'translateZ(' + (level(i) + drop * (1 - k)).toFixed(2) + 'px)',
+  opacity: clamp(k * 3, 0, 1),
+});
+const cast = (i, k) => ({
+  transform: 'translateZ(' + (level(i - 1) + 0.4).toFixed(2) + 'px)',
+  opacity: 0.62 * k * k,
+});
+function put(i, k) {
+  const { paper, shade } = sheets[i];
+  Object.assign(paper.style, flying(i, k));
+  Object.assign(shade.style, cast(i, k));
+}
+function land(i, delay) {
+  const { paper, shade } = sheets[i];
+  const timing = { duration: 1150, delay, fill: 'both', easing: 'cubic-bezier(.17,.74,.22,1)' };
+  paper.animate([flying(i, 0), { ...flying(i, 0.34), offset: 0.34 }, flying(i, 1)], timing);
+  shade.animate([cast(i, 0), { ...cast(i, 0.5), offset: 0.5 }, cast(i, 1)], timing);
+}
+
+let w = 0,
+  h = 0,
+  sheets = [],
+  view = null;
+let placed = 0,
+  free = 0;
+let orbit = null,
+  yaw = 1.52;
+let done = false,
+  landing = null,
+  handle = 0;
+
+function aim(next) {
+  view = next;
+  table.style.transform = 'matrix3d(' + lens(model, view).map((n) => +n.toFixed(9)) + ')';
+}
+// La cota gira como el tambor de un altímetro. También la mueve el compositor,
+// así que no se queda atrás mientras se prepara la montaña.
+let roll = null;
+const rolled = (i) => ({ transform: 'translateY(' + -i + 'em)' });
+drum.append(
+  ...cuts.map((_, i) => {
+    const row = document.createElement('span');
+    row.textContent = (floor + i * step).toLocaleString('es-ES', { useGrouping: 'always' });
+    return row;
+  })
+);
+function wind(to, duration) {
+  const from = roll ? mix(roll.from, roll.to, roll.effect.effect.getComputedTiming().progress) : 0;
+  const effect = drum.animate([rolled(from), rolled(to)], { duration, fill: 'both' });
+  roll?.effect.cancel();
+  roll = { from, to, effect };
+}
+// El giro es una sola traslación del compositor. Se recupera el ángulo
+// exacto al terminar, sin saltos.
+function turn() {
+  if (orbit || done || demo || preference.matches) return;
+  const degrees = (a) => 'rotateZ(' + a + 'deg)';
+  orbit = spin.animate([{ transform: degrees(0) }, { transform: degrees(-360) }], {
+    duration: (2000 * Math.PI) / pace,
+    iterations: Infinity,
+  });
+}
+function halt() {
+  if (!orbit) return;
+  yaw += 2 * Math.PI * (orbit.effect.getComputedTiming().progress ?? 0);
+  orbit.cancel();
+  orbit = null;
+  aim(still(model, w, h, yaw));
+}
+function raise(count) {
+  count = Math.min(total, count);
+  if (count <= placed) return;
+  const now = performance.now();
+  while (placed < count) {
+    const i = placed++;
+    if (preference.matches || document.hidden) {
+      put(i, 1);
+      Object.assign(drum.style, rolled(i));
+      continue;
+    }
+    free = Math.max(now, free) + gap;
+    land(i, free - now);
+  }
+  // Una sola animación hasta la última lámina: con varias superpuestas el
+  // navegador volvería a moverla desde el hilo principal.
+  if (!preference.matches && !document.hidden) wind(placed - 1, free - now + 850);
+}
+function fit() {
+  if (!root.clientWidth || !root.clientHeight) return;
+  w = root.clientWidth;
+  h = root.clientHeight;
+  if (!sheets.length) {
+    // Algo más de detalle que en reposo, porque la cámara termina muy cerca.
+    const { focal, r } = still(model, w, h, yaw);
+    sheets = build(clamp((focal / r) * unit * 1.2 * Math.min(2, devicePixelRatio), 0.4, 0.95));
+    sheets.forEach((_, i) => put(i, 0));
+  }
+  if (!landing) aim(still(model, w, h, yaw));
+}
+
+let base = ground;
+function advance(v) {
+  if (!done) raise(Math.round(mix(base, total, Math.min(1, v * 1.1))));
+}
+// En la web, la estación es casi la mitad de la espera y empieza a bajar desde
+// la cabecera. Se cuentan sus bytes en una copia, sin esperar al juego, y cada
+// parte levanta su lámina. Una edición local no la descarga.
+async function listen(script) {
+  const size = Number(script?.dataset.size);
+  const body = size && (await script.pending)?.clone().body;
+  if (!body) return;
+  base = middle;
+  const reader = body.getReader();
+  for (let seen = 0; ;) {
+    const { done: over, value } = await reader.read();
+    if (over || done) return reader.cancel();
+    seen += value.byteLength;
+    raise(ground + Math.floor((middle - ground) * Math.min(1, seen / size)));
+  }
+}
+function stop() {
+  halt();
+  done = true;
+  cancelAnimationFrame(handle);
+  watch.disconnect();
+  document.removeEventListener('visibilitychange', repaint);
+  preference.removeEventListener('change', repaint);
+  window.removeEventListener('keydown', shortcut, true);
+  root.removeEventListener('click', skip);
+  get('bootSkip').hidden = true;
+}
+function end(action) {
+  const { finish } = landing ?? {};
+  landing = null;
+  stop();
+  finish?.(action);
+}
+function shortcut(e) {
+  if (e.ctrlKey || e.altKey || e.metaKey || !landing) return;
+  if (!['Enter', 'NumpadEnter', 'KeyJ', 'Escape', 'Space'].includes(e.code)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.repeat) return;
+  const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+  end(e.code === 'KeyJ' ? 'day' : enter && e.target !== get('bootSkip') ? 'play' : null);
+}
+function skip() {
+  end(null);
+}
+function repaint() {
+  if (landing && (preference.matches || document.hidden)) return end(null);
+  if (preference.matches) halt();
+  else turn();
+}
+const watch = new ResizeObserver(fit);
+
+// La cámara del juego, medida igual que la de la maqueta.
+const shot = ({ pivot, yaw, pitch, r, cam }) => ({
+  x: pivot.x,
+  y: pivot.y,
+  z: pivot.z,
+  yaw,
+  pitch,
+  r,
+  focal: h / 2 / Math.tan((cam.fov * Math.PI) / 360),
+  cx: w / 2,
+  cy: h / 2,
+});
+// En una pista corta el juego mira casi a ras de nieve, donde el papel no tiene
+// detalle. La maqueta se queda a distancia, en la misma dirección.
+function framed(goal, push = 0) {
+  if (goal.r > 900) return goal;
+  return { ...goal, r: 1750 - 500 * push, pitch: Math.min(goal.pitch, -0.44) };
+}
+// El rótulo y el símbolo viajan hasta los de la portada, que los relevan en el
+// mismo sitio. Si allí no caben, se apagan por el camino.
+function relay(el, goal, shape = '') {
+  const [from, to] = [el, goal].map((node) => node?.getBoundingClientRect());
+  if (!to?.width) return (k) => (el.style.opacity = 1 - k);
+  const center = (box) => [box.left + box.width / 2, box.top + box.height / 2];
+  const [a, b] = [center(from), center(to)];
+  const sy = to.height / from.height,
+    // El ancho visible incluye la inclinación, que depende de la altura.
+    lean = shape && Math.tan((7 * Math.PI) / 180),
+    sx = (to.width - lean * to.height) / (from.width - lean * from.height);
+  return (k) =>
+    (el.style.transform =
+      'translate(' +
+      (b[0] - a[0]) * k +
+      'px,' +
+      (b[1] - a[1]) * k +
+      'px) ' +
+      shape +
+      ' scale(' +
+      mix(1, sx, k) +
+      ',' +
+      mix(1, sy, k) +
+      ')');
+}
+function arrive(immediate = false, rig) {
+  if (immediate || done || !rig || preference.matches || document.hidden) {
+    end(null);
+    return null;
+  }
+  raise(total);
+  halt();
+  const from = view,
+    goal = framed(shot(rig)),
+    carry = [
+      relay(word, get('summitName'), 'skewX(-7deg)'),
+      relay(get('modelMark'), document.querySelector('#brand .mark')),
+    ];
+  // Vistas casi de canto, las láminas a la altura de la cámara serían rayas en
+  // el horizonte. Se retiran antes de llegar.
+  const eye = goal.y - goal.r * Math.sin(goal.pitch);
+  const thin = sheets.filter((_, i) => level(i) * unit > eye - 90);
+  let trimmed = false;
+  return new Promise((finish) => {
+    landing = { finish };
+    get('bootSkip').hidden = false;
+    root.addEventListener('click', skip);
+    window.addEventListener('keydown', shortcut, true);
+    // El primer fotograma tras preparar WebGL puede traer una hora atrasada.
+    // Se suman intervalos acotados para que el vuelo no empiece a la mitad.
+    let last = 0,
+      time = 0;
+    const run = (now) => {
+      if (!landing) return;
+      if (last) time += clamp(now - last, 0, 50) / 1000;
+      last = now;
+      const t = time / dive;
+      aim(travel(from, framed(shot(rig)), t));
+      if (t > 0.6 && !trimmed) {
+        trimmed = true;
+        for (const { paper, shade } of thin) for (const el of [paper, shade]) fade(el, 520);
+      }
+      for (const move of carry) move(ease(clamp(t, 0, 1)));
+      if (t >= 1) end();
+      else handle = requestAnimationFrame(run);
+    };
+    handle = requestAnimationFrame(run);
+  });
+}
+const fade = (el, duration, delay = 0) =>
+  el.animate({ opacity: 0 }, { duration, delay, fill: 'forwards', easing: 'ease-in-out' });
+const settled = (x) =>
+  Promise.allSettled((x.getAnimations?.() ?? [x]).map((animation) => animation.finished));
+// El juego ya se mueve debajo. El papel sigue a su cámara mientras se funde.
+async function melt(rig) {
+  root.classList.add('melting');
+  let live = true;
+  let push = 0;
+  const track = () => {
+    if (!live) return;
+    aim(framed(shot(rig), push));
+    push = Math.min(1, push + 1 / 90);
+    requestAnimationFrame(track);
+  };
+  track();
+  // Los primeros fotogramas del juego terminan de preparar la tarjeta gráfica.
+  // Con el papel quieto esa espera pasa inadvertida.
+  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  sheets.forEach(({ paper, shade }, i) => {
+    fade(shade, 320, i * 22);
+    fade(paper, 620, 60 + i * 26);
+  });
+  fade(get('modelSky'), 520);
+  fade(get('modelMark'), 200, 420);
+  await Promise.allSettled([fade(word, 300, 420), ...sheets.map((s) => s.paper)].map(settled));
+  live = false;
+}
+
+document.fonts.load('italic 800 36px Barlow', '0').finally(() => root.classList.add('lettered'));
+fit();
+watch.observe(root);
+if (demo) {
+  // El visor aislado recorre los mismos gestos con su propio reloj, que puede
+  // pararse y rebobinarse sin cargar el terreno.
+  root.model = {
+    total,
+    seek(count, seconds, t, rig) {
+      sheets.forEach((_, i) => put(i, 1 - (1 - clamp((count - i) / 4, 0, 1)) ** 3));
+      Object.assign(drum.style, rolled(clamp(count - 4, 0, total - 1)));
+      const from = still(model, w, h, yaw + seconds * pace);
+      aim(t > 0 ? travel(from, framed(shot(rig)), t) : from);
+    },
+  };
+} else {
+  root.model = { advance, arrive, melt, stop };
+  document.addEventListener('visibilitychange', repaint);
+  preference.addEventListener('change', repaint);
+  raise(ground);
+  repaint();
+  // Si la descarga falla, el aviso y el reintento son cosa del juego.
+  listen(get('dataset')).catch(() => {});
+}

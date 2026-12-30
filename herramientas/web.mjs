@@ -40,6 +40,8 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const preloads = [
     '<script id="dataset" data-src="' +
       url +
+      '" data-size="' +
+      fs.statSync(dist + url).size +
       '">' +
       'document.currentScript.pending=fetch(document.currentScript.dataset.src).catch(()=>null)</script>',
     ...[initial.horizon, initial.cover, initial.light, initial.materials.sol_lejano].map(

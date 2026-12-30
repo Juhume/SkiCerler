@@ -7,14 +7,14 @@
   inset: 0;
   overflow: hidden;
   z-index: 9;
-  background: #f5f8fa;
-  color: #172e45;
+  color: #0b2a44;
   user-select: none;
   transition:
     opacity 0.32s ease,
     visibility 0s 0.32s;
   font:
-    500 15px/1.35 system-ui,
+    500 15px/1.35 Inter,
+    system-ui,
     sans-serif;
   letter-spacing: normal;
 }
@@ -23,53 +23,138 @@
   visibility: hidden;
   pointer-events: none;
 }
-#stage #liftView,
-#liftView > div,
-#stage #liftView svg {
-  display: block;
+/* Al terminar el vuelo se funde cada lámina por su cuenta. */
+#stage.ready #splash.melting {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+#splash #modelSky {
   position: absolute;
   inset: 0;
-  overflow: visible;
-  pointer-events: none;
-  width: 100%;
-  height: 100%;
+  background: linear-gradient(#0a2740 0%, #1f5a86 30%, #7fb0d0 58%, #dcebf4 80%, #f3f8fb 100%);
 }
-#splash .liftLogo,
-#splash .liftFoot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+#splash #modelWord {
   position: absolute;
+  top: 8.5%;
+  left: 50%;
+  width: min(61cqw, 112cqh);
+  height: min(12.4cqw, 22.8cqh);
+  translate: -50%;
+  transform: skewX(-7deg);
+  color: #fff;
+}
+
+@container (aspect-ratio < 1.1) {
+  #splash #modelWord {
+    top: 14%;
+    width: min(83cqw, 60cqh);
+    height: min(19.5cqw, 14.1cqh);
+  }
+}
+
+/* La maqueta. Las unidades son de papel, cuatro metros por píxel, y la
+   cámara de carga las lleva a la pantalla con una sola matriz. */
+#splash :is(#modelTable, #modelSpin) {
+  position: absolute;
+  top: 0;
   left: 0;
-  right: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
 }
-#splash .liftLogo {
-  top: max(12%, calc(env(safe-area-inset-top) + 22px));
-  transform: translateY(-50%);
-  font-size: clamp(29px, min(6.6cqh, 11.3cqw), 76px);
+#splash #modelSpin canvas {
+  position: absolute;
+  display: block;
+  max-width: none;
+  will-change: transform, opacity;
 }
-#stage .liftLogo svg {
-  width: 3.85em;
-  height: 0.77em;
+
+/* La mesa sobre la que se monta. */
+#splash #modelFloor {
+  position: absolute;
+  inset: -980px auto auto -980px;
+  width: 1960px;
+  height: 1960px;
+  opacity: 0;
+  background: radial-gradient(closest-side, #0d2f4ab8 62%, #1c4a6c70 74%, #2f678f2b 86%, transparent);
 }
-#splash .liftFoot {
-  bottom: max(7%, calc(env(safe-area-inset-bottom) + 4px));
-  flex-direction: column;
-  color: #39536b;
-  font-size: clamp(13px, 1.75cqh, 18px);
+#splash #modelMark {
+  position: absolute;
+  top: max(clamp(14px, 2.1cqh, 42px), env(safe-area-inset-top));
+  left: max(clamp(20px, 4.2cqw, 118px), env(safe-area-inset-left));
+  width: clamp(40px, 4cqw, 90px);
+  height: auto;
+  color: var(--naranja);
 }
-#splash .liftStage {
+
+/* La cota sube con cada lámina. */
+#splash .bootFoot {
+  position: absolute;
+  left: max(clamp(20px, 4.2cqw, 118px), env(safe-area-inset-left));
+  bottom: max(clamp(18px, 4.6cqh, 52px), calc(env(safe-area-inset-bottom) + 10px));
+}
+/* Al levantar el vuelo queda solo el aviso, en una placa como las de la pista. */
+#splash #modelHeight,
+#splash .bootFoot {
+  transition: opacity 0.35s ease;
+}
+#splash:not(.lettered) #modelHeight,
+#splash[data-phase='ready'] #modelHeight,
+#splash.melting .bootFoot {
+  opacity: 0;
+}
+#splash[data-phase='ready'] .bootStage {
+  width: max-content;
+  padding: 0 18px;
+  color: #fff;
+  background: linear-gradient(#0b2a44, #0b2a44) center / 100% 100%;
+  transform: skewX(-9deg);
+}
+#splash[data-phase='ready'] .bootStage > * {
+  transform: skewX(9deg);
+}
+#splash #modelHeight {
+  display: flex;
+  gap: 0.14em;
+  font:
+    italic 800 clamp(44px, min(9.4cqh, 13cqw), 104px) / 1 Barlow,
+    'Arial Narrow',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+#splash #modelHeight b {
+  /* Las cifras apoyan al 90 % de su línea. El margen deja sitio al fundido. */
+  height: 1.1em;
+  margin-bottom: -0.1em;
+  overflow: hidden;
+  font-weight: inherit;
+  mask-image: linear-gradient(transparent, #000 15%, #000 86%, transparent);
+}
+#splash #modelDrum,
+#splash #modelDrum span {
+  display: block;
+  font-style: inherit;
+  line-height: 1;
+}
+#splash #modelDrum span {
+  height: 1em;
+  padding: 0 0.06em 0 0.04em;
+}
+#splash .bootStage {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.84em;
+  gap: 0.6em;
   min-height: 44px;
+  font-size: clamp(14px, 1.8cqh, 18px);
+  font-weight: 600;
 }
 #splash #bootCount {
-  font:
-    500 0.88em/1.35 ui-monospace,
-    monospace;
-  color: #172e45;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
 }
 #splash #bootCount:empty {
   display: none;
@@ -84,7 +169,7 @@
 #stage #bootSkip {
   width: 44px;
   height: 44px;
-  margin: 0 -10px 0 -12px;
+  margin: 0 -14px 0 -6px;
 }
 #stage #splash:has(#bootSkip:not([hidden])) {
   cursor: pointer;
@@ -97,23 +182,17 @@
   font-weight: 650;
   color: white;
   padding: 0 20px;
-  background: #172e45;
-  border-radius: 22px;
+  background: #0b2a44;
+  border-radius: var(--radio, 10px);
   min-height: 44px;
 }
-#stage #splash[data-phase='error'] .liftFoot {
-  bottom: max(3%, env(safe-area-inset-bottom));
-  background: white;
-  padding: 6px;
-  text-align: center;
+#stage #splash[data-phase='error'] .bootFoot {
+  padding: 14px 18px 16px;
+  background: #f5f8fa;
+  border-radius: 14px;
 }
-@container (max-height:500px) {
-  #splash .liftFoot {
-    bottom: max(2%, env(safe-area-inset-bottom));
-  }
-  #splash .liftLogo {
-    top: 11%;
-  }
+#stage #splash[data-phase='error'] #modelHeight {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   #stage #splash {
@@ -121,7 +200,7 @@
   }
 }
 @media (scripting: none) {
-  #stage #splash .liftFoot {
+  #stage #splash .bootFoot {
     display: none;
   }
   #stage noscript {
@@ -131,6 +210,6 @@
     place-items: center;
     z-index: 12;
     background: white;
-    color: #172e45;
+    color: #0b2a44;
   }
 }
