@@ -1066,6 +1066,13 @@
     justify-content: center;
   }
 }
+/* «Juego independiente» alarga los créditos. En el ancho más estrecho
+   que se prueba, 280 px, caben en una línea sin espaciado entre letras. */
+@container (width < 300px) {
+  #stage[data-view='home'] #credits {
+    letter-spacing: 0;
+  }
+}
 @container (height <= 555px) and (width < 600px) and (aspect-ratio >= 1.1) {
   #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
     display: inline;
