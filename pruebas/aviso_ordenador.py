@@ -140,8 +140,13 @@ def main(o):
                 assert page.locator("#bootDesk").is_hidden()
                 assert page.evaluate("window.shared.url") == base + "?reto=ampriu"
             else:
-                assert page.locator("#bootDesk").is_visible()
-                assert page.locator("#bootDeskSend").is_visible()
+                # El reto puede terminar de cargar en esos 300 ms y la carga
+                # se funde con la tarjeta: se mira el estado, no si se ve.
+                assert page.evaluate(
+                    "!document.getElementById('bootDesk').hidden && "
+                    "!document.getElementById('bootDeskSend').hidden && "
+                    "document.getElementById('bootDeskText').textContent==='Se disfruta más en el ordenador.'"
+                )
             ctx.close()
         print("Compartir · envío, cancelación y cierre con «Seguir aquí».")
 
