@@ -352,11 +352,19 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
    siteWorld=position-cameraPosition;
    gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
  }`;
+  // Solo las puertas usan esta rama. Lo que pasa rozando la cámara se
+  // disuelve con un tramado fijo en pantalla: la lona no llena la imagen
+  // al rozar la puerta con la vista de los ojos.
   mat.fragmentShader =
     receiveSun +
     `
  varying vec4 tone;
  void main(){
+   float near=smoothstep(.34,.8,length(siteWorld));
+   if(near<1.){
+     float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+     if(dither>near)discard;
+   }
    vec3 cloth=daylight(tone.rgb,0.);
    gl_FragColor=vec4(cloth,tone.a);
  }`;

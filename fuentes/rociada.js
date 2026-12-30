@@ -430,6 +430,37 @@ export class Plume {
       );
     }
   }
+  // Nieve que levanta un palo de puerta al dar contra la pista, repartida a
+  // lo largo del tubo tumbado (dx, dz). La semilla sale del golpe: la misma
+  // nube en la bajada y en las repeticiones.
+  spurt(x, z, dx, dz, force, seed) {
+    if (!this.snow) return;
+    const roll = seeded(seed);
+    const n = Math.min(70, Math.round(48 * force));
+    for (let i = 0; i < n; i++) {
+      const along = roll() ** 0.7,
+        px = x + dx * along,
+        pz = z + dz * along;
+      const a = 2 * Math.PI * roll(),
+        v = (0.2 + 0.9 * roll()) * force;
+      const kind = i % 8 === 0 ? VEIL : i % 3 === 0 ? SHEET : GRAIN;
+      const lift = (0.5 + 1.6 * roll()) * force;
+      this.add(
+        px,
+        this.snow.height(px, pz) + 0.02,
+        pz,
+        Math.cos(a) * v,
+        kind === VEIL ? 0.35 * lift : lift,
+        Math.sin(a) * v,
+        [0.3 + 0.4 * roll(), 0.5 + 0.5 * roll(), 1.1 + 0.9 * roll()][kind],
+        [0.002 + 0.004 * roll() ** 2, 0.04 + 0.05 * roll(), 0.12 + 0.1 * roll()][kind],
+        [0, 0.2 + 0.25 * roll(), 0.45 + 0.5 * roll()][kind],
+        kind,
+        [1, 0.55, 0.18][kind],
+        0.45
+      );
+    }
+  }
   draw() {
     const { pool: a, data: out, count } = this;
     let q = 0;

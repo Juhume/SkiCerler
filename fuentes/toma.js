@@ -120,10 +120,17 @@ export class Take {
       if (this.sample(t).recovered !== cut) break;
       from = t;
     }
+    // Si se golpeó la puerta, seguir algo más de un segundo para ver cómo
+    // vuelve el palo. La cámara lenta se centra en el primer contacto.
+    const struck = (run.hits ?? []).filter((h) => h.gate === index && h.t >= from && h.t <= time + 0.6);
+    const hit = struck.length ? struck[0].t : null;
+    const end = hit === null ? time : Math.min(this.end, Math.max(time, struck.at(-1).t) + 1.1);
     return {
       index,
       time,
       from,
+      hit,
+      end,
       cue,
       ok,
       yaw: g.yaw,
@@ -221,6 +228,9 @@ export class Take {
     return best.to - best.from > 0.54 ? best : null;
   }
   record(s) {
+    // Los golpes contra las puertas no ocupan memoria de la toma: se
+    // comparte la lista de la bajada, que ya no cambia al terminar.
+    this.pose.hits = s.hits;
     if (s.ticks % step && !s.completed) return;
     const i = this.count++ % slots;
     const party = this.party;

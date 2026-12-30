@@ -1,4 +1,4 @@
-import { clamp, wrap, smooth } from './dem.js';
+import { clamp, mix, wrap, smooth } from './dem.js';
 import { raceTime, speedText } from './esqui.js';
 import { saveScene } from './foto.js';
 import { Take } from './toma.js';
@@ -7,6 +7,14 @@ import { Vector3 } from 'three';
 
 const $ = (id) => document.getElementById(id);
 const titles = ['Órbita', 'Seguimiento', 'Primera persona', 'Aérea', 'Cine'];
+
+// Ritmo de «Ver puerta». Frena al llegar al cruce. Si hubo golpe, frena en
+// el primer contacto, se queda lento mientras el palo cae y luego acelera.
+function gatePace(gate, t) {
+  const focus = gate.hit === null ? gate.time : Math.min(gate.time, gate.hit);
+  if (t < focus || gate.hit === null) return 0.25 + 0.75 * smooth((focus - t - 0.14) / 0.6);
+  return 0.25 + 0.35 * smooth((t - focus - 0.4) / 0.5);
+}
 
 export class Replay {
   constructor(app) {
@@ -141,7 +149,7 @@ export class Replay {
     if (!paused && !this.highlight) this.duo = false;
     const a = this.app;
     if (paused) a.audio.update(null);
-    else if (this.gate && this.time >= this.gate.time) {
+    else if (this.gate && this.time >= this.gate.end) {
       this.time = this.gate.from;
       this.cut = true;
     } else if (this.time >= this.take.end) {
@@ -248,10 +256,15 @@ export class Replay {
       const shift = lead * (outside * 0.5 - m.gap);
       const dx = shift * Math.cos(m.yaw),
         dz = shift * Math.sin(m.yaw);
+      // Tras un golpe la cámara se queda en la puerta y deja ir al esquiador.
+      const hold = m.end > m.time ? smooth((this.time - m.time) / 0.6) : 0;
+      const x = mix(s.x, m.cross.x, hold),
+        y = mix(s.y, m.cross.y, hold),
+        z = mix(s.z, m.cross.z, hold);
       r.p.set(
-        s.x + dx - distance * 0.39 * Math.sin(m.yaw),
-        s.y + distance * 0.92,
-        s.z + dz + distance * 0.39 * Math.cos(m.yaw)
+        x + dx - distance * 0.39 * Math.sin(m.yaw),
+        y + distance * 0.92,
+        z + dz + distance * 0.39 * Math.cos(m.yaw)
       );
       r.yaw = m.yaw;
       r.pitch = -1.17;
@@ -355,10 +368,10 @@ export class Replay {
     const a = this.app;
     if (this.paused && !a.dirty) return;
     const previous = this.time;
-    const end = this.gate?.time ?? (this.highlight ? this.moment.to : this.take.end);
+    const end = this.gate?.end ?? (this.highlight ? this.moment.to : this.take.end);
     if (!this.paused) {
       const speed = this.gate
-        ? 0.25 + 0.75 * smooth((end - this.time - 0.14) / 0.6)
+        ? gatePace(this.gate, this.time)
         : this.highlight
           ? 0.25 + 0.75 * smooth((Math.abs(this.time - this.moment.time) - 0.15) / 0.55)
           : this.rate;

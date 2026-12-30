@@ -16,6 +16,7 @@ import {
   Euler,
 } from 'three';
 import { clamp, mix, smooth } from './dem.js';
+import { armKnock } from './palos.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -213,6 +214,8 @@ function stakes(course, place) {
 export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
   b.reset();
   b.panels = [];
+  // Franjas de cada bandera, para que palos.js tumbe la sombra con el palo.
+  b.flags = [];
   b.sun = light.sun;
   b.effect = 3;
   if (course.route) {
@@ -260,7 +263,9 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
   for (const g of course.gates)
     for (const side of [-1, 1]) {
       const p = course.at(g.d, g.offset + side * g.r);
+      const inner = b.n;
       pole(p, 2.25, 0.057);
+      const outer = b.n;
       const o = point(p, 0, side),
         t = point(p, 2, side);
       strip(o, t, (0.043 * sz) / across, (-0.043 * sx) / across);
@@ -272,6 +277,8 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
         first = b.j;
       strip({ x: a.x + x, z: a.z + z }, { x: c.x + x, z: c.z + z }, x, z, 0.288);
       b.panels.push({ start, first, rows: (b.n - start) / 2 });
+      // Cada franja va de la base a la punta en filas de dos vértices.
+      b.flags.push({ inner: [inner, outer, 2.25], outer: [outer, start, 2], cloth: [start, b.n] });
     }
   b.done();
   return b;
@@ -358,6 +365,8 @@ function gateFabric(b, p, side, shade, phase) {
 export function markers(course) {
   const b = new Batch(14200);
   b.panels = [];
+  // Vértices de cada palo, por bandera: 2 · puerta + (lado derecho).
+  b.flags = [];
   b.effect = 4;
   if (course.route) {
     b.done();
@@ -390,22 +399,45 @@ export function markers(course) {
       b.frame(p.x, p.y, p.z, p.yaw);
       const h = finish ? 5 : 2.25,
         r = finish ? 0.19 : 0.048;
+      const inner = b.n;
+      // Los palos de las puertas pivotan en el muelle, a ras de nieve, y el
+      // tubo se curva al golpearlo. Los anillos añadidos no cambian el color.
       b.loft(
         vec(0, -0.32, 0),
         vec(0, h, 0),
-        [
-          [0, r, r, shade],
-          [0.43, r, r, shade],
-          [0.44, r, r, white],
-          [0.5, r, r, white],
-          [0.51, r, r, shade],
-          [1, r, r, shade],
-        ],
+        finish
+          ? [
+              [0, r, r, shade],
+              [0.43, r, r, shade],
+              [0.44, r, r, white],
+              [0.5, r, r, white],
+              [0.51, r, r, shade],
+              [1, r, r, shade],
+            ]
+          : [
+              [0, r, r, shade],
+              [0.1245, r, r, shade],
+              [0.3, r, r, shade],
+              [0.43, r, r, shade],
+              [0.44, r, r, white],
+              [0.5, r, r, white],
+              [0.51, r, r, shade],
+              [0.75, r, r, shade],
+              [0.88, r, r, shade],
+              [1, r, r, shade],
+            ],
         7
       );
       if (!finish) {
-        const w = 0.99 * side;
-        b.limb(vec(w, -0.52, 0), vec(w, h - 0.14, 0), 0.035, 0.035, shade, 6);
+        const w = 0.99 * side,
+          outer = b.n;
+        b.loft(
+          vec(w, -0.52, 0),
+          vec(w, h - 0.14, 0),
+          [0, 0.1977, 0.4639, 0.73, 1].map((t) => [t, 0.035, 0.035, shade]),
+          6
+        );
+        b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = { inner: [inner, outer], outer: [outer, b.n] };
         gateFabric(b, p, side, shade, gate.i * 2.39 + side);
       } else {
         b.loft(
@@ -1098,6 +1130,13 @@ export class Athlete extends Batch {
         hand.x += side * (0.035 * gesture.plant - 0.04 * gesture.twist);
         hand.y += side * 0.45 * gesture.reach;
         hand.z += side * gesture.reach + 0.11 * gesture.plant;
+      }
+      // El brazo que da contra un palo sale hacia atrás y hacia fuera.
+      const knock = armKnock(s, side);
+      if (knock) {
+        hand.x += side * 0.06 * knock;
+        hand.y += 0.08 * knock;
+        hand.z += 0.22 * knock;
       }
       const reach = hand.clone().sub(root).clampLength(0, 0.596);
       hand.copy(root).add(reach);

@@ -159,6 +159,79 @@ export class MountainAudio {
       burst(0.123, 1940, 0.22, 'bandpass', 0.52);
     } else burst(0.105, ok ? 2150 : 340, 0.24);
   }
+  // Ruido filtrado de corta duración. La forma de la envolvente la decide
+  // quien llama; el punto de partida del ruido viene del golpe, no del azar.
+  noise(t, length, hz, q, kind, pan, offset) {
+    const c = this.ctx;
+    const s = c.createBufferSource(),
+      v = c.createGain(),
+      f = c.createBiquadFilter();
+    s.buffer = this.buffer;
+    f.type = kind;
+    f.frequency.value = hz;
+    f.Q.value = q;
+    v.gain.setValueAtTime(0, t);
+    s.connect(f);
+    f.connect(v);
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      v.connect(p);
+      p.connect(this.master);
+    } else v.connect(this.master);
+    s.start(t, offset % 3, length + 0.03);
+    return v.gain;
+  }
+  // Golpe contra una puerta. El tubo de polietileno suena hueco, con dos
+  // modos de flexión; la malla da un latigazo sordo y luego aletea.
+  gate(hit, pan = 0, gain = 1) {
+    if (!this.enabled) return;
+    const t = this.ctx.currentTime;
+    const level = clamp(hit.approach / 8, 0.15, 1) * gain;
+    if (level < 0.01) return;
+    const seed = (hit.tick * 0.618034 + hit.key * 0.414214) % 1;
+    const env = (g, length, peak, attack = 0.004) => {
+      g.linearRampToValueAtTime(peak, t + attack);
+      g.exponentialRampToValueAtTime(0.0001, t + length);
+    };
+    if (hit.piece === 2) {
+      env(this.noise(t, 0.09, 1050, 0.7, 'bandpass', pan, 3 * seed), 0.09, 0.5 * level, 0.006);
+      // Aleteo de la lona: pulsos cada vez más débiles a unos 13 Hz.
+      const flutter = this.noise(t, 0.55, 1750, 1.1, 'bandpass', pan, 3 * seed + 1.3);
+      for (let i = 0; i < 7; i++) {
+        const at = t + 0.03 + i / 13,
+          peak = 0.16 * level * Math.exp(-0.42 * i);
+        flutter.linearRampToValueAtTime(peak, at + 0.012);
+        flutter.linearRampToValueAtTime(0.18 * peak, at + 0.065);
+      }
+      flutter.exponentialRampToValueAtTime(0.0001, t + 0.58);
+    } else {
+      // Cada puerta afina algo distinto: el tubo vibra entre 640 y 860 Hz.
+      const tone = 640 + 220 * ((hit.key * 0.754877) % 1);
+      const thin = hit.piece === 1 ? 1.18 : 1;
+      env(this.noise(t, 0.03, 3600, 0.9, 'bandpass', pan, 3 * seed), 0.03, 0.32 * level, 0.002);
+      env(this.noise(t, 0.2, tone * thin, 9, 'bandpass', pan, 3 * seed + 0.7), 0.2, 1.1 * level);
+      env(this.noise(t, 0.1, 2.76 * tone * thin, 9, 'bandpass', pan, 3 * seed + 1.9), 0.1, 0.5 * level);
+      // La espinillera, el brazo o el tronco: un golpe seco y grave.
+      if (hit.part < 4)
+        env(this.noise(t, 0.08, 360, 0.8, 'lowpass', pan, 3 * seed + 2.3), 0.08, 0.45 * level);
+    }
+  }
+  // Un palo tumbado da contra la nieve: golpe sordo y algo de crujido.
+  slap(speed, pan = 0, gain = 1) {
+    if (!this.enabled) return;
+    const t = this.ctx.currentTime;
+    const level = clamp(speed / 6, 0.15, 1) * gain;
+    if (level < 0.01) return;
+    const env = (g, length, peak) => {
+      g.linearRampToValueAtTime(peak, t + 0.006);
+      g.exponentialRampToValueAtTime(0.0001, t + length);
+    };
+    const seed = (speed * 7.31) % 3;
+    env(this.noise(t, 0.12, 480, 0.7, 'lowpass', pan, seed), 0.12, 0.5 * level);
+    env(this.noise(t, 0.07, 2500, 0.8, 'bandpass', pan, seed + 1), 0.07, 0.14 * level);
+    env(this.noise(t, 0.09, 700, 7, 'bandpass', pan, seed + 2), 0.09, 0.22 * level);
+  }
   // Sin crear nodos nuevos en la subida. El ruido de baja frecuencia de
   // la máquina se queda en el andén. En el vano se oyen el aire y el cable.
   chair(ride, time, rate = 1) {

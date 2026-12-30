@@ -3,6 +3,7 @@ import { STEP, SNOWS, EdgeControl, snapshot, placeSkier, simulate } from './dina
 import { LinkedTurns } from './virajes.js';
 import { apoyo, patin } from './patines.js';
 import { RideMotion, crossingSpeed } from './movimiento.js';
+import { advancePoles, strikeGates } from './golpes.js';
 
 export { STEP };
 export const PENALTY = 2;
@@ -70,6 +71,9 @@ export class SkiRun {
     this.drill = null;
     this.turns = this.freeSki ? new LinkedTurns() : null;
     this.meters = 0;
+    // Banderas que aún se mueven y golpes de la bajada, en orden.
+    this.poles = new Map();
+    this.hits = [];
     this.place(0, 0);
     this.startPush = 4;
     if (!this.freeSki) this.record();
@@ -217,6 +221,16 @@ export class SkiRun {
         this.event('finish', this.result());
       }
       return;
+    }
+    // En contrarreloj chocan pilonas, carteles y casetas, y las banderas
+    // golpeadas siguen moviéndose aunque el esquiador se recoloque.
+    advancePoles(this);
+    if (this.recovered === recovered) {
+      const contact = this.collision?.();
+      if (contact) {
+        this.recover(contact);
+        if (this.completed) return;
+      } else strikeGates(this, x, y, z);
     }
     if(this.recovered===recovered)this.season?.step(this,input);
     const sector = this.drill?.sector;

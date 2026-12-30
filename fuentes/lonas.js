@@ -132,7 +132,7 @@ function shadow(b, f, s, snow) {
 }
 
 // Conservar también una subida completa pendiente al cambiar la luz.
-function upload(buffer, start, end) {
+export function upload(buffer, start, end) {
   const range = buffer.updateRanges[0];
   if (range) {
     end = Math.max(end, range.start + range.count);
@@ -185,13 +185,18 @@ export class GateWind {
         end = f.edges.at(-1);
       first = Math.min(first, start);
       last = Math.max(last, end);
-      if (!f.rest) {
-        f.rest = gates.data.slice(7 * start, 7 * end);
+      // El golpe (palos.js) puede haber guardado ya la lona en reposo.
+      f.rest ??= gates.data.slice(7 * start, 7 * end);
+      if (!f.delta) {
         f.delta = new Float32Array(f.edges.length);
         f.nx = -Math.sin(f.p.yaw);
         f.nz = Math.cos(f.p.yaw);
       }
-      if (fade) {
+      // Una lona golpeada la dibuja palos.js, que suma esta misma racha.
+      if (f.struck) {
+        if (fade) wave(f, time, fade);
+        else f.delta.fill(0);
+      } else if (fade) {
         wave(f, time, fade);
         cloth(gates, f);
       } else gates.data.set(f.rest, 7 * start);
