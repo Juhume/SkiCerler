@@ -1,5 +1,6 @@
 import { clamp } from './dem.js';
 import { LIGHTS } from './luz.js';
+import { MenuPad, moveFocus } from './foco.js';
 const $ = (s) => document.querySelector(s);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function controls(a) {
@@ -12,6 +13,7 @@ export function controls(a) {
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   };
   let previousTap = null;
+  a.menuPad = new MenuPad(a);
   // El esquí y la cámara leen la unión de las teclas físicas y los botones
   // pulsados. Soltar un dedo no debe cancelar otro dedo ni el teclado.
   function touched(code) {
@@ -36,6 +38,7 @@ export function controls(a) {
   }
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   stage.addEventListener('pointerdown', (e) => {
+    stage.classList.remove('con-mando');
     if (e.pointerType === 'touch' && !a.touch) {
       a.touch = true;
       stage.classList.add('touch');
@@ -359,6 +362,12 @@ export function controls(a) {
       }
       if (code === 'KeyP' && a.dialog.opened === 'pause' && !e.repeat) {
         a.action('resume');
+        e.preventDefault();
+      }
+      // El giro del vestuario y la búsqueda de Temporada usan sus flechas.
+      const typing = e.target.tagName === 'INPUT' && /Left|Right/.test(code);
+      if (!e.defaultPrevented && !typing && moveFocus(a.dialog.panel, code)) {
+        stage.classList.remove('con-mando');
         e.preventDefault();
       }
       return;
