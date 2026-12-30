@@ -4,6 +4,8 @@ Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja des
 
 ## Probar la pendiente de una pista
 
+Pulsa **B** y elige una pista de Montaña libre. En **Perfil** puedes tocar el dibujo o mover el control para medir un tramo de 10 o 50 m. Pulsa **Ver tramo en el mapa** para preparar la salida. El juego espera tu confirmación.
+
 Abre el juego local, pulsa **B** y elige **Quebrantahuesos → Probar el tramo más inclinado → Esquiar el tramo**. Aparecerás 25 m antes de la pala. Con **I** puedes comparar la inclinación en el sentido de los esquís con la de la ladera. Prueba a cruzar la pendiente y luego a encarar la bajada.
 
 Tanto el juego local como la compilación web incluyen `Pendientes-Cerler.html` junto a `index.html`. Abre ese informe para comparar el terreno y la nieve en las [75 bajadas](PISTAS.md) y probar el tramo elegido. La versión publicada en la web puede ser anterior a estos cambios.

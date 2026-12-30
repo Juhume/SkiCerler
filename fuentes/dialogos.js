@@ -1,5 +1,6 @@
 import { Probador } from './probador.js';
 import { previewProfile } from './perfil_pista.js';
+import { sectionPanel } from './perfil_tramo.js';
 import { CIRCUITS } from './circuitos.js';
 import { raceTime, deltaTime, speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
@@ -444,6 +445,11 @@ export class Dialogs {
       title = 'Montaña libre';
       if (a.mountain.card) headerAction = btn('mountainCard', 'Postal', 'Image', 'cardButton');
       content = a.mountain.panel();
+    }
+    if (name === 'trailProfile') {
+      eyebrow = 'Perfil 1:1 · Pendiente sobre la nieve';
+      title = a.mountain.point.trail.name;
+      content = sectionPanel;
     }
     if (name === 'valleyCard') {
       const card = a.mountain.card;

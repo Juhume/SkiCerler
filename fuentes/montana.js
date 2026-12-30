@@ -4,6 +4,7 @@ import { mountainTraffic } from './grupo.js';
 import { MountainSnow } from './nieve_abierta.js';
 import { MountainCourse, MountainRun, boardingOptions, canBoard, BOARD_RADIUS } from './libre.js';
 import { atlas } from './atlas.js';
+import { mountSection } from './perfil_tramo.js';
 import { catalogo, grados, precision, salida, sectores, medidas } from './catalogo.js';
 import { valleyRoute, ValleyRun } from './valle.js';
 import { drawValleyCard } from './postal_valle.js';
@@ -96,7 +97,10 @@ export class Mountain {
       (this.active ? '<option value="here">Mi posición</option>' : '') +
       '<optgroup label="Estaciones y remontes">'+options+'</optgroup>'+pistes+
       '<option hidden value="pin">Punto del mapa</option></select>' +
-      '<div id="atlasInfo" aria-live="polite"></div></div>' +
+      '<div class="atlasReading"><div id="atlasInfo" aria-live="polite"></div>' +
+      '<button type="button" id="atlasProfile" data-action="mountainProfile" hidden>' +
+      '<svg viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+      '<path d="M1 3 6 6 9 6 13 12 19 14M1 16h18"/></svg>Perfil</button></div></div>' +
       '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button>' +
       '<button type="button" id="slopeToggle" data-action="mountainSlope" aria-controls="atlas" hidden></button></div>' +
       '<div class="atlasPass"><div>Remontes usados <b>' +
@@ -212,6 +216,10 @@ export class Mountain {
     $('#openStop').value = p.stop ?? (p.current ? 'here' : p.trail?'pista-'+p.trail.key:'pin');
     const status = $('#atlasInfo');
     const snow = this.course?.snow;
+    const profile = $('#atlasProfile');
+    profile.hidden = !p.trail || this.failed;
+    profile.disabled = !snow;
+    if (p.trail) profile.setAttribute('aria-label', 'Perfil de ' + p.trail.name);
     const y = snow?.height(p.x, p.z) ?? this.app.dem.base(p.x, p.z);
     const label = p.trail ? grados[p.trail.level]+' · '+p.trail.sector : p.base
       ? 'Embarque'
@@ -240,7 +248,7 @@ export class Mountain {
       const { peak, where } = p.trail.profile;
       const angle = peak.toFixed(1).replace('.', ',') + '°';
       hint = (p.from ? 'Salida 25 m antes del tramo' : distance(distancia)+' · '+Math.round(desnivel)+' m de desnivel')+
-        (note?' · '+note:'')+' · Máx. '+angle+' en 50 m';
+        (note?' · '+note:'')+' · Máx. del terreno '+angle+' en 50 m';
       put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Probar el tramo más inclinado');
       shortcut.title = 'El tramo de 50 m empieza a ' + Math.round(where) + ' m del inicio, medidos en planta.';
       if (p.segment) {
@@ -577,6 +585,17 @@ export class Mountain {
       return this.refresh();
     }
     const a = this.app;
+    if (name === 'mountainProfile' && a.dialog.opened === 'mountain' && this.point.trail && this.course) {
+      const { trail } = this.point;
+      a.dialog.showChild('trailProfile');
+      mountSection($('#sectionProfile'), this.point, this.course.snow, (segment) => {
+        this.point = this.fromTrail(trail, true, segment);
+        a.dialog.back();
+        $('#openGo').focus({ preventScroll: true });
+        if (!this.active) a.preloadStart();
+      });
+      return;
+    }
     if (name === 'mountainCard' && a.dialog.opened === 'mountain' && this.card) {
       a.dialog.showChild('valleyCard');
       drawValleyCard($('#valleyCard'), a.dem.grids[0], this.card);

@@ -10,6 +10,7 @@ import { MountainCourse, MountainRun } from '../fuentes/libre.js';
 import { Mountain } from '../fuentes/montana.js';
 import { STEP, kmh } from '../fuentes/esqui.js';
 import { crossingSpeed } from '../fuentes/movimiento.js';
+import { sectionModel } from '../fuentes/perfil_tramo.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { TrailSigns } from '../fuentes/balizas.js';
 import { Course } from '../fuentes/pista.js';
@@ -115,11 +116,19 @@ let links = 0,
   desplazados = 0,
   distanciaMax = 0;
 for (const t of trails) {
+  const profile = sectionModel(t, snow);
+  assert.ok(!/NaN|Infinity/.test(profile.path), t.name);
   for (const n of [10, 50]) {
     const puntos = completo
       ? Array.from({ length: Math.ceil(t.length - n) + 1 }, (_, i) => Math.min(i, t.length - n))
       : [0, Math.min(155, t.length - n), t.length - n];
     for (const d of puntos) {
+      // La selección del perfil y la del informe han de llevar a la misma nieve.
+      // Igual escala vertical y horizontal, inclusive en las pistas cortas.
+      const { where, first, last, grade } = profile.read(Math.ceil(d), n);
+      assert.equal(where, d);
+      const ratio = (profile.y(last) - profile.y(first)) / (profile.x(d + n) - profile.x(d));
+      assert.ok(Math.abs(grade - ratio) < 1e-10);
       const p = map.fromProfile('?pista=' + t.key + '&desde=' + d.toFixed(3) + '&tramo=' + n);
       assert.equal(p.trail, t);
       assert.equal(p.segment.span, n);

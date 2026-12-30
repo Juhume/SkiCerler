@@ -1,8 +1,13 @@
+#stage #modal:has(> .mountainSheet, #sectionProfile) {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 #stage #dialog.mountainSheet {
+  --atlas-h: calc(100cqh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --side: 255px;
   --pad: 24px;
   --gap: 24px;
-  width: min(940px, calc(100% - 32px), calc(117cqh + 125px));
+  width: min(940px, calc(100% - 32px), calc(1.17 * var(--atlas-h) + 125px));
   padding: var(--pad);
 }
 #stage #dialog.mountainSheet header {
@@ -107,6 +112,136 @@
   color: #deecf6;
   line-height: 1.28;
   font-size: 14px;
+}
+#stage .atlasReading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+#stage .atlasReading:has(#atlasProfile:not([hidden])) #atlasInfo {
+  margin-top: 0;
+}
+#stage #dialog #atlasProfile {
+  flex-shrink: 0;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 650;
+  color: #ffdb8c;
+  background: none;
+}
+#stage #atlasProfile svg {width: 18px; height: 18px}
+#stage #dialog #atlasProfile:hover {color: #fff}
+#stage #dialog:has(#sectionProfile) {
+  width: min(568px, calc(100% - 24px));
+}
+#stage #dialog:has(#sectionProfile) h2 {overflow-wrap: anywhere}
+#stage #sectionProfile {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#stage #sectionProfile :is(.sectionEnds, .sectionPick, output) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#stage #sectionProfile .sectionEnds {
+  color: #c1e7f2;
+  font-size: 13px;
+  padding: 4px 0 8px;
+}
+#stage #sectionGraph {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(34cqh, 280px);
+  touch-action: none;
+  cursor: crosshair;
+}
+#stage .sectionTravel {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 3px;
+}
+#stage #sectionProfile .sectionTravel button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 44px;
+  background: transparent;
+  color: #ffdb8c;
+  border-radius: 8px;
+}
+#stage #sectionProfile .sectionTravel button:disabled {opacity: .3}
+#stage #sectionProfile .sectionTravel button:enabled:hover {background: #d7efff12}
+#stage #sectionDistance {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--naranja);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+#stage #sectionBounds {
+  font-size: clamp(14px, 3.8cqw, 18px);
+  font-weight: 650;
+}
+#stage #sectionProfile [role=group] {
+  display: flex;
+  gap: 3px;
+}
+#stage #sectionProfile button[value] {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: 600 14px Inter, sans-serif;
+  background: #d7efff12;
+  color: #d5e4ef;
+}
+#stage #sectionProfile button[aria-pressed=true] {
+  color: var(--noche);
+  background: #d9f3ff;
+}
+#stage #sectionProfile output {
+  flex-wrap: wrap;
+  color: #d4e5ef;
+  margin-top: 10px;
+}
+#stage #sectionProfile output b {
+  color: #ffb28a;
+  font-size: clamp(18px, 5cqw, 25px);
+  letter-spacing: -.02em;
+}
+@container (width <= 400px) or (height <= 480px) {
+  #stage #dialog:has(#sectionProfile) {padding: 14px}
+  #stage #dialog:has(#sectionProfile) h2 {font-size: 26px}
+  #stage #sectionProfile button[value] {padding: 0 10px}
+  #stage #sectionProfile .primary {font-size: 21px; padding: 0 14px}
+  #stage #sectionProfile output {margin-top: 5px}
+}
+@container (height <= 445px) and (width >= 520px) {
+  #stage #dialog:has(#sectionProfile) {
+    width: min(760px, calc(100% - 24px));
+  }
+  #stage #sectionProfile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(232px, 41%);
+    column-gap: 18px;
+    align-items: center;
+  }
+  #stage .sectionEnds, #stage #sectionGraph, #stage .sectionTravel {grid-column: 1}
+  #stage .sectionPick {grid-column: 2; grid-row: 1}
+  #stage #sectionMeasure {grid-column: 2; grid-row: 2}
+  #stage #sectionChoose {grid-column: 2; grid-row: 3; margin-top: 0}
+  #stage #sectionProfile output b {font-size: 18px}
+  #stage #sectionGraph {max-height: 27cqh}
 }
 #stage #dialog #atlasHint {
   margin: 0;
@@ -284,7 +419,7 @@
     --side: 214px;
     --pad: 16px;
     --gap: 16px;
-    width: min(940px, calc(100% - 32px), calc(108cqh + 152px));
+    width: min(940px, calc(100% - 32px), calc(1.08 * var(--atlas-h) + 152px));
   }
   #stage #dialog.mountainSheet header {
     margin-bottom: 10px;
@@ -370,7 +505,7 @@
     gap: 2px;
   }
 }
-@container (height <= 620px) and (width <= 436px) {
+@container (height <= 765px) and (width < 640px) and (height > 485px) {
   #stage #dialog.mountainSheet {
     --pad: 12px;
     --gap: 10px;
@@ -379,7 +514,8 @@
     gap: 7px;
   }
   #stage #dialog.mountainSheet .atlasPaper {
-    width: min(100%, 48cqh);
+    /* Reservar sitio para el desnivel y el botón sin encoger los controles. */
+    width: min(100%, max(142px, calc(1.23 * (var(--atlas-h) - 382px))));
   }
   #stage #dialog.mountainSheet #atlasHint {
     font-size: 12px;
@@ -394,7 +530,7 @@
     --side: 202px;
     --pad: 11px;
     --gap: 13px;
-    width: min(calc(100% - 16px), calc(115cqh + 145px));
+    width: min(calc(100% - 16px), calc(1.15 * var(--atlas-h) + 145px));
     max-height: calc(100% - 14px);
   }
   #stage #dialog.mountainSheet header {
@@ -428,6 +564,41 @@
     height: 44px;
     margin-top: 4px;
   }
+}
+/* En apaisado bajo la cabecera ocupa solo la columna del mapa.
+   La salida y la selección se mantienen a la vista a la derecha. */
+@container (width >= 520px) and (height <= 405px) {
+  #stage #dialog.mountainSheet {
+    display: grid;
+    grid-template-columns: min(46%, calc(1.23 * var(--atlas-h) - 106px)) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 14px;
+    width: min(calc(100% - 14px), calc(126cqh + 260px));
+    padding: 8px 10px;
+  }
+  #stage #dialog.mountainSheet header {margin-bottom: 4px; gap: 5px}
+  #stage #dialog.mountainSheet h2 {font-size: 19px}
+  #stage .atlasLayout {display: contents}
+  #stage .atlasPaper {grid-column: 1; grid-row: 2}
+  #stage .atlasSide {grid-column: 2; grid-row: 1 / 3; gap: 3px}
+  #stage #dialog .atlasPlace label {
+    position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden;
+  }
+  #stage .atlasPass {display: flex; align-items: center; gap: 9px}
+  #stage .atlasStamps {flex: auto; margin: 0}
+  #stage .atlasPass b {margin-left: 6px}
+  #stage .atlasActions {display: flex; gap: 4px}
+  #stage #dialog .atlasActions button {margin: 0; padding: 0 10px; white-space: normal}
+  #stage #dialog .atlasActions .secondary {flex: 0 0 39%}
+  #stage #dialog .atlasActions:has(.secondary) .primary {font-size: 18px}
+  #stage #dialog .atlasActions:has(.secondary) .primary svg {display: none}
+  #stage #dialog :is(#valleyToggle, #slopeToggle) {margin: 0; min-height: 42px}
+  #stage #dialog:has(#sectionProfile) {padding: 8px 12px}
+  #stage #sectionGraph {max-height: min(27cqh, calc(100cqh - 172px - env(safe-area-inset-bottom)))}
+  #stage #sectionProfile output {margin: 0; font-size: 12px}
+  #stage #sectionProfile output b {font-size: 16px}
+  #stage #sectionBounds {font-size: 14px}
 }
 @container (width <= 436px) and (height <= 485px) {
   #stage #dialog.mountainSheet .atlasPaper {

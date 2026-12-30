@@ -8,6 +8,8 @@ Las [cotas y longitudes](datos/Pistas_3D.csv) se expresan en metros sobre el eje
 
 ## Cómo comprobar una pendiente
 
+En Montaña libre, elige una pista y abre **Perfil**. Mueve la selección al lugar que quieras y pulsa **Ver tramo en el mapa**. Las cotas del dibujo salen de la nieve de contacto del juego. La pendiente se calcula en los extremos exactos del intervalo elegido. El dibujo usa un metro de altura por cada metro en planta y la etiqueta del mapa identifica la máxima del terreno. En Quebrantahuesos, por ejemplo, el mapa indica 36,2° y los esquís pisan 36,05° en ese mismo tramo.
+
 Las compilaciones local y web generan `Pendientes-Cerler.html` junto al juego a partir de las [mediciones guardadas](datos/perfil_pistas.json). Para consultar el perfil abre ese archivo o esa ruta de la web. El juego no descarga el informe durante la partida. Los enlaces a un tramo abren el mapa directamente y esperan la confirmación de salida.
 
 En la copia local abre `Pendientes-Cerler.html`, selecciona **Tempestades**, cambia a **10 m** y sitúa el inicio en el metro **155**. El ángulo de contacto pasa de 15,76° en la 1.7 a 23,16°. El ajuste a los retornos de suelo da 23,29°. Pulsa **Probar este tramo en el juego** y confirma la salida en el mapa para empezar a esquiar 25 m antes. En el tramo 234–284 de **Quebrantahuesos** la diferencia era mucho menor. La versión actual da 36,05° y el control LiDAR, 36,04°.
@@ -166,6 +168,8 @@ node pruebas/laderas.mjs --completa
 npm run test:esquiabilidad
 python pruebas/informe_pistas.py --control-lidar --juego
 ```
+
+Para comparar la aceleración con la nieve de la 1.7 pasa `--anterior=../../Cerler-Gesto/Juego/datos/nieve_jornada.json` a `node pruebas/laderas.mjs`. La prueba utiliza las dos superficies en la misma versión del motor. El primer paso por cada tramo empieza a 36 km/h, sin impulso. El segundo empieza en la salida del mapa. En ambos se deja correr al esquiador sin guiarlo.
 
 Para comprobar la entrega web local con las rutas HTTPS simuladas y sin abrir un puerto, ejecuta las siguientes pruebas.
 

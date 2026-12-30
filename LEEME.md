@@ -46,7 +46,9 @@ En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar d
 
 Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 74 pistas, Cibollés o una de las 15 paradas. También puedes tocar un punto del mapa y pulsar **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano. El norte está arriba y la escala aparece abajo a la derecha.
 
-**Pendiente.** Al elegir una pista, la franja resaltada señala los 50 m en planta con mayor caída media. Pulsa **Probar el tramo más inclinado** y después **Esquiar el tramo**. La salida queda 25 m antes. Si el tramo comienza en los primeros 35 m basta con la salida normal. **Volver al inicio de la pista** deshace la selección.
+**Pendiente.** Al elegir una pista, la franja resaltada señala los 50 m en planta con mayor caída media del terreno. Pulsa **Probar el tramo más inclinado** y después **Esquiar el tramo**. La salida queda 25 m antes. Si el tramo comienza en los primeros 35 m basta con la salida normal. **Volver al inicio de la pista** deshace la selección.
+
+**Perfil.** Toca la curva o arrastra el control. Las flechas de la pantalla y del teclado permiten afinar la posición de metro en metro. El dibujo mantiene la misma escala en ambos ejes. Elige **10 m** o **50 m** para medir la caída sobre la nieve que pisan los esquís. Pulsa **Ver tramo en el mapa** y confirma con **Esquiar el tramo**. Si faltan 25 m para tomar impulso, sales desde el principio. Cerrar el perfil sin confirmar conserva el punto que tenías.
 
 **Lecturas.** Pulsa **I** o activa el indicador de rendimiento en los ajustes. La flecha indica si bajas o subes en tu dirección de marcha. **Ladera** muestra la máxima inclinación local estimada en grados y porcentaje. Las dos lecturas abarcan diez metros, cinco a cada lado de tu posición. Puedes cruzar una ladera muy empinada con poca pérdida de altura. Para comparar con el terreno abre `Pendientes-Cerler.html` en la copia descargada. Elige la pista y el tramo, pulsa **Probar este tramo en el juego** y confirma la salida en el mapa.
 

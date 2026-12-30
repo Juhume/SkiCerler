@@ -47,6 +47,24 @@ def comprobar_mapa_tactil(browser, url, fallos):
             {"insets": {"top": top, "bottom": bottom, "left": side, "right": side}},
         )
         p.locator("#openStop").select_option("pista-quebrantahuesos")
+        perfil = p.locator("#atlasProfile")
+        assert perfil.is_visible() and perfil.bounding_box()["height"] >= 43, (w, h)
+        assert p.locator("#openGo").evaluate("""e => {
+            const r = e.getBoundingClientRect(), d = e.closest('#dialog').getBoundingClientRect();
+            return r.top >= d.top && r.bottom <= d.bottom + 1;
+        }"""), (w, h)
+        perfil.tap()
+        assert p.locator("#sectionBounds").inner_text() == "234–284 m"
+        assert "36,05°" in p.locator("#sectionMeasure").inner_text()
+        assert p.locator("#dialog").evaluate("e => e.scrollWidth <= e.clientWidth+1"), (w, h)
+        p.locator("#sectionProfile button[value='10']").tap()
+        assert p.locator("#sectionBounds").inner_text() == "234–244 m"
+        p.get_by_role("button", name="Avanzar un metro").tap()
+        assert p.locator("#sectionBounds").inner_text() == "235–245 m"
+        p.get_by_role("button", name="Retroceder un metro").tap()
+        assert p.locator("#sectionBounds").inner_text() == "234–244 m"
+        p.locator("#dialog .close").tap()
+        assert p.evaluate("cerler.dialog.opened==='mountain' && !cerler.mountain.point.from")
         for expected in [209, 0]:
             toggle.tap()
             assert p.evaluate("cerler.mountain.point.from") == expected, (w, h, expected)
@@ -55,6 +73,8 @@ def comprobar_mapa_tactil(browser, url, fallos):
                 assert p.locator(selector).evaluate("e => e.scrollWidth <= e.clientWidth+1"), (w, h, selector)
         p.locator("#openStop").select_option("pista-infantil")
         assert toggle.is_hidden()
+        p.locator("#openStop").select_option("ampriu")
+        assert perfil.is_hidden()
     p.close()
     print(len(SCREENS), "pantallas táctiles con selección de tramo y vuelta a la salida")
 
@@ -172,6 +192,27 @@ with sync_playwright() as pw:
         assert game.locator("#openStop").input_value() == "pista-tempestades"
         assert "155–165 m" in game.locator("#atlasHint").inner_text()
         assert game.evaluate("cerler.mountain.point.from===130")
+        game.locator("#atlasProfile").click()
+        assert game.locator("#sectionBounds").inner_text() == "155–165 m"
+        assert "23,16°" in game.locator("#sectionMeasure").inner_text()
+        assert "4,3 m" in game.locator("#sectionMeasure").inner_text()
+        slider = game.locator("#sectionDistance")
+        slider.press("ArrowRight")
+        assert game.locator("#sectionBounds").inner_text() == "156–166 m"
+        slider.press("Escape")
+        assert game.evaluate("cerler.mountain.point.from===130")
+        game.locator("#atlasProfile").click()
+        game.locator("#sectionGraph").click()
+        assert slider.input_value() != "155"
+        slider.press("End")
+        assert game.get_by_role("button", name="Avanzar un metro").is_disabled()
+        slider.press("Home")
+        assert game.get_by_role("button", name="Retroceder un metro").is_disabled()
+        slider.fill("154")
+        game.get_by_role("button", name="Avanzar un metro").click()
+        game.locator("#sectionChoose").click()
+        assert game.evaluate("cerler.mountain.point.from===130 && !cerler.run")
+        assert game.evaluate("document.activeElement.id === 'openGo'")
         game.locator("#openGo").click()
         game.wait_for_function("cerler.view==='race' && cerler.mountain.active && !cerler.dialog.opened")
         assert game.evaluate("cerler.mountain.startTrail.key==='tempestades'")
