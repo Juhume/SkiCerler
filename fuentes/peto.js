@@ -3,7 +3,7 @@
 // los cantos, pero el peto se puede exponer por separado.
 import { Vector3 } from 'three';
 
-const lime = 0xb9ef35, tape = 0x9ca9b9, ink = 0x141920;
+const lime = 0xb9ef35, tape = 0x9ca9b9, ink = 0x141920, red = 0xd42a1e;
 const rad = Math.PI / 180;
 const vec = (p) => new Vector3(...p);
 const mix = (a, b, t) => a + (b - a) * t;
@@ -89,11 +89,12 @@ function panel(cut, sample, front, sign) {
       if (levels[j] > 280) rows[j][i].point.x = 0.46 * x[j] + 0.27 * (x[j - 1] + x[j + 1]);
     }
   }
-  const color = (j, i) => {
+  // Dos bandas reflectantes rodean el cuerpo. Sin tirantes: la espalda queda
+  // libre para la señal y el rótulo.
+  const color = (j) => {
     const h = levels[j];
     if (h < 7) return ink;
-    if (h >= 63 && h < 104 || h >= 173 && h < 214) return tape;
-    return h >= 214 && i >= center && i < center + stripe ? tape : lime;
+    return h >= 63 && h < 104 || h >= 173 && h < 214 ? tape : lime;
   };
   return { rows, color, forward: front !== (sign > 0) };
 }
@@ -173,7 +174,7 @@ function shoulder(cut, back, front, sign) {
       return { point, ao: 1 - 0.08 * (1 - u) };
     });
   });
-  return { rows, start, forward: sign > 0, color: (j, i) => i >= center && i < center + stripe ? tape : lime };
+  return { rows, start, forward: sign > 0, color: () => lime };
 }
 
 // El estampado se apoya en el triángulo exacto de la tela. U es la fracción
@@ -233,7 +234,7 @@ function trim(a, style, cut, back, front, strap) {
 
 // El pespunte gris mate y el pequeño vuelto de la cinta rompen el reflejo
 // justo en la costura, incluso cuando la banda atraviesa un pliegue.
-function topstitch(a, style, cut, back, front, strap) {
+function topstitch(a, style, cut, back, front) {
   const shape = style.studio ? [[0, 0.4, 0.71], [1.1, 0.93, 0.9], [2, 0.55, 1.06]]
     : [[0, 0.5, 0.71], [1.7, 0.6, 0.96]];
   const edge = pairs => edging(a, pairs, shape, tape);
@@ -245,26 +246,22 @@ function topstitch(a, style, cut, back, front, strap) {
     }
     if (style.studio) binding(a, style, rows[0].map((node, i) => [node, rows[1][i]]), 2.8);
   }
-  const start = cut.levels.indexOf(214);
-  const rows = [...back.rows.slice(start), ...strap.rows.slice(1, -1), ...front.rows.slice(start).reverse()];
-  for (const k of [cut.center, cut.center + cut.stripe]) {
-    const inner = k + (k === cut.center ? 1 : -1);
-    edge(rows.map(row => [row[k], row[inner]]));
-  }
 }
 
-// Letras de plantilla trazadas con dos bordes por pincelada. La I tiene
-// un avance menor. Se conservan puentes de tela en las contraformas.
-function stencil(a, cut, style, left, right) {
+// Rótulo de la espalda: una señal de obras, con el borde rojo y la
+// exclamación, sobre «NO SÉ FRENAR». Cada trazo se pinta con sus dos bordes
+// sobre el triángulo exacto de la tela. Las letras son de bloque, sin los
+// puentes de una plantilla, y la tilde se apoya sobre la E.
+function lettering(a, cut, style, left, right) {
   const fine = style.detail, steps = style.studio ? 7 : fine ? 3 : 1;
-  const scale = 1.17, gap = 3.6;
-  const drop = !style.bibOnly && (style.design === 'arista' || style.design === 'bruma') ? 45 : 0;
-  let base, pen;
+  const scale = 1.25, gap = 3.6;
+  const drop = !style.bibOnly && (style.design === 'arista' || style.design === 'bruma') ? 56 : 0;
+  let base, pen = 0, tint = ink;
   function paint(x, y) {
     const s = scale * (pen + x);
     const { p, normal } = onCloth(cut, s < 0 ? left : right, Math.abs(s) / 123,
       base + y * scale, fine ? 1.45 : 3.5);
-    return a.pt(p, normal, ink, 0.94, 0.027);
+    return a.pt(p, normal, tint, 0.94, 0.027);
   }
   function stroke(...rows) {
     let last;
@@ -285,8 +282,9 @@ function stencil(a, cut, style, left, right) {
       return [p, q, p + w, q];
     }));
   }
-  function loop(x, y, w, h, sign, open) {
-    const end = open ? 0 : 1;
+  // Media O cerrada: los trazos horizontales empiezan en el eje de la letra,
+  // así las dos mitades se unen sin dejar un puente de tela.
+  function loop(x, y, w, h, sign) {
     const r = Math.min(9, h / 2);
     function arc(base, dir) {
       return Array.from({ length: steps + 1 }, (_, i) => {
@@ -296,13 +294,7 @@ function stencil(a, cut, style, left, right) {
         return [cx + r * u, cy - r * v, cx + (r - 7) * u, cy - (r - 6) * v];
       });
     }
-    const p = [x + sign * end, y, x + sign * end, y + 6];
-    const q = [x + sign * end, y + h, x + sign * end, y + h - 6];
-    const start = arc(y, 1), finish = arc(y + h, -1).reverse();
-    if (open) {
-      stroke(p, ...start, [x + w, y + 11, x + w - 7, y + 11]);
-      stroke([x + w, y + h - 11, x + w - 7, y + h - 11], ...finish, q);
-    } else stroke(p, ...start, ...finish, q);
+    stroke([x, y, x, y + 6], ...arc(y, 1), ...arc(y + h, -1).reverse(), [x, y + h, x, y + h - 6]);
   }
   function round(points) {
     if (!fine) return points;
@@ -315,63 +307,81 @@ function stencil(a, cut, style, left, right) {
   }
   function letter(c) {
     switch (c) {
-      case 'I': return bar(0, 0, 8, 34);
-      case 'T':
-        bar(0, 28, 24, 6);
-        return bar(8, 0, 8, fine ? 26.4 : 28);
       case 'A':
         bar(0, 0, 6.7, 34, 7.6);
         bar(17.3, 0, 6.7, 34, -7.6);
         return bar(6, 8, 12, 6);
-      case 'H':
-        bar(0, 0, 7.5, 34);
-        bar(16.5, 0, 7.5, 34);
-        return bar(fine ? 9 : 7.5, 14, fine ? 7.5 : 9, 6);
       case 'O':
-      case 'C':
-        loop(12, 0, 12, 34, -1, false);
-        return loop(12, 0, 12, 34, 1, c === 'C');
-      case 'U':
-        for (const d of [-1, 1]) {
-          const X = t => 12 + d * t;
-          stroke(...round([[X(1), 0, X(1), 6], [X(8), 0, X(4), 6],
-            [X(12), 5, X(5), 9], [X(12), 34, X(5), 34]]));
-        }
-        break;
+        loop(12, 0, 12, 34, -1);
+        return loop(12, 0, 12, 34, 1);
       case 'N':
         bar(0, 0, 7, 34);
         bar(17, 0, 7, 34);
         return bar(16, 0, 7, 34, -15);
-      case 'K':
-        bar(0, 0, 7.5, 34);
-        bar(fine ? 9 : 7, 13, 7, 21, 8);
-        return bar(16, 0, 8, 17, -8);
+      case 'É':
+        bar(9, 37.5, 6.5, 5.5, 5);
+      // La tilde se suma a la E.
+      // Los brazos entran 1,5 unidades en el asta. Con pocos tramos el asta
+      // es una cuerda recta sobre la espalda curva y, sin solape, dejaría una
+      // rendija de tela al lado de cada brazo.
       case 'E':
         bar(0, 0, 7.5, 34);
-        for (const y of [0, 14, 28]) bar(fine ? 9 : 7.5, y, y === 14 ? 12 : 15, 6);
+        for (const y of [0, 14, 28]) bar(6, y, y === 14 ? 13.5 : 16.5, 6);
         break;
+      case 'F':
+        bar(0, 0, 7.5, 34);
+        bar(6, 28, 16.5, 6);
+        return bar(6, 14, 12.5, 6);
       case 'R':
         bar(0, 0, 7.5, 34);
-        loop(9, 13, 15, 21, 1, false);
+        loop(6, 13, 18, 21, 1);
         return bar(16, 0, 8, 16, -5);
       case 'S':
+        // Media S de un solo trazo, del remate al centro. La otra mitad es la
+        // misma girada media vuelta y empalma en el eje.
         for (let k = 0; k < 2; k++) {
           const side = points => round(k ? points.map(([x, y, u, v]) => [24 - x, 34 - y, 24 - u, 34 - v]) : points);
-          stroke(...side([[11, 34, 11, 28], [4, 34, 8, 28], [0, 30, 7, 26], [0, 22, 7, 24],
-            [3, 18, 9, 22], [12, 13, 12, 21]]));
-          stroke(...side([[13, 34, 13, 28], [20, 34, 16, 28], [24, 30, 17, 26], [24, 24, 17, 24]]));
+          stroke(...side([[24, 24, 17, 24], [24, 30, 17, 26], [20, 34, 16, 28], [12, 34, 12, 28],
+            [4, 34, 8, 28], [0, 30, 7, 26], [0, 22, 7, 24], [3, 18, 9, 22], [12, 13, 12, 21]]));
         }
     }
   }
-  const width = c => c === 'I' ? 8 : 24;
-  for (const [j, word] of ['CAUTION', 'SHIT', 'SKIER'].entries()) {
-    base = 391 - j * 53 - drop;
+  // Triángulo equilátero de 60 unidades. El borde rojo se traza lado a lado,
+  // en tramos cortos para que siga la curva de la espalda, y la exclamación
+  // queda dentro con margen bajo el vértice.
+  function warning() {
+    const side = 60, height = side * Math.sqrt(3) / 2, border = 7;
+    const k = 1 - 3 * border / height;
+    const outer = [[-side / 2, 0], [side / 2, 0], [0, height]];
+    const inner = outer.map(([x, y]) => [x * k, height / 3 + (y - height / 3) * k]);
+    const n = 2 * steps + 1;
+    tint = red;
+    for (let i = 0; i < 3; i++) {
+      const [p, q] = [outer[i], outer[(i + 1) % 3]], [r, s] = [inner[i], inner[(i + 1) % 3]];
+      stroke(...Array.from({ length: n + 1 }, (_, j) => [
+        mix(p[0], q[0], j / n), mix(p[1], q[1], j / n), mix(r[0], s[0], j / n), mix(r[1], s[1], j / n),
+      ]));
+    }
+    tint = ink;
+    const floor = inner[0][1];
+    bar(-2.7, floor + 3.4, 5.4, 4.6);
+    stroke(...[0, 1].map(t => {
+      const y = mix(floor + 10, floor + 22.5, t), w = mix(2, 3.1, t);
+      return [-w, y, w, y];
+    }));
+  }
+  const width = c => c === ' ' ? 10 : 24;
+  for (const [word, h] of [['FRENAR', 285], ['NO SÉ', 336]]) {
+    base = h - drop;
     pen = -([...word].reduce((w, c) => w + width(c) + gap, 0) - gap) / 2;
     for (const c of word) {
       letter(c);
       pen += width(c) + gap;
     }
   }
+  base = 397 - drop;
+  pen = 0;
+  warning();
 }
 
 function badge(a, cut, style, front, insignia) {
@@ -412,9 +422,9 @@ export function montarPeto(a, style, at, { insignia }) {
   for (const piece of panels) sew(a, piece);
   for (const { back, front, strap } of halves) {
     trim(a, style, cut, back, front, strap);
-    if (style.detail) topstitch(a, style, cut, back, front, strap);
+    if (style.detail) topstitch(a, style, cut, back, front);
   }
   badge(a, cut, style, halves[0].front, insignia);
-  stencil(a, cut, style, halves[0].back, halves[1].back);
+  lettering(a, cut, style, halves[0].back, halves[1].back);
   a.lod();
 }
