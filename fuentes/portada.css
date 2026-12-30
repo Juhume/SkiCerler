@@ -863,6 +863,19 @@
     font-size: 11px;
   }
 }
+/* En el teléfono el enlace de temporada está en la cabecera. El de la primera
+   vez no tiene otro sitio y se hace un hueco bajo la salida. */
+@container (aspect-ratio < 1.1) and (height >= 730px) {
+  #stage[data-view='home'] #landing:has(#firstRun:not([hidden])) {
+    --bottom-gap: max(66px, calc(env(safe-area-inset-bottom) + 58px));
+  }
+  #stage[data-view='home'] #landing #homeLinks:has(#firstRun:not([hidden])) {
+    display: flex;
+  }
+  #stage[data-view='home'] #landing #firstRun:not([hidden]) ~ #homeBest {
+    display: none;
+  }
+}
 @container (width <= 414px) {
   #stage[data-view='home'] #landing .pisteIndex span {
     display: none;
