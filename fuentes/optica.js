@@ -1,5 +1,8 @@
 import temporal from './temporal.glsl';
+import { Bloom } from './destello.js';
 import {
+  HalfFloatType,
+  UnsignedByteType,
   LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
@@ -18,7 +21,7 @@ uniform sampler2D frame;
 varying vec2 filmUV;
 vec4 sampleLight(vec2 p){
   vec3 c=texture2D(frame,p).rgb;
-  vec3 energy=c*c;
+  vec3 energy=min(c*c,vec3(40.));
   float y=dot(energy,vec3(.2126,.7152,.0722));
   return vec4(energy,1.+.125*log2(max(.003907,y)));
 }
@@ -78,15 +81,22 @@ export class Lens {
       finish: { value: 1 },
       previousWeight: { value: 0 },
       previousFrame: { value: null },
+      film: { value: 0 },
+      bloom: { value: null },
+      sunView: { value: new Vector3() },
+      sunColor: render.u.glow ?? { value: new Vector3(1, 1, 1) },
     });
     this.accumulate = pass(this.u, temporal);
     this.reduce = pass(this.u, reduce);
     this.measure = pass(this.u, meter);
+    this.bloom = new Bloom(render, this.u, pass);
     this.buffers = [0, 1].map(() => new WebGLRenderTarget(1, 1, { depthBuffer: false }));
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
   }
   reset() {
     this.releaseHistory();
+    this.bloom.dispose();
+    this.u.bloom.value = null;
     this.pyramid?.dispose();
     this.pyramid = this.u.reduction.value = this.light = null;
   }
@@ -99,9 +109,16 @@ export class Lens {
     const u = this.u;
     const w = Math.ceil(canvas.width / 4),
       h = Math.ceil(canvas.height / 4);
-    if (!this.pyramid || this.pyramid.width !== w || this.pyramid.height !== h) {
+    const type = this.render.hdr ? HalfFloatType : UnsignedByteType;
+    if (
+      !this.pyramid ||
+      this.pyramid.width !== w ||
+      this.pyramid.height !== h ||
+      this.pyramid.texture.type !== type
+    ) {
       this.reset();
       this.pyramid = new WebGLRenderTarget(w, h, {
+        type,
         generateMipmaps: true,
         minFilter: LinearMipmapLinearFilter,
         depthBuffer: false,
@@ -140,12 +157,17 @@ export class Lens {
       ) {
         this.releaseHistory();
         this.history = [0, 1].map(
-          () => new WebGLRenderTarget(canvas.width, canvas.height, { depthBuffer: false })
+          () => new WebGLRenderTarget(canvas.width, canvas.height, { type, depthBuffer: false })
         );
         u.previousWeight.value = 0;
       }
     } else if (this.history) this.releaseHistory();
     u.finish.value = state.style === 1 ? 1 : 0;
+    u.film.value = this.render.hdr ? 1 : 0;
+    if (this.render.hdr) {
+      this.bloom.resize(w, h);
+      this.bloom.aim(camera, lighting);
+    }
     // Reconstruir en el espacio de la cámara para evitar cancelaciones a
     // 2.000 m de cota. Una pausa o un corte nunca arrastran el plano anterior.
     u.reproject.value.multiplyMatrices(this.previous, camera.matrixWorld);
@@ -178,6 +200,7 @@ export class Lens {
     }
     gpu.setRenderTarget(this.pyramid);
     gpu.render(this.reduce, camera);
+    if (this.render.hdr) this.u.bloom.value = this.bloom.draw(this.pyramid, camera);
     this.u.prior.value = this.buffers[1].texture;
     gpu.setRenderTarget(this.buffers[0]);
     gpu.render(this.measure, camera);

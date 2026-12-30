@@ -98,7 +98,10 @@ float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
     float px=fwidth(across);
     float lane=abs(fract(across*.2222)-.5);
     float seam=(1.-smoothstep(.004,.028,lane))*(1.-smoothstep(.018,.09,px));
-    float joints=(.004*cos(across*1.396)-.024*seam)*lines;
+    // Las pasadas de ida y vuelta tumban el cordón en sentidos opuestos y
+    // devuelven la luz con distinta intensidad, como un césped segado.
+    float pass=mod(floor(across*.2222+.5),2.)*2.-1.;
+    float joints=(.004*cos(across*1.396)-.024*seam+.0085*pass*(1.-seam))*lines;
     // A partir de 45 m se ha desvanecido la última marca individual.
     // Las juntas entre las pasadas de la máquina aún se distinguen.
     if(d>=45.){ripple=vec2(0.);return joints;}
@@ -109,14 +112,14 @@ float grooming(vec2 p,float across,float d,float lines,out vec2 ripple){
     float phase=94.24778*u;
     float teeth=cos(phase);
     float ribs=teeth*.74+.26*(2.*teeth*teeth-1.);
-    float weight=lines*(.328+.586*broken)*(1.-.986*disturbed)*(1.-smoothstep(.009,.036,px))*(1.-smoothstep(6.,24.,d));
+    float weight=lines*(.328+.586*broken)*(1.-.986*disturbed)*(1.-smoothstep(.012,.034,px))*(1.-smoothstep(11.,45.,d));
     vec2 dx=dFdx(p),dy=dFdy(p);
     vec2 grad=vec2(dFdx(across),dFdy(across));
     float det=dx.x*dy.y-dx.y*dy.x;
     vec2 lateral=(grad.x*vec2(dy.y,-dy.x)+grad.y*vec2(-dx.y,dx.x))*sign(det);
     lateral*=inversesqrt(max(dot(lateral,lateral),1.e-19));
-    ripple=lateral*weight*.162*sin(phase)*(.82+.47*teeth);
-    float g=.036*weight*ribs+joints;
+    ripple=lateral*weight*.236*sin(phase)*(.82+.47*teeth);
+    float g=.030*weight*ribs+joints;
     // Marcas de giros anteriores en metros del terreno. Dos orientaciones,
     // distinta escala y reparto irregular para que no aparezca una trama
     // al avanzar. Los mipmaps filtran a distancia las incisiones finas.
@@ -187,6 +190,38 @@ float skiContact(vec4 ends){
     return exp(-dot(v,v)*85.)*(.44+.56*sin(t*3.14159));
 }
 
+// Cristales de hielo sueltos. Cada celda del suelo guarda una faceta con una
+// orientación fija, que sólo devuelve el sol cuando la mirada pasa por su
+// reflejo. Al avanzar se encienden y se apagan solos, sin ruido animado. El
+// tamaño de la celda sigue al del píxel para que no hiervan a lo lejos.
+uvec3 scramble(uvec3 v){
+    v=v*1664525u+1013904223u;
+    v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y;
+    v^=v>>16u;
+    v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y;
+    return v;
+}
+float crystals(vec2 p,vec3 n,vec3 h){
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    float px=sqrt(max(length(dx)*length(dy),1.e-9));
+    float level=max(0.,log2(px*1.35/.0042));
+    float base=floor(level),blend=level-base,sum=0.;
+    for(int k=0;k<2;k++){
+        float octave=base+float(k);
+        vec2 q=p/(.0042*exp2(octave));
+        vec2 cell=floor(q);
+        vec3 r=vec3(scramble(uvec3(ivec3(cell,int(octave)*7919+31))))/4294967295.;
+        vec3 s=vec3(scramble(uvec3(ivec3(cell.yx,int(octave)*104729+5))))/4294967295.;
+        vec2 away=q-cell-.5-(r.xy-.5)*.5;
+        float speck=1.-smoothstep(.10,.36,length(away));
+        vec2 tilt=sqrt(s.x)*.74*vec2(cos(TAU*s.y),sin(TAU*s.y));
+        vec3 facet=normalize(n+vec3(tilt.x,0.,tilt.y));
+        float flash=smoothstep(.9962,.9996,dot(facet,h));
+        sum+=speck*flash*(.35+1.3*r.z)*(k==0?1.-blend:blend);
+    }
+    return sum;
+}
+
 vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit,
                float piste,vec4 route,vec2 planar){
     float prepared=piste;
@@ -243,7 +278,9 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         vec3 halfVector=normalize(sun-ray);
         float halfway=max(0.,dot(perturbed,halfVector));
         float glimmer=pow(halfway,74.);
-        specular=(.025+.021*loose)*glimmer;
+        // Película de hielo de la superficie. El reflejo ancho dibuja el
+        // camino del sol y el estrecho perfila los cantos del cordón.
+        specular=(.045+.021*loose)*glimmer+.030*pow(halfway,14.);
         if(ice>0.){
             // La luz especular de una placa se desplaza al volver la cabeza.
             ice*=smoothstep(.242,.642,.56*grit+.44*broad+.13*dunes);
@@ -281,21 +318,42 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
             slab+=k*(.199*wear.z+.041*(noise2(scuff.yx*3.35)-.5));
         }
     }
-    float face=dot(perturbed,sun);
-    float scatter=pow(clamp((face+.019)/1.019,0.,1.),1.053);
-    float diffuse=mix(scatter,.46+.32*n.y,cloudiness);
-    float solar=lit*diffuse;
+    // La luz entra en la nieve y sale unos milímetros más allá. El azul llega
+    // más lejos, así que el terminador y la penumbra se enfrían antes de
+    // apagarse. Es lo que separa la nieve del yeso pintado de blanco.
+    vec3 wrap=vec3(.034,.066,.118);
+    vec3 scatter=pow(clamp((dot(perturbed,sun)+wrap)/(1.+wrap),0.,1.),vec3(1.05));
+    vec3 diffuse=mix(scatter,vec3(.46+.32*n.y),cloudiness);
+    vec3 passing=mix(vec3(lit),pow(vec3(clamp(lit,0.,1.)),vec3(1.16,1.,.80)),1.-cloudiness);
+    vec3 solar=passing*diffuse;
     float open=(.577+.423*perturbed.y)*(.245+.816*ao);
     vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-n.y)*ao;
     // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
     fill+=vec3(.012,.018,.024)*(.5+.5*perturbed.z)+vec3(.013,.025,.041)*grazing;
+    // La nieve devuelve más luz hacia delante. A contraluz la pista se
+    // enciende hacia el sol y deja legible cada surco.
+    float sunny=1.-cloudiness;
+    vec2 ahead=ray.xz*inversesqrt(max(1.e-6,dot(ray.xz,ray.xz)));
+    vec2 toSun=sun.xz*inversesqrt(max(1.e-6,dot(sun.xz,sun.xz)));
+    float forward=max(0.,dot(ahead,toSun));
+    float skim=1.-clamp(-dot(perturbed,ray),0.,1.);
+    float glow1=.46*forward*forward*forward*skim*skim*skim*smoothstep(-.05,.22,dot(perturbed,sun));
     float wind=(broad-.5)*.136+(grit-.5)*.072;
-    float albedo=.947+wind*(1.-.49*prepared)+.019*prepared+grain*nearFade+slab;
-    vec3 snowLight=albedo*(fill+sunlight*(solar+specular*lit));
+    float albedo=.925+wind*(1.-.49*prepared)+.019*prepared+grain*nearFade+slab;
+    vec3 snowLight=albedo*(fill+sunlight*solar)+sunlight*passing*(specular+sunny*glow1);
+    // Surcos, cordones y montones modulan la luz que ya llega. Sumar un tono
+    // fijo los convertía en brochazos sobre la nieve en sombra.
+    float marks=nearFade*(ribs+bank)*2.35+(broad-.5)*.085+(grit-.5)*.07+slab*.42;
+    marks*=mix(mix(.46,.78,cloudiness),1.,lit);
+    snowLight*=max(vec3(.25),1.+marks*vec3(1.05,1.,.93));
     snowLight*=vec3(1.)+ice*vec3(-.174,-.067,.044);
+    if(d<74. && detailLevel>.5 && sunny>.5 && lit>.03){
+        float seen=1.-smoothstep(26.,74.,d);
+        float flash=crystals(snowUV,perturbed,normalize(sun-ray));
+        snowLight+=sunlight*lit*seen*flash*mix(.5,mix(17.,12.,prepared),film);
+    }
     vec3 color=expose(snowLight);
-    color+=sparkle+nearFade*(ribs+bank)*vec3(1.,.965,.876);
-    color+=(broad-.5)*.052+(grit-.5)*.043+slab*.32;
+    color+=sparkle*(1.-.7*film);
     return color;
 }
 
@@ -442,10 +500,11 @@ void main(){
             }
             float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
             float canopy=foliage*mix(.091,.991,forestBlend);
-            vec3 pine=mix(vec3(.099,.179,.124),vec3(.103,.144,.143),winter);
+            vec3 pine=mix(vec3(.099,.179,.124),vec3(.128,.150,.118),winter);
             float coverage=clamp(canopy,0.,.988);
-            vec3 needles=pine*(.163+1.34*lit*clamp(cosine+.13,0.,1.)+.674*broad+.82*fleck-.34*bushes);
-            needles+=winter*lit*vec3(.22,.216,.213)*smoothstep(.63,.98,grit+.227*bushes);
+            vec3 needles=pine*(.10+1.42*lit*clamp(cosine+.13,0.,1.)+.50*broad+1.24*fleck*fleck-.34*bushes);
+            // Nieve retenida entre las copas y claros con sotobosque blanco.
+            needles+=winter*(.32+.68*lit)*vec3(.245,.262,.292)*smoothstep(.55,.93,grit+.31*(fleck-.5)+.227*bushes);
             color=mix(color,needles,coverage);
             float water=land.b*(1.-smoothstep(.014,.22,steep))*(1.-pistes);
             float ice=0.94*winter*smoothstep(1390.,2150.,wp.y);
@@ -489,5 +548,5 @@ void main(){
         }
         color=mix(color,hue,a*guiding*(descent?field.b:smoothstep(.0,.45,field.b)));
     }
-    gl_FragColor=vec4(clamp(color,0.,1.),1.);
+    gl_FragColor=vec4(emit(color),1.);
 }

@@ -230,7 +230,7 @@ export const station = `
       col+=glow*(.921-.625*veins)*gloss*lit*spot*fine*(1.-cloudiness);
     }
     float fog=clamp(coating.z*mist,0.,.675);
-    gl_FragColor=vec4(clamp(mix(col,airTint(ray),fog),0.,1.),1.);
+    gl_FragColor=vec4(emit(mix(col,airTint(ray),fog)),1.);
  }
 `;
 
@@ -284,9 +284,11 @@ export const vegetation = `
 // deportista. El último componente de la normal codifica el tipo de acabado.
 export const equipment = `
 uniform sampler2D loom;
-varying vec4 fibre;
+// En el canto de una pieza el centro del píxel cae fuera del triángulo. Sin
+// "centroid" el color se extrapola y el contorno se llena de puntos claros.
+centroid varying vec4 fibre;
 varying vec3 pattern;
-varying vec4 tone;
+centroid varying vec4 tone;
 float thread(vec2 uv) {return texture2D(grain,uv).r-.5;}
 #ifdef STUDIO
 // Paneles del estudio reflejados en la lente, herrajes y laca.
@@ -413,7 +415,7 @@ void main(){
     float lit=siteLight(p,n,facing);
     vec3 r=reflect(-eye,n);
     if(lens){
-      gl_FragColor=vec4(clamp(visor(p,r,cosine,lit),0.,1.),1.);
+      gl_FragColor=vec4(emit(visor(p,r,cosine,lit)),1.);
       return;
     }
     float rim=fifth(1.-cosine);
@@ -463,5 +465,5 @@ void main(){
     #endif
     // El reflejo rasante de las fibras suaviza el borde de mangas y muslos.
     col+=fabricWeight*(.063+.11*lit)*pow(1.-cosine,3.)*vec3(.784,.881,1.);
-    gl_FragColor=vec4(clamp(col,0.,1.),1.);
+    gl_FragColor=vec4(emit(col),1.);
 }`;

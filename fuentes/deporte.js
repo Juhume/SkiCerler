@@ -1,6 +1,7 @@
 import { RiderRig } from './articulacion.js';
 import { Athlete, markers, markerShadows, Tracks, Powder } from './esquiador.js';
 import { SnowSpray } from './polvo.js';
+import { Plume } from './rociada.js';
 import { clamp } from './dem.js';
 import { lightSkier, lightSnow } from './sombras.js';
 
@@ -20,6 +21,7 @@ export class Sports {
     this.player.castShadow = true;
     if (render.gpu) {
       lightSnow(this.powder, render.u);
+      if (!render.compact) this.plume = new Plume(render);
       this.player.enableMaterials();
       this.player.rigging = new RiderRig(this.player);
       lightSkier(this.player.mesh, render.u, true, this.player.rigging);
@@ -42,7 +44,10 @@ export class Sports {
         piece.geo.dispose();
         piece.mesh.material.dispose();
       }
-    } else if (render.objects) render.objects.add(this.player.mesh, this.ghost.mesh, this.powder.mesh);
+    } else if (render.objects) {
+      render.objects.add(this.player.mesh, this.ghost.mesh, this.powder.mesh);
+      if (this.plume) render.objects.add(this.plume.mesh);
+    }
     this.course = course;
     this.gates = markers(course);
     if (render.gpu) lightSkier(this.gates.mesh, render.u);
@@ -64,6 +69,7 @@ export class Sports {
     this.captured = false;
     this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
     this.powder.mesh.visible = false;
+    this.plume?.reset(this.course.snow, this.course.def.id);
     this.live = false;
   }
   clear() {
@@ -91,12 +97,22 @@ export class Sports {
         this.tracks.paint(run, this.player);
         this.rendering.rider(run, this.player);
       }
-      this.powder.update(this.spray.flakes, this.rig.cam);
+      if (this.plume?.active) this.plume.draw();
+      else this.powder.update(this.spray.flakes, this.rig.cam);
       this.captured = true;
       return;
     }
     this.captured = false;
     this.rendering.rider(run, gpu || chase ? this.player : null);
+    // En escritorio la nieve se integra en la GPU como nube y grano. El
+    // emisor ligero sigue sirviendo al móvil, a la CPU y a las visitas.
+    if (this.plume?.active) {
+      if (dt > 0) this.plume.step(run, Math.min(dt, 0.12), this.player.tails, this.player.tips);
+      this.plume.draw();
+      this.powder.mesh.visible = false;
+      return;
+    }
+    if (this.plume) this.plume.mesh.visible = false;
     if (dt > 0) this.spray.step(run, Math.min(dt, 0.12), this.player.tails, this.player.tips);
     if (chase || this.spray.hasTips) this.powder.update(this.spray.flakes, this.rig.cam, !chase);
     else this.powder.mesh.visible = false;

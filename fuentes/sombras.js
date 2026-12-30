@@ -28,6 +28,7 @@ export function lightUniforms(u) {
     'dome',
     'cloudiness',
     'windTime',
+    'film',
     'lightChannel',
     'detailLevel',
     'winter',
@@ -201,13 +202,16 @@ float cloudSun(vec3 p){
   float misty=humidity(q);
   return 1.-.66*smoothstep(.578,.83,misty);
 }
-// Exposición común. Mantener el contraste a media luz y comprimir las altas
-// luces sobre el blanco para conservar estrías y nieve a pleno sol.
+// Exposición común. Con destino de coma flotante se guarda la raíz de la
+// radiancia sin recortar y la película se revela al final, en contacto.glsl.
+// En 8 bits se comprimen aquí las altas luces para conservar las estrías.
+uniform float film;
 vec3 expose(vec3 radiance){
   vec3 c=sqrt(max(radiance,vec3(0.)));
   vec3 h=max(c-.843,vec3(0.));
-  return min(c,vec3(.843))+.157*(1.-exp(-h*6.36943));
+  return mix(min(c,vec3(.843))+.157*(1.-exp(-h*6.36943)),c,film);
 }
+vec3 emit(vec3 c){return clamp(c,0.,mix(1.,9.,film));}
 float square(float x){return x*x;}
 float fifth(float x){return x*x*x*x*x;}
 vec3 airTint(vec3 ray){
@@ -310,7 +314,7 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
       uniform float detailLevel;
       attribute vec4 paint,finish;
       attribute vec3 seam;
-      varying vec4 tone,fibre;
+      centroid varying vec4 tone,fibre;
       varying vec3 siteWorld,pattern;
       void main(){
         tone=paint; fibre=finish; pattern=seam;
@@ -395,7 +399,7 @@ export function lightSnow(batch, uniforms) {
       }else{
         tint=expose(skylight*1.04+sunlight*lit*(.24+.77*sun.y));
       }
-      vec3 color=pigment.rgb*min(vec3(1.),tint+sparkle);
+      vec3 color=pigment.rgb*min(vec3(mix(1.,3.,film)),tint+sparkle);
       gl_FragColor=vec4(color,pigment.a);
     }`;
 }

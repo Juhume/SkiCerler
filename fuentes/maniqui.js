@@ -129,7 +129,7 @@ class Studio {
     this.light = body.lighting.sun;
     const u = {
       ...render.u, sun:{value:this.light}, sunlight:{value:vec(1.05,0.967,0.92)},
-      skylight:{value:vec(0.224,0.295,0.403)}, cloudiness:{value:0},
+      skylight:{value:vec(0.224,0.295,0.403)}, cloudiness:{value:0}, film:{value:0},
       winter:{value:1}, detailLevel:{value:render.compact?1:2}, descent:{value:true},
       bootA:{value:new Vector4()}, bootB:{value:new Vector4()},
       shadowSpan:{value:4.6},

@@ -110,6 +110,27 @@ export class Rig {
     this.speed = 1;
     this.motion = null;
     this.skiReady = false;
+    this.jolt = 0;
+  }
+  // Golpe de la recepción y temblor del viento a gran velocidad. Tres ondas de
+  // periodo inconmensurable, función del reloj de la bajada: una pausa o una
+  // repetición encuentran siempre el mismo gesto. Los ojos compensan más que
+  // la cámara que persigue, y la vista estable lo anula por completo.
+  tremble(s, dt, chase, stable, reset) {
+    if (stable) return null;
+    if (reset) this.jolt = 0;
+    const hit = s.airborne ? 0 : clamp(s.impact || 0, 0, 1.3);
+    this.jolt = Math.max(hit > (this.lastHit || 0) + 0.04 ? hit : 0, this.jolt * Math.exp(-4.6 * dt));
+    this.lastHit = hit;
+    const rush = s.airborne ? 0 : smooth((s.speed - 17) / 20);
+    const force = (chase ? 1 : 0.62) * (0.0135 * this.jolt ** 1.5 + 0.0011 * rush + 0.0016 * Math.min(1, Math.abs(s.skid || 0)) * rush);
+    if (force < 0.00004) return null;
+    const t = s.clock || 0;
+    return {
+      pitch: force * (Math.sin(t * 57.3) + 0.6 * Math.sin(t * 91.7 + 1.3)),
+      yaw: force * 0.62 * (Math.sin(t * 49.1 + 2.1) + 0.5 * Math.sin(t * 83.9)),
+      roll: force * 0.9 * Math.sin(t * 41.7 + 0.7),
+    };
   }
   resize(w, h) {
     this.w = w;
@@ -469,7 +490,19 @@ export class Rig {
       // Reservar sitio para las colas incluso al cambiar de rasante.
       const boots = Math.atan2(pivot - this.p.y, r);
       this.pitch = Math.min(gaze, boots + (narrow ? 0.447 : 0.394));
-      this.orient((narrow ? 68 : 61) + pace * 8, -intensity * s.bank * 0.046);
+      const shake = this.tremble(s, dt, true, stable, reset);
+      if (shake) {
+        this.pitch += shake.pitch;
+        this.yaw += shake.yaw;
+      }
+      // Abrir el campo por encima de la velocidad de crucero. Los bordes de
+      // la pista pasan más deprisa sin alejar al esquiador.
+      const rush = intensity * smooth((s.speed - 15) / 21);
+      this.surge = blend(this.surge, pace * 8 + rush * (narrow ? 4 : 7.5), 3.6);
+      this.orient(
+        (narrow ? 68 : 61) + this.surge,
+        -intensity * s.bank * 0.062 + (shake?.roll ?? 0)
+      );
     } else {
       const lean = clamp((body ? 0.78 : 1) * support + 0.065 * lead, -0.48, 0.48);
       const lift = body
@@ -500,7 +533,16 @@ export class Rig {
         intensity * (body ? 0.016 * (s.fold - 0.34) : 0.15 * bump);
       this.pitch = blend(this.pitch, target, stable ? 5.8 : 9.8);
       this.headRoll = blend(this.headRoll, clamp(-s.bank * 0.164 + 0.038 * s.roll, -0.136, 0.136), 8);
-      this.orient((narrow ? 85 : 81) - intensity * 2 + pace * 8.5, this.headRoll * intensity);
+      const shake = this.tremble(s, dt, false, stable, reset);
+      if (shake) this.yaw += shake.yaw;
+      const lookPitch = this.pitch;
+      if (shake) this.pitch += shake.pitch;
+      this.orient(
+        (narrow ? 85 : 81) - intensity * 2 + pace * 8.5,
+        this.headRoll * intensity + (shake?.roll ?? 0)
+      );
+      // El temblor no entra en el filtro de la mirada.
+      this.pitch = lookPitch;
     }
   }
   project(x, y, z) {

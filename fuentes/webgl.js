@@ -1,6 +1,7 @@
 import { vapour, CloudLayer } from './nubes.js';
 import { Contact } from './contacto.js';
 import { DepthLayer } from './profundidad.js';
+import { Snowfall } from './nevada.js';
 import { SurfaceFilter } from './filtro.js';
 import { FrameBudget } from './rendimiento.js';
 import {
@@ -179,6 +180,7 @@ export class WebScene {
       screenPixel: { value: new Vector2() },
       skyVolume: { value: false },
       windTime: { value: 0 },
+      film: { value: 0 },
       style: { value: 0 },
       winter: { value: 0 },
       trail: { value: null },
@@ -237,6 +239,13 @@ export class WebScene {
     this.stats = {};
     this.batches = new TerrainBatches(this.scene, this.mat);
     this.compact = matchMedia('(pointer:coarse)').matches;
+    // La película en coma flotante duplica el ancho de banda del destino con
+    // multimuestreo. El móvil conserva el revelado de 8 bits de siempre.
+    this.floating =
+      !this.compact &&
+      this.gpu.extensions.has('EXT_color_buffer_float') &&
+      new URLSearchParams(globalThis.location?.search).get('hdr') !== '0';
+    this.hdr = false;
   }
   materialMaps(maps) {
     const tile = (image) => {
@@ -277,6 +286,8 @@ export class WebScene {
     this.characterShadows = new CharacterShadows(this);
     this.contact = new Contact(this);
     this.cloudLayer = new CloudLayer(this, solar, this.sky.material.vertexShader);
+    this.snowfall = new Snowfall(this);
+    this.scene.add(this.snowfall.mesh);
     this.reflectionMaps();
   }
   reflectionMaps() {
@@ -427,6 +438,7 @@ export class WebScene {
       lens.reduce,
       lens.measure,
       lens.accumulate,
+      ...lens.bloom.scenes,
     ])
       scene?.traverse(({ geometry }) => {
         if (geometry) resources.add(geometry);
@@ -765,6 +777,7 @@ export class WebScene {
     this.wakeLayer.show(state.wake?.scene);
     this.crossingLayer.show(state.crossing?.scene);
     this.riderLayer.show(state.skiing && this.objects);
+    this.snowfall.update(camera, state);
     this.cloudLayer.render(this, camera, state);
     this.contact.begin(camera, state);
     this.gpu.clear();

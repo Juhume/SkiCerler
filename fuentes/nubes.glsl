@@ -97,6 +97,9 @@ void main() {
     }
     float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+phaseSky);
     vec4 now=cumulus(ray,offset,nearD,farD);
+    // Con la cámara a la altura de la capa el rayo rasante la recorre entera.
+    // Disolverla hacia el horizonte evita un corte recto en el cielo.
+    now*=mix(1.,smoothstep(.017,.19,ray.y),smoothstep(base-620.,base+40.,cameraPosition.y));
     float agreement=1.-smoothstep(.22,.74,abs(old.a-now.a));
     gl_FragColor=mix(now,old,weight*agreement);
 }

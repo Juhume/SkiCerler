@@ -1,5 +1,6 @@
 import {
   DepthTexture,
+  HalfFloatType,
   Mesh,
   NearestFilter,
   PlaneGeometry,
@@ -66,7 +67,17 @@ export class Contact {
     // El lienzo de presentación sólo recibe un rectángulo. Reservar
     // el multimuestreo y la profundidad legible para las vistas que sí
     // los consumen, sin duplicar la reserva en el propio lienzo.
-    if (!this.buffer || this.buffer.width !== w || this.buffer.height !== h || this.active !== use) {
+    // El formato y la exposición cambian a la vez. Los materiales leen «film»
+    // para saber si pueden escribir por encima del blanco.
+    const hdr = use && r.floating;
+    r.u.film.value = hdr ? 1 : 0;
+    if (
+      !this.buffer ||
+      this.buffer.width !== w ||
+      this.buffer.height !== h ||
+      this.active !== use ||
+      r.hdr !== hdr
+    ) {
       this.buffer?.dispose();
       if (this.active) this.lens.reset();
       this.buffer = new WebGLRenderTarget(
@@ -76,6 +87,7 @@ export class Contact {
           ? {
               depthTexture: new DepthTexture(w, h),
               samples: this.samples,
+              ...(hdr && { type: HalfFloatType }),
               minFilter: NearestFilter,
               magFilter: NearestFilter,
             }
@@ -83,6 +95,7 @@ export class Contact {
       );
     }
     this.active = use;
+    r.hdr = hdr;
     const u = this.uniforms;
     u.frame.value = this.buffer.texture;
     u.rangeMap.value = this.buffer.depthTexture;
