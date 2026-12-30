@@ -29,7 +29,7 @@ Las vistas del [Mammut Haldigrat HS Bib](https://www.mammut.com/us/en/products/1
 
 ## Peto de alta visibilidad
 
-El peto es de diseño propio y parte de los chalecos de obra: escote en V, sisas, ribetes negros y dos bandas reflectantes que rodean el cuerpo. En la espalda lleva una señal de peligro sobre «NO SÉ FRENAR», en letras de bloque que siguen los pliegues. El distintivo frontal también es propio. El corte se adapta al volumen de la chaqueta.
+Las vistas de frente, espalda y en uso del [Caution Shit Skier Vest de Jerry of the Day](https://jerryoftheday.net/collections/best-sellers/products/caution-sh-t-skier) guiaron el escote en V, las sisas, los ribetes negros y las bandas reflectantes. Las letras de plantilla siguen los pliegues de la espalda. El distintivo frontal es propio. El corte se adapta al volumen de la chaqueta.
 
 ## Esquís y fijaciones
 

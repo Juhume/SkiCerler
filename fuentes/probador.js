@@ -287,7 +287,7 @@ export class Probador {
     zoom.innerHTML=this.zoom>1?this.icon.ZoomOut:this.icon.ZoomIn;
     zoom.title=this.zoom>1?'Alejar':'Acercar';
     zoom.setAttribute('aria-label',zoom.title);
-    const title=pose==='bib'?'No sé frenar':sun?glass?.name??'De serie':m?.name ?? (selected===null?'A medida':'Cerler');
+    const title=pose==='bib'?'Caution':sun?glass?.name??'De serie':m?.name ?? (selected===null?'A medida':'Cerler');
     find('.wBrand').innerHTML=pose==='bib'?'Peto':sun?(glass?'Parabrisas':'Máscara'):marca(m)+(m?.brand??(selected===null?'Combinación':'Original'));
     find('.wMark strong').textContent=title;
     find('.wMark > span').textContent=pose==='bib'?'Bandas reflectantes':sun?tint[selected]??'De tu casco':m?details[piece][coleccion.indexOf(m)]:(piece==='all'?'Esquí alpino':piezas[piece]);
