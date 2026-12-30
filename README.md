@@ -29,7 +29,7 @@ npm run serve:web -- --lan
 
 Conecta el móvil a la misma wifi y abre la dirección de la red local que imprime el servidor. Sólo se comparte la carpeta de juego compilada. El enlace de producción de arriba apunta a la última versión publicada mediante el despliegue manual.
 
-En la pantalla del remonte puedes tocar **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Puedes girar deslizando un dedo por la nieve y mirar alrededor con otro. Ajusta la sensibilidad del giro, la posición de las flechas y la cadencia en pausa. En la meta, **Ver bajada** abre cinco cámaras. Con **Cine** los planos se encadenan solos. La estrella recorre los mejores momentos, incluidos los cruces con otros esquiadores. En contrarreloj, elige una puerta y pulsa **Ver puerta** para analizar el cruce a cámara lenta y volver a practicarlo.
+Mientras se levanta la maqueta puedes tocar **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Puedes girar deslizando un dedo por la nieve y mirar alrededor con otro. Ajusta la sensibilidad del giro, la posición de las flechas y la cadencia en pausa. En la meta, **Ver bajada** abre cinco cámaras. Con **Cine** los planos se encadenan solos. La estrella recorre los mejores momentos, incluidos los cruces con otros esquiadores. En contrarreloj, elige una puerta y pulsa **Ver puerta** para analizar el cruce a cámara lenta y volver a practicarlo.
 
 La [guía de medición móvil](RENDIMIENTO_MOVIL.md) explica cómo probar la misma pista en el teléfono y descargar los datos. El diagnóstico sólo aparece al pedirlo en la dirección.
 

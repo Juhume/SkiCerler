@@ -8,3 +8,9 @@
 - Los codos y los bastones comparten el límite de la muñeca (`plantPole`). Al tocar brazos, pasar `pruebas/gesto.mjs`: un codo mal puesto hace saltar la punta.
 - Un cuadrado orientado al movimiento debe girar en sentido antihorario o la GPU lo descarta sin avisar.
 - En móvil (`render.compact`), calidad baja y CPU se conservan las rutas ligeras. No sustituirlas al añadir efectos de escritorio.
+- La nieve en el aire se pide con `sports.ground()` y `sports.dust()`, que eligen entre rociada y nube ligera. No llamar a `polvo.js` ni a `rociada.js` directamente.
+- `snowfall.update` va antes que `spindrift.update`: la ventisca mira si la nevada está visible para no duplicar copos.
+- `selectCourse` es asíncrono, porque en la web descarga la nieve de la pista. Esperarlo antes de leer `app.course`.
+- `servir.mjs` comprime `index.html` al arrancar. Reiniciarlo tras cada compilación o se prueba la versión vieja.
+- Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
+- Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.

@@ -442,3 +442,18 @@ Revisión de la interfaz posterior a la 1.7.0. La portada, Jornada y Travesía h
 | Controles | Un capítulo por situación, abierto por el modo en el que se está. | Una lista única de cuarenta filas o una página por dispositivo. |
 | Flechas y mando en los menús | Mover el foco al control más cercano en la dirección pedida. Con mando, aceptar y volver actúan al soltar para que el botón no llegue a la nieve como un salto. | Recorrer los botones en orden de tabulación o dibujar un puntero. |
 | Color de acción | Un naranja y tinta oscura encima, con contraste de 6:1. El verde y el salmón se reservan para ganar y perder tiempo. | Texto blanco sobre naranja, que se quedaba por debajo de 4,5:1, o un color por modo. |
+
+## El móvil dentro de la misma interfaz
+
+El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se conservan los gestos, la repetición y las descargas del primero con el aspecto del segundo.
+
+| Decisión | Elección y motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Aspecto en el teléfono | El mismo de escritorio, con reglas propias solo para el espacio. Se retiró el bloque de estilos móviles que venía del diseño anterior. | Mantener dos diseños y elegir uno según la pantalla. |
+| Pausa y meta en apaisado | Hoja de dos columnas. En 390 px de alto, una sola columna escondía la mitad de las acciones. | Reducir la letra o repartir las acciones en pestañas. |
+| Botón «Esquiar» en los ajustes | Fijo abajo mientras se desplazan las opciones. | Obligar a recorrer la hoja entera para salir. |
+| Repetición | Una barra inferior con las placas del marcador. Las acciones que no dependen del instante, volver y guardar foto, quedan arriba. | Conservar los paneles de cristal o enseñar todos los controles sobre la imagen. |
+| Ver una puerta | El botón nombra la puerta elegida. Es la misma que se va a practicar. | Un segundo selector o abrir siempre la que más tiempo costó. |
+| Nieve en la repetición | La cortina se reconstruye con 34 muestras al saltar a otro instante, porque tarda más en caer que la nube ligera, que usa 14. | Guardar las partículas con la bajada o empezar cada salto sin nieve en el aire. |
+| Nevada y ventisca | Conviven. Si la nevada de escritorio está dibujando copos, la ventisca solo mueve los granos a ras de pista. En el móvil la ventisca pone también los copos. | Quitar una de las dos o sumar los copos de ambas. |
+| Marcas | Las de la física actual se guardan aparte. Las anteriores se siguen viendo como física anterior. | Mezclar los tiempos o borrar los antiguos. |

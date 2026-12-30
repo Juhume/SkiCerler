@@ -13,8 +13,18 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 - **Pista.** El cordón de la pisadora se distingue desde más lejos.
 - **Cubierto.** Con este cielo nieva.
 - **Cámara.** El campo se abre a gran velocidad y la recepción de un salto se nota. La vista estable queda igual.
+- **Interfaz.** Marcador, pausa, meta y mapa comparten las mismas placas. La hoja de pausa deja la bajada a la vista.
 
-En el móvil y en calidad baja se mantiene la imagen anterior. [Decisiones y alternativas](DECISIONES.md#nieve-en-el-aire-y-golpe-de-la-recepción)
+En el móvil y en calidad baja siguen la luz, el cielo cubierto y la nieve del giro más ligeros.
+
+**Vuelve a ver tu bajada.** Al terminar cualquiera de las cuatro pistas pulsa **Ver bajada**.
+
+- **Repetición.** Los últimos tres minutos desde cinco cámaras. La estrella salta a los mejores momentos y **Ver puerta** enseña un cruce a cámara lenta.
+- **Desde el móvil.** Un dedo gira, impulsa y frena. Otro mira alrededor. **Salida rápida** te deja en la nieve sin pasar por la portada.
+- **Cadencia.** Automática busca un ritmo estable de hasta 60 FPS. También puedes fijar 30 para ahorrar batería o la frecuencia nativa de la pantalla.
+- **Descarga.** En la web, la nieve de cada pista llega al elegirla.
+
+[Nieve y cámara](DECISIONES.md#nieve-en-el-aire-y-golpe-de-la-recepción) · [Interfaz](DECISIONES.md#una-sola-interfaz-de-juego) · [Móvil y repetición](DECISIONES.md#el-móvil-dentro-de-la-misma-interfaz) · [Medir en el teléfono](RENDIMIENTO_MOVIL.md)
 
 ## v1.7.0
 
