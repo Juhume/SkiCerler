@@ -491,6 +491,23 @@ function plantPole(elbow, hand, direction, floor = -Infinity) {
   return direction.add(hand);
 }
 
+// Apartar el bastón de un muslo que sube. Se busca dónde pasan más cerca los
+// dos ejes y la vara se abre desde el puño, siempre hacia fuera, lo justo para
+// dejar sitio a la tela.
+function skirtLimb(hand, pole, a, b, out, radius) {
+  const limb = b.clone().sub(a),
+    gap = hand.clone().sub(a);
+  const pp = pole.lengthSq(),
+    ll = limb.lengthSq(),
+    pl = pole.dot(limb),
+    lg = limb.dot(gap);
+  const t = clamp((pl * lg - ll * pole.dot(gap)) / Math.max(1e-6, pp * ll - pl * pl), 0.1, 1);
+  gap.addScaledVector(pole, t).addScaledVector(limb, -clamp((lg + t * pl) / ll, 0, 1));
+  const aside = gap.dot(out);
+  const needed = Math.sqrt(Math.max(0, radius ** 2 - gap.lengthSq() + aside ** 2)) - aside;
+  if (needed > 0 && aside > 0) pole.addScaledVector(out, needed / t);
+}
+
 // La sección, los colores y los índices de cada tabla son fijos. Guardar
 // sus cotas locales una vez, antes de aplicar el canto y la flexión de
 // este instante. La suela y la decoración se deforman con la misma curva.
@@ -962,22 +979,40 @@ export class Athlete extends Batch {
     const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
     const flight = smooth((s.bootRise ?? 0) / 0.12),
       spread = s.spread ?? 0;
-    const flex = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
+    const seat = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
+    // Lo que se ve es más bajo que lo que se simula. En cuanto los esquís
+    // corren, la cadera baja y se queda detrás de los pies. Hacerlo al
+    // dibujar deja intactas la física, las marcas y las repeticiones viejas.
+    // Un salto en parado sube y baja sin avanzar: no cuenta como marcha.
+    const pace = (s.airborne ? s.forward : undefined) ?? s.speed ?? 0;
+    const ride = smooth((pace - 0.5) / 4.2) * (1 - 0.55 * swing);
+    const flex = seat + ride * (0.33 - 0.09 * seat);
+    const fold = s.fold ?? 0.33 + 0.53 * seat + 0.24 * swing * push;
+    // Las marcas guardadas no apuntan el recogido. Se reconoce por el tronco.
+    const glide = smooth((pace - 1.5) / 7) * (1 - swing);
+    const tucked = (s.tuck ?? smooth((fold - 0.88) / 0.15)) * glide * (1 - 0.55 * smooth(Math.abs(bank) / 0.85));
+    // Ni en línea recta se va quieto: el peso pasa de un pie a otro y las
+    // rodillas ceden, un par de centímetros. El reloj de la bajada repite el
+    // mismo gesto en pausa y en la repetición.
+    const clock = s.clock ?? 0,
+      alive = glide * (1 - 0.45 * tucked) * (1 - smooth(Math.abs(bank) / 0.5));
+    const sway = alive * (0.015 * Math.sin(1.7 * clock) + 0.008 * Math.sin(2.9 * clock + 1)),
+      give = alive * (0.009 * Math.sin(2.3 * clock + 0.6) + 0.005 * Math.sin(4.7 * clock));
     const lean = s.balance ?? clamp(0.593 * Math.sin(bank) + 0.21 * pressure + (gesture?.shift ?? 0), -0.54, 0.54);
     const hip = vec(
-      lean,
-      1.019 - 0.25 * flex - 0.118 * Math.abs(lean) + (gesture?.rise ?? 0),
-      0.04 + 0.205 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
+      lean + sway,
+      1.019 - give - 0.262 * flex - 0.045 * tucked - 0.118 * Math.abs(lean) + (gesture?.rise ?? 0),
+      0.04 + 0.215 * flex + 0.03 * tucked + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
     );
     const counter = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
     const lowerTwist = mix(angle, counter, 0.54);
     const twist = counter + (gesture?.twist ?? 0);
     const pelvis = vec(Math.cos(lowerTwist), -0.21 * bank, Math.sin(lowerTwist)).normalize();
-    const incline = s.fold ?? 0.33 + 0.53 * flex + 0.24 * swing * push;
+    const incline = Math.min(fold + ride * (0.17 - 0.12 * smooth(Math.abs(bank) / 0.7) + 0.02 * tucked), 1.3);
     // El tronco acompaña un tercio de la inclinación de las piernas. El resto
     // se reparte en la cadera, que es lo que mantiene el canto cargado.
     const along = vec(
-      0.25 * bank + Math.sin(twist) * Math.sin(incline),
+      0.25 * bank - 1.4 * sway + Math.sin(twist) * Math.sin(incline),
       Math.cos(incline),
       -Math.cos(twist) * Math.sin(incline)
     ).normalize();
@@ -995,23 +1030,24 @@ export class Athlete extends Batch {
     key[0].copy(hip);
     key[1].copy(shoulder);
     const headTurn = s.gaze ?? twist;
-    const glide = smooth(((s.speed ?? 0) - 1.5) / 7) * (1 - swing);
-    // Las marcas guardadas no apuntan el recogido. Se reconoce por el tronco.
-    const tucked = (s.tuck ?? smooth((incline - 0.88) / 0.15)) * glide * (1 - 0.55 * smooth(Math.abs(bank) / 0.85));
-    // El reloj de la bajada repite el mismo gesto en pausa y en la repetición.
-    const clock = s.clock ?? 0,
-      settle = 0.011 * glide * (1 - 0.7 * tucked);
-    const neck = 0.112 + 0.045 * flex;
+    const settle = 0.011 * glide * (1 - 0.7 * tucked);
+    const neck = 0.112 + 0.045 * flex + 0.045 * tucked;
+    // Rodillas sobre las puntas y separadas, cada una siguiendo su esquí.
+    // En cuña se cierran y en el giro van las dos hacia dentro de la curva.
+    const open = ride * (0.19 - 0.07 * smooth(Math.abs(bank) / 0.7)) * (1 - smooth(s.wedge / 0.12));
     key[2]
       .copy(shoulder)
-      .add(vec(0.014 * bank + neck * Math.sin(headTurn), 0.215, -neck * Math.cos(headTurn)));
+      .add(vec(0.014 * bank + neck * Math.sin(headTurn), 0.215 - 0.05 * tucked, -neck * Math.cos(headTurn)));
+    // En el giro el tronco se levanta un poco, pero las manos siguen juntas.
+    const held = smooth((s.tuck ?? tucked) * glide);
+    const belly = along.clone().cross(cross);
     for (const side of [-1, 1]) {
       const k = side < 0 ? 3 : 10,
         inside = clamp(0.5 + 1.6 * side * pressure, 0, 1);
       const ankle = key[k];
       const upper = hip.clone().addScaledVector(pelvis, side * 0.098);
       const kneeYaw = angle - side * s.wedge + 0.33 * turn;
-      const bend = vec(Math.sin(kneeYaw) + 0.2 * turn, 0, -Math.cos(kneeYaw));
+      const bend = vec(Math.sin(kneeYaw) + (0.2 + 0.18 * ride) * turn + side * open, 0, -Math.cos(kneeYaw));
       const knee = joint(ankle, upper, bend, 0.447, 0.461);
       key[k + 1].copy(knee);
       if (fullBody) {
@@ -1031,26 +1067,25 @@ export class Athlete extends Batch {
           side *
             (0.272 +
               mix(0.11, 0.02, inside) * Math.abs(bank) -
-              0.07 * flex -
-              0.17 * tucked -
+              0.07 * seat -
               0.16 * swing +
               0.07 * flight +
               0.17 * spread) -
           0.05 * turn +
           0.6 * drift,
-        // Las piernas absorben el terreno y las manos se quedan a su altura.
-        0.585 +
-          0.55 * hip.y +
-          0.03 * flex +
+        // Las piernas absorben el terreno y las manos se quedan a su altura,
+        // por debajo del hombro. En recogido suben hasta la barbilla.
+        mix(0.585 + 0.55 * hip.y, 0.17 + 0.25 * hip.y + 0.55 * shoulder.y, ride) +
+          0.03 * seat +
           mix(0.06, -0.05, inside) * Math.abs(bank) -
-          plant * 0.085 +
+          plant * 0.045 +
           0.045 * reachAhead +
           0.06 * flight -
           0.03 * spread +
           drift,
         shoulder.z -
-          0.318 +
-          0.02 * tucked -
+          0.318 -
+          0.045 * ride -
           reachForward +
           plant * 0.045 -
           0.1 * reachAhead +
@@ -1070,33 +1105,46 @@ export class Athlete extends Batch {
       // retraso a las piernas al despegar y amortiguar la recepción.
       // Con el pecho a la altura de las manos los codos salen hacia fuera.
       // Si bajan, el antebrazo se alinea con el bastón y la muñeca no gira tanto.
-      const drop = smooth((root.y - hand.y) / 0.24),
-        wing = mix(0.3, 0.9, smooth(Math.abs(bank) / 0.45));
-      const elbow = joint(
-        root,
-        hand,
-        vec(
-          side * (1 + 0.3 * swing),
-          mix(mix(0.7, -0.62, drop), wing, tucked) + 0.2 * spread + 0.4 * swing,
-          0.42 - 0.38 * tucked + 0.5 * swing
-        ),
-        0.306,
-        0.3
+      const drop = smooth((root.y - hand.y) / 0.24);
+      const hint = vec(
+        side * (1 + 0.3 * swing),
+        mix(0.7, -0.62, drop) + 0.2 * spread + 0.4 * swing,
+        0.42 + 0.5 * swing
       );
-      if (fullBody) this.outfit.sleeve(this, side, root, elbow);
+      let elbow = joint(root, hand, hint, 0.306, 0.3);
       // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
       const width =
         side *
-        (0.19 + 0.17 * glide + 0.07 * Math.abs(bank) - 0.2 * tucked - 0.1 * plant + 0.064 * spread);
+        (0.19 + 0.09 * glide + 0.07 * Math.abs(bank) - 0.1 * plant + 0.064 * spread);
       let clearance = s.planted ? 0 : mix(
-        0.15 + 0.17 * glide + 0.34 * tucked + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
+        0.15 + 0.17 * glide + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
         -0.006,
         Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
       if (gesture) clearance = mix(clearance, 0.008, gesture.plant);
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
-      const tip = plantPole(elbow,hand,
-        vec(width,-vertical,Math.sqrt(Math.max(.01,1.24**2-width**2-vertical**2))),-.006);
+      const shaft = vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2)));
+      let tip = plantPole(elbow, hand, shaft, -0.006);
+      if (held) {
+        // El recogido se monta sobre la postura abierta ya resuelta y se mide
+        // desde el tronco, así acompaña al cuerpo también al girar. Las manos
+        // van bajo la barbilla. El bastón entra por la cara interior del brazo,
+        // sale por la axila y rodea por fuera las costillas y la cadera.
+        const pole = tip.clone().sub(hand);
+        const grip = shoulder
+          .clone()
+          .addScaledVector(along, 0.42)
+          .addScaledVector(belly, 0.1)
+          .addScaledVector(cross, 0.12 * side);
+        hand.lerp(grip, held).sub(root).clampLength(0, 0.596).add(root);
+        hint.lerp(vec(0, -1, 0).addScaledVector(cross, 1.6 * side), smooth((held - 0.3) / 0.7));
+        elbow = joint(root, hand, hint, 0.306, 0.3);
+        pole.lerp(along.clone().multiplyScalar(-1.2).addScaledVector(belly, -0.05).addScaledVector(cross, 0.324 * side), held);
+        pole.y += 0.9 * held * (1 - held);
+        skirtLimb(hand, pole, knee, upper, cross.clone().multiplyScalar(side), 0.13 * smooth(held / 0.3));
+        tip = pole.setLength(1.24).add(hand);
+      }
+      if (fullBody) this.outfit.sleeve(this, side, root, elbow);
       key[k + 2].copy(elbow);
       key[k + 3].copy(hand);
       key[k + 4].copy(tip);

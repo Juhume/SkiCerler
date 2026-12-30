@@ -174,7 +174,7 @@ assert(widths.get('WebGL')[0]>widths.get('CPU')[0]);
 const b=new Athlete(false,true);
 b.anticipate=true;b.enableMaterials();b.rigging=new RiderRig(b);
 const local = new Vector3(),rim=new Vector3(),axis=new Vector3(),mat=new Matrix4();
-let maxError=0,minAngle=90,cases=0;
+let maxError=0,minAngle=90,tuckAngle=90,cases=0;
 const scenarios=[
  [0,1,0,i=>({tuck:i<142,brake:i>=142&&i<167})],
  [18,13,9,i=>({jump:i>=36&&i<102,steer:i>=102&&i<175?1:0})],
@@ -205,12 +205,16 @@ for (const [speed,pitch,roll,inputs] of scenarios) {
      maxError=Math.max(maxError,rim.sub(local).cross(axis).length());
      const k=side<0?3:10,elbow=b.joints[k+2],hand=b.joints[k+3],tip=b.joints[k+4];
      const dot=local.subVectors(elbow,hand).normalize().dot(axis.subVectors(tip,hand).normalize());
-     minAngle=Math.min(minAngle,Math.acos(Math.abs(dot))*180/Math.PI);
+     // Bajo la axila la mano afloja el puño y el bastón se acerca al antebrazo.
+     const grip=Math.acos(Math.abs(dot))*180/Math.PI;
+     if(s.tuck<.02)minAngle=Math.min(minAngle,grip);
+     else tuckAngle=Math.min(tuckAngle,grip);
      assert(Math.abs(tip.distanceTo(hand)-1.24)<1e-7);
      cases++;
    }
  }
 }
-console.log(cases+' apoyos · desviación máxima en mm y ángulo mínimo en grados',maxError*1000,minAngle);
+console.log(cases+' apoyos · desviación máxima en mm y ángulo mínimo en grados',maxError*1000,minAngle,tuckAngle);
 assert(maxError<.0002);
 assert(minAngle>54);
+assert(tuckAngle>16);
