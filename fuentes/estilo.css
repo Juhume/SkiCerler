@@ -26,9 +26,28 @@
 }
 :root {
   color-scheme: dark;
-  --hot: #ff542c;
-  --red: #f44923;
-  --ink: #122632;
+  /* Una sola paleta para todas las hojas. El naranja señala la acción y
+     siempre lleva tinta encima: 6,3:1 frente a los 3,6:1 del texto blanco. */
+  --naranja: #ff6a33;
+  --naranja-claro: #ff8a58;
+  --naranja-hondo: #d2410f;
+  --tinta: #071d30;
+  --noche: #0b2538;
+  --nieve: #f7faf8;
+  --hielo: #c3d9e6;
+  --mejora: #5fe3b0;
+  --pierde: #ff9d80;
+  --placa: #071d30e0;
+  --linea: #ffffff2b;
+  --velo: #ffffff17;
+  /* La inclinación del rótulo de Cerler, compartida por las placas del
+     cronometraje y las llamadas principales. */
+  --sesgo: -9deg;
+  --canto: 3px;
+  --radio: 10px;
+  --radio-hoja: 16px;
+  --rotulo: italic 800 1em/1 Barlow, Impact, sans-serif;
+  --salida: cubic-bezier(0.16, 0.84, 0.3, 1);
   --space: max(clamp(22px, 3.8vw, 78px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 body {
@@ -159,7 +178,7 @@ body {
   top: calc(50% - 8px);
   width: 16px;
   height: 16px;
-  background: #ff5a37;
+  background: var(--naranja);
   will-change: transform;
 }
 #gateSign {
@@ -238,8 +257,7 @@ body {
   width: 46px;
   height: auto;
 }
-#stage .tools,
-#stage #raceActions {
+#stage .tools {
   display: flex;
   gap: 9px;
 }
@@ -301,12 +319,11 @@ body {
   box-shadow: 0 3px 15px #07243720;
 }
 #stage .eyebrow,
-#stage #reading > span,
-#stage #raceInfo,
-#stage #splitTag {
+#stage #reading > span {
   font:
-    500 11px/1.2 Mono,
-    monospace;
+    560 11px/1.2 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.125em;
 }
@@ -327,20 +344,6 @@ body {
   width: 1px;
   height: 12px;
   background: #ffffff8c;
-}
-#stage .facts > div:not(:last-child):after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 7px;
-  bottom: 2px;
-  width: 1px;
-  background: #ffffff51;
-}
-#stage .facts b small {
-  font-size: 0.64em;
-  font-weight: 600;
-  letter-spacing: 0.01em;
 }
 #stage #homeProfile :is(.profileHead, .profileFoot) {
   display: flex;
@@ -372,37 +375,12 @@ body {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: #ff642f;
+  background: var(--naranja);
   box-shadow:
     0 0 0 3px #fff,
     0 0 0 7px #06192f73,
     0 1px 14px #021423bd;
   pointer-events: none;
-}
-#stage .primary {
-  background: var(--red);
-  font-size: 18px;
-  font-weight: 725;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  border-radius: 40px;
-  height: 58px;
-  padding: 0 34px;
-  gap: 18px;
-  color: white;
-  box-shadow:
-    0 5px 27px #9a351042,
-    inset 0 1px 0 #ffffff35;
-}
-#stage .primary:hover {
-  background: #ff5a2c;
-  transform: translateY(-2px);
-  box-shadow: 0 9px 30px #8e2d1542;
-}
-#stage .primary svg {
-  height: 22px;
-  width: 22px;
-  stroke-width: 2.4;
 }
 #stage #tune svg:last-of-type {
   width: 15px;
@@ -441,13 +419,14 @@ body {
 #stage .routepin b {
   border-left: 1px solid #ffffff50;
   font:
-    500 11px/1.25 Mono,
-    monospace;
+    560 11px/1.25 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #stage .routepin svg {
   width: 15px;
   height: 15px;
-  color: #ff7954;
+  color: var(--naranja-claro);
 }
 #stage .routepin:after {
   content: '';
@@ -468,7 +447,7 @@ body {
   height: 17px;
 }
 #stage #endPin:after {
-  background: var(--ink);
+  background: var(--tinta);
 }
 #stage #endPin svg {
   color: white;
@@ -530,8 +509,9 @@ body {
 }
 #stage #compass b {
   font:
-    600 9px/1 Mono,
-    monospace;
+    660 9px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #stage #compass svg {
   width: 21px;
@@ -582,29 +562,6 @@ body {
   right: calc(var(--space) + 56px);
   padding: 19px 21px;
 }
-#stage .sheet header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-#stage .sheet h2 {
-  font-size: 24px;
-  font-weight: 690;
-  letter-spacing: -0.026em;
-}
-#stage .close {
-  background: #ffffff14;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-#stage .close svg {
-  width: 17px;
-  height: 17px;
-}
-#stage .close:hover,
 #stage #placeList button:hover {
   background: #ffffff26;
 }
@@ -628,8 +585,9 @@ body {
   margin: 4px 10px 0;
   padding: 11px 0 3px;
   font:
-    500 10px Mono,
-    monospace;
+    560 10px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   color: #a7c7db;
@@ -637,8 +595,9 @@ body {
 #stage #placeList button small {
   color: #c1d3df;
   font:
-    500 11px/1.2 Mono,
-    monospace;
+    560 11px/1.2 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #stage #surfaces {
   display: grid;
@@ -669,7 +628,7 @@ body {
   background: linear-gradient(100deg, #a4cf93, #299f9f, #f7c96c, #de553c, #48283e);
 }
 #stage #surfaces button.active .piece {
-  outline: 2px solid #ff744f;
+  outline: 2px solid var(--naranja);
   outline-offset: 2px;
 }
 #stage .sheet label {
@@ -703,7 +662,7 @@ body {
   transition: transform 0.16s;
 }
 #stage .sheet input:checked {
-  background: var(--hot);
+  background: var(--naranja);
 }
 #stage .sheet input:checked:before {
   transform: translateX(14px);
@@ -817,8 +776,9 @@ body {
   bottom: 5px;
   left: 8px;
   font:
-    500 11px/1 Mono,
-    monospace;
+    560 11px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
@@ -974,7 +934,6 @@ body {
   }
 }
 @container (max-width: 860px) and (min-height: 516px) {
-  #stage #telemetry:not([hidden]) ~ :is(#firstHint, #feedback),
   #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
     top: calc(var(--top) + 173px);
   }
@@ -990,190 +949,12 @@ body {
   #stage #telemetry span:first-child {
     font-size: 12px;
   }
-  #stage #telemetry:not([hidden]) ~ #feedback,
   #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
     top: calc(var(--top) + 131px);
   }
 }
-#stage #score,
-#stage #raceActions,
-#stage #raceInfo,
-#stage #velocity,
-#stage #countdown,
-#stage #feedback,
-#stage #meter,
-#stage #firstHint,
-#stage #rideKeys,
-#stage #direction {
+#stage #rideKeys {
   position: absolute;
-}
-#stage #score {
-  left: var(--space);
-  top: var(--top);
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  padding: 11px 18px;
-  font-size: 19px;
-  gap: 14px;
-}
-#stage #gateScore {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 15px;
-  border-right: 1px solid #ffffff47;
-  font-weight: 690;
-}
-#stage #gateScore small {
-  opacity: 0.74;
-  font-weight: 550;
-  font-size: 14px;
-}
-#stage #gateScore svg {
-  color: #ff7144;
-  margin-right: 3px;
-}
-#stage #timer {
-  font:
-    500 18px/1 Mono,
-    monospace;
-  letter-spacing: -0.02em;
-}
-#stage #splitTag {
-  color: #feb499;
-  font-size: 12px;
-}
-#stage #meter {
-  top: calc(var(--top) + 22px);
-  width: 29%;
-  left: 50%;
-  transform: translateX(-50%);
-}
-#stage #progressBar {
-  height: 5px;
-  border-radius: 4px;
-  background: #10293f6b;
-  box-shadow: 0 0 0 1px #ffffff57;
-}
-#stage #progressBar i {
-  position: absolute;
-  top: -2px;
-  left: 34.69%;
-  width: 2px;
-  height: 9px;
-  display: block;
-  background: white;
-}
-#stage #progressBar i + i {
-  left: 67.42%;
-}
-#stage #progressBar b {
-  display: block;
-  height: 100%;
-  width: 100%;
-  transform-origin: left;
-  transform: scaleX(0);
-  background: #ff6337;
-  border-radius: 6px;
-  position: relative;
-}
-#stage #progressBar em {
-  position: absolute;
-  inset: 0;
-}
-#stage #progressBar em:after {
-  position: absolute;
-  left: -6px;
-  top: -3px;
-  content: '';
-  background: #ff602e;
-  box-shadow: 0 0 0 2px #fff;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-}
-#stage #raceActions {
-  right: var(--space);
-  top: var(--top);
-}
-#stage #raceInfo {
-  top: calc(var(--top) + 59px);
-  left: var(--space);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: #fff;
-  text-shadow:
-    0 1px 5px #0e233a,
-    0 1px 12px #0e233a;
-}
-#stage #nextText {
-  font:
-    650 16px/1.35 Inter,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-}
-#stage #velocity {
-  left: var(--space);
-  bottom: var(--bottom);
-  display: flex;
-  align-items: end;
-  gap: 21px;
-  text-shadow: 0 1px 7px #12243355;
-}
-#stage :is(#timer, #nextText, #pace strong, #grip) {
-  will-change: contents;
-}
-#stage :is(#progressBar b, #progressBar em, #velocityBar, .pressure i) {
-  will-change: transform;
-}
-#stage #pace {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
-#stage #balance {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 2px;
-  text-align: center;
-  font:
-    670 13px/1.1 Inter,
-    sans-serif;
-  text-shadow:
-    0 1px 4px #071b31,
-    0 1px 13px #071b31;
-}
-#stage .pressure {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  font:
-    500 11px/1 Mono,
-    monospace;
-}
-#stage .pressure span {
-  width: 40px;
-  height: 5px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: #0b294e77;
-}
-#stage .pressure i {
-  display: block;
-  height: 100%;
-  background: white;
-  transform-origin: right;
-  transform: scaleX(0.5);
-}
-#stage .sliding .pressure i {
-  background: #ff734f;
-}
-#stage .pressure span + span i {
-  transform-origin: left;
 }
 #stage #tune > span {
   display: grid;
@@ -1187,31 +968,6 @@ body {
     sans-serif;
   color: #dbe8f5;
 }
-#stage #dialog .detail {
-  font-size: 13px;
-  line-height: 1.35;
-  margin: 2px 0;
-}
-#stage #dialog .prefs summary {
-  cursor: pointer;
-  font-weight: 620;
-  padding: 7px 0;
-  font-size: 14px;
-}
-#stage #dialog .prefs {
-  margin: 0 0 7px;
-}
-@container (max-width:740px) {
-  #stage #velocity {
-    gap: 14px;
-  }
-  #stage #balance {
-    font-size: 12px;
-  }
-  #stage .pressure span {
-    width: 32px;
-  }
-}
 @container (max-width:365px) {
   #stage #tune svg:last-of-type {
     display: none;
@@ -1220,49 +976,13 @@ body {
     font-size: 10px;
   }
 }
-#stage #velocity strong {
-  font:
-    italic 800 72px/1 Barlow,
-    sans-serif;
-}
-#stage #velocity small {
-  font-weight: 690;
-  font-size: 15px;
-}
-#stage #velocityBar {
-  position: absolute;
-  width: 100%;
-  transform-origin: left;
-  transform: scaleX(0);
-  box-shadow: 0 1px 7px #12243355;
-  background: var(--hot);
-  height: 4px;
-  bottom: -2px;
-  border-radius: 3px;
-}
-#stage #countdown,
-#stage #feedback,
-#stage #firstHint,
-#stage #direction,
 #stage #notice {
   left: 50%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
   pointer-events: none;
 }
-#stage #countdown {
-  top: 41%;
-  font:
-    italic 800 clamp(66px, 13cqw, 160px)/1 Barlow,
-    sans-serif;
-  letter-spacing: -0.02em;
-  text-shadow:
-    0 6px 40px #0a21367d,
-    0 2px 6px #0a213652;
-}
-#stage #feedback,
-#stage #notice,
-#stage #firstHint {
+#stage #notice {
   top: 24%;
   background: #102638e0;
   font-size: 15px;
@@ -1271,28 +991,6 @@ body {
   padding: 11px 19px;
   border-radius: 28px;
   box-shadow: 0 4px 24px #0a1c3133;
-}
-#stage #feedback.good {
-  background: #08775fe6;
-}
-#stage #feedback.bad {
-  background: #cb431de8;
-}
-#stage #firstHint {
-  top: auto;
-  bottom: calc(var(--bottom) + 8px);
-  font-size: 14px;
-  font-weight: 520;
-}
-#stage #direction {
-  top: 34%;
-  padding: 5px;
-  border-radius: 50%;
-  background: #ff5325c9;
-}
-#stage #direction svg {
-  height: 25px;
-  width: 25px;
 }
 #stage #notice {
   position: absolute;
@@ -1343,285 +1041,10 @@ body {
 }
 #stage #rideKeys button.down,
 #stage #elevator button.down {
-  background: var(--hot);
+  color: var(--tinta);
+  background: var(--naranja);
 }
-#stage.touch #firstHint {
-  bottom: 103px;
-}
-#stage.touch #velocity {
-  left: 50%;
-  transform: translateX(-50%);
-}
-@container (max-width:900px) or (max-height:515px) {
-  #stage.touch #velocity {
-    bottom: calc(var(--bottom) + 87px);
-    left: var(--space);
-    right: var(--space);
-    justify-content: space-between;
-    transform: none;
-  }
-  #stage.touch #velocity strong {
-    font-size: 52px;
-  }
-}
-#stage #modal {
-  display: grid;
-  place-items: center;
-  z-index: 7;
-  background: #0619255e;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  touch-action: pan-y;
-}
-#stage #dialog {
-  width: min(418px, calc(100% - 34px));
-  max-height: calc(100% - 34px);
-  padding: 26px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-#stage #dialog header {
-  margin-bottom: 20px;
-}
-#stage #dialog .eyebrow {
-  font-size: 10px;
-  color: #e3edf3;
-  letter-spacing: 0.14em;
-  margin: 0 0 7px;
-  gap: 9px;
-}
-#stage #dialog :is(p, li) {
-  color: #c3d4de;
-  margin: 9px 0 12px;
-  font-size: 14px;
-  line-height: 1.51;
-}
-#stage #dialog a {
-  color: white;
-  text-underline-offset: 2px;
-}
-#stage #dialog h3 {
-  margin: 15px 0 6px;
-  font-size: 16px;
-  font-weight: 660;
-}
-#stage #dialog .primary,
-#stage #dialog .secondary {
-  width: 100%;
-  margin-top: 11px;
-  height: 49px;
-  gap: 12px;
-  font-size: 16px;
-}
-#stage #dialog .secondary {
-  border-radius: 26px;
-  background: #fff2;
-  font-weight: 610;
-}
-#stage #dialog .secondary:hover {
-  background: #fff3;
-}
-/* Cambiar de modo se confirma en una hoja separada de la pausa o la meta. */
-#stage #dialog:has(.pauseActions) header {
-  margin-bottom: 12px;
-}
-#stage #dialog .pauseActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-#stage #dialog .pauseActions button {
-  min-height: 44px;
-  height: auto;
-  padding: 6px;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.15;
-  white-space: normal;
-  text-wrap: balance;
-}
-#stage #dialog .pauseActions .primary {
-  font-size: 16px;
-  min-height: 49px;
-  background: #ff713b;
-  color: #071d30;
-}
-#stage #dialog .pauseActions :is(.primary, [data-action='home']:last-child) {
-  grid-column: 1/-1;
-}
-@container (height <= 515px) and (width >= 440px) {
-  #stage #dialog:has(.pauseActions) {
-    width: min(660px, calc(100% - 24px));
-    padding: 13px 15px;
-    max-height: calc(100% - 18px);
-  }
-  #stage #dialog .pauseActions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  #stage #dialog .pauseActions :is([data-action='mountain'], [data-action='dayReturn']) {
-    grid-column: span 2;
-  }
-}
-#stage #dialog header:has(.modeShortcut) {
-  gap: 8px;
-}
-#stage #dialog .modeShortcut {
-  margin-left: auto;
-  min-height: 40px;
-  padding: 0 9px 0 13px;
-  gap: 4px;
-  background: #fff2;
-  border-radius: 22px;
-  font-size: 14px;
-  font-weight: 650;
-}
-#stage #dialog .modeShortcut svg {
-  width: 15px;
-  color: #ffac80;
-}
-#stage #dialog .modeShortcut:hover,
-#stage #modeChoices button:hover {
-  background: #ffffff29;
-}
-#stage #dialog:has(#modeChoices) {
-  max-height: calc(100% - 18px);
-  padding: clamp(14px, 3cqh, 24px);
-}
-#stage #dialog:has(#modeChoices) header {
-  margin-bottom: 12px;
-}
-#stage #modeChoices {
-  display: grid;
-  gap: 6px;
-}
-#stage #modeChoices button {
-  justify-content: flex-start;
-  text-align: left;
-  border-radius: 12px;
-  background: #ffffff0d;
-  padding: 9px 14px;
-  gap: 13px;
-  min-height: 48px;
-}
-#stage #modeChoices button span {
-  display: grid;
-  gap: 4px;
-}
-#stage #modeChoices button small {
-  font-size: 12px;
-  color: #c3d4de;
-}
-#stage #modeChoices button svg:last-child {
-  visibility: hidden;
-  margin-left: auto;
-}
-#stage #modeChoices button[aria-pressed='true'] {
-  background: #ff773321;
-  box-shadow: inset 0 0 0 1px #ff895c;
-}
-#stage #modeChoices button[aria-pressed='true'] svg {
-  visibility: visible;
-  color: #ff9868;
-}
-#stage #dialog [data-action='switchMode'] {
-  color: #071d30;
-  background: #ff713b;
-  padding-inline: 8px;
-}
-@container (height <= 510px) and (width >= 440px) {
-  #stage #dialog:has(#modeChoices) {
-    width: min(558px, calc(100% - 20px));
-    padding-block: 10px;
-  }
-  #stage #dialog:has(#modeChoices) header {
-    margin-bottom: 8px;
-  }
-  #stage #modeChoices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #stage #modeChoices button {
-    min-height: 42px;
-    padding: 6px 11px;
-    gap: 8px;
-  }
-  #stage #modeChoices button small {
-    display: none;
-  }
-}
-@container (height <= 510px) {
-  #stage #dialog:has(#modeChoices) p {
-    margin: 8px 0 0;
-    font-size: 12.5px;
-    line-height: 1.25;
-  }
-  #stage #dialog [data-action='switchMode'] {
-    margin-top: 8px;
-    height: 42px;
-  }
-}
-@container (width < 400px) {
-  #stage #dialog:has(.modeShortcut) {
-    padding: 14px;
-    width: calc(100% - 20px);
-  }
-  #stage #dialog:has(.modeShortcut) h2 {
-    font-size: 21px;
-  }
-  #stage #dialog .modeShortcut {
-    padding-inline: 9px;
-  }
-  #stage #dialog .modeShortcut svg {
-    display: none;
-  }
-  #stage #dialog:has(#modeChoices) {
-    width: calc(100% - 18px);
-  }
-  #stage #modeChoices button {
-    gap: 9px;
-    padding-inline: 10px;
-  }
-}
-#stage #dialog .choice {
-  display: flex;
-  gap: 5px;
-  background: #0002;
-  border-radius: 14px;
-  padding: 4px;
-  margin: 6px 0 12px;
-}
-#stage #dialog .choice button {
-  height: 41px;
-  border-radius: 12px;
-  flex: 1;
-  font-size: 14px;
-  color: #c5d5e0;
-  padding: 0 10px;
-}
-#stage #dialog .choice button.chosen {
-  color: #122739;
-  background: #fff;
-  font-weight: 690;
-}
-#stage #dialog .helpRow,
-#stage #dialog .splitRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 3px;
-  padding: 7px 0;
-  border-top: 1px solid #ffffff18;
-  font-size: 14px;
-}
-#stage #dialog .helpRow span:last-child {
-  text-align: right;
-  font-size: 13px;
-  color: #c3d4df;
-  line-height: 1.5;
-}
+
 #stage kbd {
   font:
     500 12px/1.55 Mono,
@@ -1632,60 +1055,6 @@ body {
   border-radius: 5px;
   padding: 2px 5px;
   margin: 0 1px;
-}
-#stage #dialog .bigTime {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  margin: 8px 0 12px;
-  line-height: 1;
-  font:
-    italic 800 55px/1 Barlow,
-    sans-serif;
-}
-#stage .bigTime small {
-  font:
-    600 14px/1.25 Inter,
-    sans-serif;
-  color: #ff9876;
-}
-#stage .positive {
-  color: #6be8bb !important;
-}
-#stage .negative {
-  color: #ff9678 !important;
-}
-#stage .resultsGrid {
-  display: flex;
-  gap: 25px;
-  margin: 16px 0 17px;
-}
-#stage .resultsGrid div {
-  display: grid;
-  gap: 3px;
-}
-#stage .resultsGrid b {
-  font-size: 18px;
-}
-#stage .resultsGrid span {
-  font-size: 12px;
-  color: #bed0dd;
-}
-#stage #dialog .splitRow {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  font-variant-numeric: tabular-nums;
-}
-#stage .splitRow small {
-  font-size: 12px;
-  color: #c3d3de;
-}
-#stage #dialog .fine {
-  font:
-    500 11px/1.55 Inter,
-    sans-serif;
-  color: #abbdc8;
-  letter-spacing: 0.01em;
 }
 #stage noscript {
   position: absolute;
@@ -1707,16 +1076,8 @@ body {
     height: 37px;
     font-size: 13px;
   }
-  #stage #meter {
-    width: 25%;
-    left: 54%;
-  }
   #stage .eyebrow {
     font-size: 11px;
-  }
-  #stage #score {
-    padding: 10px 12px;
-    gap: 10px;
   }
   #stage #dock button {
     padding: 0 13px;
@@ -1758,16 +1119,6 @@ body {
   }
   #stage #minimap canvas {
     width: 139px;
-  }
-  #stage #meter {
-    top: calc(var(--top) + 57px);
-    width: 152px;
-    left: auto;
-    right: var(--space);
-    transform: none;
-  }
-  #stage #timer {
-    font-size: 16px;
   }
 }
 @container (max-width:655px) {
@@ -1841,56 +1192,9 @@ body {
     height: clamp(46px, 15cqw, 63px);
     font-size: 11px;
   }
-  #stage.touch #firstHint {
-    bottom: 165px;
-  }
-  #stage #firstHint {
-    white-space: normal;
-    text-align: center;
-    width: 85%;
-    font-size: 12px;
-  }
-  #stage #raceActions {
-    gap: 5px;
-  }
   #stage #ride .round {
     width: 35px;
     height: 35px;
-  }
-  #stage #score {
-    padding: 8px 10px;
-    gap: 7px;
-    border-radius: 12px;
-  }
-  #stage #gateScore {
-    font-size: 16px;
-    gap: 2px;
-    padding-right: 7px;
-  }
-  #stage #gateScore svg {
-    display: none;
-  }
-  #stage #gateScore small {
-    font-size: 12px;
-  }
-  #stage #timer {
-    font-size: 14px;
-  }
-  #stage #splitTag {
-    font-size: 10px;
-  }
-  #stage #raceInfo {
-    top: calc(var(--top) + 49px);
-    font-size: 9px;
-  }
-  #stage #nextText {
-    font-size: 13px;
-  }
-  #stage #meter {
-    width: 112px;
-  }
-  #stage #velocity strong {
-    font-size: 58px;
   }
   #stage #elevator {
     bottom: 149px !important;
@@ -1909,9 +1213,6 @@ body {
   }
   #stage #minimap canvas {
     width: 124px;
-  }
-  #stage #score #splitTag {
-    display: none;
   }
   #stage .routepin b {
     display: none;
@@ -1956,28 +1257,10 @@ body {
   #stage #minimap canvas {
     width: 123px;
   }
-  #stage #velocity strong,
-  #stage.touch #velocity strong {
-    font-size: 44px;
-  }
-  #stage.touch #velocity {
-    bottom: calc(var(--bottom) + 67px);
-  }
-  #stage #raceInfo {
-    top: calc(var(--top) + 54px);
-  }
-  #stage #feedback {
-    top: 100px;
-    font-size: 12px;
-  }
   #stage #rideKeys button {
     width: 53px;
     height: 53px;
     font-size: 11px;
-  }
-  #stage #firstHint {
-    bottom: 62px;
-    font-size: 12px;
   }
   #stage #credits {
     font-size: 8px;
@@ -2008,14 +1291,9 @@ body {
     transform: translateX(-22%);
   }
 }
-#stage.cpu *,
-#stage[data-view='race'] :is(#score, #raceActions button, #rideKeys button) {
+#stage.cpu * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-#stage #firstHint {
-  bottom: auto;
-  top: calc(var(--top) + 99px);
 }
 #stage.cpu .sheet {
   background: #102638;
@@ -2026,7 +1304,8 @@ body {
   gap: 8px;
 }
 #stage #profBtn[aria-expanded='true'] {
-  background: var(--red);
+  color: var(--tinta);
+  background: var(--naranja);
 }
 #stage #profPanel {
   overflow-y: auto;
@@ -2049,8 +1328,9 @@ body {
 }
 #stage #trackKind {
   font:
-    500 10px/1.3 Mono,
-    monospace;
+    560 10px/1.3 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   color: #e3eff4;
@@ -2132,7 +1412,7 @@ body {
   width: 14px;
   height: 14px;
   transform: translate(-50%, -50%);
-  background: var(--hot);
+  background: var(--naranja);
   border-radius: 50%;
   border: 3px solid white;
   box-shadow:
@@ -2144,13 +1424,6 @@ body {
 }
 #stage.profile #mapBtn {
   display: none;
-}
-#stage #landing .location {
-  text-shadow: 0 1px 6px #10233860;
-}
-#stage #firstHint {
-  top: calc(var(--top) + 110px);
-  bottom: auto;
 }
 @container (max-width:655px) {
   #stage #profPanel {
@@ -2168,14 +1441,6 @@ body {
   #stage #profPanel .profStats {
     margin: 8px 0;
   }
-  #stage #firstHint {
-    top: calc(var(--top) + 117px);
-    width: auto;
-    min-width: 252px;
-  }
-  #stage.touch #feedback {
-    top: calc(var(--top) + 124px);
-  }
 }
 @container (max-height:515px) and (min-width:516px) {
   #stage #profPanel {
@@ -2191,21 +1456,6 @@ body {
   #stage #profPanel .profStats {
     margin: 8px 0;
   }
-  #stage #firstHint {
-    top: 42%;
-    max-width: 60%;
-    white-space: normal;
-    text-align: center;
-  }
-}
-#stage.touch #firstHint {
-  bottom: auto;
-  top: calc(var(--top) + 115px);
-  width: max-content;
-  max-width: 84%;
-  white-space: normal;
-  text-align: center;
-  min-width: 0;
 }
 #stage[data-view='race'] #notice {
   top: calc(var(--top) + 70px);
@@ -2221,61 +1471,6 @@ body {
   #stage #reading {
     pointer-events: none;
   }
-  #stage #score {
-    font-variant-numeric: tabular-nums;
-  }
-}
-@container (max-height:515px) and (min-width:516px) {
-  #stage.touch #firstHint {
-    top: auto;
-    bottom: calc(var(--bottom) + 49px);
-    padding: 8px 13px;
-  }
-}
-#stage #rivalDot {
-  position: absolute;
-  background: #45cdd6;
-  border: 1.5px solid white;
-  box-shadow: 0 1px 5px #0f304d91;
-  top: -2px;
-  height: 9px;
-  width: 9px;
-  border-radius: 50%;
-  transform: translateX(-50%);
-}
-#stage #comparison {
-  width: fit-content;
-  font:
-    550 12px/1.1 Mono,
-    monospace;
-  text-transform: none;
-  letter-spacing: 0;
-  border-radius: 7px;
-  padding: 7px 10px 6px;
-  margin-top: 3px;
-  text-shadow: none;
-}
-#stage #comparison.win {
-  background: #00775ee0;
-}
-#stage #comparison.loss {
-  background: #be451ee8;
-}
-#stage .nextGoal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: #ffb299;
-  line-height: 1.38;
-  background: #f2633017;
-  border-radius: 11px;
-  padding: 12px 14px;
-  margin: 12px 0 8px;
-}
-#stage .nextGoal svg {
-  height: 16px;
-  width: 16px;
 }
 
 /* Selección de la bajada */
@@ -2323,7 +1518,7 @@ body {
 }
 #stage #dialog .courseOption[aria-pressed='true'] {
   background: #ffffff17;
-  box-shadow: inset 0 0 0 1.5px #ff784f;
+  box-shadow: inset 0 0 0 1.5px var(--naranja);
 }
 #stage #dialog .courseOption:hover {
   background: #ffffff21;
@@ -2371,8 +1566,9 @@ body {
   gap: 4px;
   color: #97edcf;
   font:
-    500 11px/1.3 Mono,
-    monospace;
+    560 11px/1.3 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #stage .raceScore svg {
   width: 13px;
@@ -2412,34 +1608,6 @@ body {
   #stage .courseOption > svg {
     width: 14px;
   }
-}
-#stage .practiceRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-}
-#stage .practiceRow select,
-#stage .practiceRow button {
-  height: 44px;
-  background: #ffffff14;
-  font-weight: 600;
-  flex: 1;
-  min-width: 0;
-  border-radius: 22px;
-  border: 1px solid #ffffff25;
-  padding: 0 12px;
-  font-size: 14px;
-}
-#stage .practiceRow select option {
-  background: #1b3346;
-}
-#stage .practiceRow button {
-  background: #fff2;
-}
-#stage .practiceRow button svg {
-  color: #ff805c;
-  width: 17px;
 }
 @container (max-width:655px) and (max-height:702px) {
   #stage .routepin i {
@@ -2485,8 +1653,9 @@ body {
   right: var(--space);
 }
 #stage #photoSave {
-  background: #ff4d21;
-  box-shadow: 0 5px 16px #a541281a;
+  background: var(--naranja);
+  color: var(--tinta);
+  font-weight: 700;
 }
 #stage .photoLens {
   display: flex;
@@ -2557,11 +1726,11 @@ body {
 }
 #stage #observerSki {
   right: var(--space);
-  background: var(--hot);
+  background: var(--naranja);
   color: white;
 }
 #stage #observerSki:hover {
-  background: #ff6538;
+  background: var(--naranja-claro);
 }
 #stage #observerExit:hover {
   background: #0d253bdd;
@@ -2618,7 +1787,7 @@ body {
   min-width: 0;
   height: 26px;
   margin: 0;
-  accent-color: var(--hot);
+  accent-color: var(--naranja);
   cursor: ew-resize;
   touch-action: none;
 }
@@ -2628,8 +1797,9 @@ body {
 }
 #stage #observerClock {
   font:
-    500 11px Mono,
-    monospace;
+    560 11px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   margin-right: 5px;
 }
@@ -2675,8 +1845,9 @@ body {
 }
 #stage .illumination span b {
   font:
-    500 13px/1 Mono,
-    monospace;
+    560 13px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.3px;
 }
 #stage .illumination span svg:first-child {
@@ -2707,27 +1878,6 @@ body {
 #stage .illumination:has(:focus-visible) {
   outline: 3px solid #ffb872;
   outline-offset: 3px;
-}
-#stage .lightRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 14px 0;
-  font-weight: 600;
-  font-size: 14px;
-}
-#stage .lightRow select {
-  color: inherit;
-  background: rgba(95, 134, 148, 0.15);
-  width: auto;
-  padding: 9px 10px;
-  max-width: 67%;
-  font-size: 14px;
-}
-#stage .lightRow select option {
-  background: #192e3d;
-  color: white;
 }
 #stage :is(#observer, .photoTools) .illumination {
   position: absolute;
@@ -2805,10 +1955,6 @@ body {
 }
 
 /* Cabecera de estación. El estado se lee también sin color. */
-#stage {
-  --signal: #ff642f;
-  --ice: #c1e7f2;
-}
 #stage #bar {
   --tool-size: clamp(36px, 10cqw, 40px);
   --bar-top: var(--top);
@@ -2839,14 +1985,15 @@ body {
   font-size: 41px;
 }
 #stage #bar #brand .mark {
-  color: var(--signal);
+  color: var(--naranja);
   width: 58px;
 }
 #stage #bar #brand small {
   display: block;
   font:
-    500 9px/1 Mono,
-    monospace;
+    560 9px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.19em;
   text-transform: uppercase;
   color: #d3e2e8;
@@ -2894,7 +2041,7 @@ body {
   transform: scaleX(1) skewX(-26deg);
 }
 #stage #modes button[aria-pressed='true']::before {
-  background: var(--signal);
+  background: var(--naranja);
 }
 #stage #modes button[aria-pressed='true'] svg,
 #stage #dayBtn.saved svg {
@@ -3367,62 +2514,6 @@ body {
     0 6px 26px #142c4452;
   white-space: nowrap;
 }
-#stage .facts {
-  display: flex;
-  align-items: center;
-  text-shadow: 0 1px 5px #051423b3;
-  grid-area: stats;
-  margin-bottom: calc(var(--dock-gap) * 2);
-}
-#stage .facts > div {
-  display: grid;
-  position: relative;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 6px 10px;
-}
-#stage .facts > div:not(:last-child) {
-  margin-right: 29px;
-  padding-right: 29px;
-}
-#stage .facts svg {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  color: var(--ice);
-  width: 21px;
-  height: 21px;
-}
-#stage .facts b {
-  letter-spacing: -0.025em;
-  font-weight: 680;
-  font-size: clamp(25px, 2.1cqw, 36px);
-  line-height: 1;
-}
-#stage .facts span {
-  grid-column: 2;
-  color: #d5e7ef;
-  font:
-    500 11px/1.2 Mono,
-    monospace;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-}
-#stage .courseRail {
-  display: flex;
-  align-items: center;
-  grid-area: rail;
-  height: var(--action-size);
-  gap: 10px;
-}
-#stage .courseRail::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 calc(var(--action-size) + var(--dock-gap));
-  height: 1px;
-  background: #d8f1ff47;
-}
-#stage #landing .courseRail button,
 #stage #tune {
   height: var(--action-size);
   min-width: var(--action-size);
@@ -3434,16 +2525,11 @@ body {
 #stage #landing #coursesBtn {
   padding-inline: 21px;
 }
-#stage #landing .courseRail button:hover,
 #stage #tune:hover {
   background: #fff2;
 }
 #stage #coursesBtn span:last-of-type {
   font-size: 15px;
-}
-#stage .courseRail button:not(#coursesBtn) svg {
-  width: 23px;
-  height: 23px;
 }
 #stage #playGroup {
   display: flex;
@@ -3456,17 +2542,6 @@ body {
 #stage #tune {
   height: var(--action-size);
   border-radius: 10px;
-}
-#stage[data-view='home'] :is(#playBtn, #dialog [data-action='play']) {
-  color: #071823;
-  background: var(--signal);
-  box-shadow:
-    inset 0 1px #ffb38980,
-    0 5px 16px #04213328;
-}
-#stage[data-view='home'] :is(#playBtn, #dialog [data-action='play']):hover {
-  filter: none;
-  background: #ff7f45;
 }
 #stage #playBtn {
   justify-content: space-between;
@@ -3498,7 +2573,7 @@ body {
   gap: 5px;
 }
 #stage #tune svg:first-child {
-  color: var(--ice);
+  color: var(--hielo);
 }
 #stage #snowName {
   color: #cedeeb;
@@ -3512,31 +2587,11 @@ body {
   min-height: 32px;
   gap: 6px;
 }
-#stage .courseCue {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  position: absolute;
-  top: 0;
-  left: 2px;
-  white-space: nowrap;
-  text-shadow: 0 1px 5px #031b30;
-}
-#stage .courseNumber {
-  color: #dae8f3;
-  font:
-    500 14px/1 Mono,
-    monospace;
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
 #stage #courseIndex {
   display: block;
   padding: 0 12px 2px;
   color: #071823;
-  background: var(--signal);
+  background: var(--naranja);
   font:
     italic 800 24px/1.12 Barlow,
     Impact,
@@ -3597,7 +2652,7 @@ body {
   fill: currentColor;
 }
 #stage .routepin:after {
-  background: var(--signal);
+  background: var(--naranja);
   box-shadow:
     0 0 0 2.5px white,
     0 0 0 7px #071e2d38;
@@ -3610,9 +2665,6 @@ body {
   }
   #stage.ready[data-view='home'] .profileGraph svg {
     animation: traceProfile 0.45s ease-out;
-  }
-  #stage #landing .courseRail svg {
-    transition: translate 0.16s ease-out;
   }
   #stage #nextCourse:hover svg {
     translate: 2px;
@@ -3654,8 +2706,9 @@ body {
 }
 #stage #homeProfile .profileTitle {
   font:
-    500 clamp(10px, 0.8cqw, 12px)/1 Mono,
-    monospace;
+    560 clamp(10px, 0.8cqw, 12px)/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -3663,8 +2716,9 @@ body {
 }
 #stage #homeProfile .profileRead {
   font:
-    500 11.5px/1 Mono,
-    monospace;
+    560 11.5px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #f7faf8;
   white-space: nowrap;
 }
@@ -3687,7 +2741,7 @@ body {
   border: 1px solid #fff4;
   border-radius: 8px;
   background: #0b293db3;
-  color: var(--ice);
+  color: var(--hielo);
   flex-direction: column;
   gap: 3px;
   font-size: 11px;
@@ -3719,9 +2773,6 @@ body {
     margin-bottom: calc(var(--dock-gap) * 2);
     width: 370px;
   }
-  #stage #landing:has(#profileBtn[aria-expanded='true']) .facts {
-    visibility: hidden;
-  }
   #stage #homeProfile .profileGraph {
     margin-block: 5px;
     height: 44px;
@@ -3747,15 +2798,11 @@ body {
   #stage #playBtn svg {
     width: 21px;
   }
-  #stage #playGroup,
-  #stage .courseRail {
+  #stage #playGroup {
     gap: 8px;
   }
   #stage #landing h1 {
     margin: 36px 0 20px -0.015em;
-  }
-  #stage .courseCue {
-    gap: 11px;
   }
   #stage #courseSkill {
     font-size: 14px;
@@ -3763,10 +2810,6 @@ body {
   }
   #stage #courseIndex {
     font-size: 21px;
-  }
-  #stage .courseNumber {
-    font-size: 12px;
-    gap: 6px;
   }
   #stage #landing {
     --action-size: 48px;
@@ -3794,33 +2837,11 @@ body {
   #stage #snowName {
     font-size: 11px;
   }
-
-  #stage .facts b {
-    font-size: 25px;
-  }
-  #stage .facts svg {
-    display: none;
-  }
-  #stage .facts > div {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
-  #stage .facts span {
-    grid-column: 1;
-    font-size: 10px;
-  }
-  #stage .facts > div:not(:last-child) {
-    margin-right: 17px;
-    padding-right: 17px;
-  }
   #stage #landing #profileBtn {
     margin-left: 16px;
   }
   #stage #landing #profileBtn[aria-expanded='true'] + #homeProfile {
     width: 275px;
-  }
-  #stage .courseRail button:not(#coursesBtn) svg {
-    width: 19px;
   }
 }
 @container (656px <= width <= 776px) or ((height <= 515px) and (width <= 880px)) {
@@ -3841,8 +2862,7 @@ body {
     gap: 6px;
     padding-inline: 8px;
   }
-  #stage #playGroup,
-  #stage .courseRail {
+  #stage #playGroup {
     gap: 6px;
   }
 }
@@ -3855,19 +2875,6 @@ body {
   #stage #landing h1 {
     font-size: clamp(50px, min(10.5cqw, 16cqh), 84px);
     margin: 29px 0 13px -0.015em;
-  }
-  #stage .facts b {
-    font-size: 21px;
-  }
-  #stage .facts span {
-    font-size: 9px;
-  }
-  #stage .facts > div:not(:last-child) {
-    margin-right: 13px;
-    padding-right: 13px;
-  }
-  #stage .courseCue {
-    gap: 10px;
   }
   #stage #courseSkill {
     font-size: 13px;
@@ -3923,8 +2930,7 @@ body {
     padding-inline: 10px;
     font-size: 13px;
   }
-  #stage #playGroup,
-  #stage .courseRail {
+  #stage #playGroup {
     gap: 6px;
   }
 }
@@ -3969,9 +2975,6 @@ body {
     height: 44px;
     width: 47px;
   }
-  #stage .courseCue {
-    gap: 9px;
-  }
   #stage #courseSkill {
     font-size: 13px;
     gap: 9px;
@@ -3989,24 +2992,9 @@ body {
   #stage #landing #profileBtn[aria-expanded='true'] + #homeProfile {
     width: calc(100% - 60px);
   }
-  #stage .facts {
-    width: min(calc(100% - 58px), 350px);
-    justify-content: space-between;
-  }
-  #stage .facts > div:not(:last-child) {
-    margin: 0;
-    padding: 0;
-  }
-  #stage .facts > div::after {
-    display: none;
-  }
-  #stage .courseRail,
   #stage #playGroup {
     width: 100%;
     gap: 8px;
-  }
-  #stage .courseRail::before {
-    display: none;
   }
   #stage #landing #coursesBtn {
     flex: 1;
@@ -4045,12 +3033,6 @@ body {
   #stage #landing #coursesBtn span:last-of-type {
     font-size: 12px;
   }
-  #stage #landing .facts span {
-    font-size: 9px;
-  }
-  #stage #landing .facts b {
-    font-size: 20px;
-  }
   #stage #landing #playBtn kbd,
   #stage #tune svg:last-of-type {
     display: none;
@@ -4069,9 +3051,6 @@ body {
     font-size: clamp(46px, min(18.5cqw, 10cqh), 72px);
     margin: 0 0 9px -0.015em;
   }
-  #stage .courseCue {
-    display: none;
-  }
   #stage #playBtn,
   #stage #tune {
     height: 45px;
@@ -4085,9 +3064,6 @@ body {
     display: none;
   }
   #stage #landing #coursesBtn {
-    gap: 5px;
-  }
-  #stage .courseRail {
     gap: 5px;
   }
   #stage #landing #playBtn {
@@ -4113,16 +3089,7 @@ body {
     gap: 6px;
   }
 }
-@container (height < 420px) or (width <= 655px) {
-  #stage #landing:has(#profileBtn[aria-expanded='true']) .courseCue {
-    display: none;
-  }
-}
 @container (656px <= width <= 830px) {
-  #stage .facts > div:not(:last-child) {
-    margin-right: 12px;
-    padding-right: 12px;
-  }
   #stage #landing #profileBtn {
     width: 44px;
     margin-left: 12px;
@@ -4163,9 +3130,6 @@ body {
   #stage #landing:has(#profileBtn[aria-expanded='true']) h1 {
     font-size: clamp(42px, min(15cqw, 8cqh), 72px);
     margin-block: 0 10px;
-  }
-  #stage #landing:has(#profileBtn[aria-expanded='true']) .courseCue {
-    display: none;
   }
 }
 @container (width <= 655px) and (height <= 540px) and (aspect-ratio < 0.94) {
@@ -4213,168 +3177,36 @@ body {
   }
 }
 /* Elige pista y Tu bajada. La configuración de Jornada tiene su propio panel. */
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) .close {
-  width: 42px;
-  height: 42px;
-}
-#stage[data-view='home'] #dialog .courseOption .red {
+
+#stage #dialog .courseOption .red {
   flex-shrink: 0;
 }
-#stage[data-view='home'] #dialog .raceNumbers {
+#stage #dialog .raceNumbers {
   text-wrap: balance;
 }
-#stage #dialog .runSetup .choice button {
-  height: 44px;
-  padding-inline: 5px;
-}
-#stage #dialog .runSetup .choice button:not(.chosen):hover {
-  background: #ffffff19;
-  color: white;
-}
-@container (height <= 730px) {
-  #stage[data-view='home'] #dialog:has(.courseList, .runSetup) {
-    padding: clamp(8px, 2cqh, 15px) clamp(12px, 3cqw, 18px);
-    max-height: calc(100% - 16px);
-    scroll-padding: 8px;
-  }
-  #stage[data-view='home'] #dialog:has(.courseList, .runSetup) header {
-    margin-bottom: clamp(4px, 1.3cqh, 9px);
-  }
-  #stage #dialog .runSetup .choice {
-    margin: 0;
-    padding: 2px;
-    gap: 4px;
-  }
-  #stage #dialog .runSetup h3 {
-    font-size: 15px;
-    margin: 6px 0 4px;
-  }
-  #stage #dialog .runSetup .detail {
-    margin: 4px 0;
-  }
-  #stage #dialog .runSetup ~ .prefs {
-    margin: 4px 0;
-    align-self: center;
-  }
-  #stage #dialog .runSetup ~ .primary {
-    height: 44px;
-    margin-top: 6px;
-  }
-}
 @container (width >= 480px) and (height <= 665px) {
-  #stage[data-view='home'] #dialog:has(.courseList, .runSetup) {
+  #stage #dialog:has(.courseList, .runSetup) {
     width: min(736px, calc(100% - 24px));
   }
-  #stage[data-view='home'] #dialog .courseList,
-  #stage #dialog:has(.runSetup),
-  #stage #dialog .runSetup {
+  #stage #dialog .courseList {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #stage #dialog:has(.runSetup),
-  #stage #dialog .runSetup {
-    column-gap: 16px;
-    align-items: start;
-  }
-  #stage #dialog:has(.runSetup) > :is(header, .runSetup, details[open], details[open] + button) {
-    grid-column: 1 / -1;
-  }
-  #stage #dialog .runSetup h3:first-child {
-    margin-top: 0;
-  }
-  #stage[data-view='home'] #dialog .courseList + p {
+  #stage #dialog .courseList + p {
     margin-bottom: 0;
-  }
-}
-@container (width >= 480px) and (height <= 380px) {
-  #stage[data-view='home'] #dialog:has(.courseList, .runSetup) header > div {
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: center;
-    gap: 12px;
-  }
-  #stage[data-view='home'] #dialog:has(.courseList, .runSetup) header .eyebrow {
-    margin: 0;
-  }
-  #stage #dialog .runSetup .choice button {
-    font-size: 13px;
-  }
-}
-@container (height <= 380px) or ((width < 480px) and (height <= 590px)) {
-  #stage #dialog .runSetup .detail {
-    font-size: 12px;
-    line-height: 1.25;
-    margin: 2px 0;
-  }
-  /* Si no cabe todo, se desplazan las opciones y Esquiar conserva el foco a la vista. */
-  #stage #dialog:has(.runSetup + details:not([open])) {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-  }
-  #stage #dialog .runSetup:has(+ details:not([open])) {
-    overflow: auto;
-    touch-action: pan-y;
-    scroll-padding: 6px;
-    margin: -6px;
-    padding: 6px;
-    scrollbar-width: thin;
   }
 }
 
 /* Fichas de pista. El perfil representa la forma de la ladera elegida. */
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) {
-  background: linear-gradient(145deg, #133549f7, #071d2dfc 76%);
-  border-radius: 16px;
-  box-shadow:
-    0 12px 50px #03172466,
-    inset 0 0 0 1px #fff3;
-}
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) h2 {
-  font:
-    italic 800 clamp(31px, 5.1cqh, 48px)/1 Barlow,
-    Impact,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--ice);
-}
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) .eyebrow::before {
-  content: '';
-  width: 14px;
-  height: 10px;
-  transform: skewX(-20deg);
-  background: repeating-linear-gradient(90deg, var(--signal) 0 5px, transparent 5px 8px);
-}
-#stage[data-view='home'] #dialog:has(.courseList, .runSetup) .close {
-  border-radius: 8px;
-}
-#stage #dialog:has(.runSetup) .primary {
-  border-radius: 9px;
-  font-weight: 720;
-}
-#stage #dialog .runSetup .choice {
-  border-radius: 10px;
-}
-#stage #dialog .runSetup .choice button {
-  border-radius: 7px;
-}
-#stage #dialog .runSetup .choice button.chosen {
-  background: #f7faf8;
-}
-#stage[data-view='home'] #dialog .courseOption {
+#stage #dialog .courseOption {
   border-radius: 10px;
   background: #f3fbff0a;
   box-shadow: inset 0 0 0 1px #c1e7f238;
 }
-#stage[data-view='home'] #dialog .courseOption:hover {
+#stage #dialog .courseOption:hover {
   background: #c1e7f21c;
 }
-#stage[data-view='home'] #dialog .courseOption[aria-pressed='true'] {
+#stage #dialog .courseOption[aria-pressed='true'] {
   background: #f7faf8;
   color: #071e2d;
   box-shadow: none;
@@ -4385,32 +3217,32 @@ body {
   :is(.raceSkill, .raceNumbers, .raceScore) {
   color: #315369;
 }
-#stage[data-view='home'] #dialog .courseOption[aria-pressed='true'] .red {
+#stage #dialog .courseOption[aria-pressed='true'] .red {
   box-shadow: 0 0 0 1.5px #0e273b3d;
 }
-#stage[data-view='home'] #dialog .courseOption[aria-pressed='true'] > svg {
+#stage #dialog .courseOption[aria-pressed='true'] > svg {
   color: #c3390c;
 }
-#stage[data-view='home'] #dialog .courseOption > .courseProfile {
+#stage #dialog .courseOption > .courseProfile {
   align-self: center;
   color: #aed6e2;
   opacity: 1;
   stroke-width: 1;
 }
 @container (width >= 790px) and (height >= 575px) {
-  #stage[data-view='home'] #dialog:has(.courseList) {
+  #stage #dialog:has(.courseList) {
     width: min(760px, calc(100% - 48px));
   }
-  #stage[data-view='home'] #dialog .courseList {
+  #stage #dialog .courseList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
-  #stage[data-view='home'] #dialog .courseOption {
+  #stage #dialog .courseOption {
     padding: clamp(14px, 2.4cqh, 22px);
     gap: 8px;
     grid-template-columns: 1fr auto;
   }
-  #stage[data-view='home'] #dialog .courseOption > .courseProfile {
+  #stage #dialog .courseOption > .courseProfile {
     display: block;
     grid-column: 1/-1;
     grid-row: 3;
@@ -4420,52 +3252,44 @@ body {
     background: repeating-linear-gradient(90deg, #c1e7f21a 0 1px, transparent 1px 10%);
     border-bottom: 1px solid #c1e7f23d;
   }
-  #stage[data-view='home'] #dialog .courseOption > svg:not(.courseProfile) {
+  #stage #dialog .courseOption > svg:not(.courseProfile) {
     grid-row: 1/3;
   }
-  #stage[data-view='home'] #dialog .courseOption .raceName {
+  #stage #dialog .courseOption .raceName {
     font-size: 20px;
   }
-  #stage[data-view='home'] #dialog .courseOption .raceSkill {
+  #stage #dialog .courseOption .raceSkill {
     margin: 0;
     font-size: 15px;
   }
-  #stage[data-view='home'] #dialog .courseOption :is(.raceNumbers, .raceScore) {
+  #stage #dialog .courseOption :is(.raceNumbers, .raceScore) {
     grid-column: 1/-1;
   }
-  #stage[data-view='home'] #dialog .courseOption .raceNumbers {
+  #stage #dialog .courseOption .raceNumbers {
     font-size: 13px;
   }
-  #stage[data-view='home'] #dialog:has(.courseList) .fine {
+  #stage #dialog:has(.courseList) .fine {
     font-size: 12px;
     margin: 16px 0 0;
   }
 }
 @container (width < 790px) and (height > 665px) {
-  #stage[data-view='home'] #dialog .courseOption {
+  #stage #dialog .courseOption {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 7px 8px;
   }
-  #stage[data-view='home'] #dialog .courseOption > svg:not(.courseProfile) {
+  #stage #dialog .courseOption > svg:not(.courseProfile) {
     grid-row: 1;
     justify-self: end;
   }
-  #stage[data-view='home'] #dialog .courseOption > .courseProfile {
+  #stage #dialog .courseOption > .courseProfile {
     display: block;
     grid-row: 2/4;
     width: clamp(46px, 16cqw, 76px);
     height: 34px;
   }
-  #stage[data-view='home'] #dialog .courseOption .raceScore {
+  #stage #dialog .courseOption .raceScore {
     grid-column: 1/-1;
-  }
-}
-@container (width >= 480px) and (height <= 380px) {
-  #stage[data-view='home'] #dialog:has(.runSetup, .courseList) h2 {
-    font-size: 27px;
-  }
-  #stage[data-view='home'] #dialog:has(.runSetup, .courseList) .eyebrow::before {
-    display: none;
   }
 }
 /* La meta se aparta de la curva y de la franja de mandos. */
@@ -4565,14 +3389,6 @@ body {
   }
 }
 /* En esquí libre quedan el velocímetro y los mandos de juego. */
-#stage #ride.freeSki :is(#score, #meter, #raceInfo, #direction, #balance) {
-  display: none;
-}
-#stage #ride.freeSki #velocity {
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
 
 /* Rótulos del vuelo de apertura, anclados al relieve igual que salida y meta. */
 #flightLabels {
@@ -4604,8 +3420,9 @@ body {
 #flightLabels .flightName small {
   color: #d5e5ee;
   font:
-    500 10px/1 Mono,
-    monospace;
+    560 10px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   border-left: 1px solid #fff4;
   padding-left: 7px;

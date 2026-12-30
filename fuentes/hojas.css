@@ -1,0 +1,722 @@
+/* Hojas. Pausa y meta entran por la izquierda y dejan la montaña a la vista.
+   El resto de paneles se abre en el centro. Todas comparten título, cierre,
+   botones y controles, para que el juego hable siempre igual. */
+#stage #modal {
+  display: grid;
+  place-items: center;
+  z-index: 7;
+  background: #061925a8;
+  touch-action: pan-y;
+}
+#stage #dialog {
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 22px 26px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: var(--noche);
+  border-radius: var(--radio-hoja);
+  box-shadow:
+    0 14px 60px #03172480,
+    inset 0 0 0 1px var(--linea);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#stage #dialog::-webkit-scrollbar {
+  width: 6px;
+}
+#stage #dialog::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #ffffff47;
+}
+@supports not selector(::-webkit-scrollbar) {
+  #stage #dialog {
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff52 transparent;
+  }
+}
+#stage #dialog a {
+  color: #fff;
+  text-underline-offset: 2px;
+}
+
+/* Cabecera. El contexto va debajo del título, que es lo primero que se lee. */
+#stage #dialog header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+#stage #dialog header > div:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
+}
+#stage #dialog h2 {
+  margin: 0;
+  font: var(--rotulo);
+  font-size: clamp(30px, 5.2cqh, 44px);
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+#stage #dialog .eyebrow {
+  margin: 0;
+  font:
+    560 14px/1.25 Inter,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hielo);
+}
+#stage #dialog :is(.close, .modeShortcut) {
+  height: 44px;
+  border-radius: var(--radio);
+  background: var(--velo);
+  color: #fff;
+}
+#stage #dialog .close {
+  width: 44px;
+}
+#stage #dialog .close svg {
+  width: 20px;
+  height: 20px;
+}
+#stage #dialog .modeShortcut {
+  padding: 0 10px 0 15px;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 640;
+}
+#stage #dialog .modeShortcut svg {
+  width: 17px;
+  height: 17px;
+}
+#stage #dialog :is(.close, .modeShortcut):hover {
+  background: #ffffff30;
+}
+#stage #dialog h3 {
+  margin: 22px 0 9px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#stage #dialog :is(p, li) {
+  margin: 10px 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #dbe8f0;
+}
+#stage #dialog .fine {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #b4cbd9;
+}
+#stage #dialog .detail {
+  margin: 9px 0 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--hielo);
+}
+#stage :is(.positive, #dialog .positive) {
+  color: var(--mejora);
+}
+#stage :is(.negative, #dialog .negative) {
+  color: var(--pierde);
+}
+
+/* Una sola llamada por pantalla: placa inclinada, tinta sobre naranja. */
+#stage .primary {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 56px;
+  margin-top: 14px;
+  padding: 0 24px;
+  gap: 12px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tinta);
+  font: var(--rotulo);
+  font-size: 26px;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+#stage .primary::before {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  z-index: -1;
+  background: var(--naranja);
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+  transition: background 0.14s;
+}
+#stage .primary svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.6;
+}
+#stage .primary:hover {
+  filter: none;
+  background: none;
+}
+#stage .primary:hover::before {
+  background: var(--naranja-claro);
+}
+#stage .primary:focus-visible {
+  outline: 0;
+}
+#stage .primary:focus-visible::before {
+  box-shadow:
+    0 0 0 3px var(--tinta),
+    0 0 0 6px #fff;
+}
+#stage .primary:disabled {
+  color: var(--hielo);
+}
+#stage .primary:disabled::before {
+  background: #ffffff24;
+}
+#stage #dialog .secondary {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 14px;
+  gap: 9px;
+  border-radius: var(--radio);
+  background: var(--velo);
+  font-size: 15px;
+  font-weight: 640;
+}
+#stage #dialog .secondary svg {
+  width: 18px;
+  height: 18px;
+}
+#stage #dialog .secondary:hover {
+  background: #ffffff30;
+}
+
+#stage #dialog .smallLink {
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Con mando el foco siempre se ve, también tras haber usado el ratón. */
+#stage.con-mando #dialog :focus {
+  outline: 3px solid #ffab66;
+  outline-offset: 3px;
+}
+
+/* Opciones excluyentes, interruptores y listas. */
+#stage #dialog .choice {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radio);
+  background: #04162480;
+  box-shadow: inset 0 0 0 1px #ffffff1c;
+}
+#stage #dialog .choice button {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--hielo);
+}
+#stage #dialog .choice button:hover {
+  background: var(--velo);
+}
+#stage #dialog .choice button.chosen {
+  background: var(--nieve);
+  color: var(--tinta);
+}
+#stage #dialog .choice + .choice {
+  margin-top: 8px;
+}
+#stage #dialog label:not(.sFind) {
+  min-height: 46px;
+  padding: 0;
+  font-size: 14.5px;
+}
+#stage #dialog .lightRow select {
+  height: 38px;
+  max-width: 58%;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--velo);
+  font-size: 14px;
+}
+#stage #dialog .prefs {
+  margin-top: 16px;
+  border-top: 1px solid var(--linea);
+}
+#stage #dialog .prefs summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 660;
+  cursor: pointer;
+  list-style: none;
+}
+#stage #dialog .prefs summary::-webkit-details-marker {
+  display: none;
+}
+#stage #dialog .prefs summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px auto;
+  border: solid var(--hielo);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate 0.16s;
+}
+#stage #dialog .prefs[open] > summary::after {
+  rotate: 225deg;
+  margin-bottom: -4px;
+}
+#stage #dialog .helpRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 40px;
+  border-top: 1px solid #ffffff1c;
+  font-size: 14.5px;
+}
+#stage #dialog .helpRow span:last-child {
+  color: var(--hielo);
+  text-align: right;
+}
+
+#stage #dialog .prefs + .prefs {
+  margin-top: 0;
+}
+
+/* Dedos. Los botones pequeños conservan su dibujo y responden, como mínimo,
+   en un cuadro de 44 px centrado en ellos. */
+#stage.touch
+  :is(
+    #bar .tools button,
+    #mapTools button,
+    #dock button,
+    #placeBtn,
+    #profBtn,
+    #dayGates button,
+    #photo button,
+    #chairTools button,
+    .pisteRail button,
+    .sTabs button,
+    .sLinks button
+  ) {
+  position: relative;
+}
+#stage.touch
+  :is(
+    #bar .tools button,
+    #mapTools button,
+    #dock button,
+    #placeBtn,
+    #profBtn,
+    #mapBtn,
+    #minimap .close,
+    #dayGates button,
+    #photo button,
+    #chairTools button,
+    #valleyToggle,
+    .pisteRail button,
+    .sTabs button,
+    .sLinks button
+  )::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px));
+}
+
+/* Tu bajada: qué, cómo y dónde, en dos columnas cuando caben. */
+#stage #dialog:has(.runSetup) {
+  width: min(760px, calc(100% - 24px));
+}
+#stage #dialog .runSetup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 30px;
+}
+#stage #dialog .runSetup > div + div h3:first-child {
+  margin-top: 0;
+}
+
+/* Cambiar de modo termina la bajada y se confirma aparte. */
+#stage #modeChoices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+#stage #modeChoices button {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-radius: var(--radio);
+  background: var(--velo);
+  text-align: left;
+}
+#stage #modeChoices button:hover {
+  background: #ffffff2b;
+}
+#stage #modeChoices button span {
+  display: grid;
+  gap: 4px;
+}
+#stage #modeChoices button b {
+  font: var(--rotulo);
+  font-size: 21px;
+  text-transform: uppercase;
+}
+#stage #modeChoices button small {
+  font-size: 13px;
+  white-space: normal;
+  color: var(--hielo);
+}
+#stage #modeChoices button svg:last-child {
+  visibility: hidden;
+  margin-left: auto;
+}
+#stage #modeChoices button[aria-pressed='true'] {
+  background: var(--nieve);
+  color: var(--tinta);
+}
+#stage #modeChoices button[aria-pressed='true'] small {
+  color: #315369;
+}
+#stage #modeChoices button[aria-pressed='true'] svg {
+  visibility: visible;
+  color: #c3390c;
+}
+#stage #dialog [data-action='switchMode'] {
+  padding-inline: 14px;
+  font-size: 23px;
+}
+
+/* Pausa y meta. La placa ocupa el lado izquierdo a toda altura y el
+   esquiador sigue a la vista, quieto donde estaba. */
+#stage #modal:has(> .lateral) {
+  --hoja: clamp(430px, 38cqw, 580px);
+  place-items: stretch start;
+  background: linear-gradient(90deg, #061925b3, #06192533 62%, transparent);
+}
+#stage #modal:has(> .lateral)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -20%;
+  width: calc(20% + var(--hoja) + 22px);
+  background: #0a2235f5;
+  transform: skewX(-4deg);
+}
+#stage #dialog.lateral {
+  position: relative;
+  width: var(--hoja);
+  height: 100%;
+  max-height: none;
+  padding: var(--top) 46px max(24px, var(--bottom)) var(--space);
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+#stage:has(> #modal:not([hidden]) > .lateral) :is(#ride, #labels) {
+  opacity: 0;
+}
+#stage #dialog.lateral h2 {
+  font-size: clamp(38px, 7cqh, 62px);
+}
+
+/* Menú de pausa. Una lista de juego: se recorre con flechas, mando o dedo. */
+#stage #dialog .pauseActions {
+  display: grid;
+  gap: 1px;
+  margin-left: -14px;
+}
+#stage #dialog .pauseActions button {
+  position: relative;
+  isolation: isolate;
+  justify-content: flex-start;
+  width: 100%;
+  height: clamp(44px, 5.3cqh, 50px);
+  margin: 0;
+  padding: 0 20px;
+  gap: 14px;
+  border-radius: 0;
+  background: none;
+  font: var(--rotulo);
+  font-size: 24px;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+#stage #dialog .pauseActions button::before {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  z-index: -1;
+  background: transparent;
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+  transition: background 0.12s;
+}
+#stage #dialog .pauseActions button svg {
+  width: 20px;
+  height: 20px;
+  color: var(--hielo);
+}
+#stage #dialog .pauseActions button small {
+  margin-left: auto;
+  font-size: 18px;
+  text-transform: none;
+  color: var(--pierde);
+}
+#stage #dialog .pauseActions .primary {
+  height: 58px;
+  margin-bottom: 5px;
+  font-size: 29px;
+}
+#stage #dialog .pauseActions .primary::before {
+  background: var(--naranja);
+}
+#stage #dialog .pauseActions .primary svg {
+  color: inherit;
+}
+#stage #dialog .pauseActions .secondary:is(:hover, :focus-visible) {
+  filter: none;
+  color: var(--tinta);
+  outline: 0;
+}
+#stage #dialog .pauseActions .secondary:is(:hover, :focus-visible)::before {
+  background: var(--nieve);
+}
+#stage #dialog .pauseActions .secondary:is(:hover, :focus-visible) :is(svg, small) {
+  color: #b5350a;
+}
+#stage #dialog .rideOptions {
+  margin-top: 16px;
+  border-top: 1px solid var(--linea);
+}
+#stage #dialog .rideOptions h3:first-child {
+  margin-top: 16px;
+}
+#stage #dialog .rideOptions .choice {
+  margin-bottom: 8px;
+}
+
+/* La hoja llega una vez y se queda. Solo se mueven opacidad y posición. */
+@media (prefers-reduced-motion: no-preference) {
+  #stage #modal:has(> .lateral)::before {
+    animation: hojaPlaca 0.3s var(--salida);
+  }
+  #stage #dialog {
+    animation: hojaCentro 0.2s var(--salida);
+  }
+  #stage #dialog.lateral {
+    animation: hojaLado 0.3s var(--salida);
+  }
+  @container (width <= 760px) and (height > 515px) {
+    #stage #dialog.lateral {
+      animation-name: hojaSube;
+    }
+  }
+}
+@keyframes hojaPlaca {
+  from {
+    transform: translateX(-40%) skewX(-4deg);
+  }
+}
+@keyframes hojaLado {
+  from {
+    opacity: 0;
+    transform: translateX(-34px);
+  }
+}
+@keyframes hojaSube {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+@keyframes hojaCentro {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Retrato: la hoja sube desde abajo con el borde cortado al sesgo. */
+@container (width <= 760px) and (height > 515px) {
+  #stage #dialog {
+    padding: 18px 18px 22px;
+  }
+  #stage #modal:has(> .lateral) {
+    --hoja: 100%;
+    place-items: end stretch;
+    background: linear-gradient(0deg, #061925b3, #06192538 70%, transparent);
+  }
+  #stage #modal:has(> .lateral)::before {
+    display: none;
+  }
+  #stage #dialog.lateral {
+    height: auto;
+    max-height: calc(100% - min(9cqh, 72px));
+    padding: 38px var(--space) max(20px, var(--bottom));
+    background: #0a2235;
+    clip-path: polygon(0 22px, 100% 0, 100% 100%, 0 100%);
+  }
+  #stage #dialog.lateral h2 {
+    font-size: clamp(34px, 11cqw, 50px);
+  }
+  #stage #dialog.lateral header {
+    margin-bottom: 14px;
+  }
+}
+@container (width <= 560px) {
+  #stage #dialog .runSetup {
+    display: block;
+  }
+  #stage #dialog .runSetup > div + div h3:first-child {
+    margin-top: 20px;
+  }
+}
+/* Retrato corto: que quepan todas las acciones sin desplazarse. */
+@container (width <= 760px) and (515px < height <= 660px) {
+  #stage #dialog.lateral {
+    max-height: 100%;
+    padding-top: 26px;
+  }
+  #stage #dialog.lateral header {
+    margin-bottom: 6px;
+  }
+  #stage #dialog.lateral h2 {
+    font-size: 30px;
+  }
+  #stage #dialog .pauseActions button {
+    height: 44px;
+    font-size: 21px;
+  }
+  #stage #dialog .pauseActions .primary {
+    height: 48px;
+    margin-bottom: 1px;
+    font-size: 25px;
+  }
+  #stage #modeChoices button {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+  #stage #dialog [data-action='switchMode'] {
+    margin-top: 8px;
+  }
+  #stage #dialog:has(#modeChoices) header {
+    margin-bottom: 10px;
+  }
+}
+/* Horizontal bajo: la hoja se ensancha y el menú pasa a dos columnas. */
+@container (height <= 515px) {
+  #stage #dialog {
+    max-height: calc(100% - 14px);
+    padding: 12px 16px 16px;
+  }
+  #stage #dialog header {
+    margin-bottom: 8px;
+  }
+  #stage #dialog h2 {
+    font-size: 28px;
+  }
+  #stage #dialog .eyebrow {
+    font-size: 12.5px;
+  }
+  #stage #dialog header > div:first-child {
+    gap: 3px;
+  }
+  #stage .primary {
+    height: 48px;
+    margin-top: 10px;
+    font-size: 23px;
+  }
+  #stage #modal:has(> .lateral) {
+    --hoja: clamp(440px, 60cqw, 540px);
+  }
+  #stage #dialog.lateral {
+    max-width: 100%;
+    max-height: none;
+    padding: max(10px, env(safe-area-inset-top)) 30px 12px max(var(--space), env(safe-area-inset-left));
+  }
+  #stage #dialog.lateral h2 {
+    font-size: 32px;
+  }
+  #stage #dialog .pauseActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-left: -8px;
+  }
+  #stage #dialog .pauseActions button {
+    height: 44px;
+    padding: 0 12px;
+    gap: 9px;
+    font-size: 19px;
+  }
+  #stage #dialog .pauseActions .primary {
+    height: 44px;
+    margin: 0;
+    font-size: 23px;
+  }
+  #stage #dialog .pauseActions button small {
+    font-size: 15px;
+  }
+  #stage #modeChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #stage #dialog:has(#modeChoices) {
+    width: min(580px, calc(100% - 20px));
+    padding-block: 10px 12px;
+  }
+  #stage #modeChoices button {
+    min-height: 46px;
+    padding: 5px 12px;
+    gap: 10px;
+  }
+  #stage #modeChoices button small {
+    display: none;
+  }
+  #stage #dialog:has(#modeChoices) p {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
+@container (width < 330px) {
+  #stage #dialog .choice button {
+    padding: 0 3px;
+    font-size: 13.5px;
+  }
+}
+@container (height <= 515px) and (width < 440px) {
+  #stage #modal:has(> .lateral) {
+    --hoja: 100%;
+  }
+  #stage #dialog.lateral {
+    padding-inline: 14px;
+  }
+  #stage #dialog .pauseActions,
+  #stage #modeChoices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #stage #dialog:has(#modeChoices) {
+    padding-block: 8px 10px;
+  }
+}

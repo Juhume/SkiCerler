@@ -4,20 +4,9 @@
   --gap: 24px;
   width: min(940px, calc(100% - 32px), calc(117cqh + 125px));
   padding: var(--pad);
-  border-radius: 23px;
-  background: linear-gradient(125deg, #18364bed, #071e31f7);
-  box-shadow: 0 12px 50px #00162766;
 }
 #stage #dialog.mountainSheet header {
   margin-bottom: 18px;
-}
-#stage #dialog.mountainSheet .eyebrow {
-  color: #b4cfdf;
-}
-#stage #dialog.mountainSheet h2 {
-  font-size: 30px;
-  font-weight: 720;
-  letter-spacing: -0.03em;
 }
 #stage .atlasLayout {
   display: grid;
@@ -37,10 +26,10 @@
   background:#fbfdff;
   border:1px solid #16344838;
   padding:0 12px;
-  height:34px;
+  height:44px;
   min-height:0;
-  border-radius:20px;
-  font-size:12px;
+  border-radius:8px;
+  font-size:13px;
   font-weight:650;
   box-shadow:0 2px 6px #11334e17;
 }
@@ -81,7 +70,7 @@
 }
 #stage .atlasLegend span:last-child::before {
   content: '';
-  background: #ff632d;
+  background: var(--naranja);
   border: 2px solid #fff;
   width: 7px;
   height: 7px;
@@ -126,6 +115,7 @@
   font-size: 15px;
 }
 #stage #dialog #valleyToggle {
+  position: relative;
   display: block;
   width: fit-content;
   max-width: 100%;
@@ -165,9 +155,8 @@
   align-items: center;
 }
 #stage .atlasPass b {
-  font:
-    500 13px/1 Mono,
-    monospace;
+  font: 560 13px/1 Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #stage .atlasStamps {
   gap: 4px;
@@ -186,8 +175,6 @@
   margin: 0;
 }
 #stage #openGo:disabled {
-  background: #324f63;
-  color: #e3eff7;
   cursor: progress;
 }
 #stage #openGo:disabled svg {
@@ -204,9 +191,10 @@
   pointer-events: none;
 }
 #stage #openAtlas {
-  padding: 11px 15px;
-  gap: 12px;
-  border-radius: 15px;
+  position: relative;
+  min-height: 56px;
+  padding: 8px 26px 8px 0;
+  gap: 13px;
   max-width: 100%;
   text-align: left;
 }
@@ -216,20 +204,28 @@
   min-width: 0;
 }
 #stage #openAtlas strong {
-  font-size: 17px;
-  font-weight: 690;
+  font: var(--rotulo);
+  font-size: 24px;
+  /* La itálica sobresale de su caja y el recorte se la comería. */
+  padding-right: 0.1em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 #stage #openAtlas svg {
-  color: #ff966f;
+  color: var(--naranja-claro);
   flex: none;
   width: 23px;
   height: 23px;
 }
 #stage #openAtlas small {
-  font-size: 12px;
-  color: #e0eaf0;
+  font-size: 13px;
+  color: var(--hielo);
+}
+#stage #openAtlas:hover {
+  filter: none;
+}
+#stage #openAtlas:hover::before {
+  background: #16384f;
 }
 #stage #mountainHUD kbd {
   font:
@@ -255,24 +251,26 @@
 }
 #stage #liftOptions button {
   min-height: 44px;
-  background: var(--signal, #ff6730);
+  background: var(--naranja);
   font-weight: 710;
-  color: #0d2132;
+  color: var(--tinta);
   font-size: 15px;
-  border-radius: 14px;
-  padding: 9px 14px;
-  box-shadow: 0 3px 12px #14334b42;
+  border-radius: var(--canto);
+  padding: 9px 16px;
 }
 #stage #liftOptions button:hover {
-  background: #ff9067;
+  background: var(--naranja-claro);
 }
 #stage #liftBearing {
+  position: relative;
+  justify-self: start;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 13px;
-  border-radius: 11px;
-  font-size: 13px;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 20px 0 0;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.1;
 }
 #stage #liftBearing svg {
@@ -305,7 +303,7 @@
   }
   #stage #openStop {
     font-size: 16px;
-    min-height: 42px;
+    min-height: 44px;
   }
   #stage .atlasLegend {
     gap: 12px;
@@ -313,7 +311,7 @@
     margin-top: 8px;
   }
   #stage #dialog .atlasActions button {
-    height: 43px;
+    height: 46px;
   }
 }
 /* La columna lateral dejaría solo 67 px de mapa en 320 × 480. En un
@@ -345,7 +343,6 @@
   #stage #dialog .atlasActions button {
     flex: 1;
     padding-inline: 8px;
-    font-size: 14px;
     margin: 0;
   }
   #stage #dialog .atlasActions .secondary {
@@ -428,8 +425,7 @@
     margin-top: 5px;
   }
   #stage #dialog .atlasActions button {
-    height: 38px;
-    font-size: 14px;
+    height: 44px;
     margin-top: 4px;
   }
 }
@@ -456,23 +452,24 @@
     gap: 4px;
   }
   #stage #openAtlas {
-    padding: 9px;
-    gap: 7px;
-    border-radius: 12px;
+    min-height: 46px;
+    padding: 5px 18px 5px 0;
+    gap: 9px;
   }
   #stage #openAtlas strong {
-    font-size: 14px;
+    font-size: 20px;
   }
   #stage #openAtlas small {
-    font-size: 11px;
+    font-size: 12px;
   }
   #stage #openAtlas svg {
     width: 17px;
     height: 17px;
   }
   #stage #liftBearing {
-    padding: 7px 10px;
-    font-size: 12px;
+    min-height: 30px;
+    padding: 0 15px 0 0;
+    font-size: 12.5px;
   }
   #stage #liftOptions button {
     font-size: 13px;

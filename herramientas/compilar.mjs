@@ -80,6 +80,10 @@ const ascent = await loadingScreen();
 const styleTemplate =
   read('fuentes/estilo.css') +
   '\n' +
+  read('fuentes/carrera.css') +
+  '\n' +
+  read('fuentes/hojas.css') +
+  '\n' +
   read('fuentes/parciales.css') +
   '\n' +
   read('fuentes/jornada.css') +

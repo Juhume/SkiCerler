@@ -46,8 +46,9 @@
   color: white;
   text-shadow: 0 2px 6px #102f4c;
   font:
-    500 12px Mono,
-    monospace;
+    560 12px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.11em;
 }
 #stage #dayHeight {
@@ -68,7 +69,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: #ff642f;
+  background: var(--naranja);
   transform: skewX(-12deg);
   z-index: -1;
 }
@@ -158,7 +159,7 @@
 #stage #departures button[aria-pressed='true'] {
   color: #071e2d;
   background: #f7faf8;
-  box-shadow: inset 5px 0 #ff642f;
+  box-shadow: inset 5px 0 var(--naranja);
 }
 #stage #departures button > svg {
   width: 17px;
@@ -226,7 +227,10 @@
 }
 #stage .dayMinor small {
   opacity: 0.82;
-  font: 500 12px/1.1 Mono;
+  font:
+    560 12px/1.1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
 #dayTransfer {
@@ -250,18 +254,8 @@
   flex: 1;
   gap: 12px;
   min-width: 210px;
-  background: #ff642f;
-  color: #071823;
-  border-radius: 10px;
-  text-transform: uppercase;
-  font:
-    italic 800 clamp(20px, 1.66cqw, 26px)/1 Barlow,
-    sans-serif;
-  letter-spacing: 0.01em;
-  box-shadow: 0 6px 25px #06182822;
-}
-#stage #dayGo:hover {
-  background: #ff8251;
+  margin: 0;
+  font-size: clamp(23px, 1.75cqw, 30px);
 }
 #stage #dayGo:disabled {
   opacity: 0.75;
@@ -382,8 +376,9 @@
     padding-left: 6px;
     border-left: 1px solid #2245594d;
     font:
-      500 11px Mono,
-      monospace;
+      560 11px Inter,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
     color: #15394a;
   }
 }
@@ -520,15 +515,6 @@
 #dayLegend span:last-child:before {
   border-top: 3px dashed currentColor;
 }
-#stage[data-view='day'] #dialog :is(button.primary, button.secondary) {
-  border-radius: 10px;
-}
-#stage[data-view='day'] #dialog button.primary {
-  color: #071823;
-  background: #ff642f;
-  box-shadow: none;
-  font-weight: 780;
-}
 #stage #dialog:has(#dayPostcard) {
   width: min(780px, 100% - 34px, max(350px, 151cqh - 500px));
 }
@@ -577,11 +563,10 @@
   font-size: 14px;
   font-weight: 650;
   gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  background: #c1e7f215;
-  border-radius: 9px;
-  box-shadow: inset 0 0 0 1px #c1e7f23d;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--velo);
+  border-radius: var(--radio);
 }
 #stage #dialog .cardButton:hover {
   background: #c1e7f230;
@@ -615,8 +600,9 @@
 #dayZones summary span {
   margin-left: auto;
   font:
-    500 14px Mono,
-    monospace;
+    560 14px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #dayZones summary svg:first-child {
   color: #ff9067;
@@ -778,7 +764,10 @@
 }
 #chairCaption span,
 #chairRemaining {
-  font: 500 14px Mono;
+  font:
+    560 14px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
 #chairCaption span {
@@ -796,12 +785,12 @@
   width: 100%;
   height: 100%;
   transform-origin: 0 0;
-  background: #ff6739;
+  background: var(--naranja);
 }
 #stage #chairControls button {
-  height: 38px;
-  min-width: 39px;
-  border-radius: 28px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 8px;
   background: #ffffff26;
   font-size: 14px;
   font-weight: 640;
@@ -826,8 +815,8 @@
   gap: 12px;
   left: var(--space);
   top: var(--top);
-  padding: 12px 15px;
-  border-radius: 17px;
+  min-height: 56px;
+  padding: 8px 26px 8px 0;
   text-align: left;
   max-width: calc(100% - var(--space) * 2 - 178px);
 }
@@ -836,67 +825,20 @@
   line-height: 1.04;
 }
 #stage #dayDirection strong {
-  font-size: 17px;
+  font: var(--rotulo);
+  font-size: 24px;
 }
 #stage #dayDirection small {
   font-size: 13px;
-  color: #e3edf6;
+  color: var(--hielo);
 }
 #stage #dayDirection svg {
   width: 24px;
   height: 24px;
-  fill: #ff8058;
-}
-#stage #turnSeries {
-  --turnColor: #ff9165;
-  display: grid;
-  position: relative;
-  min-width: 133px;
-  overflow: hidden;
-  padding: 9px 15px 11px;
-  border-radius: 12px;
-  border: 1px solid #ffffff3b;
-  background: #102a40de;
-  color: #fff;
-  text-shadow: none;
-  line-height: 1.16;
-  gap: 3px;
-  white-space: nowrap;
-}
-#stage #turnSeries.achieved {
-  --turnColor: #78ebba;
-}
-#stage #turnSeries b {
-  color: var(--turnColor);
-  font-size: 15px;
-  font-weight: 720;
-}
-#stage #turnSeries span {
-  font-size: 13px;
-  font-weight: 520;
-}
-#stage #turnSeries i {
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: var(--turnColor);
-  transform-origin: left center;
+  fill: var(--naranja-claro);
 }
 #stage #dayTechnique b {
   color: #80edbf;
-}
-@container (max-width: 600px) or (max-height: 515px) {
-  #stage #turnSeries {
-    min-width: 111px;
-    padding: 7px 12px 9px;
-    gap: 2px;
-  }
-  #stage #turnSeries b {
-    font-size: 14px;
-  }
-  #stage #turnSeries span {
-    font-size: 12px;
-  }
 }
 
 #dayTotal {
@@ -921,9 +863,8 @@
   justify-items: center;
 }
 #forkDistance {
-  background: #102337d9;
-  border-radius: 26px;
-  padding: 6px 16px;
+  position: relative;
+  padding: 7px 18px;
   font-weight: 670;
   font-size: 14px;
 }
@@ -936,18 +877,13 @@
   min-height: 60px;
   gap: 11px;
   text-align: left;
-  background: #112b43ed;
-  border-radius: 12px;
-  box-shadow:
-    inset 0 0 0 1px #fff3,
-    0 3px 12px #11253742;
+  background: #0a2235f0;
+  border-radius: var(--canto);
 }
 #stage #forkDirections button[aria-pressed='true'] {
   background: #fff;
-  color: #0b283c;
-  box-shadow:
-    inset 0 -4px 0 var(--level),
-    0 3px 12px #11253742;
+  color: var(--tinta);
+  box-shadow: inset 0 -4px 0 var(--level);
 }
 #stage #forkDirections svg {
   width: 25px;
@@ -972,7 +908,7 @@
   box-shadow: 0 0 0 1px #fff8;
 }
 #stage #forkDirections button kbd {
-  font: 500 13px Mono;
+  font: 500 13px Mono, monospace;
   box-shadow: inset 0 0 0 1px currentColor;
   padding: 3px 7px;
   border-radius: 6px;
@@ -984,11 +920,8 @@
 #stage #forkDirections button[data-turn='0'] {
   text-align: right;
 }
-#stage #ride:has(#fork:not([hidden])) #firstHint {
-  display: none;
-}
 #stage #dayGo[aria-busy='true'] {
-  font-size: 15px;
+  font-size: 19px;
 }
 
 @container (min-height:741px) and (max-height:855px) {
@@ -1053,7 +986,7 @@
   #stage #dayGo {
     height: 51px;
     min-width: 185px;
-    font-size: 20px;
+    font-size: 23px;
     padding-inline: 18px;
   }
   #stage #daySettings {
@@ -1185,14 +1118,15 @@
 @container (max-width:600px) {
   #stage #dayDirection {
     gap: 8px;
-    max-width: calc(100% - var(--space) * 2 - 136px);
-    padding: 10px;
+    max-width: calc(100% - var(--space) * 2 - 152px);
+    min-height: 48px;
+    padding: 5px 17px 5px 0;
   }
   #stage #dayDirection strong {
-    font-size: 14px;
+    font-size: 19px;
   }
   #stage #dayDirection small {
-    font-size: 11px;
+    font-size: 12px;
   }
   #stage #dayDirection .grade {
     width: 11px;
@@ -1203,8 +1137,8 @@
     height: 17px;
   }
   #stage #dayTotal {
-    font-size: 12px;
-    top: calc(var(--top) + 69px);
+    font-size: 13px;
+    top: calc(var(--top) + 60px);
   }
 }
 @container (max-width:445px) {
@@ -1228,8 +1162,8 @@
     width: 16px;
   }
   #stage #dayGo {
-    padding: 0 16px;
-    font-size: 15px;
+    padding: 0 18px;
+    font-size: 21px;
     min-width: 158px;
     gap: 6px;
   }
@@ -1332,12 +1266,10 @@
   }
   #stage #daySettings,
   #stage #dayGo {
-    height: 42px;
-  }
-  #stage #dayGo {
-    padding: 0 12px;
+    height: 44px;
+    padding: 0 16px;
     min-width: 150px;
-    font-size: 17px;
+    font-size: 19px;
   }
   #stage #daySettings {
     font-size: 12px;
@@ -1375,23 +1307,23 @@
     margin: 7px 0;
   }
   #stage #dayDirection {
-    max-width: 25cqw;
-    padding: 8px 11px;
-    gap: 6px;
-    border-radius: 12px;
+    max-width: 27cqw;
+    min-height: 44px;
+    padding: 4px 14px 4px 0;
+    gap: 7px;
   }
   #stage #dayDirection svg {
     display: none;
   }
   #stage #dayDirection strong {
-    font-size: 13px;
+    font-size: 17px;
   }
   #stage #dayDirection small {
-    font-size: 11px;
+    font-size: 12px;
   }
   #stage #dayTotal {
-    top: calc(var(--top) + 65px);
-    font-size: 12px;
+    top: calc(var(--top) + 54px);
+    font-size: 12.5px;
   }
   #stage #fork {
     top: var(--top);

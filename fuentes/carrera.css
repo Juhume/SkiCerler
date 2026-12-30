@@ -1,0 +1,664 @@
+/* Marcador de carrera. Cada placa responde a una pregunta y tiene su esquina:
+   cuánto llevo (arriba a la izquierda), por dónde voy (arriba al centro) y a
+   qué velocidad (abajo a la izquierda). El centro queda para la nieve.
+   Las placas son opacas y planas: se leen sobre nieve al sol y no obligan a
+   desenfocar el fondo en cada fotograma. */
+#stage #ride {
+  --cifra: clamp(84px, 7.4cqw, 128px);
+  --reloj: clamp(38px, 3cqw, 52px);
+  font-variant-numeric: tabular-nums;
+}
+#stage[data-view='race'] :is(.glass, .round) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#stage
+  :is(#score, #raceInfo, #meter, #velocity, #raceActions, #countdown, #feedback, #firstHint, #direction) {
+  position: absolute;
+}
+#stage :is(.placa, #comparison, #splitTag, #feedback, #firstHint, #turnSeries, #countdown) {
+  isolation: isolate;
+  color: #fff;
+}
+#stage :is(.placa, #comparison, #splitTag, #feedback, #firstHint, #turnSeries, #countdown)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--placa);
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+}
+/* Las placas de la izquierda nacen fuera de la pantalla, como un rótulo de
+   retransmisión que entra desde el borde. */
+#stage :is(#score, #raceInfo, #pace, #openAtlas, #liftBearing, #dayDirection)::before {
+  left: calc(-2 * var(--space) - 20px);
+}
+
+/* Tiempo, diferencia con la mejor bajada y penalización. */
+#stage #score {
+  left: var(--space);
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: calc(var(--reloj) * 1.24);
+  padding-right: 22px;
+}
+#stage #timer {
+  font: var(--rotulo);
+  font-size: var(--reloj);
+  letter-spacing: 0.005em;
+}
+#stage :is(#comparison, #splitTag) {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px 4px;
+  font: var(--rotulo);
+  font-size: calc(var(--reloj) * 0.5);
+  color: var(--tinta);
+  white-space: nowrap;
+}
+#stage :is(#comparison, #splitTag) small {
+  font:
+    650 12px/1 Inter,
+    sans-serif;
+}
+#stage #comparison::before {
+  background: var(--mejora);
+}
+#stage :is(#comparison.loss, #splitTag)::before {
+  background: var(--pierde);
+}
+#stage #raceInfo {
+  left: var(--space);
+  top: calc(var(--top) + var(--reloj) * 1.24 + 5px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding-right: 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#stage #nextText {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+#stage #nextText b {
+  font-weight: 680;
+}
+#stage #nextText small {
+  min-width: 2.6em;
+  text-align: right;
+  font: var(--rotulo);
+  font-size: 21px;
+}
+#stage #stageName {
+  color: var(--hielo);
+  padding-left: 12px;
+  border-left: 1px solid var(--linea);
+}
+
+/* Recorrido. Las puertas están a su distancia real y guardan el resultado. */
+#stage #meter {
+  top: var(--top);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: clamp(300px, 33cqw, 620px);
+  height: 44px;
+  padding: 0 22px 0 18px;
+  transform: translateX(-50%);
+}
+#stage #gateScore {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font: var(--rotulo);
+  font-size: 25px;
+}
+#stage #gateScore svg {
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+  color: var(--naranja-claro);
+}
+#stage #gateScore small {
+  font-size: 18px;
+  color: var(--hielo);
+}
+#stage #progressBar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff45;
+}
+#stage #progressBar > b {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--naranja);
+  transform-origin: left;
+  transform: scaleX(0);
+  will-change: transform;
+}
+#stage #progressBar > i {
+  position: absolute;
+  top: -8px;
+  width: 1.5px;
+  height: 20px;
+  background: #ffffff70;
+}
+#stage #gateMarks u {
+  position: absolute;
+  top: -4px;
+  width: 5px;
+  height: 12px;
+  margin-left: -2.5px;
+  border-radius: 1px;
+  background: #a9c3d3;
+  transform: skewX(var(--sesgo));
+}
+#stage #gateMarks u.off {
+  opacity: 0.3;
+}
+#stage #gateMarks u.next {
+  background: #fff;
+  box-shadow: 0 0 0 2px #ffffff52;
+}
+#stage #gateMarks u.ok {
+  background: var(--mejora);
+}
+#stage #gateMarks u.ko {
+  background: var(--pierde);
+  top: 6px;
+  height: 8px;
+}
+#stage #progressBar em {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+#stage #progressBar em::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -5px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--naranja);
+}
+#stage #rivalDot {
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: #62d9ee;
+  transform: translateX(-50%);
+}
+
+/* Velocidad. La cifra manda y el resto de la placa se ordena a su alrededor. */
+#stage #velocity {
+  left: var(--space);
+  bottom: calc(var(--bottom) - 4px);
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+}
+#stage #pace {
+  position: relative;
+  display: grid;
+  grid-template: 'cifra unidad' 1fr 'cifra apoyo' auto / auto minmax(118px, auto);
+  column-gap: 14px;
+  padding: 11px 30px 24px 0;
+}
+#stage #pace strong {
+  grid-area: cifra;
+  min-width: 1.02em;
+  font: var(--rotulo);
+  font-size: var(--cifra);
+  line-height: 0.8;
+  text-align: right;
+}
+#stage #pace > small {
+  grid-area: unidad;
+  align-self: start;
+  font: var(--rotulo);
+  font-size: calc(var(--cifra) * 0.23);
+  color: var(--hielo);
+}
+#stage #speedScale {
+  position: absolute;
+  inset: auto 14px 0 calc(-1 * var(--space));
+  height: 9px;
+  overflow: hidden;
+  background: #ffffff2e;
+  transform: skewX(var(--sesgo));
+}
+#stage #speedScale::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(5% - 2px),
+    var(--tinta) calc(5% - 2px) 5%
+  );
+}
+#stage #velocityBar {
+  position: absolute;
+  inset: 0;
+  background: var(--naranja);
+  transform-origin: left;
+  transform: scaleX(0);
+  will-change: transform;
+}
+#stage #balance {
+  grid-area: apoyo;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1;
+}
+#stage .pressure {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hielo);
+}
+#stage .pressure span {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: #ffffff3d;
+}
+#stage .pressure i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: right;
+  transform: scaleX(0.5);
+  will-change: transform;
+}
+#stage .pressure span + span i {
+  transform-origin: left;
+}
+#stage .sliding .pressure i {
+  background: var(--pierde);
+}
+#stage #turnSeries {
+  --turnColor: var(--naranja-claro);
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-width: 150px;
+  padding: 10px 22px 13px 18px;
+  line-height: 1.16;
+  white-space: nowrap;
+}
+#stage #turnSeries.achieved {
+  --turnColor: var(--mejora);
+}
+#stage #turnSeries b {
+  font: var(--rotulo);
+  font-size: 23px;
+  color: var(--turnColor);
+}
+#stage #turnSeries span {
+  font-size: 13px;
+}
+#stage #turnSeries i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--turnColor);
+  transform-origin: left center;
+}
+
+/* Cámara, reinicio y pausa. */
+#stage #raceActions {
+  right: var(--space);
+  top: var(--top);
+  display: flex;
+  gap: 6px;
+}
+#stage #raceActions .round {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio);
+  background: var(--placa);
+  box-shadow: none;
+}
+#stage #raceActions .round:hover {
+  background: #16384f;
+}
+
+/* La cuenta atrás es el dorsal de salida. Va por encima del casco y del
+   número de la primera puerta, que el jugador necesita ver antes de salir. */
+#stage #countdown {
+  top: 13%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 1.36em;
+  padding: 0.1em 0.34em 0.12em 0.26em;
+  font: var(--rotulo);
+  font-size: clamp(74px, 15cqh, 138px);
+  color: var(--tinta);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+#stage #countdown::before {
+  background: var(--naranja);
+}
+#stage #countdown.go::before {
+  background: var(--mejora);
+}
+
+/* Avisos. Entran bajo el recorrido, por encima del horizonte. */
+#stage :is(#feedback, #firstHint) {
+  left: 50%;
+  top: calc(var(--top) + 60px);
+  max-width: calc(100% - 2 * var(--space));
+  padding: 11px 22px;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#stage #feedback {
+  padding-block: 9px 8px;
+  font: var(--rotulo);
+  font-size: 24px;
+  letter-spacing: 0.01em;
+}
+#stage #feedback:is(.good, .bad) {
+  color: var(--tinta);
+}
+#stage #feedback.good::before {
+  background: var(--mejora);
+}
+#stage #feedback.bad::before {
+  background: var(--pierde);
+}
+#stage #firstHint {
+  font-size: 15px;
+  font-weight: 580;
+}
+#stage[data-view='race'] #notice {
+  top: calc(var(--top) + 60px);
+}
+#stage #ride:has(#fork:not([hidden])) #firstHint {
+  display: none;
+}
+
+/* Puerta fuera del encuadre. */
+#stage #direction {
+  top: 34%;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--tinta);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+#stage #direction::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--naranja);
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+}
+#stage #direction svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 2.8;
+}
+
+/* En esquí libre quedan la velocidad y los mandos. */
+#stage #ride.freeSki #pace {
+  grid-template: 'cifra unidad' auto / auto auto;
+}
+#stage #ride.freeSki :is(#score, #meter, #raceInfo, #direction, #balance) {
+  display: none;
+}
+
+/* Una entrada breve por aviso, solo con opacidad y transformación. */
+@media (prefers-reduced-motion: no-preference) {
+  #stage :is(#feedback, #firstHint) {
+    animation: placaEntra 0.24s var(--salida);
+  }
+}
+@keyframes placaEntra {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-50% - 26px));
+  }
+}
+
+@container (width <= 1100px) and (height > 515px) {
+  #stage #meter {
+    width: 34cqw;
+    min-width: 250px;
+  }
+  #stage #stageName {
+    display: none;
+  }
+}
+/* Retrato: el recorrido baja a una fila propia y deja el tiempo junto a la pausa. */
+@container (width <= 760px) and (height > 515px) {
+  #stage #ride {
+    --reloj: clamp(33px, 9.4cqw, 44px);
+    --cifra: clamp(66px, 19cqw, 96px);
+  }
+  #stage #score {
+    height: 44px;
+    padding-right: 16px;
+    gap: 10px;
+  }
+  #stage #score :is(#comparison, #splitTag) {
+    position: absolute;
+    top: calc(100% + 46px);
+    left: 0;
+    font-size: 21px;
+  }
+  #stage #score #comparison:not([hidden]) ~ #splitTag {
+    left: 112px;
+  }
+  #stage #comparison small {
+    display: none;
+  }
+  #stage #meter {
+    top: calc(var(--top) + 49px);
+    left: var(--space);
+    right: var(--space);
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    gap: 14px;
+    padding: 0 16px 0 0;
+    transform: none;
+  }
+  #stage #meter::before {
+    inset-inline: calc(-2 * var(--space)) 0;
+  }
+  #stage #gateScore {
+    font-size: 22px;
+  }
+  #stage #gateScore small {
+    font-size: 16px;
+  }
+  #stage #raceInfo {
+    display: none;
+  }
+  #stage #countdown {
+    top: calc(var(--top) + 186px);
+    font-size: clamp(74px, 11.5cqh, 104px);
+  }
+  #stage :is(#feedback, #firstHint) {
+    top: calc(var(--top) + 131px);
+  }
+  #stage #feedback {
+    font-size: 22px;
+  }
+  #stage #firstHint {
+    width: max-content;
+    max-width: 88%;
+    font-size: 14px;
+  }
+  #stage[data-view='race'] #notice {
+    top: calc(var(--top) + 131px);
+  }
+  #stage #pace {
+    grid-template-columns: auto minmax(96px, auto);
+    column-gap: 10px;
+    padding: 9px 22px 20px 0;
+  }
+  #stage #velocity {
+    gap: 16px;
+  }
+}
+/* Los mandos táctiles ocupan la esquina inferior. */
+#stage.touch #velocity {
+  bottom: calc(var(--bottom) + clamp(54px, 15cqw, 79px) + 15px);
+}
+@container (width >= 901px) and (height > 515px) {
+  #stage.touch #velocity {
+    bottom: calc(var(--bottom) - 4px);
+    left: calc(var(--space) + 210px);
+  }
+  #stage.touch #pace::before {
+    left: -18px;
+  }
+  #stage.touch #speedScale {
+    left: -8px;
+  }
+}
+/* Horizontal bajo. */
+@container (height <= 515px) {
+  #stage #ride {
+    --reloj: 31px;
+    --cifra: clamp(52px, 17cqh, 70px);
+  }
+  #stage #score {
+    height: 40px;
+    padding-right: 14px;
+    gap: 9px;
+  }
+  #stage :is(#comparison, #splitTag) {
+    padding: 4px 7px 3px;
+    font-size: 17px;
+  }
+  #stage #comparison small {
+    display: none;
+  }
+  #stage #raceInfo {
+    top: calc(var(--top) + 44px);
+    height: 28px;
+    padding-right: 13px;
+    font-size: 12.5px;
+  }
+  #stage #nextText small {
+    font-size: 17px;
+  }
+  #stage #stageName {
+    display: none;
+  }
+  #stage #meter {
+    left: calc(50% + 12px);
+    width: clamp(190px, 31cqw, 320px);
+    height: 40px;
+    gap: 12px;
+    padding: 0 14px;
+  }
+  #stage #gateScore {
+    font-size: 21px;
+  }
+  #stage #gateScore small {
+    font-size: 15px;
+  }
+  #stage #countdown {
+    top: calc(var(--top) + 48px);
+    font-size: 54px;
+  }
+  /* Hasta el ¡YA!, el aviso espera bajo el esquiador. */
+  #stage #countdown:not([hidden]) ~ #firstHint {
+    top: auto;
+    bottom: calc(var(--bottom) - 6px);
+  }
+  #stage :is(#feedback, #firstHint),
+  #stage[data-view='race'] #notice {
+    top: calc(var(--top) + 50px);
+  }
+  #stage #feedback {
+    font-size: 19px;
+    padding: 7px 16px 6px;
+  }
+  #stage #firstHint {
+    max-width: 56%;
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+  #stage #pace {
+    grid-template-columns: auto minmax(84px, auto);
+    column-gap: 9px;
+    padding: 7px 18px 16px 0;
+  }
+  #stage #speedScale {
+    height: 6px;
+  }
+  #stage #balance {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #stage.touch #velocity {
+    bottom: calc(var(--bottom) + 62px);
+  }
+  #stage #turnSeries {
+    min-width: 120px;
+    padding: 7px 16px 9px 12px;
+  }
+  #stage #turnSeries b {
+    font-size: 19px;
+  }
+  #stage #turnSeries span {
+    font-size: 12px;
+  }
+}
+@container (height <= 515px) and (width < 640px) {
+  #stage #meter {
+    display: none;
+  }
+}
+/* El panel de rendimiento, si se pide, empuja los avisos en vez de taparlos. */
+@container (width <= 860px) or (height <= 515px) {
+  #stage #telemetry:not([hidden]) ~ :is(#firstHint, #feedback),
+  #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
+    top: calc(var(--top) + 185px);
+  }
+}
+@container (height <= 515px) {
+  #stage #telemetry:not([hidden]) ~ :is(#firstHint, #feedback),
+  #stage[data-view='race'] #ride:has(#telemetry:not([hidden])) ~ #notice {
+    top: calc(var(--top) + 131px);
+  }
+}
