@@ -100,6 +100,7 @@ export class Snowfall {
       !!lighting.cloudy &&
       state.style === 1 &&
       !state.air &&
+      !state.stable &&
       !compact &&
       quality !== 'baja' &&
       (slow || 0) < 2 &&

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cerler · Descenso, jornada y exploración en los Pirineos</title>
   <meta name="theme-color" content="#0a2740">
   <meta name="description" content="Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en cuatro contrarrelojes desde tu navegador.">
@@ -157,7 +157,7 @@
       <label>Estación y arbolado<input type="checkbox" id="resort" checked></label>
       <label>Curvas de nivel · 20 m<input type="checkbox" id="curves"></label>
       <label><span id="highlightTrack">Destacar Cogulla</span><input type="checkbox" id="showCircuit"></label>
-      <label>Calidad<select id="quality" data-quality><option value="auto" selected>Auto · 60 FPS</option><option value="alta">Alta</option><option value="media">Equilibrada</option><option value="baja">Fluida</option></select></label>
+      <label>Calidad<select id="quality" data-quality><option value="auto" selected>Automática</option><option value="ultra">Ultra</option><option value="alta">Alta</option><option value="media">Equilibrada</option><option value="baja">Fluida</option></select></label>
     </div>
     <div id="minimap">
       <canvas id="mapCanvas" width="492" height="400" aria-label="Mapa de posición. Pulsa para desplazarte"></canvas>
@@ -292,6 +292,33 @@
     <div id="rideKeys" class="touch-only">
       <div><button data-key="ArrowLeft" aria-label="Girar a la izquierda">{{ChevronLeft}}</button><button data-key="ArrowRight" aria-label="Girar a la derecha">{{ChevronRight}}</button></div>
       <div><button data-key="Space" aria-label="Cargar y saltar">Salto</button><button data-key="ArrowDown" aria-label="Frenar">Freno</button><button data-key="ArrowUp" aria-label="Impulsarse con bastones o agacharse">Impulso</button></div>
+    </div>
+  </section>
+  <section id="replay" role="dialog" aria-modal="true" aria-label="Ver mi bajada" hidden>
+    <svg id="replayMeasure" aria-hidden="true" width="100%" height="100%" hidden>
+      <path stroke="#72ffd9" stroke-dasharray="6 6" stroke-width="2.5"></path>
+      <path stroke="#ff713c" stroke-width="4"></path>
+      <circle r="9" stroke-width="5" stroke="white" fill="none"></circle>
+      <circle r="9" stroke-width="3" fill="none"></circle>
+    </svg>
+    <div class="reviewHeader">
+      <button class="placa" data-action="replayBack" aria-label="Volver al resultado">{{ChevronLeft}}Meta</button>
+      <div class="reviewCourse"><small id="replayLabel">Repetición</small><strong id="replayName"></strong></div>
+      <button class="placa" id="replaySave" data-action="replaySave" aria-label="Guardar foto en PNG" title="Guardar foto en PNG">{{Camera}}</button>
+    </div>
+    <div class="reviewBar">
+      <div class="reviewInfo">
+        <output id="replayClock">00:00.00</output>
+        <button id="replayMoment" data-action="replayMoment" hidden>{{Star}}<span></span><small></small></button>
+        <button id="replayTrain" data-action="replayTrain" hidden>{{FlagTriangleRight}}Practicar</button>
+        <span id="replaySpeed"></span>
+      </div>
+      <input id="replayTime" type="range" min="0" max="1" step="0.01" value="0" aria-label="Instante de la bajada">
+      <div class="reviewRow">
+        <button id="replayPlay" data-action="replayPlay" aria-label="Pausar">{{Pause}}</button>
+        <button id="replayRate" data-action="replayRate" title="Cambiar velocidad" aria-label="Cambiar velocidad">1×</button>
+        <button data-action="replayView" title="Cambiar cámara · C">{{Eye}}<span id="replayView">Órbita</span></button>
+      </div>
     </div>
   </section>
   <section id="photo" role="dialog" aria-modal="true" aria-label="Modo foto" hidden>

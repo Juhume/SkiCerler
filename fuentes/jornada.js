@@ -48,7 +48,7 @@ export class DayMode {
     this.active = true;
     this.saved = { course: a.course, freeSki: a.freeSki };
     a.freeSki = true;
-    this.depot.load().catch(() => {});
+    if (!a.details || a.full) this.depot.load().catch(() => {});
     this.hub();
   }
   leave() {
@@ -337,7 +337,13 @@ export class DayMode {
     this.state.chair = { id: route.id, eyes: false, steady: this.reduced };
     a.render.budget?.reset();
     const first = this.network.exits(route.to).find((option) => !option.lift);
-    if (first && !a.mountain?.active) this.depot.warm(first.group);
+    this.nextSnow = null;
+    if (first && !a.mountain?.active) {
+      // Si sólo se consulta el plano o se cancela al embarcar, evitar la
+      // petición de la nieve. Una llegada anticipada usa select() igualmente.
+      if (a.details && !a.full && !this.depot.loading) this.nextSnow = first.group;
+      else this.depot.warm(first.group);
+    }
     a.lastFrame = performance.now();
   }
   arrive() {
@@ -382,6 +388,10 @@ export class DayMode {
       if (!this.paused) {
         this.time = Math.min(ride.duration, this.time + dt * this.rate);
         if (this.time >= ride.duration) return this.arrive();
+        if (this.nextSnow != null && this.time >= Math.min(12, ride.duration * 0.15)) {
+          this.depot.warm(this.nextSnow);
+          this.nextSnow = null;
+        }
         a.audio.chair(ride, this.time, this.rate);
         a.render.tune?.(dt, false);
       }
@@ -422,7 +432,7 @@ export class DayMode {
   branch(course) {
     const a = this.app;
     a.course = a.rig.course = a.sports.course = a.state.track = course;
-    a.sports.spray.snow = course.snow;
+    a.sports.ground(course.snow);
     // Se conservan las mallas, sombras, huellas, la estela y los visitantes.
     a.render.raceLine(course);
     this.indicate();

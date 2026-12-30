@@ -229,10 +229,16 @@ def travel(key, stop, *, fork=None, exercise=False, auto=False):
                 shot("virajes")
         if fork:
             # La elección se hace por el control real durante la aproximación.
-            page.evaluate("""() => {const a=cerler,s=a.run;
-              while (!s.approaching && !s.completed && s.clock<300) s.step();
+            # Con 75 salidas puede haber otros cruces antes. Seguir de frente
+            # hasta el que lleva a la pista pedida.
+            page.evaluate(
+                """key => {const a=cerler,s=a.run;
+              const here=()=>s.approaching&&s.fork.choices.some(c=>c.route.key===key);
+              while (!here() && !s.completed && s.clock<300) s.step();
               window.beforeSwitch={tracks:a.sports.tracks,snow:a.dem.snow,run:s,party:a.party};
-            }""")
+            }""",
+                fork,
+            )
             wait("a.run.approaching&&!document.querySelector('#fork').hidden")
             side = state(
                 "a.run.fork.choices.findIndex(c=>c.route.key==="
@@ -333,11 +339,18 @@ def profiles():
         button.focus()
         page.keyboard.press("Enter")
         assert state("document.activeElement.id==='nextCourse'")
+        # La distribución HTTP trae por separado las cotas del siguiente
+        # descenso. El foco debe seguir en la flecha al terminar la petición.
+        wait("!a.selection")
+        assert state("document.activeElement.id==='nextCourse'")
+        assert state("a.course.def.slug") != slug
     assert seen_tracks == {"cogulla", "marmotas", "ampriu", "labert"}
     assert state("a.course.def.slug") == first
     click("#prevCourse")
+    wait("!a.selection")
     assert state("a.course.def.slug") != first
     click("#nextCourse")
+    wait("!a.selection")
     assert state("a.course.def.slug") == first
     click("#coursesBtn")
     assert page.locator("#dialog .courseProfile polyline").count() == 4

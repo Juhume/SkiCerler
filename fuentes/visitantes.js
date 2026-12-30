@@ -2,6 +2,8 @@ import { Vector3 } from 'three';
 import { Model } from './mallas.js';
 import { smooth, mix } from './dem.js';
 import { Athlete, ski } from './esquiador.js';
+import { chairGlance } from './gestos.js';
+import { standingArm, waitingGesture } from './espera.js';
 import { localWorker } from './codec.js';
 
 export { jackets } from './vestuario.js';
@@ -18,8 +20,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   }
   b.choice=kit;
   const live = clock !== null;
+  const waiting = b.gesture;
   const breath = live ? Math.sin(clock * 1.69 + 2.9 * id) : 0;
-  const glance = live ? 0.43 * Math.sin(clock * 0.51 + id) + 0.215 * Math.sin(clock * 0.913 + 2.8 * id) : 0;
+  const glance = live ? chairGlance(clock, id, settled, bar) : 0;
   const seated = role === 'silla' || role === 'mesa',
     wedge = role === 'pista',
     chair = role === 'silla';
@@ -28,14 +31,20 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   const sit = chair ? settled : Number(seated);
   const flex = 4 * sit * (1 - sit);
   const shift = Math.sin(id * 2.7) + 0.095 * breath,
-    twist = shift * mix(0.14, 0.25, sit);
+    twist = shift * mix(0.14, 0.25, sit) + 0.19 * glance + (waiting?.twist ?? 0);
   const x = v(Math.cos(twist), 0, Math.sin(twist));
   const vertical = v(
-    0.043 * shift,
+    0.043 * shift + (waiting?.shift ?? 0),
     1,
-    mix(wedge ? -0.38 : -0.196, -0.139 - 0.067 * Math.cos(id * 3.82) + 0.016 * breath, sit) - 0.38 * flex
+    mix(wedge ? -0.38 : -0.196, -0.139 - 0.067 * Math.cos(id * 3.82) + 0.016 * breath, sit) -
+      0.38 * flex -
+      (waiting?.lean ?? 0)
   ).normalize();
   const hip = v(0, mix(wedge ? 0.879 : 0.944, 0.572, sit) - 0.043 * flex, (1 - sit) * 0.062);
+  if (waiting) {
+    hip.x += waiting.shift;
+    hip.y += waiting.rise;
+  }
   const shoulders = hip
     .clone()
     .addScaledVector(vertical, 0.505 + breath * 0.004 + (chair ? 0.037 * Math.sin(id * 4.697) : 0));
@@ -43,12 +52,16 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   for (const sign of [-1, 1]) {
     const upper = hip.clone().add(v(0.098 * sign, 0, 0));
     const delta = sign * shift * mix(0.034, 0.018, sit);
-    const rest = live ? 0.021 * Math.sin(clock * 0.78 + sign * 0.2 + id * 1.7) : 0;
+    const rest = live ? 0.027 * Math.sin(clock * (0.78 + 0.12 * sign) + sign * 0.2 + id * 1.7) : 0;
     const knee = v(
       sign * mix(0.131, 0.114, sit),
       mix(wedge ? 0.544 : 0.579, 0.56, sit) - 0.048 * flex,
       mix(delta - (wedge ? 0.178 : 0.082), -0.44, sit) - 0.046 * flex
     );
+    if (waiting) {
+      knee.x += waiting.shift * 0.43;
+      knee.z += waiting.rise * 0.63;
+    }
     const foot = v(
       sign * (chair ? mix(0.137, 0.12, sit) : seated ? 0.12 : 0.165),
       chair ? mix(0.021, 0.005, sit) : 0.021,
@@ -94,8 +107,11 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       hand.z = -0.367 - 0.014 * shift + 0.124 * (1 - sit);
       elbow.y += 0.023;
       elbow.z -= 0.043;
-      b.outfit.carry(b, sign, hand, 0.063 + 0.031 * shift);
     }
+    // La postura de pie se comparte con la instancia de distancia media.
+    // Ceder el codo al gesto de sentarse al bajar la cadera.
+    if (chair && sit < 0.34) standingArm(waiting, sign, carry, root, elbow, hand, 1 - smooth(sit / 0.34));
+    if (carry) b.outfit.carry(b, sign, hand, 0.063 + 0.031 * shift);
     if (hold > 0) {
       hand.y = mix(hand.y, 0.978 - 0.111 * Math.cos(bar) + 0.778 * Math.sin(bar), hold);
       hand.z = mix(hand.z, (0.324 - 0.778 * Math.cos(bar) - 0.111 * Math.sin(bar)) / 0.97, hold);
@@ -177,16 +193,29 @@ export class SeatedRider extends Athlete {
   freeze() {
     return this;
   }
-  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0,kit=null) {
+  place(w, x, y, z, yaw, pitch, grade) {
     this.lighting = w.renderer.lighting;
     this.reset();
-    this.compact = settled < 1 || (w.cpu && !w.state.still);
     this.frame(x, y, z, yaw, pitch);
     this.transform.scale(v(0.91, 1, 0.97));
+    // Misma pendiente que las instancias de la cola, sin girar las botas al mirar.
+    this.transform.elements[9] -= 0.97 * grade;
     this.inverse.copy(this.transform).invert();
     this.localViewer = this.eye.copy(w.camera.position).applyMatrix4(this.inverse).clone();
     this.eye.sub(v(0, 0.84, 0)).normalize();
     if (w.cpu) this.exposure = w.renderer.api.visibility(x, z);
-    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled,kit);
+  }
+  wait(w, person, strength) {
+    const { x, y, z, id, yaw, grade } = person;
+    this.compact = true;
+    this.place(w, x, y, z, yaw, 0, grade);
+    this.gesture = waitingGesture((this.waiting ??= {}), person, w.state.seconds, strength);
+    pose(this, 'silla', id, null, false, 2.606, 0);
+    this.gesture = null;
+  }
+  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0, kit = null) {
+    this.compact = settled < 1 || (w.cpu && !w.state.still);
+    this.place(w, x, y, z, yaw, pitch, 0);
+    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled, kit);
   }
 }

@@ -375,6 +375,7 @@
 #stage :is(#feedback, #firstHint) {
   left: 50%;
   top: calc(var(--top) + 60px);
+  width: max-content;
   max-width: calc(100% - 2 * var(--space));
   padding: 11px 22px;
   line-height: 1.25;
@@ -465,7 +466,7 @@
   }
 }
 /* Retrato: el recorrido baja a una fila propia y deja el tiempo junto a la pausa. */
-@container (width <= 760px) and (height > 515px) {
+@container (width <= 900px) and (height > 515px) {
   #stage #ride {
     --reloj: clamp(33px, 9.4cqw, 44px);
     --cifra: clamp(66px, 19cqw, 96px);
@@ -545,6 +546,10 @@
   #stage.touch #velocity {
     bottom: calc(var(--bottom) - 4px);
     left: calc(var(--space) + 210px);
+  }
+  /* Con el giro a la derecha quedan tres botones de este lado, no dos. */
+  #stage.touch.steer-right #velocity {
+    left: calc(var(--space) + 292px);
   }
   #stage.touch #pace::before {
     left: -18px;
@@ -642,6 +647,14 @@
   }
   #stage #turnSeries span {
     font-size: 12px;
+  }
+}
+/* La penalización baja junto a la puerta: arriba empujaría al recorrido. */
+@container (height <= 515px) and (width >= 640px) {
+  #stage #score #splitTag {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 134px;
   }
 }
 @container (height <= 515px) and (width < 640px) {

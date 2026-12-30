@@ -4,6 +4,7 @@ import { SnowSpray } from './polvo.js';
 import { Plume } from './rociada.js';
 import { clamp } from './dem.js';
 import { lightSkier, lightSnow } from './sombras.js';
+import { GateWind } from './lonas.js';
 
 export class Sports {
   constructor(render, overlay, course, rig) {
@@ -53,6 +54,8 @@ export class Sports {
     if (render.gpu) lightSkier(this.gates.mesh, render.u);
     this.player.lighting = this.ghost.lighting = render.lighting;
     this.shadows = markerShadows(course, render.lighting);
+    render.gateWind =
+      render.gpu && this.gates.panels.length ? new GateWind(this.gates, this.shadows, course.snow) : null;
     this.tracks = new Tracks(course.snow);
     this.tracks.lighting = render.lighting;
     if (render.gpu) {
@@ -67,10 +70,22 @@ export class Sports {
   reset() {
     this.tracks.clear();
     this.captured = false;
-    this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
+    if (this.spray) this.spray.reset(this.course.snow, this.course.def.id);
+    else this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
     this.powder.mesh.visible = false;
     this.plume?.reset(this.course.snow, this.course.def.id);
     this.live = false;
+  }
+  // El suelo donde cae la nieve levantada, al cambiar de pista sin parar.
+  ground(snow) {
+    this.spray.snow = snow;
+    if (this.plume) this.plume.snow = snow;
+  }
+  // Nieve en el aire de un instante ya esquiado. La repetición la recompone
+  // al saltar de un punto a otro, con el emisor que se esté dibujando.
+  dust(run, dt, tails, tips) {
+    if (this.plume?.active) this.plume.step(run, dt, tails, tips);
+    else this.spray.step(run, dt, tails);
   }
   clear() {
     if (!this.live) return;
@@ -83,6 +98,7 @@ export class Sports {
     this.live = true;
     this.run = run;
     this.gates.mesh.visible = this.shadows.mesh.visible = !run.freeSki;
+    if (this.rendering.gateWind) this.rendering.gateWind.focus = run;
     this.player.photograph = photo;
     this.player.compact = !!(chase && !photo && this.rendering.slow === 2 && !this.rendering.gpu);
     if (this.rendering.api) this.player.exposure = this.rendering.api.visibility(run.x, run.z);

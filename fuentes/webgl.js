@@ -1,4 +1,5 @@
 import { vapour, CloudLayer } from './nubes.js';
+import { Spindrift } from './ventisca.js';
 import { Contact } from './contacto.js';
 import { DepthLayer } from './profundidad.js';
 import { Snowfall } from './nevada.js';
@@ -14,6 +15,8 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   DataTexture,
+  DepthTexture,
+  AlwaysCompare,
   DataArrayTexture,
   CanvasTexture,
   RGFormat,
@@ -130,7 +133,7 @@ class ViewLayer extends Group {
 }
 
 export class WebScene {
-  constructor(canvas, context, dem, light, paths, quality, cover, horizon) {
+  constructor(canvas, context, dem, light, paths, quality, cover, horizon, compact) {
     this.canvas = canvas;
     this.mode = 'WebGL 2';
     this.gpu = new WebGLRenderer({
@@ -158,8 +161,6 @@ export class WebScene {
     this.race = false;
     this.slow = 0;
     this.constrained = false;
-    this.samples = 0;
-    this.elapsed = 0;
     const grain = grainTexture();
     const tex = imageTexture(light);
     const values = (this.u = {
@@ -238,7 +239,7 @@ export class WebScene {
     this.quality = quality;
     this.stats = {};
     this.batches = new TerrainBatches(this.scene, this.mat);
-    this.compact = matchMedia('(pointer:coarse)').matches;
+    this.compact = compact;
     // La película en coma flotante duplica el ancho de banda del destino con
     // multimuestreo. El móvil conserva el revelado de 8 bits de siempre.
     this.floating =
@@ -284,10 +285,19 @@ export class WebScene {
     for (const [name, value] of Object.entries(values)) this.u[name] = { value };
     this.surfaceFilter = new SurfaceFilter(this.gpu, values.snowMap, values.rockMap);
     this.characterShadows = new CharacterShadows(this);
+    // Los tres samplers de sombra necesitan una textura válida antes de
+    // dibujar la primera sombra. Usar una local permite desconectar también
+    // su escucha de dispose al perder WebGL y liberar el contexto antiguo.
+    const blank = (this.blankShadow = new DepthTexture(1, 1));
+    blank.compareFunction = AlwaysCompare;
+    blank.needsUpdate = true;
+    this.u.bodyDepth.value = this.u.canopyDepth.value = this.u.sceneryDepth.value = blank;
     this.contact = new Contact(this);
     this.cloudLayer = new CloudLayer(this, solar, this.sky.material.vertexShader);
     this.snowfall = new Snowfall(this);
     this.scene.add(this.snowfall.mesh);
+    this.spindrift = new Spindrift(this.u);
+    this.scene.add(this.spindrift.mesh);
     this.reflectionMaps();
   }
   reflectionMaps() {
@@ -299,6 +309,36 @@ export class WebScene {
       this.u[name].value?.dispose?.();
       this.u[name].value = heightTexture(layers[index]);
     }
+  }
+  upgradeMap(name, image) {
+    if (name === 'pines') {
+      // Las señales comparten el atlas. Conservar su mitad superior intacta.
+      const atlas = this.resort.batches.material.uniforms.designs.value;
+      const ctx = atlas.image.getContext('2d');
+      ctx.clearRect(0, 1024, 2048, 1024);
+      ctx.drawImage(image, 0, 1024, 2048, 1024);
+      atlas.needsUpdate = true;
+      return;
+    }
+    const key = {
+      cover: 'coverMap',
+      horizon: 'horizonMap',
+      light: 'atlas',
+      sol: 'solarMap',
+      sol_lejano: 'mountainSun',
+      arboleda: 'forestSun',
+      roca: 'rockMap',
+      madera: 'timberMap',
+      muro: 'wallMap',
+      corteza: 'barkMap',
+    }[name];
+    // Compartir la misma referencia entre materiales, soltar la antigua
+    // asignación de WebGL antes de volver a subir con otras dimensiones.
+    const t = this.skies[name] ?? this.u[key].value;
+    t.dispose();
+    t.image = image;
+    t.needsUpdate = true;
+    if (name === 'light') this.u.lightSize.value = image.width;
   }
   setLighting(light) {
     this.lighting = light;
@@ -417,6 +457,8 @@ export class WebScene {
     const batches = this.resort.batches;
     const resources = new Set([
       batches.target,
+      batches.material.uniforms.designs.value,
+      this.blankShadow,
       this.characterShadows.target,
       this.forestShadows?.target,
       this.contact.buffer,
@@ -469,32 +511,40 @@ export class WebScene {
     this.h = h;
     const cap = this.flightLite
       ? 890000
-      : this.race && this.budget
-        ? this.budget.active.cap
-        : this.race
-          ? this.quality === 'alta'
-            ? this.compact
-              ? 2280000
-              : 4096000
-            : this.quality === 'baja'
-              ? 460000
-              : this.slow === 2
-                ? this.constrained
-                  ? 510000
-                  : 620000
-                : this.slow === 1
-                  ? 850000
-                  : 1230000
-          : this.quality === 'alta'
-            ? this.compact
-              ? 3850000
-              : 4096000
-            : this.quality === 'baja'
-              ? 765000
-              : 2180000;
+      : this.ultra
+        ? this.compact
+          ? 2280000
+          : 6220800
+        : this.race && this.budget
+          ? this.budget.active.cap
+          : this.race
+            ? this.quality === 'alta'
+              ? this.compact
+                ? 2280000
+                : 4096000
+              : this.quality === 'baja'
+                ? 460000
+                : this.slow === 2
+                  ? this.constrained
+                    ? 510000
+                    : 620000
+                  : this.slow === 1
+                    ? 850000
+                    : 1230000
+            : this.quality === 'alta'
+              ? this.compact
+                ? 3850000
+                : 4096000
+              : this.quality === 'baja'
+                ? 765000
+                : 2180000;
     const scale =
       this.exportScale ||
-      Math.min(devicePixelRatio || 1.0, Math.sqrt(cap / (w * h)), this.compact ? 1.55 : 1.75);
+      Math.min(
+        devicePixelRatio || 1.0,
+        Math.sqrt(cap / (w * h)),
+        this.ultra ? 2 : this.compact ? 1.55 : 1.75
+      );
     if (this.lastWidth !== w || this.lastHeight !== h || this.lastScale !== scale) {
       this.gpu.setDrawingBufferSize(w, h, scale);
       this.u.screenPixel.value.set(1 / this.canvas.width, 1 / this.canvas.height);
@@ -504,10 +554,10 @@ export class WebScene {
     }
   }
   setQuality(q) {
+    this.ultra = q === 'ultra';
     this.budget = q === 'auto' ? new FrameBudget(this.compact) : null;
-    this.samples = this.elapsed = 0;
     if (this.race) this.budget?.begin();
-    this.profile(this.budget?.active || { quality: q });
+    this.profile(this.budget?.active || { quality: this.ultra ? 'alta' : q });
   }
   profile({ quality, slow = 0, constrained = false }) {
     this.quality = quality;
@@ -525,7 +575,6 @@ export class WebScene {
     if (this.race === live) return;
     if (live && this.compact) this.ground.dispose();
     this.race = live;
-    this.samples = this.elapsed = 0;
     if (this.budget) {
       if (live) this.budget.begin();
       this.profile(live ? this.budget.active : { quality: this.compact ? 'media' : 'alta' });
@@ -581,22 +630,6 @@ export class WebScene {
       }
       return;
     }
-    if (!this.race || this.quality !== 'media' || dt <= 0 || dt > 0.16) return;
-    this.samples++;
-    this.elapsed += dt;
-    if (this.elapsed < 1.35 || this.samples < 12) return;
-    const fps = this.samples / this.elapsed;
-    this.samples = 0;
-    this.elapsed = 0;
-    const prev = this.slow,
-      last = this.constrained;
-    if (fps < 38) this.slow = Math.min(2, this.slow + (fps < 24 ? 2 : 1));
-    if (fps > 58) this.slow = Math.max(0, this.slow - 1);
-    // Esperar una segunda ventana bajo carga y usar histéresis para no
-    // alternar de resolución en los márgenes de un pinar.
-    if (this.slow < 2 || fps > 40) this.constrained = false;
-    else if (prev === 2 && fps < 26) this.constrained = true;
-    if (prev !== this.slow || last !== this.constrained) this.resize(this.w, this.h);
   }
   cinemaRange(camera, photo) {
     const zoom = Math.min(1.48, Math.max(1, 42 / camera.fov));
@@ -605,7 +638,18 @@ export class WebScene {
   raceGround() {
     const { quality, slow } = this.budget?.fresh ? this.budget.initial : (this.budget?.active ?? this);
     const g = quality === 'alta' ? this.close : this.fast;
-    g.range = g === this.close ? 232 : slow === 2 || quality === 'baja' ? 71 : slow === 1 ? 83 : 96;
+    g.range =
+      g === this.close
+        ? this.ultra
+          ? this.compact
+            ? 268
+            : 296
+          : 232
+        : slow === 2 || quality === 'baja'
+          ? 71
+          : slow === 1
+            ? 83
+            : 96;
     return g;
   }
   prepareMaterials(camera, body) {
@@ -744,6 +788,14 @@ export class WebScene {
     u.areaUV.value.set(area.x || 0, area.z || 0, 1 / area.size, Number(this.resort.groomed));
     u.hasResort.value = this.resort.active;
     u.snowKind.value = state.surface === 'suelta' ? 1 : state.surface === 'dura' ? -1 : 0;
+    // La nevada de escritorio va antes: donde ya nieva, la ventisca sólo
+    // pone los granos que corren a ras de pista.
+    if (this.windEnabled === false) this.snowfall.mesh.visible = this.spindrift.mesh.visible = false;
+    else {
+      this.snowfall.update(camera, state);
+      this.spindrift.update(camera, state, this);
+    }
+    if (state.skiing && !state.freeSki) this.gateWind?.update(camera, state, this);
     if (u.showLines.value) this.setupLines(g.above, state);
     else if (live && this.lines) {
       // La ruta de la portada usa un lienzo y una textura de 2048 o
@@ -777,7 +829,6 @@ export class WebScene {
     this.wakeLayer.show(state.wake?.scene);
     this.crossingLayer.show(state.crossing?.scene);
     this.riderLayer.show(state.skiing && this.objects);
-    this.snowfall.update(camera, state);
     this.cloudLayer.render(this, camera, state);
     this.contact.begin(camera, state);
     this.gpu.clear();

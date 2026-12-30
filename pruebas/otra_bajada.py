@@ -100,6 +100,10 @@ def exercise(page, mobile, captures):
             control.click()
 
     def inspect(name):
+        # La hoja entra deslizándose. Medirla cuando ya se ha parado.
+        page.wait_for_function(
+            "document.getElementById('dialog').getAnimations().every(a => a.playState === 'finished')"
+        )
         issues = dialog.evaluate(LAYOUT)
         size = page.viewport_size
         if captures:

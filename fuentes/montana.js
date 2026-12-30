@@ -6,6 +6,8 @@ import { MountainCourse, MountainRun, boardingOptions, canBoard, BOARD_RADIUS } 
 import { atlas } from './atlas.js';
 import { catalogo, grados, precision, salida, sectores, medidas } from './catalogo.js';
 import { valleyRoute, ValleyRun } from './valle.js';
+import { drawValleyCard } from './postal_valle.js';
+import { savePostcard } from './postal.js';
 
 const $ = (s) => document.querySelector(s);
 function put(el, text) {
@@ -149,9 +151,9 @@ export class Mountain {
     this.failed = false;
     this.refresh();
     try {
-      const [grid] = await Promise.all([a.day.depot.open(), a.requestTerrain()]);
+      const [grid] = await Promise.all([a.day.depot.open(), a.terrainFor('mountain')]);
       if (this.pending !== token) return;
-      if (!a.data.mini && !a.full) throw Error('Relieve incompleto');
+      if (!a.data.mini && !a.dem.detailed) throw Error('Relieve incompleto');
       const snow = new MountainSnow(grid, a.dem);
       const course = new MountainCourse(a.data, snow);
       const traffic = await mountainTraffic(this.network, snow);
@@ -327,13 +329,30 @@ export class Mountain {
     this.nextHud = 0;
     this.trace = [];
     this.traceAt = 0;
-    if (this.toValley) this.app.run.itinerary = new ValleyRun(this.route);
-    if (this.base) this.app.run.startPush = 0;
+    this.traceStep = 5;
+    const s = this.app.run;
+    if (this.toValley) {
+      s.itinerary = new ValleyRun(this.route);
+      this.passages = [{ name: 'Gallinero', x: s.x, z: s.z, y: s.y, clock: 0 }];
+    }
+    if (this.base) s.startPush = 0;
   }
   reached(name) {
     const a = this.app,
       s = a.run;
     const progress = s.itinerary;
+    this.passages.push({ name, x: s.x, z: s.z, y: s.y, clock: s.clock });
+    if (!progress.next) {
+      // Congelar la llegada antes de frenar y subir al telesilla. Conservar
+      // sólo la última ruta completa en memoria, también al cambiar de pista.
+      this.card = {
+        passages: this.passages,
+        meters: s.meters,
+        recovered: s.recovered,
+        maxSpeed: s.maxSpeed,
+        trace: [...this.trace, [s.x, s.z, s.y, s.recovered]],
+      };
+    }
     const label = progress.next
       ? name + ' · ' + progress.count + ' de ' + progress.route.stops.length
       : 'El Molino · ' + distance(s.meters) + (s.recovered ? ' esquiados' : ' sin rescates');
@@ -344,9 +363,14 @@ export class Mountain {
     const a = this.app,
       s = a.run;
     if (s.meters >= this.traceAt) {
-      if (this.trace.length >= 1800) this.trace.splice(0, 200);
-      this.trace.push([s.x, s.z]);
-      this.traceAt = s.meters + 5;
+      if (this.trace.length >= 1800) {
+        if (s.itinerary?.next) {
+          this.trace = this.trace.filter((_, i) => !(i % 2));
+          this.traceStep *= 2;
+        } else this.trace.splice(0, 200);
+      }
+      this.trace.push(s.itinerary ? [s.x, s.z, s.y, s.recovered] : [s.x, s.z]);
+      this.traceAt = s.meters + this.traceStep;
     }
     if (s.clock < this.nextHud) return;
     this.nextHud = s.clock + 0.12;
@@ -386,8 +410,10 @@ export class Mountain {
     }
     this.bearing.hidden = ready;
     const next = s.itinerary?.next;
-    this.bearing.classList.toggle('valleyCue', !!next && !atBase);
-    if (next && !atBase) {
+    // Cota 2000 también es una base. Al cruzarla de camino al valle,
+    // conservar el rumbo hasta que se pueda embarcar de verdad.
+    this.bearing.classList.toggle('valleyCue', !!next && !ready);
+    if (next && !ready) {
       const { x, z, far } = s.itinerary.cue(s);
       this.liftIcon.style.transform = 'rotate(' + (Math.atan2(x - s.x, s.z - z) - s.yaw) + 'rad)';
       put(this.liftText, far ? 'Volver a la ruta' : s.itinerary.count + 1 + '/5 · ' + next.name);
@@ -520,6 +546,14 @@ export class Mountain {
       this.overview=!this.overview;
       return this.refresh();
     }
+    const a = this.app;
+    if (name === 'mountainCard' && a.dialog.opened === 'mountain' && this.card) {
+      a.dialog.showChild('valleyCard');
+      drawValleyCard($('#valleyCard'), a.dem.grids[0], this.card);
+      return;
+    }
+    if (name === 'mountainSave' && a.dialog.opened === 'valleyCard' && !a.data.frame)
+      return savePostcard($('#valleyCard'), (text) => a.message(text), 'Cerler-Gallinero-El-Molino.png');
     if (name === 'mountainValley') {
       this.point = { ...this.point, valley: !this.point.valley };
       return this.refresh();

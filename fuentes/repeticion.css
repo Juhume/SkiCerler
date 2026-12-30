@@ -1,0 +1,307 @@
+/* Ver la bajada. Habla como Travesía: la imagen a sangre, el nombre en grande
+   y los mandos sobre un fundido, con las placas al sesgo de la carrera. */
+#stage.reviewing #ride,
+#stage.reviewing #efectos,
+#stage.reviewing #gateSign {
+  display: none;
+}
+#replay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  touch-action: none;
+  color: #fff;
+  background:
+    linear-gradient(180deg, #071d308f, transparent 124px),
+    linear-gradient(0deg, #071d30e8, #071d30a8 92px, transparent 212px);
+}
+
+/* Los dos extremos del paso por la puerta y el punto de cruce. */
+#stage #replayMeasure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-linecap: round;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #0f2c40bb);
+}
+#stage #replayMeasure[hidden] {
+  display: none;
+}
+
+.reviewHeader {
+  position: absolute;
+  top: var(--top);
+  left: var(--space);
+  right: var(--space);
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: start;
+  gap: 14px;
+}
+.reviewHeader > button:last-child {
+  justify-self: end;
+}
+.reviewCourse {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  text-shadow: 0 1px 8px #071d30b8;
+}
+#replayLabel {
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.2;
+}
+#replayName {
+  overflow: hidden;
+  font: var(--rotulo);
+  font-size: clamp(24px, 3cqw, 38px);
+  line-height: 1.04;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* Al estudiar una puerta el nombre pasa a ser el consejo, y es una frase. */
+#stage #replay:has(#replayTrain:not([hidden])) #replayName {
+  font:
+    680 clamp(15px, 1.5cqw, 19px)/1.3 Inter,
+    sans-serif;
+  text-transform: none;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* Todos los mandos son placas. Solo reproducir lleva el naranja. */
+#stage #replay button {
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 650;
+}
+#stage #replay button::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  z-index: -1;
+  background: var(--placa);
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+  transition: background 0.12s;
+}
+#stage #replay button:hover::before {
+  background: #16384f;
+}
+#stage #replay button:focus-visible {
+  outline: 0;
+}
+#stage #replay button:focus-visible::before {
+  box-shadow: 0 0 0 3px #fff;
+}
+#stage #replay button svg {
+  width: 19px;
+  height: 19px;
+}
+#stage #replay .reviewHeader button:first-child {
+  padding-left: 9px;
+  gap: 4px;
+}
+#stage #replay #replaySave {
+  justify-self: end;
+  padding: 0;
+}
+
+.reviewBar {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--space);
+  right: var(--space);
+  display: grid;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.reviewInfo,
+.reviewRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reviewInfo {
+  min-height: 44px;
+}
+#stage :is(#replayClock, #replaySpeed) {
+  font: var(--rotulo);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px #071d30b8;
+  white-space: nowrap;
+}
+#stage #replaySpeed {
+  margin-left: auto;
+  font-size: 23px;
+}
+#stage #replay :is(#replayMoment, #replayTrain) {
+  margin-left: 12px;
+  color: var(--tinta);
+}
+#stage #replay :is(#replayMoment, #replayTrain)::before {
+  inset-block: 3px;
+  background: var(--nieve);
+}
+#stage #replay :is(#replayMoment, #replayTrain):hover::before {
+  background: #fff;
+}
+#stage #replay :is(#replayMoment, #replayTrain) svg {
+  width: 15px;
+  height: 15px;
+  color: #c3390c;
+}
+#stage #replayMoment svg {
+  fill: currentColor;
+}
+#stage #replayMoment small {
+  font: var(--rotulo);
+  font-size: 16px;
+  color: #315369;
+}
+#stage #replayMoment small:empty {
+  display: none;
+}
+
+/* El recorrido, con la misma línea y el mismo punto que en carrera. */
+#stage #replayTime {
+  --pos: 0;
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: linear-gradient(
+      90deg,
+      var(--naranja) calc(8px + var(--pos) * (100% - 16px)),
+      #ffffff61 0
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+#stage #replayTime::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  appearance: none;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--naranja);
+}
+#stage #replayTime::-moz-range-track {
+  background: none;
+}
+#stage #replayTime::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--naranja);
+}
+#stage #replayTime:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+  border-radius: var(--canto);
+}
+#stage #replay #replayPlay {
+  width: 66px;
+  padding: 0;
+  color: var(--tinta);
+}
+#stage #replay #replayPlay::before {
+  background: var(--naranja);
+}
+#stage #replay #replayPlay:hover::before {
+  background: var(--naranja-claro);
+}
+#stage #replay #replayPlay svg {
+  fill: currentColor;
+}
+#stage #replay #replayRate {
+  min-width: 68px;
+  font: var(--rotulo);
+  font-size: 21px;
+}
+#stage #replay [data-action='replayView'] {
+  margin-left: auto;
+}
+
+@container (width < 480px) {
+  .reviewHeader {
+    gap: 8px;
+  }
+  #stage #replaySpeed {
+    font-size: 21px;
+  }
+  #stage #replay :is(#replayMoment, #replayTrain) {
+    margin-left: 4px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+@container (width < 365px) {
+  #stage #replayClock {
+    font-size: 25px;
+  }
+  #stage #replaySpeed {
+    font-size: 18px;
+  }
+  #stage #replay :is(#replayMoment, #replayTrain) svg {
+    display: none;
+  }
+}
+/* Horizontal bajo: el tiempo, la línea y los mandos en una sola franja. */
+@container (height < 490px) {
+  #replay {
+    background:
+      linear-gradient(180deg, #071d308f, transparent 92px),
+      linear-gradient(0deg, #071d30e8, #071d30a0 62px, transparent 128px);
+  }
+  .reviewBar {
+    grid-template: 'info mandos' auto 'linea mandos' 26px / minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 18px;
+  }
+  .reviewInfo {
+    min-height: 0;
+  }
+  .reviewRow {
+    grid-area: mandos;
+  }
+  #stage #replayTime {
+    grid-area: linea;
+    height: 26px;
+  }
+  #stage #replayClock {
+    font-size: 26px;
+  }
+  #stage #replaySpeed {
+    font-size: 20px;
+  }
+  #replayName {
+    font-size: 24px;
+  }
+}
+@container (height < 490px) and (width < 640px) {
+  #stage #replay :is(#replayMoment span, #replayView, #replayTrain svg) {
+    display: none;
+  }
+  #stage #replay .reviewBar {
+    column-gap: 10px;
+  }
+}

@@ -77,12 +77,12 @@ def exercise(page, options):
         course = page.locator("#courseTitle").text_content()
         issues = page.evaluate(LAYOUT)
         assert not issues, (course, page.viewport_size, issues)
-        for selector in (
-            "#topPin span",
-            "#endPin span",
-            '#bar [data-action="records"]',
-        ):
-            assert page.locator(selector).is_visible(), (course, selector)
+        assert page.locator('#bar [data-action="records"]').is_visible(), course
+        # Un cartel que taparía los mandos se queda en su punto, sin rótulo.
+        for pin in ("#topPin", "#endPin"):
+            label = page.locator(pin + " span").is_visible()
+            bare = page.locator(pin + ".bare").count() == 1
+            assert label != bare, (course, pin)
         return course
 
     def profile():
@@ -156,6 +156,10 @@ def exercise(page, options):
         ):
             cdp.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
         cdp.detach()
+        # Chrome descarta un toque pegado al final de un arrastre. Esperar a
+        # que la página lo haya atendido, también con el equipo ocupado.
+        page.wait_for_function("yaw => Math.abs(cerler.rig.yaw - yaw) > .01", arg=yaw)
+        page.wait_for_timeout(250)
     else:
         page.mouse.move(w * 0.6, h * 0.47)
         page.mouse.down()

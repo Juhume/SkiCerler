@@ -1,7 +1,7 @@
 // Solo en el perfil de pruebas. Cinco pasos de dibujo a tiempos fijos
 // separan el coste de presentar un cuadro del contenido que se compara.
 // Se lee WebGL directamente, sin incluir dígitos u otros elementos del DOM.
-([label, id, d, follow, light, free, quality, surface]) => {
+async ([label, id, d, follow, light, free, quality, surface]) => {
   const a = window.cerler,
     r = a.render,
     g = r.gpu,
@@ -14,9 +14,16 @@
   a.surface = surface;
   a.guide = !free;
   a.ghostEnabled = false;
-  if (a.course.def.id !== id) a.selectCourse(id);
+  if (a.course.def.id !== id) await a.selectCourse(id);
   a.setLight(light);
   a.setQuality(quality);
+  // En móvil el cambio de calidad puede sustituir mapas y luz en paralelo.
+  // Iniciar el reloj sólo al terminar el cambio, incluso con una red lenta.
+  if ((quality === 'alta' || quality === 'ultra') && a.details) {
+    await a.requestTerrain();
+    if (a.mobileLight || Object.keys(a.details).some((k) => k !== 'light'))
+      throw new Error('Quedan mapas de la calidad anterior');
+  }
   r.tune = () => {};
   a.play(true);
   // Mantener en las dos versiones el perfil que usó Auto en estas bajadas.
@@ -83,6 +90,7 @@
     contact: r.contact.active,
     samples: r.contact.buffer?.samples ?? 0,
     level: r.u.detailLevel.value,
+    lightSize: r.u.lightSize?.value,
     blocks: r.stats.blocks,
     trees: a.resort.stats.trees,
     treeInstances: a.resort.stats.forestBatch,

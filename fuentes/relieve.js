@@ -1,5 +1,6 @@
 import { Box3, Vector3, Matrix4, Frustum } from 'three';
 import { ViewEnvelope } from './visibilidad.js';
+import { RidgeHorizon } from './crestas.js';
 import { SNOW_EDGE } from './pista.js';
 
 // Bloques cuadrados anidados. Los vértices impares convergen hacia el triángulo
@@ -30,6 +31,7 @@ export class Ground {
     this.visible = [];
     this.frustum = new Frustum();
     this.envelope = new ViewEnvelope();
+    this.occlusion = new URLSearchParams(globalThis.location?.search).get('relieve') === 'crestas';
     this.view = new Matrix4();
     this.box = new Box3(new Vector3(), new Vector3());
     this.camera = new Vector3();
@@ -56,7 +58,8 @@ export class Ground {
       data = this.buffer;
     const survey = this.dem;
     let lo = 1e5,
-      hi = -1e5;
+      hi = -1e5,
+      prepared = false;
     if (mask === -1) {
       // Alineados en el mismo nodo de 1 m se puede leer directamente la
       // nieve acondicionada. Solo en el borde hay mezcla con la base.
@@ -75,6 +78,7 @@ export class Ground {
         Number.isInteger(dz) &&
         Number.isInteger(delta)
       ) {
+        prepared = true;
         for (let j = 0, k = 0; j < stride; j++) {
           const row = (dz + j * delta) * snow.w + dx;
           for (let i = 0; i < stride; i++) data[k++] = snow.h[row + i * delta];
@@ -140,6 +144,7 @@ export class Ground {
       lo,
       hi,
       mask,
+      prepared,
       snow: mask === -1 ? (survey.snow.tag ?? survey.snow) : null,
       last: this.frame,
     };
@@ -176,9 +181,19 @@ export class Ground {
     this.minStep = Infinity;
     this.maxStep = 0;
     this.visit(-32768, -32768, 65536 / this.cells);
+    const hidden =
+      this.occlusion && !this.queue && this.above > 0.55 && this.visible.length > 12
+        ? (this.horizon ??= new RidgeHorizon()).select(
+            this.visible,
+            this.cells,
+            this.camera,
+            this.envelope.travel
+          )
+        : 0;
     if (this.pool.size > this.budget) this.evict();
     this.stats = {
       blocks: this.visible.length,
+      hidden,
       triangles: this.visible.length * 2 * this.cells ** 2,
       minStep: this.minStep,
       maxStep: this.maxStep,
@@ -276,6 +291,25 @@ export class Ground {
     this.envelope.active = false;
     for (const p of this.pool.values()) p.release?.();
     this.pool.clear();
+  }
+  // El bloque incluye un anillo de un nodo para la normal. Cuando llega
+  // otra rejilla, conservar los bloques que no han leído ninguna muestra
+  // modificada. Así conservan también su posición en el búfer de la GPU.
+  upgrade(core, valley) {
+    this.envelope.active = false;
+    for (const [key, p] of this.pool) {
+      if (p.prepared) continue;
+      const step = p.step,
+        side = step * this.cells * 0.5;
+      const reach = side + step;
+      const distance = Math.max(Math.abs(p.x + side), Math.abs(p.z + side));
+      // Al instalar el núcleo, la periferia se parchea con sus cotas.
+      // Reservar el paso del anillo más grueso para la interpolación.
+      if (!valley && distance - reach > 4096 + this.dem.grids[2].step) continue;
+      if (!core && distance + reach < 4096) continue;
+      p.release?.();
+      this.pool.delete(key);
+    }
   }
 }
 

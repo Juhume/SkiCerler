@@ -2,16 +2,29 @@
 // conservan los mismos buffers, también si se preparó en otro hilo.
 import { bytes as expand, localWorker } from './codec.js';
 
+function restore(data, offset, out) {
+  let word = 0;
+  for (let i = 0; i < out.length; i++) {
+    const v = data[offset + i] | (data[offset + out.length + i] << 8);
+    out[i] = word += (v >>> 1) ^ -(v & 1);
+  }
+  return out;
+}
+
 export class Part {
-  constructor({ n, j, mesh, foliage }) {
+  constructor({ n, j, mesh, foliage, delta }) {
     const a = expand(mesh);
     if (a.length !== 14 * n + 2 * j || n > 16384 || j > 114688 || j % 3)
       throw Error('Malla de Blender incompatible');
     this.n = n;
     this.j = j;
-    const pos = new Int16Array(a.buffer, a.byteOffset, 3 * n);
+    const pos = delta
+      ? restore(a, 0, new Int16Array(3 * n))
+      : new Int16Array(a.buffer, a.byteOffset, 3 * n);
     const normals = new Int8Array(a.buffer, a.byteOffset + 11 * n, 3 * n);
-    this.index = new Uint16Array(a.buffer, a.byteOffset + 14 * n, j);
+    this.index = delta
+      ? restore(a, 14 * n, new Uint16Array(j))
+      : new Uint16Array(a.buffer, a.byteOffset + 14 * n, j);
     this.data = new Float32Array(7 * n);
     this.normals = new Float32Array(3 * n);
     for (let i = 0; i < n; i++) {

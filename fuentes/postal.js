@@ -222,7 +222,7 @@ export function drawPostcard(canvas, map, log) {
   c.restore();
 }
 
-export function savePostcard(canvas, message) {
+export function savePostcard(canvas, message, filename = 'Cerler-Mi-jornada.png') {
   canvas.toBlob((blob) => {
     if (!blob) {
       message('No se pudo preparar la postal.');
@@ -230,7 +230,7 @@ export function savePostcard(canvas, message) {
     }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'Cerler-Mi-jornada.png';
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }, 'image/png');

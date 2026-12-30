@@ -1,0 +1,673 @@
+{
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "chrome": "158.0.8127.107",
+  "repetitions": 3,
+  "scenes": {
+    "ampriu": {
+      "size": [
+        1280,
+        720
+      ],
+      "clouds": [
+        525,
+        295
+      ],
+      "quality": "media",
+      "light": 1,
+      "lift": null,
+      "warmup": 24,
+      "frames": 84,
+      "fastFrames": 0,
+      "peakTurnDeg": 0.353,
+      "sameCamera": true,
+      "original": {
+        "reprojected": 0,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.28278,
+            0.27313,
+            0.30544
+          ],
+          "medianMeanMs": 0.28278,
+          "p95Ms": 0.32563
+        },
+        "layer": {
+          "meanMs": [
+            0.31675,
+            0.37003,
+            0.32488
+          ],
+          "medianMeanMs": 0.32488,
+          "p95Ms": 0.40084
+        },
+        "scene": {
+          "meanMs": [
+            4.80355,
+            3.73189,
+            5.50725
+          ],
+          "medianMeanMs": 4.80355,
+          "p95Ms": 5.6532
+        },
+        "policyUs": [],
+        "sceneMHz": [
+          735,
+          870,
+          1110
+        ]
+      },
+      "fija": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.24969,
+            0.23977,
+            0.27243
+          ],
+          "medianMeanMs": 0.24969,
+          "p95Ms": 0.32041
+        },
+        "layer": {
+          "meanMs": [
+            0.20692,
+            0.12367,
+            0.2749
+          ],
+          "medianMeanMs": 0.20692,
+          "p95Ms": 0.37412
+        },
+        "scene": {
+          "meanMs": [
+            2.80349,
+            2.20138,
+            5.41491
+          ],
+          "medianMeanMs": 2.80349,
+          "p95Ms": 5.54358
+        },
+        "policyUs": [
+          0.163,
+          0.1815,
+          0.1037
+        ],
+        "sceneMHz": [
+          705,
+          1117.5,
+          2010
+        ]
+      },
+      "adaptativa": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.25094,
+            0.23685,
+            0.26936
+          ],
+          "medianMeanMs": 0.25094,
+          "p95Ms": 0.32461
+        },
+        "layer": {
+          "meanMs": [
+            0.19647,
+            0.23425,
+            0.29687
+          ],
+          "medianMeanMs": 0.23425,
+          "p95Ms": 0.33167
+        },
+        "scene": {
+          "meanMs": [
+            2.64802,
+            3.01913,
+            4.86011
+          ],
+          "medianMeanMs": 3.01913,
+          "p95Ms": 5.01233
+        },
+        "policyUs": [
+          0.2407,
+          0.1648,
+          0.1981
+        ],
+        "sceneMHz": [
+          870,
+          1200,
+          1455
+        ]
+      },
+      "pixels": {
+        "captures": 21,
+        "fija": {
+          "meanMaxChannel": 0.15037,
+          "upperThirdMean": 0.44548,
+          "p999": 18,
+          "peak": 72,
+          "above16Pct": 0.12718,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.18029,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        },
+        "adaptativa": {
+          "meanMaxChannel": 0.09909,
+          "upperThirdMean": 0.28687,
+          "p999": 12,
+          "peak": 77,
+          "above16Pct": 0.04359,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.12444,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        }
+      }
+    },
+    "cogulla": {
+      "size": [
+        1280,
+        720
+      ],
+      "clouds": [
+        742,
+        418
+      ],
+      "quality": "alta",
+      "light": 1,
+      "lift": null,
+      "warmup": 24,
+      "frames": 84,
+      "fastFrames": 0,
+      "peakTurnDeg": 0.127,
+      "sameCamera": true,
+      "original": {
+        "reprojected": 0,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.59288,
+            0.55281,
+            0.68226
+          ],
+          "medianMeanMs": 0.59288,
+          "p95Ms": 0.96276
+        },
+        "layer": {
+          "meanMs": [
+            0.58942,
+            0.75095,
+            0.62822
+          ],
+          "medianMeanMs": 0.62822,
+          "p95Ms": 1.06921
+        },
+        "scene": {
+          "meanMs": [
+            4.39713,
+            4.84944,
+            5.3003
+          ],
+          "medianMeanMs": 4.84944,
+          "p95Ms": 7.3941
+        },
+        "policyUs": [],
+        "sceneMHz": [
+          930,
+          1155,
+          1215
+        ]
+      },
+      "fija": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.44746,
+            0.40992,
+            0.55614
+          ],
+          "medianMeanMs": 0.44746,
+          "p95Ms": 0.74706
+        },
+        "layer": {
+          "meanMs": [
+            0.515,
+            0.62674,
+            0.53903
+          ],
+          "medianMeanMs": 0.53903,
+          "p95Ms": 0.94029
+        },
+        "scene": {
+          "meanMs": [
+            4.92887,
+            4.79232,
+            5.14951
+          ],
+          "medianMeanMs": 4.92887,
+          "p95Ms": 7.41734
+        },
+        "policyUs": [
+          0.0722,
+          0.0667,
+          0.2111
+        ],
+        "sceneMHz": [
+          990,
+          1110,
+          1200
+        ]
+      },
+      "adaptativa": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.45737,
+            0.45045,
+            0.55458
+          ],
+          "medianMeanMs": 0.45737,
+          "p95Ms": 0.78321
+        },
+        "layer": {
+          "meanMs": [
+            0.49766,
+            0.54825,
+            0.60902
+          ],
+          "medianMeanMs": 0.54825,
+          "p95Ms": 0.98161
+        },
+        "scene": {
+          "meanMs": [
+            4.31671,
+            3.39567,
+            4.97903
+          ],
+          "medianMeanMs": 4.31671,
+          "p95Ms": 5.99854
+        },
+        "policyUs": [
+          0.1315,
+          0.2407,
+          0.1241
+        ],
+        "sceneMHz": [
+          1110,
+          1230,
+          1740
+        ]
+      },
+      "pixels": {
+        "captures": 21,
+        "fija": {
+          "meanMaxChannel": 0.39761,
+          "upperThirdMean": 1.19284,
+          "p999": 16,
+          "peak": 54,
+          "above16Pct": 0.08345,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.4524,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        },
+        "adaptativa": {
+          "meanMaxChannel": 0.28866,
+          "upperThirdMean": 0.83771,
+          "p999": 12,
+          "peak": 50,
+          "above16Pct": 0.02458,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.32422,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        }
+      }
+    },
+    "giro": {
+      "size": [
+        1280,
+        720
+      ],
+      "clouds": [
+        742,
+        418
+      ],
+      "quality": "alta",
+      "light": 2,
+      "lift": null,
+      "warmup": 24,
+      "frames": 84,
+      "fastFrames": 16,
+      "peakTurnDeg": 12.521,
+      "sameCamera": true,
+      "original": {
+        "reprojected": 0,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.68224,
+            0.57527,
+            0.7386
+          ],
+          "medianMeanMs": 0.68224,
+          "p95Ms": 0.82821
+        },
+        "layer": {
+          "meanMs": [
+            0.6254,
+            0.77402,
+            0.61128
+          ],
+          "medianMeanMs": 0.6254,
+          "p95Ms": 0.82068
+        },
+        "scene": {
+          "meanMs": [
+            5.65044,
+            5.62648,
+            6.02596
+          ],
+          "medianMeanMs": 5.65044,
+          "p95Ms": 7.46685
+        },
+        "policyUs": [],
+        "sceneMHz": [
+          750,
+          1065.0,
+          1140
+        ]
+      },
+      "fija": {
+        "reprojected": 42,
+        "reprojectedFast": 8,
+        "paired": {
+          "meanMs": [
+            0.49542,
+            0.41643,
+            0.54331
+          ],
+          "medianMeanMs": 0.49542,
+          "p95Ms": 0.8148
+        },
+        "layer": {
+          "meanMs": [
+            0.47291,
+            0.4242,
+            0.51212
+          ],
+          "medianMeanMs": 0.47291,
+          "p95Ms": 0.74081
+        },
+        "scene": {
+          "meanMs": [
+            4.38912,
+            5.10303,
+            6.16091
+          ],
+          "medianMeanMs": 5.10303,
+          "p95Ms": 7.32365
+        },
+        "policyUs": [
+          0.1204,
+          0.1019,
+          0.2333
+        ],
+        "sceneMHz": [
+          960,
+          1035.0,
+          1365
+        ]
+      },
+      "adaptativa": {
+        "reprojected": 33,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.53552,
+            0.44894,
+            0.58306
+          ],
+          "medianMeanMs": 0.53552,
+          "p95Ms": 0.82575
+        },
+        "layer": {
+          "meanMs": [
+            0.64462,
+            0.45903,
+            0.46444
+          ],
+          "medianMeanMs": 0.46444,
+          "p95Ms": 0.91807
+        },
+        "scene": {
+          "meanMs": [
+            5.019,
+            3.66146,
+            5.64742
+          ],
+          "medianMeanMs": 5.019,
+          "p95Ms": 6.85952
+        },
+        "policyUs": [
+          0.1389,
+          0.1204,
+          0.1926
+        ],
+        "sceneMHz": [
+          1080,
+          1290,
+          1710
+        ]
+      },
+      "pixels": {
+        "captures": 21,
+        "fija": {
+          "meanMaxChannel": 0.76061,
+          "upperThirdMean": 0.915,
+          "p999": 20,
+          "peak": 58,
+          "above16Pct": 0.23444,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 1.34906,
+          "resetPeaks": {
+            "60": 0,
+            "68": 0,
+            "75": 0
+          }
+        },
+        "adaptativa": {
+          "meanMaxChannel": 0.40259,
+          "upperThirdMean": 0.46996,
+          "p999": 14,
+          "peak": 46,
+          "above16Pct": 0.05014,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.69223,
+          "resetPeaks": {
+            "60": 0,
+            "68": 0,
+            "75": 0
+          }
+        }
+      }
+    },
+    "silla": {
+      "size": [
+        1280,
+        720
+      ],
+      "clouds": [
+        742,
+        418
+      ],
+      "quality": "alta",
+      "light": 0,
+      "lift": "El Molino",
+      "warmup": 24,
+      "frames": 84,
+      "fastFrames": 0,
+      "peakTurnDeg": 0.09,
+      "sameCamera": true,
+      "original": {
+        "reprojected": 0,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.41064,
+            0.42297,
+            0.46583
+          ],
+          "medianMeanMs": 0.42297,
+          "p95Ms": 0.48788
+        },
+        "layer": {
+          "meanMs": [
+            0.51267,
+            0.49128,
+            0.49135
+          ],
+          "medianMeanMs": 0.49135,
+          "p95Ms": 0.5442
+        },
+        "scene": {
+          "meanMs": [
+            6.07625,
+            5.84819,
+            6.2384
+          ],
+          "medianMeanMs": 6.07625,
+          "p95Ms": 6.77688
+        },
+        "policyUs": [],
+        "sceneMHz": [
+          705,
+          1395.0,
+          1560
+        ]
+      },
+      "fija": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.32236,
+            0.32974,
+            0.40372
+          ],
+          "medianMeanMs": 0.32974,
+          "p95Ms": 0.48435
+        },
+        "layer": {
+          "meanMs": [
+            0.35333,
+            2.56978,
+            0.41749
+          ],
+          "medianMeanMs": 0.41749,
+          "p95Ms": 6.8375
+        },
+        "scene": {
+          "meanMs": [
+            5.09332,
+            5.6855,
+            6.40761
+          ],
+          "medianMeanMs": 5.6855,
+          "p95Ms": 6.69716
+        },
+        "policyUs": [
+          0.1019,
+          0.0407,
+          0.1759
+        ],
+        "sceneMHz": [
+          1305,
+          1365.0,
+          1650
+        ]
+      },
+      "adaptativa": {
+        "reprojected": 42,
+        "reprojectedFast": 0,
+        "paired": {
+          "meanMs": [
+            0.32193,
+            0.33061,
+            0.36264
+          ],
+          "medianMeanMs": 0.33061,
+          "p95Ms": 0.47913
+        },
+        "layer": {
+          "meanMs": [
+            0.41331,
+            0.39935,
+            0.39357
+          ],
+          "medianMeanMs": 0.39935,
+          "p95Ms": 0.53192
+        },
+        "scene": {
+          "meanMs": [
+            6.35969,
+            5.40176,
+            6.12128
+          ],
+          "medianMeanMs": 6.12128,
+          "p95Ms": 6.67269
+        },
+        "policyUs": [
+          0.137,
+          0.263,
+          0.587
+        ],
+        "sceneMHz": [
+          1275,
+          1380.0,
+          1650
+        ]
+      },
+      "pixels": {
+        "captures": 21,
+        "fija": {
+          "meanMaxChannel": 0.0881,
+          "upperThirdMean": 0.23046,
+          "p999": 11,
+          "peak": 44,
+          "above16Pct": 0.02518,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.09529,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        },
+        "adaptativa": {
+          "meanMaxChannel": 0.06131,
+          "upperThirdMean": 0.16147,
+          "p999": 8,
+          "peak": 44,
+          "above16Pct": 0.00955,
+          "consecutivePairs": 6,
+          "meanTemporalDifference": 0.07122,
+          "resetPeaks": {
+            "68": 0,
+            "75": 0
+          }
+        }
+      }
+    }
+  }
+}

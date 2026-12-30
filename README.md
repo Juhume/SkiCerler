@@ -17,6 +17,22 @@ Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** p
 
 Para jugar sin conexión, compila el proyecto o descomprime el paquete y abre `index.html` con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
 
+## Probar la versión móvil de esta copia
+
+En el ordenador, con Node.js 24 y npm, ejecuta desde la raíz del proyecto
+
+```sh
+npm ci
+npm run build:web
+npm run serve:web -- --lan
+```
+
+Conecta el móvil a la misma wifi y abre la dirección de la red local que imprime el servidor. Sólo se comparte la carpeta de juego compilada. El enlace de producción de arriba apunta a la última versión publicada mediante el despliegue manual.
+
+En la pantalla del remonte puedes tocar **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Puedes girar deslizando un dedo por la nieve y mirar alrededor con otro. Ajusta la sensibilidad del giro, la posición de las flechas y la cadencia en pausa. En la meta, **Ver bajada** abre cinco cámaras. Con **Cine** los planos se encadenan solos. La estrella recorre los mejores momentos, incluidos los cruces con otros esquiadores. En contrarreloj, elige una puerta y pulsa **Ver puerta** para analizar el cruce a cámara lenta y volver a practicarlo.
+
+La [guía de medición móvil](RENDIMIENTO_MOVIL.md) explica cómo probar la misma pista en el teléfono y descargar los datos. El diagnóstico sólo aparece al pedirlo en la dirección.
+
 ## Jugar
 
 En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para situar las pistas en el paisaje. En **Esquí libre** comprueba si pone **Con guía** o **Sin ayudas**. En contrarreloj, una bajada limpia puede mejorar uno de tus tres parciales aunque tardes más en llegar. Desde la meta puedes practicar el giro que te haya costado más.

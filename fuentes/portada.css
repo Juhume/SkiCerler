@@ -303,6 +303,10 @@
   font-size: clamp(29px, 2.35cqw, 52px);
   gap: 0.5em;
 }
+/* El bisel de un botón tan alto pide más margen para no asomar por los lados. */
+#stage[data-view='home'] #landing #playBtn::before {
+  inset-inline: calc(var(--action-size) * 0.085);
+}
 #stage[data-view='home'] #landing #playBtn svg {
   display: block;
   width: 0.95em;
@@ -1076,6 +1080,7 @@
   }
   #stage[data-view='home'] #landing #playBtn {
     width: 122px;
+    padding-inline: 12px;
   }
   #stage[data-view='home'] #landing #tune {
     gap: 5px;

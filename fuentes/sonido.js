@@ -1,11 +1,25 @@
 import { clamp, smooth } from './dem.js';
 import { snowTextureSampler } from './huellas.js';
 
+const cell = (x) => Math.floor(x / 32);
+const key = (i, j) => i + j * 4096;
+
 // Las lonas de las puertas sólo existen en contrarreloj. En las dos
 // modalidades cuentan las balizas y los carteles situados junto a la nieve.
 function passSources(s, trails) {
-  const points = [];
-  const add = (p, r, gain) => points.push({ x: p.x, z: p.z, r, gain });
+  const points = new Map();
+  // Registrar cada poste en todas las celdas que alcanza su sonido. Así
+  // basta una consulta por cuadro, incluso en los bordes de la cuadrícula.
+  const add = ({ x, z }, r, gain) => {
+    const point = { x, z, r, gain };
+    for (let j = cell(z - r); j <= cell(z + r); j++)
+      for (let i = cell(x - r); i <= cell(x + r); i++) {
+        const k = key(i, j);
+        let list = points.get(k);
+        if (!list) points.set(k, (list = []));
+        list.push(point);
+      }
+  };
   if (!s.freeSki)
     for (const g of s.course.gates) {
       for (const side of [-1, 1]) add(s.course.at(g.d, g.offset + side * (g.r + 0.5)), 5.2, 1);
@@ -90,6 +104,8 @@ export class MountainAudio {
     this.airR = loop('bandpass', 890, 0.73, 0.84);
     this.passL = loop('bandpass', 630, 0.82, -0.91);
     this.passR = loop('bandpass', 630, 0.82, 0.91);
+    this.skiersL = loop('bandpass', 1450, 0.72, -0.83);
+    this.skiersR = loop('bandpass', 1450, 0.72, 0.83);
     this.layers = [
       this.wind,
       this.glide,
@@ -100,10 +116,13 @@ export class MountainAudio {
       this.airR,
       this.passL,
       this.passR,
+      this.skiersL,
+      this.skiersR,
     ];
     this.texture = snowTextureSampler();
   }
   set(on) {
+    clearTimeout(this.suspendTimer);
     if (on)
       try {
         this.init();
@@ -111,7 +130,15 @@ export class MountainAudio {
         on = false;
       }
     this.enabled = !!(this.ctx && this.layers && on);
-    if (!this.enabled) this.update(null);
+    if (!this.enabled) {
+      this.update(null);
+      // Dejar acabar el aterrizaje más largo y la caída de los filtros
+      // antes de detener también los bucles de ruido del hilo de audio.
+      if (this.ctx?.suspend)
+        this.suspendTimer = setTimeout(() => {
+          if (!this.enabled && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+        }, 450);
+    }
     return this.enabled;
   }
   hit(type, ok, impact = 1) {
@@ -189,14 +216,14 @@ export class MountainAudio {
     ramp(this.left, 0.018 * near + 0.21 * roller, 235 + line.speed * 16, 0.014);
     ramp(this.right, 0.01 * near + 0.075 * roller, 1020 + line.speed * 25, 0.011);
   }
-  update(s, trails) {
-    if (!this.layers) return;
+  update(s, trails, traffic) {
+    const idle = !this.enabled || !s;
+    if (!this.layers || (idle && this.silent)) return;
     this.lift = null;
     this.lastContact = undefined;
     const t = this.ctx.currentTime;
-    if (!this.enabled || !s) {
-      this.run = null;
-      if (this.silent) return;
+    if (idle) {
+      this.crossing = false;
       for (const l of this.layers) l.v.gain.setTargetAtTime(0, t, 0.029);
       this.silent = true;
       return;
@@ -251,8 +278,27 @@ export class MountainAudio {
     edge(this.right, s.right, r, s.edging?.rightGrip);
     layer(this.powder, 0.28 * load * s.skid * Math.sqrt(s.condition.spray), 510 + 780 * s.skid, 0.063);
 
-    if (this.run !== s || this.trails !== trails) {
-      this.run = s;
+    // El grupo aporta la energía de todos los esquiadores cercanos a cada
+    // lado y su frecuencia media en Hz. Se siguen oyendo si nos detenemos.
+    // Al alejarse pierden agudos y el último roce decae sin cambiar de tono.
+    if (traffic && (traffic.left > 0 || traffic.right > 0)) {
+      const a = clamp(traffic.left, 0, 1),
+        b = clamp(traffic.right, 0, 1);
+      const proximity = Math.sqrt(Math.min(1, a + b));
+      const hz = clamp(traffic.rate * tone * (0.78 + 0.22 * proximity), 650, 4200);
+      layer(this.skiersL, 0.14 * Math.sqrt(a), hz, 0.037);
+      layer(this.skiersR, 0.14 * Math.sqrt(b), hz, 0.037);
+      this.crossing = true;
+    } else if (this.crossing) {
+      this.skiersL.v.gain.setTargetAtTime(0, t, 0.076);
+      this.skiersR.v.gain.setTargetAtTime(0, t, 0.076);
+      this.crossing = false;
+    }
+
+    // Las puertas y señales no cambian al pausar ni al repetir la bajada.
+    const gates = s.freeSki ? null : s.course.gates;
+    if (this.gates !== gates || this.trails !== trails) {
+      this.gates = gates;
       this.trails = trails;
       this.sources = passSources(s, trails);
     }
@@ -260,11 +306,12 @@ export class MountainAudio {
     // al acelerar. En una red continua los tramos no suman volumen.
     let left = 0,
       right = 0;
-    const cs = Math.cos(s.yaw),
-      sn = Math.sin(s.yaw);
-    const lift = Math.max(0, s.height - 0.65);
-    if (s.speed > 4)
-      for (const p of this.sources) {
+    const candidates = s.speed > 4 && this.sources.get(key(cell(s.x), cell(s.z)));
+    if (candidates) {
+      const cs = Math.cos(s.yaw),
+        sn = Math.sin(s.yaw);
+      const lift = Math.max(0, s.height - 0.65);
+      for (const p of candidates) {
         const dx = p.x - s.x,
           dz = p.z - s.z;
         if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
@@ -275,6 +322,7 @@ export class MountainAudio {
         left = Math.max(left, (1 - pan) * proximity);
         right = Math.max(right, pan * proximity);
       }
+    }
     const pass = 0.26 * smooth((s.speed - 4) / 23);
     layer(this.passL, pass * left, 510 + 540 * flow + 792 * left, 0.027);
     layer(this.passR, pass * right, 510 + 540 * flow + 792 * right, 0.027);

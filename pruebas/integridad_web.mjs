@@ -8,11 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { classify } from '../herramientas/inventario.mjs';
 import { ejes } from '../fuentes/catalogo.js';
+import { Part } from '../fuentes/taller.js';
+import { openGrid } from '../fuentes/nieve.js';
+import { readSnow } from '../fuentes/teselas_nieve.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
 const old = (name) => fs.readFileSync(resolve(previous, name));
-const web = (name) => fs.readFileSync(resolve(root, 'dist', name));
+const web = (name) => fs.readFileSync(resolve(root, 'dist', name.split('?')[0]));
 const decode = (path) => JSON.parse(inflateSync(web(path)));
 function dataset(raw) {
   const block = raw
@@ -34,13 +37,30 @@ function compare(label, a, b) {
 }
 const local = dataset(old('index.html'));
 const page = web('index.html').toString();
-assert.ok(page.includes('data-src="recursos/estacion.bin"'));
+assert.match(page, /data-src="recursos\/estacion\.bin\?v=[0-9a-f]{16}"/);
 assert.equal(page.match(/id="dataset"/g)?.length, 1);
 assert.equal(page.match(/recursos\/estacion\.bin/g)?.length, 1);
 assert.ok(page.indexOf('id="dataset"') < page.indexOf('</head>'));
 assert.ok(!page.includes('data:image/webp;base64,'));
 assert.ok(!page.includes('/*DATA*/') && !page.includes('/*STYLE*/'));
-const { dayUrl, terrain: urls, ...initial } = decode('recursos/estacion.bin');
+const { dayUrl, modelUrl, preview, terrain: urls, ...initial } = decode('recursos/estacion.bin');
+assert.ok(web(urls.mobileLight).length < web(urls.light).length);
+const pistes = JSON.parse(page.match(/data-snow='([^']+)'/)[1]);
+initial.ski = Object.fromEntries(Object.entries(pistes).map(([id, url]) => [id, decode(url)]));
+Object.assign(initial, decode(modelUrl));
+compare('el catálogo', Object.keys(local.models), Object.keys(initial.models));
+for (const [name, part] of Object.entries(initial.models))
+  compare(
+    'los vértices, normales, ejes e índices de ' + name,
+    new Part(local.models[name]),
+    new Part(part)
+  );
+delete initial.models;
+delete local.models;
+for (const [name, url] of Object.entries(preview)) {
+  const full = initial[name] ?? initial.materials[name];
+  assert.ok(web(url).length < web(full).length, name);
+}
 const uri = (key) => 'data:image/webp;base64,' + web(key).toString('base64');
 const images = ['light', 'cover', 'horizon', 'pines', 'map'];
 for (const key of images) initial[key] = uri(initial[key]);
@@ -54,9 +74,17 @@ compare(
   initial.paths
 );
 assert.ok(web(initial.music).equals(old(local.music)), 'Música opcional de Travesía');
-const terrain = { layers: decode(urls.url), light: uri(urls.light), map: uri(urls.map) };
+const terrain = {
+  layers: [...decode(urls.url), ...decode(urls.valley)],
+  light: uri(urls.light),
+  map: uri(urls.map),
+};
 compare('las tres mallas de relieve, luz y mapa', payload('base', 'cerlerBase'), terrain);
-compare('la nieve de Jornada', payload('jornada', 'cerlerSnow'), decode(dayUrl));
+compare(
+  'la nieve de Jornada',
+  await openGrid(payload('jornada', 'cerlerSnow')),
+  await openGrid(readSnow(web(dayUrl)))
+);
 for (let j = -7; j < 7; j++)
   for (let i = -8; i < 8; i++) {
     const path = 'terreno/' + i + '_' + j + '.js';

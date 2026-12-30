@@ -1,5 +1,6 @@
 import model from './laminas.js';
 import { clamp, ease, lens, mix, still, travel, unpack } from './maqueta.js';
+import { touchControls } from './tactil.js';
 
 // Cerler se levanta en papel mientras carga. Cada imagen recibida coloca una
 // lámina recortada por su curva de nivel, del valle a la cumbre. Al terminar,
@@ -288,6 +289,7 @@ function shortcut(e) {
   e.stopImmediatePropagation();
   if (e.repeat) return;
   const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (e.target === get('bootPlay') && (enter || e.code === 'Space')) return end('quickSki');
   end(e.code === 'KeyJ' ? 'day' : enter && e.target !== get('bootSkip') ? 'play' : null);
 }
 function skip() {
@@ -433,6 +435,25 @@ if (demo) {
   };
 } else {
   root.model = { advance, arrive, melt, stop };
+  // En el móvil se puede pedir la bajada mientras se levanta la maqueta. El
+  // juego arranca ya esquiando, sin pasar por la portada.
+  const quick =
+    !location.hash &&
+    get('dataset')?.dataset.src &&
+    touchControls() &&
+    !new URLSearchParams(location.search).has('medir');
+  if (quick || location.hash === '#libre') {
+    const play = get('bootPlay');
+    if (quick) play.textContent = 'Salida rápida · Esquí libre';
+    play.hidden = false;
+    play.addEventListener('click', (e) => {
+      e.stopPropagation();
+      play.disabled = true;
+      play.textContent = 'Salida preparada';
+      root.dataset.play = 'free';
+      if (landing) end('quickSki');
+    });
+  }
   document.addEventListener('visibilitychange', repaint);
   preference.addEventListener('change', repaint);
   raise(ground);

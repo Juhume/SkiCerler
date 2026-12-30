@@ -178,13 +178,41 @@
   width: 15px;
   height: 15px;
 }
-#stage #bootRetry {
+#stage #bootRetry, #stage #bootPlay {
   font-weight: 650;
   color: white;
   padding: 0 20px;
   background: #0b2a44;
   border-radius: var(--radio, 10px);
   min-height: 44px;
+}
+/* Pedir pista sin esperar a la llegada. La misma placa que «Esquiar». */
+#stage #bootPlay {
+  position: relative;
+  isolation: isolate;
+  margin-top: 10px;
+  background: none;
+  color: var(--tinta);
+  font: var(--rotulo);
+  font-size: 19px;
+}
+#stage #bootPlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--naranja);
+  border-radius: var(--canto);
+  transform: skewX(var(--sesgo));
+}
+#stage #bootPlay:disabled {
+  color: #fff;
+}
+#stage #bootPlay:disabled::before {
+  background: #0b2a44;
+}
+#stage #splash[data-phase='error'] #bootPlay {
+  display: none;
 }
 #stage #splash[data-phase='error'] .bootFoot {
   padding: 14px 18px 16px;

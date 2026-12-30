@@ -250,12 +250,12 @@
 }
 #stage #dayGo {
   justify-content: space-between;
-  padding-inline: 24px;
+  padding-inline: 16px;
   flex: 1;
-  gap: 12px;
+  gap: 10px;
   min-width: 210px;
   margin: 0;
-  font-size: clamp(23px, 1.75cqw, 30px);
+  font-size: clamp(20px, 1.6cqw, 30px);
 }
 #stage #dayGo:disabled {
   opacity: 0.75;
@@ -986,8 +986,9 @@
   #stage #dayGo {
     height: 51px;
     min-width: 185px;
-    font-size: 23px;
-    padding-inline: 18px;
+    font-size: 20px;
+    gap: 8px;
+    padding-inline: 12px;
   }
   #stage #daySettings {
     height: 48px;
@@ -1202,6 +1203,10 @@
   #stage #daySettings {
     width: 47px;
   }
+  #stage #dayGo {
+    padding-inline: 14px;
+    font-size: 20px;
+  }
   #stage #dayMap {
     font-size: 12px;
     padding: 10px;
@@ -1272,6 +1277,7 @@
     font-size: 19px;
   }
   #stage #daySettings {
+    min-width: 0;
     font-size: 12px;
   }
   #stage #dayTransfer {

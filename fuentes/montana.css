@@ -476,3 +476,40 @@
     padding: 7px 9px;
   }
 }
+
+#stage #dialog:has(#valleyCard) {
+  width: min(474px, 100% - 24px, max(308px, 80cqh - 155px));
+  padding: clamp(14px, 4cqw, 22px);
+}
+#stage #valleyCard {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+#stage #dialog:has(#valleyCard) header {
+  margin-bottom: 12px;
+}
+#stage #valleyCard ~ button {
+  min-height: 44px;
+  margin-top: 10px;
+}
+@container (height <= 520px) and (width >= 516px) {
+  #stage #dialog:has(#valleyCard) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: center;
+    align-content: center;
+    gap: 8px 18px;
+    width: min(740px, 100% - 32px, 80cqh + 248px);
+    padding: 14px;
+  }
+  #stage #valleyCard {
+    grid-area: 1 / 1 / 4;
+    max-height: calc(100cqh - 70px);
+    object-fit: contain;
+  }
+  #stage #valleyCard ~ button {
+    margin: 0;
+  }
+}

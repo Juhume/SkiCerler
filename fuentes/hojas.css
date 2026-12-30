@@ -169,7 +169,8 @@
 #stage .primary:hover::before {
   background: var(--naranja-claro);
 }
-#stage .primary:focus-visible {
+#stage .primary:focus-visible,
+#stage[data-view] #dialog .primary:focus-visible {
   outline: 0;
 }
 #stage .primary:focus-visible::before {
@@ -359,6 +360,14 @@
   margin-top: 0;
 }
 
+/* En pantallas bajas los ajustes se desplazan y «Esquiar» espera abajo. */
+#stage[data-view] #dialog:has(> .runSetup) > .primary {
+  position: sticky;
+  bottom: 12px;
+  background: linear-gradient(transparent, var(--noche) 10px);
+  box-shadow: 0 14px 0 var(--noche);
+}
+
 /* Cambiar de modo termina la bajada y se confirma aparte. */
 #stage #modeChoices {
   display: grid;
@@ -447,7 +456,7 @@
 #stage #dialog .pauseActions {
   display: grid;
   gap: 1px;
-  margin-left: -14px;
+  margin-left: max(-14px, env(safe-area-inset-left, 0px) - var(--space));
 }
 #stage #dialog .pauseActions button {
   position: relative;
@@ -656,14 +665,15 @@
   #stage #dialog.lateral {
     max-width: 100%;
     max-height: none;
-    padding: max(10px, env(safe-area-inset-top)) 30px 12px max(var(--space), env(safe-area-inset-left));
+    padding: max(10px, env(safe-area-inset-top)) 30px max(12px, env(safe-area-inset-bottom)) var(--space);
   }
   #stage #dialog.lateral h2 {
     font-size: 32px;
   }
   #stage #dialog .pauseActions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-left: -8px;
+    grid-auto-flow: dense;
+    margin-left: max(-8px, env(safe-area-inset-left, 0px) - var(--space));
   }
   #stage #dialog .pauseActions button {
     height: 44px;
@@ -675,6 +685,10 @@
     height: 44px;
     margin: 0;
     font-size: 23px;
+  }
+  /* «Volver a pista +3 s» necesita la fila entera. */
+  #stage #dialog .pauseActions :is(.primary, button:has(small)) {
+    grid-column: 1 / -1;
   }
   #stage #dialog .pauseActions button small {
     font-size: 15px;
@@ -713,7 +727,6 @@
   #stage #dialog.lateral {
     padding-inline: 14px;
   }
-  #stage #dialog .pauseActions,
   #stage #modeChoices {
     grid-template-columns: minmax(0, 1fr);
   }

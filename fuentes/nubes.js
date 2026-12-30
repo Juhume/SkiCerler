@@ -3,6 +3,7 @@ import {
   Matrix4,
   Mesh,
   PlaneGeometry,
+  Quaternion,
   Scene,
   ShaderMaterial,
   Vector2,
@@ -96,11 +97,83 @@ export function vapour() {
   return texture;
 }
 
+// Sólo para las variantes experimentales de ?nubes=. Un ciclo inicial
+// renueva los cuatro grupos de 16 × 16 antes de diferir un cálculo.
+class CloudRefresh {
+  constructor(fixed) {
+    this.fixed = fixed;
+    this.rotation = new Quaternion();
+    this.refreshed = new Float64Array(4);
+    this.phase = -1;
+    this.warm = 0;
+    this.skips = 0;
+  }
+  reuse(layer, renderer, camera, time, age, dt, next) {
+    if (this.warm < 4 || !(dt > 0) || !(age > 0) || age > 0.065 || renderer.exportOffset) return false;
+    if (this.fixed) return !this.skips;
+    // La próxima oportunidad de tocar este grupo llegará en cuatro
+    // fotogramas. No diferirlo si ya estaría envejecido para entonces.
+    if (this.skips >= 2 || time - this.refreshed[next] + 4 * dt > 0.15) return false;
+    const p = camera.projectionMatrix.elements;
+    if (p[8] || p[9]) return false;
+
+    // La reproyección del shader es exacta para una profundidad intermedia.
+    // Aproximar en píxeles la diferencia de paralaje entre base y techo de la
+    // nube. El desplazamiento es relativo al viento de cloudPoint.
+    const eye = camera.position,
+      anchor = layer.origin;
+    const h = 3560 - Math.max(eye.y, anchor.y);
+    if (h < 120) return false;
+    const travel = Math.hypot(eye.x - anchor.x - 4.7 * age, eye.y - anchor.y, eye.z - anchor.z + 1.7 * age);
+    const { width, height } = renderer.canvas;
+    const focal = 0.5 * Math.max(width * p[0], height * p[5]);
+    const parallax = (focal * travel * 1710) / (h * (h + 1710));
+    const turn = focal * Math.sqrt(8 * Math.max(0, 1 - Math.abs(camera.quaternion.dot(this.rotation))));
+    const zoom =
+      0.5 * Math.max(width * Math.abs(this.fx / p[0] - 1), height * Math.abs(this.fy / p[5] - 1));
+
+    // Contraste estimado de luz directa y difusa. Proteger especialmente
+    // los bordes a contraluz sin sincronizar la GPU para leer la imagen.
+    const { sun, key, sky } = renderer.lighting;
+    const m = camera.matrixWorld.elements;
+    const facing = Math.max(0, -m[8] * sun.x - m[9] * sun.y - m[10] * sun.z);
+    const direct = 0.213 * key[0] + 0.715 * key[1] + 0.072 * key[2];
+    const diffuse = 0.213 * sky[0] + 0.715 * sky[1] + 0.072 * sky[2];
+    const contrast = 1 + (0.45 * (direct - diffuse)) / (direct + diffuse) + 0.8 * facing ** 4;
+    // Reservar medio intervalo de movimiento a la velocidad reciente.
+    const projected = (parallax / 1.15 + turn / 22 + zoom / 7) * (1 + (0.5 * dt) / age);
+    return age / 0.075 + contrast * projected < 1;
+  }
+  select(layer, renderer, camera, time, streaming) {
+    const dt = time - this.frame;
+    this.frame = time;
+    const next = (this.phase + 1) % 4;
+    if (streaming && this.reuse(layer, renderer, camera, time, time - layer.lastTime, dt, next)) {
+      this.skips++;
+      // Mantener la fase del ruido y la cuadrícula del dibujo normal.
+      // Al girar no se arrastra un desfase de las imágenes anteriores.
+      if (!this.fixed) this.phase = next;
+      return 4;
+    }
+    this.skips = 0;
+    this.phase = streaming ? next : -1;
+    this.warm = streaming ? this.warm + 1 : 0;
+    if (streaming) this.refreshed[next] = time;
+    const p = camera.projectionMatrix.elements;
+    this.fx = p[0];
+    this.fy = p[5];
+    this.rotation.copy(camera.quaternion);
+    return this.phase;
+  }
+}
+
 // El coste depende del cielo visible. Integrar en una superficie menor y
 // acumular sobre la propia nube mantiene la arista de la montaña a resolución
 // completa. Nunca se acumula el personaje, el telesilla ni un elemento del HUD.
 export class CloudLayer {
   constructor(scene, solar, vertexShader) {
+    const mode = new URLSearchParams(globalThis.location?.search).get('nubes');
+    if (mode === 'fija' || mode === 'adaptativa') this.refresh = new CloudRefresh(mode === 'fija');
     const u = (this.u = {
       ...scene.u,
       history: { value: null },
@@ -166,7 +239,11 @@ export class CloudLayer {
     // se integran por completo. Las fotos y las pausas conservan todos
     // los rayos de la toma fija.
     const streaming = valid && !state.still && (state.skiing || state.riding);
-    m.refreshSky.value = streaming ? (m.refreshSky.value + 1) % 4 : -1;
+    m.refreshSky.value = this.refresh
+      ? this.refresh.select(this, renderer, camera, time, streaming)
+      : streaming
+        ? (m.refreshSky.value + 1) % 4
+        : -1;
     m.elapsedSky.value = valid ? time - this.lastTime : 0;
     m.retention.value = streaming ? 0.36 : valid ? 0.763 : 0;
     m.phaseSky.value = renderer.exportOffset
@@ -180,6 +257,9 @@ export class CloudLayer {
     gpu.render(this.draw, camera);
     gpu.setRenderTarget(before);
     u.clouds.value = this.buffers[0].texture;
+    // Si sólo reproyectamos, presentar el resultado pero conservar el
+    // último origen y su textura. Encadenar filtros difuminaría los bordes.
+    if (m.refreshSky.value === 4) return;
     m.previousSky.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.origin.copy(camera.position);
     this.lastTime = time;

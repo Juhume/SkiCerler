@@ -66,7 +66,6 @@ body {
     Arial,
     sans-serif;
   user-select: none;
-  touch-action: none;
   outline: 0;
   --top: max(22px, env(safe-area-inset-top));
   --bottom: max(24px, env(safe-area-inset-bottom));
@@ -1020,6 +1019,9 @@ body {
   right: var(--space);
   justify-content: space-between;
 }
+#stage.steer-right #rideKeys {
+  flex-direction: row-reverse;
+}
 #stage #rideKeys > div {
   display: flex;
   gap: 9px;
@@ -1034,6 +1036,16 @@ body {
   touch-action: none;
   font-size: 13px;
   font-weight: 630;
+}
+@container (max-width: 356px) {
+  #stage.touch #rideKeys button {
+    width: clamp(44px, 15cqw, 52px);
+    height: clamp(44px, 15cqw, 52px);
+    font-size: 11px;
+  }
+  #stage.touch #rideKeys > div {
+    gap: 5px;
+  }
 }
 #stage #rideKeys button svg {
   height: 31px;

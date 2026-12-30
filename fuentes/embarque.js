@@ -166,44 +166,126 @@ export function crossing(pass, phase, emit) {
   }
 }
 
+function stillPassenger(w, { x, y, z, id, yaw, grade, seat }, d) {
+  const pose = seat > 0.731 ? 1 : seat > 0.195 ? 0.5 : 0;
+  const key = pose === 1 ? 'pasajero' + id : 'fila' + pose + '-' + id;
+  w.batches
+    .use(key, () => chairGuest(w, id, pose), 6, true, true)
+    .add(x, y, z, yaw, 0.91, 1, 0.97, 0.97 * grade, 1, d);
+}
+
+function animatedPassenger(w, waiting = false) {
+  const slot = w.stats.sitting + w.stats.waitPoses;
+  if (waiting) w.stats.waitPoses++;
+  else w.stats.sitting++;
+  return w.batches.use('embarque' + slot, () => new SeatedRider(), 1, true, true);
+}
+
+function waitingLimit(w, top) {
+  if (top || !w.camera || !w.renderer?.lighting) return 0;
+  if (!w.state.photo && (w.renderer.slow === 2 || (w.state.skiing && (!w.state.freeSki || w.cpu))))
+    return 0;
+  if (w.cpu || !w.quality || w.renderer.slow) return 1;
+  return w.renderer.compact || w.quality === 1 ? 2 : 3;
+}
+
+// distance() también conserva personas fuera del encuadre por sus sombras.
+// Un embarque detrás de la cámara no debe interrumpir los gestos de la fila.
+function inFrame(w, { x, y, z }, radius) {
+  const a = w.view;
+  if (!a) return true;
+  const p = w.camera.position;
+  const dx = x - p.x,
+    dy = y + 0.9 - p.y,
+    dz = z - p.z;
+  const front = -(a[2] * dx + a[6] * dy + a[10] * dz);
+  if (front < -radius) return false;
+  if (Math.abs(a[0] * dx + a[4] * dy + a[8] * dz) > front * w.tanX + radius * w.padX) return false;
+  if (Math.abs(a[1] * dx + a[5] * dy + a[9] * dz) > front * w.tanY + radius * w.padY) return false;
+  return true;
+}
+
+// Las tres bisagras se repliegan contra el lector. La apertura se calcula
+// desde la posición actual de las botas, también al rebobinar o saltar.
+function turnstiles({ gates, arms, a, range }) {
+  const side = Math.PI / 2;
+  const across = a.yaw + side;
+  for (let j = 0; j < gates.length; j += 4) {
+    const x = gates[j],
+      y = gates[j + 1],
+      z = gates[j + 2],
+      open = gates[j + 3];
+    const angle = mix(0.486, side, open);
+    // Abatir el brazo superior por debajo de las manoplas y los puños.
+    arms.hinge(x, y + 0.041, z, across - open * side, mix(0.547, 0.12, open), range);
+    arms.hinge(x, y - 0.02, z, across + angle, -0.263, range);
+    arms.hinge(x, y - 0.02, z, across - angle, -0.263, range);
+  }
+}
+
 export function transfer(w, pass, phase) {
-  crossing(pass, phase, ({ x, y, z, id, yaw, grade, seat, top }) => {
+  // Se conservan las plazas articuladas que ya usa el embarque. Primero
+  // se resuelve el relevo de la silla, después las personas más próximas.
+  if (!w.stats.waiting && !w.stats.leaving) w.stats.waitPoses = 0;
+  const limit = waitingLimit(w, pass.top);
+  const pending = limit ? (pass.waiting ??= []) : null;
+  const range = w.cpu ? 5.5 : w.quality === 0 ? 9 : w.renderer?.compact ? 12 : 16;
+  const gates = pass.gates;
+  if (gates) for (let j = 3; j < gates.length; j += 4) gates[j] = 0;
+  crossing(pass, phase, (person) => {
+    const { x, y, z, id, yaw, grade, seat, top, along } = person;
+    if (gates) {
+      const gap = Math.abs(along + 8.85);
+      if (gap < 1.64) {
+        const k = 4 * person.i + 3;
+        gates[k] = Math.max(gates[k], smooth((1.64 - gap) / 0.79));
+      }
+    }
     const d = w.distance(x, y + 0.9, z, 1.96, w.cpu ? 53 : 128);
     if (d < 0) return;
-    const g = w.batches;
     if (!top) w.stats.waiting++;
     else w.stats.leaving++;
     const active = seat > 0.001 && seat < 0.999;
     const close = d < (w.cpu ? 6 : w.quality === 0 ? 10 : 22);
-    if (close && active && !w.state.skiing && w.renderer && w.camera) {
-      const actor = g.use('embarque' + w.stats.sitting++, () => new SeatedRider(), 1, true, true);
+    if (
+      close &&
+      active &&
+      !w.state.skiing &&
+      w.renderer &&
+      w.camera &&
+      (!pending || inFrame(w, person, 1.96))
+    ) {
+      const actor = animatedPassenger(w);
       actor.model.ride(w, id, false, x, y, z, yaw, 2.606, seat);
       actor.add(0, 0, 0);
+    } else if (pending && seat === 0 && along < 1.77 && d < range && inFrame(w, person, 0.8)) {
+      person.d = d;
+      pending.push(person);
     } else if (close || (seat > 0.17 && d < (w.cpu ? 9 : 35))) {
-      const pose = seat > 0.731 ? 1 : seat > 0.195 ? 0.5 : 0;
-      const key = pose === 1 ? 'pasajero' + id : 'fila' + pose + '-' + id;
-      g.use(key, () => chairGuest(w, id, pose), 6, true, true).add(
-        x,
-        y,
-        z,
-        yaw,
-        0.91,
-        1,
-        0.97,
-        0.97 * grade,
-        1,
-        d
-      );
+      stillPassenger(w, person, d);
     } else {
       const detail = !w.cpu && d < 68;
       const seated = seat > 0.6;
-      g.use(
-        'torno-persona' + id + detail + seated,
-        () => accessGuest(w, id, detail, seated),
-        6,
-        true,
-        true
-      ).add(x, y, z, yaw, 0.89, 1, 0.97, 0.97 * grade, 1, d);
+      w.batches
+        .use(
+          'torno-persona' + id + detail + seated,
+          () => accessGuest(w, id, detail, seated),
+          6,
+          true,
+          true
+        )
+        .add(x, y, z, yaw, 0.89, 1, 0.97, 0.97 * grade, 1, d);
     }
   });
+  if (gates) turnstiles(pass);
+  if (!pending?.length) return;
+  pending.sort((a, b) => a.d - b.d);
+  for (const person of pending) {
+    if (w.stats.sitting + w.stats.waitPoses < limit) {
+      const actor = animatedPassenger(w, true);
+      actor.model.wait(w, person, smooth((range - person.d) / 2));
+      actor.add(0, 0, 0);
+    } else stillPassenger(w, person, person.d);
+  }
+  pending.length = 0;
 }

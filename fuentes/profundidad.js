@@ -21,6 +21,7 @@ export class DepthLayer extends Group {
     this.matrixAutoUpdate = false;
     this.visible = false;
     this.materials = new Map();
+    this.enabled = new URLSearchParams(globalThis.location?.search).get('profundidad') !== '0';
   }
   include({ geometry, material }, printed) {
     let depth = this.materials.get(material);
@@ -49,15 +50,20 @@ export class DepthLayer extends Group {
     this.used = 0;
     // Por debajo de 1,2 Mpx el coste de repetir vértices supera el ahorro.
     // En las resoluciones mayores compensa incluir las copas más densas.
-    if (pixels >= 1200000) {
+    if (this.enabled && pixels >= 1200000) {
       for (const { mesh } of pages) if (mesh.visible) this.include(mesh, false);
       if (pixels >= 2200000 && resort.active) {
         const { print, scene } = resort.batches;
         const far = resort.forest.far?.mesh;
         for (const mesh of scene.children) {
-          if (!mesh.visible || (mesh.material !== print && mesh !== far)) continue;
+          if (
+            !mesh.visible ||
+            (mesh.material !== print && mesh !== far && mesh !== resort.forest.far?.cross)
+          )
+            continue;
           const g = mesh.geometry;
-          if (g.index.count * g.instanceCount >= 3600) this.include(mesh, true);
+          if (Math.min(g.index.count, g.drawRange?.count ?? Infinity) * g.instanceCount >= 3600)
+            this.include(mesh, true);
         }
       }
     }

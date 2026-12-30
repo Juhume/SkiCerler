@@ -1,0 +1,220 @@
+{
+  "node": "v24.18.0",
+  "hz": 60,
+  "horizonte": 0.35,
+  "presupuesto": 2,
+  "cantidad": 96,
+  "rondas": 0,
+  "casos": [
+    {
+      "nombre": "labert",
+      "exterior": false,
+      "giros": false,
+      "metros": 32,
+      "recuperaciones": 0,
+      "config": [
+        16,
+        96,
+        18
+      ],
+      "geometriaIdentica": true,
+      "resultados": {
+        "actual": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 65,
+              "p95": 5,
+              "p99": 9,
+              "max": 9
+            },
+            "total": {
+              "suma": 65,
+              "p95": 5,
+              "p99": 9,
+              "max": 9
+            },
+            "cuadrosCon4OMas": 10,
+            "cuadrosCon8OMas": 3,
+            "adelantos": 0,
+            "aTiempo": 0,
+            "tarde": 0,
+            "enCola": 0,
+            "sinVisita": 0,
+            "expulsados": 0,
+            "nuncaVisibles": 0,
+            "planes": 0,
+            "cuadrosEnPausa": 0,
+            "picoCache": 861,
+            "limiteCache": 2332
+          }
+        },
+        "proximidad": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 13,
+              "p95": 1,
+              "p99": 2,
+              "max": 2
+            },
+            "total": {
+              "suma": 105,
+              "p95": 2,
+              "p99": 2,
+              "max": 2
+            },
+            "cuadrosCon4OMas": 0,
+            "cuadrosCon8OMas": 0,
+            "adelantos": 92,
+            "aTiempo": 25,
+            "tarde": 35,
+            "enCola": 8,
+            "sinVisita": 32,
+            "expulsados": 0,
+            "nuncaVisibles": 32,
+            "planes": 20,
+            "cuadrosEnPausa": 0,
+            "picoCache": 901,
+            "limiteCache": 2332
+          }
+        },
+        "proyeccion": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 13,
+              "p95": 1,
+              "p99": 2,
+              "max": 2
+            },
+            "total": {
+              "suma": 73,
+              "p95": 2,
+              "p99": 2,
+              "max": 2
+            },
+            "cuadrosCon4OMas": 0,
+            "cuadrosCon8OMas": 0,
+            "adelantos": 60,
+            "aTiempo": 52,
+            "tarde": 8,
+            "enCola": 8,
+            "sinVisita": 0,
+            "expulsados": 0,
+            "nuncaVisibles": 0,
+            "planes": 20,
+            "cuadrosEnPausa": 0,
+            "picoCache": 869,
+            "limiteCache": 2332
+          }
+        }
+      }
+    },
+    {
+      "nombre": "labert",
+      "exterior": false,
+      "giros": true,
+      "metros": 32,
+      "recuperaciones": 0,
+      "config": [
+        16,
+        96,
+        18
+      ],
+      "geometriaIdentica": true,
+      "resultados": {
+        "actual": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 164,
+              "p95": 17,
+              "p99": 22,
+              "max": 22
+            },
+            "total": {
+              "suma": 164,
+              "p95": 17,
+              "p99": 22,
+              "max": 22
+            },
+            "cuadrosCon4OMas": 14,
+            "cuadrosCon8OMas": 7,
+            "adelantos": 0,
+            "aTiempo": 0,
+            "tarde": 0,
+            "enCola": 0,
+            "sinVisita": 0,
+            "expulsados": 0,
+            "nuncaVisibles": 0,
+            "planes": 0,
+            "cuadrosEnPausa": 0,
+            "picoCache": 960,
+            "limiteCache": 2332
+          }
+        },
+        "proximidad": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 104,
+              "p95": 14,
+              "p99": 18,
+              "max": 18
+            },
+            "total": {
+              "suma": 193,
+              "p95": 14,
+              "p99": 18,
+              "max": 18
+            },
+            "cuadrosCon4OMas": 6,
+            "cuadrosCon8OMas": 6,
+            "adelantos": 89,
+            "aTiempo": 29,
+            "tarde": 31,
+            "enCola": 0,
+            "sinVisita": 29,
+            "expulsados": 0,
+            "nuncaVisibles": 29,
+            "planes": 33,
+            "cuadrosEnPausa": 0,
+            "picoCache": 989,
+            "limiteCache": 2332
+          }
+        },
+        "proyeccion": {
+          "conteos": {
+            "iniciales": 796,
+            "demanda": {
+              "suma": 112,
+              "p95": 14,
+              "p99": 18,
+              "max": 18
+            },
+            "total": {
+              "suma": 164,
+              "p95": 14,
+              "p99": 18,
+              "max": 18
+            },
+            "cuadrosCon4OMas": 8,
+            "cuadrosCon8OMas": 6,
+            "adelantos": 52,
+            "aTiempo": 50,
+            "tarde": 2,
+            "enCola": 0,
+            "sinVisita": 0,
+            "expulsados": 0,
+            "nuncaVisibles": 0,
+            "planes": 11,
+            "cuadrosEnPausa": 55,
+            "picoCache": 960,
+            "limiteCache": 2332
+          }
+        }
+      }
+    }
+  ]
+}

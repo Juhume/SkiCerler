@@ -14,8 +14,10 @@ import { Temporada } from './temporada.js';
 import { MountainRun } from './libre.js';
 import { SplitBests, referenciaTramo } from './parciales.js';
 import { Photo } from './foto.js';
+import { Replay } from './repeticion.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
+import { touchControls } from './tactil.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText } from './esqui.js';
@@ -33,6 +35,7 @@ import { readPack, localTerrain } from './descarga.js';
 import { Profiles } from './perfiles.js';
 import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
+import { FramePacer } from './cadencia.js';
 import { textures, painting, playable, failed } from './carga.js';
 
 const $ = (s) => document.querySelector(s);
@@ -43,8 +46,10 @@ function showText(node, value) {
   const text = String(value);
   if (node.textContent !== text) node.textContent = text;
 }
+const high = (preset) => preset === 'alta' || preset === 'ultra';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
 const readData = (k, fb) => {
+  if (window.cerlerProbe?.preset) return k === 'options' ? window.cerlerProbe.preset : fb;
   try {
     return JSON.parse(localStorage.getItem('cerler.v1.' + k)) ?? fb;
   } catch {
@@ -52,6 +57,7 @@ const readData = (k, fb) => {
   }
 };
 function storeData(k, v) {
+  if (window.cerlerProbe?.preset) return true;
   try {
     localStorage.setItem('cerler.v1.' + k, JSON.stringify(v));
     return true;
@@ -72,14 +78,24 @@ async function image(uri) {
   return p;
 }
 class App {
-  constructor(data) {
+  constructor(data, options) {
     this.stage = $('#stage');
     this.data = data;
-    this.touch = matchMedia('(pointer:coarse)').matches;
+    this.touch = touchControls();
+    const params = new URLSearchParams(location.search);
+    const detail = params.get('detalle');
+    this.fullDetail = detail === 'total';
+    this.continuousDetail = detail === 'continuo';
     this.stage.classList.toggle('touch', this.touch);
     this.audio = new MountainAudio();
-    this.options = readData('options', {});
     this.kit = seleccion(readData('equipo', conjunto('arista')));
+    this.options = options;
+    this.pacer = new FramePacer(this.options.fps);
+    // Los parámetros de comparación duran lo que dure la página. Sólo
+    // cambiar el selector guarda la preferencia del usuario.
+    this.options.fps = this.pacer.mode;
+    this.options.wind = this.options.wind !== false;
+    if (params.get('fps')) this.pacer.set(params.get('fps'));
     this.showMeter = this.options.showMeter === true;
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
     this.chase = !!this.options.chase;
@@ -87,6 +103,10 @@ class App {
     this.technique = this.options.technique !== false;
     this.showTurns = this.options.showTurns !== false;
     this.vibration = this.options.vibration === true;
+    this.haptic = this.options.haptic === true;
+    this.steerRight = this.options.steerRight === true;
+    this.stage.classList.toggle('steer-right', this.steerRight);
+    this.response = ['suave', 'rapida'].includes(this.options.response) ? this.options.response : 'normal';
     this.surface = Object.keys(SNOWS).includes(this.options.surface) ? this.options.surface : 'pista';
     this.guide = this.options.guide !== false;
     this.ghostEnabled = this.options.ghost !== false;
@@ -122,6 +142,7 @@ class App {
     this.style = 1;
     this.pop = null;
     this.lastFrame = 0;
+    this.nextFrame = (t) => this.tick(t);
     this.courses = new Map();
     this.course = this.getCourse(circuitById(this.options.track) || DEFAULT);
     this.dem = new Survey(data.layers, (...args) => this.change(...args));
@@ -129,6 +150,7 @@ class App {
     this.rig.course = this.course;
     this.dialog = new Dialogs(this);
     this.photo = new Photo(this);
+    this.replay = new Replay(this);
     this.watch = new Spectator(this);
     this.profiles = new Profiles(this);
     this.homeProfile = new HomeProfile(this);
@@ -190,10 +212,36 @@ class App {
     }
     return this.courses.get(def.id);
   }
-  selectCourse(id) {
+  async selectCourse(id, play = false) {
     const def = circuitById(id);
     if (!def) return;
-    this.requestTerrain();
+    this.selection = null;
+    if (!this.data.ski[id]) {
+      // Si se pulsan dos flechas muy deprisa sólo se aplica la última
+      // elección. Mantener el menú y la pista actual utilizables en 3G.
+      const request = (this.selection = { def, play });
+      this.message('Cargando la nieve de ' + def.title + '…', 30000);
+      try {
+        this.snowLoads ??= {};
+        await (this.snowLoads[id] ??= readPack(this.data.pistes[id])
+          .then((snow) => {
+            this.data.ski[id] = snow;
+          })
+          .finally(() => {
+            delete this.snowLoads[id];
+          }));
+      } catch {
+        if (this.selection === request) {
+          this.selection = null;
+          this.message('No se pudo cargar ' + def.title + '. Vuelve a elegir la pista.', 4800);
+        }
+        return;
+      }
+      if (this.selection !== request) return;
+      this.selection = null;
+      play = request.play;
+    }
+    this.requestTerrain(false);
     if (this.course.def !== def) {
       this.course = this.getCourse(def);
       this.rig.course = this.course;
@@ -201,6 +249,7 @@ class App {
       this.setupCourse();
     }
     this.home();
+    if (play && !document.hidden) this.play(false);
   }
   setupCourse() {
     const { def, gates, length } = this.course;
@@ -242,9 +291,17 @@ class App {
   }
   saveOptions() {
     const saved = this.day?.saved ?? this.mountain?.saved;
+    const device = {
+      fps: this.options.fps,
+      wind: this.options.wind,
+      haptic: this.haptic,
+      steerRight: this.steerRight,
+      response: this.response,
+    };
     storeData('options', {
       track: saved?.course.def.id ?? this.course.def.id,
-      quality: this.quality ?? this.options.quality,
+      quality: this.preferredQuality ?? this.quality ?? this.options.quality,
+      ...device,
       showMeter: this.showMeter,
       mode: this.mode,
       freeSki: saved?.freeSki ?? this.freeSki,
@@ -259,6 +316,13 @@ class App {
       guide: this.guide,
       ghost: this.ghostEnabled,
     });
+    // Las versiones anteriores reemplazan «options» al abrir la portada.
+    // Conservar aparte sólo las cinco preferencias que no conocen.
+    const stamp = JSON.stringify(device);
+    if (this.deviceStamp !== stamp && storeData('device', device)) this.deviceStamp = stamp;
+    this.refreshHome();
+  }
+  refreshHome() {
     if (this.mountain?.active) return;
     if (this.day?.active) {
       this.day.settings();
@@ -299,36 +363,61 @@ class App {
     this.dirty = true;
     if (this.view === 'race' && !this.dialog.opened && !this.photo.active) this.message(light.title, 1100);
   }
-  async start() {
+  async start(gl) {
     let canvas = $('#vista');
-    const [light, map, cover, pines, horizon, materials] = await textures(this.data, image);
-    this.map = map;
-    this.data.light = this.data.map = this.data.cover = this.data.pines = this.data.horizon = null;
-    const safe = location.hash === '#cpu';
-    const gl =
-      !safe &&
-      canvas.getContext('webgl2', {
-        alpha: false,
-        depth: false,
-        antialias: false,
-        desynchronized: true,
-        powerPreference: 'high-performance',
-      });
     if (gl) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
       this.softGL = /swiftshader|llvmpipe/i.test(name);
       this.gpuName = name;
     }
-    if (gl && !(this.softGL && this.data.raster && location.hash !== '#webgl')) {
-      this.render = new WebScene(canvas, gl, this.dem, light, this.data.paths, 'media', cover, horizon);
+    const hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
+    const data = this.data;
+    // La cabecera aún no sabe si habrá WebGL. Consumir los mismos mapas
+    // al arrancar también si hay que dibujar con el rasterizador local.
+    const mobile = this.touch && !this.fullDetail && !high(this.options.quality);
+    const preview = mobile && data.preview;
+    let sources = data;
+    if (preview) {
+      // La superficie de la pista elegida y la textura de nieve son las
+      // definitivas desde el inicio. Sólo se sustituyen detalles visuales.
+      this.details = {};
+      sources = { ...data, materials: { ...data.materials } };
+      for (const [name, url] of Object.entries(preview)) {
+        const group = name in data.materials ? sources.materials : sources;
+        this.details[name] = group[name];
+        group[name] = url;
+      }
+    }
+    const [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
+      textures(sources, image),
+      data.modelUrl && !preview ? readPack(data.modelUrl) : null,
+      hardware ? null : Software.compile(data),
+    ]);
+    if (catalogue) Object.assign(data, catalogue);
+    this.map = map;
+    data.light = data.map = data.cover = data.pines = data.horizon = null;
+    if (hardware) {
+      this.render = new WebScene(
+        canvas,
+        gl,
+        this.dem,
+        light,
+        this.data.paths,
+        'media',
+        cover,
+        horizon,
+        this.touch
+      );
+      this.render.windEnabled =
+        this.options.wind !== false && new URLSearchParams(location.search).get('viento') !== '0';
     } else {
       if (gl) {
         const newCanvas = canvas.cloneNode(true);
         canvas.replaceWith(newCanvas);
         canvas = newCanvas;
       }
-      this.render = Software.create(canvas, this.dem, light, this.data);
+      this.render = new Software(canvas, this.dem, light, this.data, raster, !!preview);
       this.render.coverMap(cover);
       this.render.contextMap(horizon);
       this.stage.classList.add('cpu');
@@ -359,7 +448,10 @@ class App {
     this.speedBar = $('#velocityBar');
     this.speedValue = $('#velocity strong');
     this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
-    if (!this.render.gpu) $('#quality option[value=auto]').remove();
+    if (!this.render.gpu) {
+      $('#quality option[value=auto]').remove();
+      $('#quality option[value=ultra]').remove();
+    }
     this.initPlaces();
     await painting(this.data);
     this.setupCourse();
@@ -369,10 +461,23 @@ class App {
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
     const preferred = this.options.quality;
+    if (!this.render.gpu && (preferred === 'auto' || preferred === 'ultra'))
+      this.preferredQuality = preferred;
     this.setQuality(
-      ['alta', 'media', 'baja'].includes(preferred) ? preferred : this.render.gpu ? 'auto' : 'media'
+      ['alta', 'media', 'baja'].includes(preferred) || (preferred === 'ultra' && this.render.gpu)
+        ? preferred
+        : this.render.gpu
+          ? 'auto'
+          : 'media'
     );
     this.home();
+    const direct = !this.data.frame && (location.hash === '#libre' || !!$('#splash').dataset.play);
+    if (direct) {
+      this.freeSki = true;
+      this.refreshHome();
+      this.syncLayer();
+      if ($('#splash').dataset.play && !document.hidden) this.play(false);
+    }
     if (location.hash === '#jornada' && !this.data.frame) this.day.enter();
     if (location.hash === '#travesia' || (this.data.cinema && !location.hash)) {
       this.render.budget?.direct(canvas.width * canvas.height);
@@ -387,21 +492,29 @@ class App {
       this.watch.enter(true, liftTour);
     }
     this.flight = new Flight(this);
-    this.flight.start();
+    if (!direct) this.flight.start();
     this.lastFrame = performance.now();
     // La primera escena está lista bajo la maqueta, que vuela hasta esta misma
     // cámara. El vuelo del juego empieza al fundirse, para que se vea entero.
     this.tick(this.lastFrame, false);
     const { action, gone } = await playable(
       this.stage,
-      this.data.frame || this.view !== 'home',
+      direct || this.data.frame || this.view !== 'home',
       this.rig
     );
     this.lastFrame = performance.now();
-    if (action) this.action(action);
+    if (action === 'quickSki') {
+      this.flight?.clear();
+      this.freeSki = true;
+      this.refreshHome();
+      this.syncLayer();
+      if (!document.hidden) this.play(false);
+    } else if (action) this.action(action);
     else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) this.mountain.show();
-    requestAnimationFrame((t) => this.tick(t));
+    requestAnimationFrame(this.nextFrame);
     window.cerler = this;
+    window.cerlerProbe?.attach(this);
+    window.cerlerProbe?.show?.(this);
     // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
     // se haya fundido para no congelar la llegada.
     await gone;
@@ -413,37 +526,145 @@ class App {
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
-    // El primer plano ya incluye las superficies de contacto de las cuatro
-    // pistas. El paquete general de 4 m se necesita al entrar en la estación.
-    if (location.protocol === 'file:' || this.view !== 'home' || this.quality === 'alta')
-      this.requestTerrain();
+    // Ya está la superficie de contacto de la pista seleccionada. El paquete
+    // general de 4 m se necesita al entrar en la estación.
+    if (location.protocol === 'file:' || this.view !== 'home' || high(this.quality))
+      this.terrainFor(this.view);
   }
-  requestTerrain() {
-    if (this.data.mini || this.full || !this.stage.classList.contains('ready')) return;
-    if (this.loadingTerrain) return this.terrainReady;
-    return (this.terrainReady = this.loadTerrain());
+  terrainFor(name) {
+    // Los remontes y las rutas al valle también caben en la malla central.
+    // El plano de 8 × 6,5 km se puede leer sin cargar las cumbres lejanas.
+    const map = name === 'day' || name === 'mountain';
+    const explore = name === 'explore' && !this.watch.active;
+    return this.requestTerrain(explore || name === 'home', map);
   }
-  async loadTerrain() {
-    this.loadingTerrain = true;
+  stationMap(url) {
+    return (this.mapJob ??= image(url).then(
+      (map) => {
+        this.map = map;
+        this.day.drawMap();
+        if (this.dialog.opened === 'mountain') this.mountain.refresh();
+      },
+      (e) => {
+        this.mapJob = null;
+        throw e;
+      }
+    ));
+  }
+  async requestTerrain(complete = true, map = false) {
+    if (this.data.mini || !this.stage.classList.contains('ready')) return;
+    // Todas las pistas están en el cuadrado central. Los anillos a más de
+    // 4 km conservan el relieve de portada hasta explorar o elegir Alta.
+    const valley =
+      complete ||
+      !this.data.terrain?.valley ||
+      !this.render.compact ||
+      high(this.quality) ||
+      this.fullDetail;
+    // Los modelos paramétricos ya se ven mientras viaja el catálogo. Las
+    // peticiones concurrentes, incluso desde el mapa, comparten el trabajo.
+    const loads = [this.ensureTerrain(valley)];
+    if (map && !valley && !this.full)
+      loads.push(this.stationMap(this.data.terrain.map).catch(() => this.change('missing')));
+    if (this.details) {
+      loads.push(this.upgradeDetails('models'));
+      // Evitar sustituir diez mapas durante los primeros giros. En las
+      // laderas se mantienen los atlas ajustados a la pantalla táctil.
+      if (this.continuousDetail || high(this.quality)) {
+        loads.push(this.upgradeDetails('near'));
+        if (valley) loads.push(this.upgradeDetails('far'));
+      }
+    }
+    await Promise.all(loads);
+    if (this.mobileLight && high(this.quality) && this.render.gpu) {
+      await (this.fullLightJob ??= this.upgradeLight());
+    }
+  }
+  async upgradeLight() {
     try {
-      // En la web los tres recursos viajan en paralelo. Aplazar el cambio de
-      // malla evita instalar solo parte del detalle si falta una imagen.
+      const img = await image(this.data.terrain.light);
+      this.render.lightMap(img, await this.render.compactLight(img));
+      this.mobileLight = false;
+      this.dirty = true;
+    } catch {
+      this.change('missing');
+    } finally {
+      this.fullLightJob = null;
+    }
+  }
+  upgradeDetails(level) {
+    this.detailJobs ??= {};
+    if (this.detailJobs[level]) return this.detailJobs[level];
+    const far = level === 'far';
+    const jobs = [];
+    if (level === 'models' && !this.resort.models)
+      jobs.push(
+        readPack(this.data.modelUrl).then(({ models }) => {
+          this.resort.installModels(models);
+          this.dirty = true;
+        })
+      );
+    for (const [key, url] of Object.entries(this.details)) {
+      if (level === 'models' || (key === 'light' && this.full)) continue;
+      if (far !== (key === 'horizon' || key === 'sol_lejano')) continue;
+      jobs.push(
+        image(url).then((img) => {
+          // El atlas del valle puede haber llegado antes que el de la pista.
+          if (key !== 'light' || !this.full) this.render.upgradeMap(key, img);
+          delete this.details[key];
+          this.dirty = true;
+        })
+      );
+    }
+    return (this.detailJobs[level] = Promise.allSettled(jobs).then((results) => {
+      if (results.some((r) => r.status === 'rejected')) {
+        // Reintentar sólo los ficheros pendientes en la próxima entrada.
+        delete this.detailJobs[level];
+        this.change('missing');
+      }
+    }));
+  }
+  ensureTerrain(valley) {
+    if (this.full) return;
+    if (this.loadingTerrain) {
+      if (valley && !this.loadingValley) return this.terrainReady.then(() => this.ensureTerrain(true));
+      return this.terrainReady;
+    }
+    if (this.dem.detailed && !valley) return;
+    return (this.terrainReady = this.loadTerrain(valley));
+  }
+  async loadTerrain(valley) {
+    this.loadingTerrain = true;
+    this.loadingValley = valley;
+    try {
+      // Instalar en bloque. Un fallo de red conserva el nivel anterior.
       const pack = this.data.terrain ?? (await localTerrain());
-      const [[img, preview], map, layers] = await Promise.all([
-        image(pack.light).then(async (img) => [img, await this.render.compactLight?.(img)]),
-        image(pack.map),
-        pack.layers ?? readPack(pack.url),
+      const compact = !!(
+        this.details &&
+        pack.mobileLight &&
+        (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
+      );
+      const [lighting, , core, outer] = await Promise.all([
+        valley &&
+          image(compact ? pack.mobileLight : pack.light).then(async (img) => [
+            img,
+            await this.render.compactLight?.(img),
+          ]),
+        valley && this.stationMap(pack.map),
+        this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
+        valley && pack.valley ? readPack(pack.valley) : [],
       ]);
-      await this.dem.upgrade(layers, this.data.worker);
+      await this.dem.upgrade(core.concat(outer), this.data.worker);
+      this.dem.localDetail = !valley && !!this.details && !this.continuousDetail;
       this.data.worker = null;
-      this.map = map;
-      this.full = true;
-      this.day.drawMap();
-      this.render.ground.dispose();
-      this.render.close?.dispose();
-      this.render.fast?.dispose();
+      if (valley) {
+        this.full = true;
+        this.mobileLight = compact;
+        this.render.lightMap(...lighting);
+      } else this.render.reflectionMaps();
+      for (const g of [this.render.ground, this.render.close, this.render.fast])
+        g?.upgrade(core.length !== 0, valley);
       this.preloadStart();
-      this.render.lightMap(img, preview);
       this.dirty = true;
       this.initPlaces();
     } catch (e) {
@@ -468,6 +689,7 @@ class App {
       h = this.stage.clientHeight;
     if (!w || !h) return;
     const changed = w !== this.w || h !== this.h;
+    if (this.w && w > h !== this.w > this.h) this.releaseAll?.();
     this.w = w;
     this.h = h;
     this.render.resize(w, h);
@@ -482,9 +704,14 @@ class App {
     this.dirty = true;
   }
   setQuality(q) {
-    if (!['auto', 'alta', 'media', 'baja'].includes(q) || (q === 'auto' && !this.render.gpu)) return;
+    if (
+      !['auto', 'ultra', 'alta', 'media', 'baja'].includes(q) ||
+      ((q === 'auto' || q === 'ultra') && !this.render.gpu)
+    )
+      return;
     this.quality = q;
-    if (q === 'alta') this.requestTerrain();
+    this.pacer.set(this.pacer.mode);
+    if (high(q)) this.requestTerrain();
     for (const select of $$('[data-quality]')) select.value = q;
     this.render.setQuality(q);
     this.preloadStart();
@@ -558,13 +785,14 @@ class App {
   }
   setView(name) {
     this.season?.flush();
+    this.selection = null;
     this.flight?.clear();
     this.warming = null;
     this.watch.leave();
     this.view = name;
     this.stage.dataset.view = name;
     if (name !== 'home') {
-      this.requestTerrain();
+      this.terrainFor(name);
       $('#profileBtn')?.setAttribute('aria-expanded', 'false');
     }
     this.homeProfile.panel.hidden = name !== 'home';
@@ -585,6 +813,7 @@ class App {
     this.dialog.hide();
     this.input.reset();
     this.dem.snow = name === 'race' ? this.course.snow : null;
+    this.resort.skiers.traffic.reset();
     this.audio.update(null);
     this.message('');
     this.cursor = null;
@@ -773,6 +1002,16 @@ class App {
     }
   }
   async action(name) {
+    if (this.selection) {
+      if (name === 'play') {
+        this.selection.play = true;
+        return;
+      }
+      if (!['prevCourse', 'nextCourse', 'audio', 'full'].includes(name)) {
+        this.selection = null;
+        this.message('');
+      }
+    }
     if (this.journey.active && name !== 'audio' && name !== 'full') {
       if (name === 'home' || name === 'dismiss') return this.journey.leave();
       return this.journey.ui.action(name);
@@ -781,6 +1020,9 @@ class App {
       rig = this.rig;
     if (name === 'watch' || name === 'tour') return this.watch.enter(false, name === 'tour');
     if (this.watch.active) return this.watch.action(name);
+    if (this.replay.active) return this.replay.action(name);
+    if (name === 'review') return this.replay.start();
+    if (name === 'reviewGate') return this.replay.start(Number($('#practiceGate').value));
     if (name === 'photo') return this.photo.enter();
     if (this.photo.active) {
       if (name === 'closePhoto' || name === 'dismiss') return this.photo.leave();
@@ -791,7 +1033,7 @@ class App {
       return;
     }
     if ((name === 'nextCourse' || name === 'prevCourse') && this.view === 'home') {
-      const current = CIRCUITS.indexOf(this.course.def);
+      const current = CIRCUITS.indexOf(this.selection?.def ?? this.course.def);
       const delta = name === 'nextCourse' ? 1 : -1;
       const button = document.activeElement;
       const focused = button?.id === name && button.matches(':focus-visible');
@@ -803,8 +1045,8 @@ class App {
       this.mode = 'guia';
       this.surface = 'pista';
       this.freeSki = false;
-      this.selectCourse(CIRCUITS[0].id);
-      return this.play(false);
+      // La nieve de la verde puede estar aún en el servidor.
+      return this.selectCourse(CIRCUITS[0].id, true);
     }
     if (name === 'homeProfile' && this.view === 'home') {
       const button = $('#profileBtn');
@@ -1066,6 +1308,7 @@ class App {
     } else {
       this.finishedRun = null;
       this.season.start(this.run);
+      this.replay.begin(this.run, this.party);
     }
     if (!this.freeSki) this.markGates();
     this.syncLayer();
@@ -1075,7 +1318,9 @@ class App {
     this.feedbackTime = 0;
     this.sports.reset?.();
     this.meter.reset();
-    this.render.budget?.reset();
+    const budget = this.render.budget;
+    if (budget?.nextRun(navigator.connection?.saveData || navigator.deviceMemory < 4) && this.render.race)
+      this.render.profile(budget.active);
     this.dirty = true;
   }
   feedback(text, kind = '', hold = 1.05) {
@@ -1092,6 +1337,7 @@ class App {
     if (type === 'gate') {
       this.audio.hit(type, info.ok);
       this.passGate(info.g.i, info.ok);
+      this.input.pulse(info.ok ? 10 : 24);
       if (s.drill) return;
       this.feedback(
         info.ok ? 'Puerta ' + (info.g.i + 1) + ' ¡Bien!' : 'Puerta perdida +2 s',
@@ -1199,13 +1445,19 @@ class App {
     cd.toggleAttribute('hidden', s.freeSki || this.count < -0.47);
     if (!cd.hidden) this.countDown(cd);
     if (this.count <= 0 && !s.completed && dt > 0) {
+      if (s.take) s.take.company = this.company;
       this.input.advance(s, Math.min(-this.count, dt), this.lastFrame);
-      this.audio.update(s.completed ? null : s, this.resort.trails);
+      this.audio.update(
+        s.completed ? null : s,
+        this.resort.trails,
+        this.state.company ? this.resort.skiers.traffic : null
+      );
     }
     this.feedbackTime -= dt;
     if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);
     const pose = s.visiblePose();
     this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
+    this.input.glance(this.rig.cam, dt);
     this.resetCamera = false;
     const ref=this.sectionReference;
     const reference = ref?.record ?? (s.drill ? this.last : this.prior);
@@ -1428,13 +1680,27 @@ class App {
     c.restore();
   }
   tick(now, animate = true) {
-    if (animate) requestAnimationFrame((t) => this.tick(t));
+    if (animate) requestAnimationFrame(this.nextFrame);
     // Tras una carga, una foto o una pausa puede quedar pendiente un
     // refresco anterior a la reanudación. Retroceder el reloj aquí haría
     // avanzar al jugador de golpe en el siguiente intervalo.
-    if (this.contextLost || now < this.lastFrame) return;
+    if (this.contextLost || now < this.lastFrame || (animate && document.hidden)) return;
+    if (animate && this.render.gpu) {
+      const live =
+        !this.photo.active &&
+        !this.dialog.opened &&
+        !(this.watch.active && this.watch.paused) &&
+        !(this.replay.active && this.replay.paused) &&
+        (this.journey.active
+          ? !this.journey.pending && !this.journey.paused
+          : this.view === 'race' ||
+            this.view === 'explore' ||
+            (this.view === 'day' && !!this.day.ride && !this.day.paused));
+      if (!this.pacer.draw(now, live, this.render.budget)) return;
+    }
     const dt = Math.min((now - this.lastFrame) / 1000, this.view === 'race' ? 0.4 : 0.12);
     this.lastFrame = now;
+    if (this.replay.active) return this.replay.frame(dt);
     if (this.journey.active) return this.journey.frame(dt, now);
     if (this.watch.active) return this.watch.frame(dt, now);
     if (this.photo.active) {
@@ -1503,12 +1769,36 @@ class App {
 }
 async function start() {
   const script = $('#dataset');
-  const data = script.dataset.src
-    ? await readPack(script.dataset.src, script.pending)
+  const options = { ...readData('options', {}) };
+  const fallback = readData('device', {});
+  for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
+  const first = (circuitById(options.track) || DEFAULT).id;
+  const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
+  const pending = script.dataset.src
+    ? readPack(script.dataset.src, script.pending)
     : JSON.parse(script.textContent);
   script.remove();
-  const app = new App(data);
-  await app.start();
+  // El navegador puede abrir el dispositivo gráfico mientras llegan los
+  // datos. Mantener el lienzo alternativo si WebGL 2 no está disponible.
+  const gl =
+    location.hash !== '#cpu' &&
+    $('#vista').getContext('webgl2', {
+      alpha: false,
+      depth: false,
+      antialias: false,
+      desynchronized: true,
+      powerPreference: 'high-performance',
+    });
+  const [data, snow] = await Promise.all([
+    pending,
+    pistes && readPack(pistes[first], script.first === first ? script.pendingSnow : null),
+  ]);
+  if (pistes) {
+    data.ski = { [first]: snow };
+    data.pistes = pistes;
+  }
+  const app = new App(data, options);
+  await app.start(gl);
 }
 start().catch((e) => {
   console.error(e);

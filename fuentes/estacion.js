@@ -32,6 +32,11 @@ export class Resort {
     this.active = true;
     this.animate = false;
   }
+  installModels(parts) {
+    this.models = new Catalogue(parts);
+    // Renovar la selección de instancias, aunque la cámara esté inmóvil.
+    this.revision++;
+  }
   // El descarte en planta evita consultar la cota de objetos situados en
   // otras pistas. La prueba final sigue usando la distancia tridimensional.
   distanceAtGround(x, z, offset, r, far, fixed) {
@@ -163,8 +168,8 @@ export class Resort {
     Object.assign(this.stats, this.batches.stats);
     if (this.stats.forestBatch) {
       this.stats.instances += this.stats.forestBatch;
-      this.stats.triangles += 4 * this.stats.forestBatch;
-      this.stats.groups++;
+      this.stats.triangles += 2 * (this.stats.forestBatch + this.stats.forestCross);
+      this.stats.groups += this.stats.forestGroups;
     }
   }
   draw() {

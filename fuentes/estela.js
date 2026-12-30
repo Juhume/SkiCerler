@@ -6,6 +6,7 @@ import { SnowSpray } from './polvo.js';
 import { clamp } from './dem.js';
 
 const hz = 30;
+const contact = () => ({ side: 0, yaw: 0, edge: 0, slip: 0, weight: 0, force: 0 });
 // Reconstruir sólo los 2,7 s de huellas visibles al desplazar la barra.
 // Durante la reproducción basta incorporar el nuevo tramo a la misma malla.
 export class Wake {
@@ -39,7 +40,7 @@ export class Wake {
     p.airborne = p.height > 0.025;
     const c = Math.cos(p.skiAngle),
       s = Math.sin(p.skiAngle);
-    for (const side of [-1, 1]) {
+    for (let side = -1; side <= 1; side += 2) {
       const left = side === -1;
       const a = p.skiAngle - side * p.wedge,
         edge = p.edge - side * p.wedge * 1.65;
@@ -55,14 +56,14 @@ export class Wake {
       t.y += dy;
       t.z += z;
       t.y = Math.max(t.y, h(t.x, t.z) + 0.012);
-      p[left ? 'left' : 'right'] = {
-        side,
-        yaw: p.yaw + a,
-        edge,
-        slip: left ? p.slipL : p.slipR,
-        weight: left ? p.pressure : 1 - p.pressure,
-        force: left ? p.forceL : p.forceR,
-      };
+      const key = left ? 'left' : 'right';
+      const ski = p === this.intermediate ? p[key] : (p[key] = contact());
+      ski.side = side;
+      ski.yaw = p.yaw + a;
+      ski.edge = edge;
+      ski.slip = left ? p.slipL : p.slipR;
+      ski.weight = left ? p.pressure : 1 - p.pressure;
+      ski.force = left ? p.forceL : p.forceR;
     }
   }
   // Para alguien que se aparta de su línea, guardar la trayectoria que
@@ -76,7 +77,8 @@ export class Wake {
       this.index = index;
       this.revision = this.terrain.revision;
       this.tracks.clear();
-      this.spray = new SnowSpray(this.snow, this.gpu, person.id + index);
+      if (this.spray) this.spray.reset(this.snow, person.id + index);
+      else this.spray = new SnowSpray(this.snow, this.gpu, person.id + index);
     }
     if (change || this.clock !== time) {
       point.clock = time;
@@ -100,14 +102,21 @@ export class Wake {
       this.route = route;
       this.revision = revision;
       this.tracks.clear();
-      this.spray = new SnowSpray(this.snow, this.gpu, route.id);
+      if (this.spray) this.spray.reset(this.snow, route.id);
+      else this.spray = new SnowSpray(this.snow, this.gpu, route.id);
       this.frame = Math.max(-1, tick - 82);
     }
     if (this.frame !== tick) {
       let p;
       while (this.frame < tick) {
         const time = ++this.frame / hz;
-        p = route.sample(route.period + Math.max(time, 0.0001) - route.delay, 0);
+        const seconds = route.period + Math.max(time, 0.0001) - route.delay;
+        // Los pasos intermedios ya dejan sus propios surcos en Tracks. El
+        // último necesita identidad propia para poder repintarlo al pausar.
+        p =
+          this.frame < tick && route.sampleInto
+            ? route.sampleInto(seconds, 0, (this.intermediate ??= { left: contact(), right: contact() }))
+            : route.sample(seconds, 0);
         p.clock = time;
         this.supports(p);
         this.tracks.update(p, this.body, false);

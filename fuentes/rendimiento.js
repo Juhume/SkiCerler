@@ -19,6 +19,7 @@ export const levels = [
 export class FrameBudget {
   constructor(compact) {
     this.best = compact ? 3 : 0;
+    this.tryDetail = this.triedDetail = false;
     this.level = this.best;
     this.entry = 5;
     this.flightFrames = 0;
@@ -38,6 +39,19 @@ export class FrameBudget {
   }
   get initial() {
     return levels[this.entry];
+  }
+  // El relieve fino cambia el número de vértices mucho más que la escala
+  // de dibujo. En táctil, probarlo sólo al comenzar OTRA bajada después
+  // de 16 ventanas fluidas. Una foto o una pausa no cuentan como salida.
+  nextRun(saving = false) {
+    const tryNow = this.tryDetail && this.level === 3 && !this.lock && this.target >= 58 && !saving;
+    this.tryDetail = false;
+    this.reset();
+    if (!tryNow) return false;
+    this.triedDetail = true;
+    this.starting = true;
+    this.level = this.best = 2;
+    return true;
   }
   // Tomar la medida durante el vuelo de portada, cuando ya hay relieve,
   // materiales y cielo en movimiento. No hace falta dibujar otra escena.
@@ -85,6 +99,9 @@ export class FrameBudget {
       this.level--;
   }
   reset() {
+    // Si la prueba obligó a bajar, mantener Equilibrada como máximo
+    // durante el resto de esta sesión para no repetir el tirón.
+    if (this.triedDetail && this.level > 2) this.best = 3;
     this.stalled = 0;
     this.slowStart = 0;
     this.extreme = 0;
@@ -231,9 +248,13 @@ export class FrameBudget {
     this.low = fps < target * 0.958 && misses > 0.042 ? this.low + 1 : 0;
     this.recovery = (fps > target * 0.983 && misses < 0.022) || spare ? this.recovery + 1 : 0;
     const current = this.level;
+    if (this.paced && this.best === 3 && !this.triedDetail) {
+      if (current !== 3 || this.low || target < 58 || this.lock) this.tryDetail = false;
+      else if (!countdown && this.recovery >= 16) this.tryDetail = true;
+    }
     // Si el sistema sale del ahorro de energía con la partida en curso,
     // recuperar el objetivo sin esperar a que el jugador vuelva a portada.
-    if (target < 60 && fps > target * 1.12) this.target = Math.min(60, Math.round(fps));
+    if (!this.paced && target < 60 && fps > target * 1.12) this.target = Math.min(60, Math.round(fps));
     // En el último escalón sólo cambia la resolución. Comparar dos ventanas
     // con la anterior. Si el límite es de CPU o del compositor, conservar el
     // lienzo más nítido hasta que cambie de verdad la carga del equipo.
@@ -351,7 +372,8 @@ export class FrameMeter {
     }
     if (this.last === null || time - this.last >= 125) {
       this.last = time;
-      const size = r.canvas.width + ' × ' + r.canvas.height + ' · ' + profile[r.quality];
+      const size =
+        r.canvas.width + ' × ' + r.canvas.height + ' · ' + (r.ultra ? 'Ultra' : profile[r.quality]);
       if (this.size.textContent !== size) this.size.textContent = size;
       return true;
     }

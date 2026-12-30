@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
 import fs from 'node:fs';
@@ -85,6 +85,7 @@ const styleTemplate =
   read('fuentes/hojas.css') +
   '\n' +
   read('fuentes/parciales.css') +
+  read('fuentes/repeticion.css') +
   '\n' +
   read('fuentes/jornada.css') +
   '\n' +
@@ -128,7 +129,16 @@ const out = await build({
   write: false,
   loader: { '.glsl': 'text' },
 });
-const js = out.outputFiles[0].text.replaceAll('</script', '<\\/script');
+const observer = await transform(read('fuentes/diagnostico.js') + '\n' + read('fuentes/panel_medida.js'), {
+  minify: true,
+  target: 'es2020',
+});
+const js = (
+  "if(new URLSearchParams(location.search).has('medir')){" +
+  observer.code +
+  '}\n' +
+  out.outputFiles[0].text
+).replaceAll('</script', '<\\/script');
 async function workerSource(entry) {
   const result = await build({
     entryPoints: ['fuentes/' + entry + '.js'],
