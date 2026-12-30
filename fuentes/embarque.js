@@ -19,15 +19,9 @@ export function platformEvents(line) {
   line.release = straight.findLast((b) => b.toStation >= 2.4).until;
 }
 
-// Inicio, radio y giro de la salida sobre la explanada. En Robellons
-// la prolongación recta corta la cafetería. Cogulla y Gallinero giran
-// hacia las respectivas pistas antes de llegar al talud de enfrente.
-const exits = {
-  Robellons: [1.01, 7, -0.76],
-  Cogulla: [5.6, 5.25, -1.62],
-  Gallinero: [5.77, 5.41, 1.88],
-  'Rincón del Cielo': [6.23, 6.52, -1.789],
-};
+// A esta altura del andén las botas ya cargan el peso. Desde aquí la persona
+// deja de ser pasajera y se marcha esquiando por su pista, en llegadas.js.
+export const RISEN = -1.5;
 
 export function landing(line, top, dem) {
   const a = top ? line.supports.at(-1) : line.supports[0];
@@ -56,7 +50,6 @@ export function landing(line, top, dem) {
     when,
     toes,
     top,
-    exit: top && exits[line.data.name],
   };
 }
 
@@ -78,7 +71,7 @@ function approach(t, slope) {
   return { along: 1.92 + swept - 12.61 * coming, seat };
 }
 
-function departure(t, { zero, speed, toes }) {
+export function departure(t, { zero, speed, toes }) {
   // La persona pasa el peso a las botas y sale por delante del asiento.
   const dt = Math.max(0, t - 0.405 / speed);
   const s = Math.min(1, dt / 1.26);
@@ -87,19 +80,32 @@ function departure(t, { zero, speed, toes }) {
   return { along, seat: 1 - smooth((along + 2.32) / 1.44) };
 }
 
-function height({ r, a, dem }, x, z) {
+export function height({ r, a, dem }, x, z) {
   return platformSurface(a, r, x, z, dem.get(x, z));
 }
 
+// Punto de apoyo sobre el andén. Junto a la silla se sigue su costado y, al
+// alejarse, el eje de la rampa.
+export function footing({ p, r, s, c, zero, cross, a, top }, along, lateral) {
+  const attach = smooth((top ? zero + 3.1 - along : along - zero + 2.88) / 2.18);
+  const side = lateral + cross * attach;
+  return {
+    x: r.x + along * s + side * c,
+    z: r.z - along * c + side * s,
+    yaw: a.yaw + attach * (p.yaw - a.yaw),
+  };
+}
+export const place = (i, n, along) => (i - (n - 1) * 0.5) * mix(0.535, 0.625, smooth((-along - 3.54) / 4));
+
 export function crossing(pass, phase, emit) {
-  const { line, when, top, p, r, s, c, zero, cross, a } = pass;
+  const { line, when, top, p } = pass;
   const { spacing, amount, speed } = line;
   const n = line.data.seats;
   // El paso por cero pertenece a la subida, a ambos extremos.
   const q = (phase - when) / spacing;
   const start = top ? Math.ceil(q - 1e-8) - 1 : Math.floor(q + 1e-8) + 1;
   let previous = Infinity;
-  for (let j = 0; j < (top ? 3 : 12); j++) {
+  for (let j = 0; j < (top ? 2 : 12); j++) {
     const cycle = start + (top ? -j : j);
     const index = wrap(-cycle, amount);
     const time = Math.abs(phase - when - cycle * spacing) / speed;
@@ -107,49 +113,20 @@ export function crossing(pass, phase, emit) {
     if (!load) continue;
     const { along, seat } = top ? departure(time, pass) : approach(time, pass);
     const distance = top ? along : Math.min(along, previous - 2.59);
-    if (top ? distance > 25.4 : distance < -16.9) break;
+    if (top ? distance > RISEN : distance < -16.9) break;
     previous = distance;
     const palette = paletteFor(line, index);
     for (let i = 0; i < n; i++)
       if (occupied(load, i, n)) {
         const id = (i + load + palette) % jackets.length;
-        const slot = i - (n - 1) * 0.5;
-        let lateral = slot * mix(0.535, 0.625, smooth((-distance - 3.54) / 4));
+        let lateral = place(i, n, distance);
         let u = distance;
-        let bend = 0;
-        if (pass.exit) {
-          // Arcos concéntricos. La persona en el exterior recorre un
-          // tramo algo más largo y no cruza los esquís de su vecina.
-          const [start, radius, turn] = pass.exit,
-            dir = Math.sign(turn);
-          const length = Math.max(0, u - start);
-          bend = dir * Math.min(length / radius, Math.abs(turn));
-          const run = Math.max(0, length - radius * Math.abs(turn));
-          const d = dir * radius - lateral;
-          u = Math.min(start, u) + d * Math.sin(bend) + run * Math.cos(bend);
-          lateral = dir * radius - d * Math.cos(bend) + run * Math.sin(bend);
-        } else if (top) {
-          // Una vez fuera de la rampa, abrirse en abanico y dejar libre
-          // la salida de la siguiente silla.
-          const far = Math.max(0, u - r.length);
-          const dir = slot > 0 ? 1 : -1;
-          lateral += (dir * (0.17 + 0.032 * Math.abs(slot)) * far * far) / (4 + far);
-        } else if (u < -9.69) {
+        if (!top && u < -9.69) {
           const back = smooth((-u - 9.69) / 2.54);
           lateral += 0.033 * back * Math.sin(16 * id + index);
           u += 0.172 * back * Math.sin(2.23 * index + 4.31 * i);
         }
-        const attach = smooth((top ? zero + 3.1 - u : u - zero + 2.88) / 2.18);
-        const yaw =
-          a.yaw +
-          attach * (p.yaw - a.yaw) +
-          (bend ||
-            (top && !pass.exit
-              ? Math.sign(slot) * (0.17 + 0.032 * Math.abs(slot)) * smooth((u - r.length) / 5)
-              : 0));
-        lateral += cross * attach;
-        const footX = r.x + u * s + lateral * c,
-          footZ = r.z - u * c + lateral * s;
+        const { x: footX, z: footZ, yaw } = footing(pass, u, lateral);
         const center = height(pass, footX, footZ);
         const ground = (d) => height(pass, footX + Math.sin(yaw) * d, footZ - Math.cos(yaw) * d);
         const front = ground(0.674),

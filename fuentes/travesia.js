@@ -135,6 +135,7 @@ export class Journey {
     run.event = (type) => this.event(type);
     this.run = a.run = run;
     this.party = party;
+    a.resort.skiers.arrivals.begin(run);
     a.dem.snow = course.snow;
     a.dem.trimTiles(8);
     a.sports.changeCourse(course);

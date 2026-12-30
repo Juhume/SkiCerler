@@ -283,13 +283,26 @@ function podium(seats, top) {
   }
   return m;
 }
-function ramp() {
-  const m = new Model();
+// A la bajada los cantos solo acompañan los dos primeros metros. Más allá la
+// rampa se abre a la nieve y cada grupo gira hacia su pista.
+function ramp(top) {
+  const m = new Model(),
+    edge = top ? 0.27 : 1,
+    mid = edge / 2 - 1;
   m.box(0, -0.112, -0.5, 1, 0.204, 1, iron);
   m.box(0, -0.041, -0.5, 1, 0.082, 1, steel, 1, 0.95);
   for (const x of [-0.481, 0.481]) {
-    m.box(x, 0.029, -0.5, 0.032, 0.064, 1, ember);
+    m.box(x, 0.029, mid, 0.032, 0.064, edge, ember);
     m.box(x, -0.116, -0.52, 0.053, 0.169, 0.96, steel);
+  }
+  // Sin cantos, un chaflán de nieve lleva la tarima hasta el talud.
+  if (top) {
+    const deck = [0.5, 0, 0],
+      snow = [0.565, -0.075, 0];
+    const back = ([x, y]) => [x, y, -1],
+      left = ([x, y, z]) => [-x, y, z];
+    m.face(deck, snow, back(snow), back(deck), 0xb1bdc6, 0.95, 0.918);
+    m.face(left(back(deck)), left(back(snow)), left(snow), left(deck), 0xb1bdc6, 0.95, 0.918);
   }
   return m;
 }
@@ -516,7 +529,7 @@ export function boarding(w, l, a, yaw, d, moving = false) {
       1,
       d
     );
-    g.use('rampa', ramp, 8).add(x, base, z, yaw, width, 1, length, dy, 1, d);
+    g.use('rampa' + top, () => ramp(top), 8).add(x, base, z, yaw, width, 1, length, dy, 1, d);
   };
   if (joint) {
     join(joint.point[0], joint.point[1], joint.h, joint.v - start, deck - joint.h);

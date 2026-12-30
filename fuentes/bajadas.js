@@ -248,15 +248,15 @@ class MovingAthlete extends Athlete {
   freeze() {
     return this;
   }
-  dress(p, coat, camera, time, identity, player) {
+  dress(p, coat, camera, time, identity, player, pack = true) {
     this.filter = ((coat + 1) % 3) - 1;
-    this.outfit.dress(coat, true);
+    this.outfit.dress(coat, pack);
     ridingGesture(this.gesture, p, time, identity, player);
     this.pose(p, true, camera);
   }
 }
-function distant(color, lean, detail) {
-  const m = visitor(color, detail, false, false, clothes(color).pack);
+function distant(color, lean, detail, bare) {
+  const m = visitor(color, detail, false, false, !bare && clothes(color).pack);
   const v = m.v;
   for (let j = 0; j < v.length; j += 7) {
     const y = v[j + 1];
@@ -272,8 +272,9 @@ function distant(color, lean, detail) {
 
 // Al abandonar el primer plano siguen siendo las mismas tablas de 1,92 m.
 // Quitar el desfase de las botas de la cola: la trazada da el de cada pie.
-function sliding(color, detail) {
-  const { pack, ski } = clothes(color);
+function sliding(color, detail, bare) {
+  const { ski } = clothes(color),
+    pack = !bare && clothes(color).pack;
   const m = visitor(color, detail, false, false, pack);
   const v = m.v;
   const glove = 0.275 + (color % 2) * 0.066;
@@ -367,10 +368,11 @@ export class Skiers {
         wake.scene.visible = false;
       }
     }
-    if (!w.near || !(w.state.exploring || partner) || w.state.style !== 1) return;
+    if (!w.near || w.state.style !== 1) return;
     this.far = w.cpu ? 168 : w.quality === 0 ? 253 : 418;
+    if (this.arrivals) this.visible.push(...this.arrivals.place(w, this.far));
     if (partner) this.visible.push(partner);
-    else
+    else if (w.state.exploring)
       for (const trail of this.routes)
         if (trail.id === w.state.observer || trail.within(w, this.far)) this.visible.push(trail);
     if (this.visible.length) w.animate = true;
@@ -378,6 +380,7 @@ export class Skiers {
   }
   move(w) {
     w.stats.skiers = 0;
+    if (w.near && w.state.style === 1) this.arrivals?.watch(w);
     this.traffic.reset(w.state.company?.run, w.camera.matrixWorld?.elements);
     const { people, close } = this;
     const limit = w.cpu ? 10 : w.quality === 0 ? 21 : 34;
@@ -388,15 +391,17 @@ export class Skiers {
       passing = null,
       following = null,
       second = w.quality === 2 ? 31 : 22;
-    for (const trail of this.visible)
-      for (let i = 0; i < trail.count; i++) {
+    for (const trail of this.visible) {
+      const dem = trail.surface ?? w.dem;
+      trail.gather?.(w.state.seconds);
+      for (let j = 0; j < trail.count; j++) {
         const p = trail.sampleInto
-          ? trail.sampleInto(w.state.seconds, i, this.candidate)
-          : trail.sample(w.state.seconds, i);
+          ? trail.sampleInto(w.state.seconds, j, this.candidate)
+          : trail.sample(w.state.seconds, j);
         if (!p) continue;
+        const i = trail.key?.(j) ?? j;
         if (this.traffic.listener) this.traffic.add(p);
         const { x, z } = p;
-        const dem = w.dem;
         const base = dem.get(x, z),
           d = w.distance(x, base + 0.88, z, 2.4, this.far);
         if (d < 0 || d < 0.62) continue;
@@ -426,12 +431,13 @@ export class Skiers {
           close[slot] = person;
         }
       }
+    }
     this.assignSlots();
     for (let k = 0; k < count; k++) {
       const person = people[k];
       const { p, d, i, trail, base, focus } = person;
       const { x, z, yaw } = p;
-      const dem = w.dem;
+      const dem = trail.surface ?? w.dem;
       const sn = Math.sin(yaw),
         cs = Math.cos(yaw),
         r = 0.73;
@@ -452,7 +458,7 @@ export class Skiers {
         }
       }
       const y = Math.max(base, (front + back) * 0.5) + p.height;
-      const color = (i * 5 + trail.id) % jackets.length;
+      const color = trail.coat?.(i) ?? (i * 5 + trail.id) % jackets.length;
       const slot = person.slot;
       if (slot !== -1) {
         const g = w.batches.use('esquiando' + slot, () => new MovingAthlete(), 1, true, true);
@@ -465,7 +471,15 @@ export class Skiers {
         g.model.compact = !focus;
         if (w.renderer?.lighting) g.model.lighting = w.renderer.lighting;
         if (w.cpu && w.renderer?.api) g.model.exposure = w.renderer.api.visibility(x, z);
-        g.model.dress(p, color, w.camera, w.state.seconds, (trail.id % 113) + 7 * i, trail.run);
+        g.model.dress(
+          p,
+          color,
+          w.camera,
+          w.state.seconds,
+          (trail.id % 113) + 7 * i,
+          trail.run,
+          !trail.bare
+        );
         g.add(0, 0, 0);
         if (g.mesh) {
           if (focus) {
@@ -478,8 +492,8 @@ export class Skiers {
         const detail = d < (w.cpu ? 43 : 91);
         const lean = w.cpu ? (p.bank > 0.15 ? 1 : p.bank < -0.15 ? -1 : 0) : 0;
         const group = w.batches.use(
-          'viraje' + color + '-' + lean + detail,
-          () => (w.cpu ? distant(color, lean, detail) : sliding(color, detail)),
+          'viraje' + color + '-' + lean + detail + (trail.bare ? 'silla' : ''),
+          () => (w.cpu ? distant(color, lean, detail, trail.bare) : sliding(color, detail, trail.bare)),
           4,
           detail,
           true

@@ -5,12 +5,12 @@ import { lineOfSight } from './red.js';
 // Velocidad de paseo por estación de la curva. La bajada aporta energía y el
 // rozamiento la disipa. Una pasada hacia atrás limita la velocidad de entrada
 // por el radio y la distancia de frenado. El último tramo se reserva a la cola.
-function schedule(course) {
+export function schedule(course, launch = 4) {
   const n = course.n;
   const speed = new Float32Array(n + 1),
     time = new Float32Array(n + 1);
   const { nodes, interval } = course;
-  speed[0] = 4;
+  speed[0] = launch;
   for (let i = 1; i <= n; i++) {
     const a = nodes[i - 1],
       b = nodes[i];
@@ -36,12 +36,8 @@ function schedule(course) {
   return { course, speed, time, first, duration: time[n] };
 }
 
-function progress(person, seconds) {
-  const { line, lead, pace } = person;
-  const { course, time, first, duration } = line;
-  const clock = lead + pace * seconds;
-  const t = person.cycle ? clock % person.cycle : clamp(clock, 0, duration);
-  if (t > duration + 2.5) return -1;
+// Metros recorridos sobre la línea a los t segundos de salir.
+export function travelled({ course, time, first, duration }, t) {
   if (t >= duration) return course.length;
   const second = Math.floor(t);
   let lo = first[second],
@@ -54,6 +50,18 @@ function progress(person, seconds) {
   const f = (t - time[lo]) / (time[hi] - time[lo]);
   return (lo + f) * course.interval;
 }
+
+function progress(person, seconds) {
+  const { line, lead, pace } = person;
+  const clock = lead + pace * seconds;
+  return travelled(
+    line,
+    person.cycle ? (person.stay ? line.duration : clock % person.cycle) : clamp(clock, 0, line.duration)
+  );
+}
+
+// Distancia a la que ya no se nota que alguien entre o salga de escena.
+const SIGHT = 170;
 
 // Al iniciar un adelantamiento, reservar el lado del ramal de salida.
 // Dos itinerarios pueden volver a juntarse por el mismo eje con distinto
@@ -84,7 +92,10 @@ export class DayParty {
     this.space = space;
     if (traffic) {
       this.id = run.course.def.id;
-      this.people = traffic.map((p) => ({ ...p, lead: p.lead + p.pace * elapsed, avoid: 0 }));
+      this.people = traffic.map((p) => {
+        const lead = p.lead + p.pace * elapsed;
+        return { ...p, lead, avoid: 0, turn: Math.floor(lead / p.cycle) };
+      });
       this.count = this.people.length;
       return;
     }
@@ -121,8 +132,8 @@ export class DayParty {
       if (x + pad < line.minX || x - pad > line.maxX || z + pad < line.minZ || z - pad > line.maxZ)
         return null;
     }
+    if (person.hidden) return null;
     const travel = progress(person, seconds);
-    if (travel < 0) return null;
     const tail = person.tail;
     const stop = clamp(1 - (course.length - travel) / (2 * tail), 0, 1);
     const d = travel - tail * stop * stop;
@@ -137,10 +148,31 @@ export class DayParty {
     }
     return { travel, d, stop, q: course.at(d) };
   }
+  // Relevo de la cabecera. Nadie aparece ni se esfuma delante del jugador:
+  // el que ha llegado se queda aparcado mientras lo tenga cerca, y el que
+  // vuelve a salir espera a estar lejos para dejarse ver.
+  relay(person) {
+    const { run: s } = this;
+    const { line, lead, pace, cycle } = person;
+    const clock = lead + pace * s.clock;
+    const turn = Math.floor(clock / cycle);
+    if (turn === person.turn && !person.hidden) return;
+    const { nodes, length } = line.course;
+    const gap = (q) => Math.hypot(q.x - s.x, q.z - s.z);
+    if (turn !== person.turn) {
+      person.stay = !person.hidden && gap(nodes.at(-1)) < 70;
+      if (person.stay) return;
+      person.turn = turn;
+      person.hidden = true;
+    }
+    if (person.hidden && s.ticks % 24 === 0)
+      person.hidden = gap(line.course.at(Math.min(length, travelled(line, clock % cycle)))) < SIGHT;
+  }
   nearPlayer() {
     const s = this.run;
     for (let i = 0; i < this.count; i++) {
       const p = this.people[i];
+      if (p.cycle) this.relay(p);
       // Una comprobación lejana se puede reutilizar varios pasos. El cálculo
       // de contacto cercano siempre se resuelve a 120 Hz.
       if (s.ticks < p.nextCheck) continue;
@@ -160,7 +192,8 @@ export class DayParty {
       }
       if (!p.avoid) {
         const off = dx * Math.cos(pos.q.yaw) + dz * Math.sin(pos.q.yaw);
-        p.avoid = ladoDeSalida(s, p.line.course, pos.d) || (Math.abs(off) > 1.65 ? -Math.sign(off) : p.side);
+        p.avoid =
+          ladoDeSalida(s, p.line.course, pos.d) || (Math.abs(off) > 1.65 ? -Math.sign(off) : p.side);
       }
       if (r2 > 13 * 13 || s.height > 1.91) continue;
       const other = this.sample(s.clock, i, pos);
@@ -251,37 +284,45 @@ export class DayParty {
       if (!ok) return null;
     }
     const turn = Math.atan2((bend / 12 - curve * width * 0.078 ** 2) * v * v, 9.81) * active;
-    const edge = clamp(turn * 1.35, -0.87, 0.87);
     const brake = clamp(0.7 * stop + 0.4 * incline + 0.27 * Math.abs(turn), 0, 1);
-    const slip = brake * (1 - stop) * v * 0.42;
-    const weight = 0.5 + edge * 0.43;
     return {
       x: q.x + cos * offset,
       z: q.z + sin * offset,
       d,
       offset,
       yaw: q.yaw + Math.atan(width * 0.078 * Math.cos(phase)) * active + park * side * 1.46,
-      skiAngle: turn * 0.32,
-      bank: turn,
       crouch: 0.21 * (1 - park),
-      brake,
-      flex: 0.015 + 0.061 * Math.abs(turn),
-      pressure: weight,
-      edge,
-      stance: 0.185 + 0.05 * brake,
-      lead: 0.085 * turn,
-      wedge: 0.11 * brake,
-      pole: v < 4 && v > 1 ? (seconds + seed) % 1 : 0,
       fore: 0.5 + 0.07 * active,
-      impact: 0,
-      height: 0,
-      speed: v,
-      slipL: slip,
-      slipR: slip,
-      forceL: 9.81 * Math.tan(turn) * weight,
-      forceR: 9.81 * Math.tan(turn) * (1 - weight),
+      ...carving(v, turn, brake, stop, seconds + seed),
     };
   }
+}
+
+// Cantos, carga y bastones de quien baja a la velocidad v con un peralte
+// dado. Compartido por los acompañantes y por quienes dejan el telesilla.
+export function carving(v, turn, brake, stop, beat) {
+  const edge = clamp(turn * 1.35, -0.87, 0.87);
+  const slip = brake * (1 - stop) * v * 0.42;
+  const weight = 0.5 + edge * 0.43;
+  return {
+    skiAngle: turn * 0.32,
+    bank: turn,
+    brake,
+    flex: 0.015 + 0.061 * Math.abs(turn),
+    pressure: weight,
+    edge,
+    stance: 0.185 + 0.05 * brake,
+    lead: 0.085 * turn,
+    wedge: 0.11 * brake,
+    pole: v < 4 && v > 1 ? beat % 1 : 0,
+    impact: 0,
+    height: 0,
+    speed: v,
+    slipL: slip,
+    slipR: slip,
+    forceL: 9.81 * Math.tan(turn) * weight,
+    forceR: 9.81 * Math.tan(turn) * (1 - weight),
+  };
 }
 
 // Un flujo por salida compartida. El reloj avanza con el esquiador y cada
@@ -314,7 +355,7 @@ export async function mountainTraffic(network, snow) {
         cycle: line.duration + 9,
         side: n % 2 ? 1 : -1,
         seed: 1.209 + n * 2.176,
-        tail: 8.6 + 1.6 * (i % 4),
+        tail: 8.6 + 1.6 * (i % 8),
       });
     }
     if (performance.now() - started > 7) {

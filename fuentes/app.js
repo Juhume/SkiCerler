@@ -9,6 +9,7 @@ import { Journey } from './travesia.js';
 import { TurnChallenge, supportLabel } from './reto.js';
 import { DayRun } from './forfait.js';
 import { DayParty } from './grupo.js';
+import { Arrivals } from './llegadas.js';
 import { Mountain } from './montana.js';
 import { Temporada } from './temporada.js';
 import { MountainRun } from './libre.js';
@@ -436,6 +437,12 @@ class App {
     this.sports.player.equip(this.kit);
     this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
+    this.resort.skiers.arrivals = new Arrivals(
+      this.resort,
+      this.day.network,
+      CIRCUITS.map(({ id }) => this.data.paths.find((p) => p.id === id).line),
+      () => (this.walkways ??= new Walkways(this.resort))
+    );
     this.mountain = new Mountain(this, readData('remontes', []), (data) => storeData('remontes', data));
     this.season=new Temporada(this.mountain.trails,this.day.network,readData('temporada',null),data=>storeData('temporada',data));
     this.season.restoreLifts(this.mountain,this.day.log);
@@ -867,7 +874,11 @@ class App {
         rig.ski(ride, 0, this.chase, true, this.stable);
         this.render.prepareMaterials(rig.cam, this.sports.player);
         const ground = this.render.raceGround();
-        work = ground.preload(rig.cam, course.snow, ground.range);
+        const { arrivals } = this.resort.skiers;
+        work = (function* () {
+          yield* ground.preload(rig.cam, course.snow, ground.range);
+          yield* arrivals.prepare(ride, 1100);
+        })();
       }
       const end = performance.now() + Math.min(4, deadline?.timeRemaining() ?? 4);
       do {
@@ -1285,6 +1296,8 @@ class App {
     if (this.day.active) this.day.beginRun();
     else $('#dayHUD').hidden = true;
     this.party = null;
+    const { arrivals } = this.resort.skiers;
+    arrivals.begin(this.run);
     if (this.freeSki) {
       const path = this.resort.skiers.routes.find((t) => t.id === this.course.def.id);
       const skier = this.run;
@@ -1296,7 +1309,7 @@ class App {
           : new SkiParty(path, skier, this.resort));
       skier.collision = () => {
         if (!space.free(skier.x, skier.z, skier.height)) return 'fixed';
-        if (this.company && party.nearPlayer()) return 'person';
+        if (this.company && (party.nearPlayer() || arrivals.touch(skier))) return 'person';
       };
     }
     $('#ride').classList.toggle('freeSki', this.freeSki);
