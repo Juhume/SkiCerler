@@ -44,7 +44,11 @@ En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar d
 
 ## Montaña libre
 
-Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 74 pistas, Cibollés o una de las 15 paradas. También puedes tocar un punto del mapa y pulsar **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano. El norte está arriba y la escala aparece abajo a la derecha.
+Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 74 pistas, Cibollés o una de las 15 paradas. También puedes tocar una ladera y pulsar **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano.
+
+**Orientación.** En **Panorámica** miras desde el valle hacia las cimas. Castanesa queda a la izquierda, Gallinero arriba y El Molino abajo a la derecha. Pulsa **Norte arriba** para ver el terreno desde arriba y consultar la escala en la esquina inferior derecha. En móvil usa los iconos de montaña y brújula. Puedes cambiar de vista durante una pausa sin mover al esquiador, perder la ruta ni cambiar de tramo.
+
+**Ampliar una zona.** Elige una parada como **Ampriu** y pulsa la lupa. El mapa se acerca cinco veces. Puedes tocar **Infantil** o **Turberes** por su nombre. Cada punto de color indica la dificultad. Pulsa **Ver estación** para volver al plano completo. La lupa también funciona sobre una ladera y en tu posición durante la pausa.
 
 **Pendiente.** Al elegir una pista, la franja resaltada señala los 50 m en planta con mayor caída media del terreno. Pulsa **Probar el tramo más inclinado** y después **Esquiar el tramo**. La salida queda 25 m antes. Si el tramo comienza en los primeros 35 m basta con la salida normal. **Volver al inicio de la pista** deshace la selección.
 

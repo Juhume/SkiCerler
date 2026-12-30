@@ -443,7 +443,8 @@ export class Dialogs {
     if (name === 'mountain') {
       eyebrow = 'Cerler · Sin ayudas';
       title = 'Montaña libre';
-      if (a.mountain.card) headerAction = btn('mountainCard', 'Postal', 'Image', 'cardButton');
+      headerAction = a.mountain.orientation();
+      if (a.mountain.card) headerAction += btn('mountainCard', 'Postal', 'Image', 'cardButton');
       content = a.mountain.panel();
     }
     if (name === 'trailProfile') {

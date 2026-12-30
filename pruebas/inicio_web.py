@@ -63,6 +63,9 @@ def serve(route):
         return route.abort()
     files[path] = file.stat().st_size
     requested.append(path)
+    if case == "montana-incidencias" and path == "recursos/panoramica.webp" and requested.count(path) == 1:
+        # La primera descarga llega truncada. Debe quedar un mapa vectorial usable.
+        return route.fulfill(status=200, content_type="image/webp", body=b"")
     if opts.url:
         route.continue_()
     else:
@@ -161,10 +164,17 @@ def mountain_incidents(page):
     }""")
     page.locator("#mountainBtn").click()
     page.wait_for_function("!!window.resumeRequest")
+    page.wait_for_function("!cerler.mountain.loadingPanorama")
+    assert not page.evaluate("!!cerler.mountain.panorama")
+    page.locator("#openStop").select_option("castanesa")
+    page.locator("#atlasZoom").click()
+    assert page.evaluate("!cerler.mountain.overview && cerler.mountain.point.stop==='castanesa'")
     assert page.locator("#openGo").is_disabled()
     page.keyboard.press("Escape")
     assert page.evaluate("!cerler.mountain.pending && !cerler.dialog.opened")
     page.keyboard.press("b")
+    page.wait_for_function("!!cerler.mountain.panorama?.naturalWidth")
+    assert requested.count("recursos/panoramica.webp") == 2
     assert page.locator("#openGo").is_disabled()
     page.locator("#openStop").select_option("ampriu")
     page.evaluate("resumeRequest()")
@@ -233,18 +243,58 @@ def mountain(page):
         return a.course.def.name
     }""")
     if case == "montana":
+        assert "recursos/panoramica.webp" not in requested
         click("#mountainBtn")
     page.wait_for_function(
         "cerler.dialog.opened==='mountain' && !!cerler.mountain.course"
     )
     assert requested.count("terreno/jornada.bin") == 1
     check("a.mountain.stops.size===15 && !a.day.active && !a.run")
+    page.wait_for_function("!!cerler.mountain.panorama?.naturalWidth")
+    check("!a.mountain.north && a.mountain.point.stop==='pico'")
+    assert page.locator("#atlasPanorama").get_attribute("aria-pressed") == "true"
+    # El cielo no es una salida. Una etiqueta sobre él sí puede serlo.
+    page.locator("#atlas").click(position={"x": 20, "y": 8})
+    check("a.mountain.point.stop==='pico'")
+    plano = page.locator("#atlas").bounding_box()
+
+    def tocar(u, v):
+        x, y = plano["x"] + plano["width"] * u, plano["y"] + plano["height"] * v
+        if opts.movil:
+            page.touchscreen.tap(x, y)
+        else:
+            page.mouse.click(x, y)
+
+    # La base de Castanesa queda al fondo del valle de la izquierda y
+    # Ampriu cerca del centro. Probar un rótulo y un punto de embarque.
+    tocar(0.13, 0.65)
+    check("a.mountain.point.stop==='castanesa'")
+    assert abs(page.locator("#atlas").bounding_box()["y"] - plano["y"]) < 1
+    tocar(0.506, 0.53)
+    check("a.mountain.point.stop==='ampriu'")
+    click("#atlasZoom")
+    check("!a.mountain.overview && a.mountain.point.stop==='ampriu'")
+    click("#atlasNorth")
+    check("a.mountain.north && !a.mountain.overview && a.mountain.point.stop==='ampriu'")
+    click("#atlasZoom")
+    check("a.mountain.overview && a.mountain.point.stop==='ampriu'")
+    tocar(0.33, 0.077)
+    check("a.mountain.point.stop==='molino'")
+    click("#atlasPanorama")
+    check("a.mountain.point.stop==='molino'")
     # Un atajo prepara una salida de Montaña libre. No inicia una bajada
     # ni cambia la posición del jugador hasta que se confirma en el plano.
     page.select_option("#openStop", "pista-quebrantahuesos")
     assert "36,2° en 50 m" in page.locator("#atlasHint span").text_content()
     click("#slopeToggle")
     check("a.mountain.point.from===209 && !a.run && !a.mountain.active")
+    page.evaluate("() => {window.testStart = cerler.mountain.point}")
+    click("#atlasNorth")
+    check("a.mountain.north && !a.mountain.overview && a.mountain.point===window.testStart")
+    click("#atlasZoom")
+    click("#atlasPanorama")
+    check("!a.mountain.north && a.mountain.overview && a.mountain.point===window.testStart")
+    click("#atlasZoom")
     assert "Esquiar el tramo" in page.locator("#openGo").text_content()
     click("#slopeToggle")
     check("a.mountain.point.from===0")
@@ -264,6 +314,9 @@ def mountain(page):
     assert "Perdiz Blanca" in page.locator("#atlasInfo").inner_text()
     click("#valleyToggle")
     check("a.mountain.point.valley && !a.mountain.stops.get('pico').valley")
+    click("#atlasNorth")
+    click("#atlasPanorama")
+    check("a.mountain.point.valley && !a.run && !a.mountain.active")
     assert "Bajar al valle" in page.locator("#openGo").text_content()
     if opts.movil:
         click("#openGo")
@@ -318,14 +371,28 @@ def mountain(page):
     page.locator("#sectionDistance").fill("155")
     click("#sectionChoose")
     check("a.mountain.point.from===130 && a.run===window.runInMap")
+    click("#atlasNorth")
+    check("a.mountain.point.segment.span===10 && a.mountain.point.from===130")
+    click("#atlasPanorama")
+    check("a.mountain.point.segment.where===155 && a.run===window.runInMap")
     page.keyboard.press("Escape")
     check("a.dialog.opened==='pause' && a.run===window.runInMap")
     assert page.evaluate("cerler.run.ticks") == frozen
     click('#dialog [data-action="mountain"]')
     check("a.mountain.point.current && a.run===window.runInMap")
+    click("#atlasZoom")
+    click("#atlasNorth")
+    check("a.mountain.north && a.mountain.point.current && a.run===window.runInMap")
+    check("!a.mountain.overview")
+    click("#atlasZoom")
+    assert page.evaluate("cerler.run.ticks") == frozen
     # Un punto libre en la ladera sin indicaciones ni accesos cercanos.
     page.locator("#atlas").click(position={"x": 20, "y": 17})
     check("!a.mountain.point.stop && !a.mountain.point.current")
+    page.evaluate("() => {window.testStart = cerler.mountain.point}")
+    click("#atlasPanorama")
+    check("a.mountain.point===window.testStart && a.run===window.runInMap")
+    assert requested.count("recursos/panoramica.webp") == 1
     click("#openGo")
     page.wait_for_function("cerler.run?.clock>0 && !cerler.dialog.opened")
     check("a.run.offTrail===1 && a.run.recovered===0 && a.run.x < -2900")

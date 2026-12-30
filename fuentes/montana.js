@@ -60,6 +60,8 @@ export class Mountain {
       this.network.lifts.filter((l) => Array.isArray(visited) && visited.includes(l.id)).map((l) => l.id)
     );
     this.point = this.stops.get('pico');
+    this.north = false;
+    this.overview = true;
     this.hudBox = $('#mountainHUD');
     this.lifts = $('#liftOptions');
     this.bearing = $('#liftBearing');
@@ -67,6 +69,37 @@ export class Mountain {
     this.detail = $('#openAtlas small');
     this.liftIcon = this.bearing.firstElementChild;
     this.liftText = this.bearing.lastElementChild;
+  }
+  orientation() {
+    return (
+      '<div class="atlasSwitch" role="group" aria-label="Orientación del plano">' +
+      '<button type="button" id="atlasPanorama" data-action="mountainPanorama" aria-controls="atlas" ' +
+      'aria-label="Panorámica de pistas" title="Panorámica de pistas">' +
+      this.app.data.icons.MountainSnow + '<span>Panorámica</span></button>' +
+      '<button type="button" id="atlasNorth" data-action="mountainNorth" aria-controls="atlas" ' +
+      'aria-label="Norte arriba" title="Norte arriba · Vista a escala">' +
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.5"/>' +
+      '<path d="M12 3.5 16 13 12 11 8 13Z" fill="#ff602b"/>' +
+      '<path d="M12 20.5 8 13 12 11 16 13Z" fill="currentColor"/></svg>' +
+      '<span>Norte arriba</span></button></div>'
+    );
+  }
+  loadPanorama() {
+    // La ilustración es opcional. En cuanto se abre el plano ya se pueden
+    // elegir ejes y salidas aunque la imagen tarde o se pierda la conexión.
+    if (this.panorama || this.loadingPanorama || !this.app.data.panorama) return;
+    const img = new Image();
+    this.loadingPanorama = true;
+    img.decoding = 'async';
+    img.onload = () => {
+      this.panorama = img;
+      this.loadingPanorama = false;
+      this.app.data.panorama = null;
+      if (!this.north && this.app.dialog.opened === 'mountain') atlas($('#atlas'), this);
+    };
+    img.onerror = () => { this.loadingPanorama = false; };
+    img.src = this.app.data.panorama;
   }
   panel() {
     const options = [...this.stops.keys()]
@@ -86,9 +119,10 @@ export class Mountain {
       )
       .join('');
     return (
-      '<div class="atlasLayout"><div class="atlasPaper">' +
-      '<canvas id="atlas" width="1600" height="1300" role="img" aria-label="Plano de Cerler. Toca una línea para elegir pista o elige la salida con el selector. Los telesillas se dibujan a trazos."></canvas>' +
-      '<button data-action="mountainZoom" id="atlasZoom" aria-controls="atlas" hidden></button>'+
+      '<div class="atlasLayout"><div class="atlasPaper"><div class="atlasViewport">' +
+      '<canvas id="atlas" width="1600" height="1300" role="img"></canvas>' +
+      '<button data-action="mountainZoom" id="atlasZoom" aria-controls="atlas">' +
+      a.data.icons.ZoomOut + a.data.icons.ZoomIn + '<span></span></button></div>' +
       '<div class="atlasLegend"><span><i></i>Pistas</span><span>Remontes</span><span>Salida</span></div></div>' +
       '<section class="atlasSide"><div class="atlasPlace"><label for="openStop">' +
       desc +
@@ -141,6 +175,7 @@ export class Mountain {
     else if (query) this.point = this.fromProfile(query) ?? this.point;
     a.hidePop();
     a.dialog.showChild('mountain');
+    if (!this.north) this.loadPanorama();
     const select = $('#openStop');
     select.onchange = () => this.select(select.value);
     if (!this.course) this.prepare();
@@ -148,6 +183,7 @@ export class Mountain {
   }
   selectCurrent() {
     const s = this.app.run;
+    this.overview = true;
     this.point = { current: true, x: s.x, z: s.z, valley: !!s.itinerary };
   }
   async prepare() {
@@ -197,11 +233,15 @@ export class Mountain {
   select(id) {
     if (id === 'here' && this.active) this.selectCurrent();
     else if (id.startsWith('pista-') && this.byKey.has(id.slice(6))) this.point=this.fromTrail(this.byKey.get(id.slice(6)));
-    else this.point = this.stops.get(id) ?? this.point;
+    else if (this.stops.has(id)) {
+      this.point = this.stops.get(id);
+      this.overview = true;
+    }
     this.refresh();
     if (!this.active) this.app.preloadStart();
   }
   pick(x, z) {
+    if (this.point.trail) this.overview = true;
     this.point = { x: clamp(x, -3985, 3985), z: clamp(z, -3235, 3235) };
     this.refresh();
     if (!this.active) this.app.preloadStart();
@@ -210,9 +250,17 @@ export class Mountain {
     if (this.app.dialog.opened !== 'mountain') return;
     const p = this.point;
     const button = $('#openGo');
-    const zoom=$('#atlasZoom');
-    zoom.hidden=!p.trail;
-    if(p.trail) put(zoom,this.overview?'Ver pista':'Ver estación');
+    $('#atlasNorth').setAttribute('aria-pressed', String(this.north));
+    $('#atlasPanorama').setAttribute('aria-pressed', String(!this.north));
+    const orientation = this.north ? 'Plano de Cerler con el norte arriba' : 'Panorámica de Cerler desde el valle';
+    $('#atlas').setAttribute('aria-label', orientation + '. Toca una línea para elegir pista o elige la salida con el selector. Los telesillas se dibujan a trazos.');
+    const zoom = $('#atlasZoom');
+    const zoomLabel = this.overview ? (p.trail ? 'Ver pista' : 'Ampliar zona') : 'Ver estación';
+    zoom.classList.toggle('zoomIn', this.overview);
+    zoom.classList.toggle('zoomArea', !p.trail);
+    put(zoom.lastElementChild, zoomLabel);
+    zoom.title = zoomLabel;
+    zoom.setAttribute('aria-label', zoomLabel);
     $('#openStop').value = p.stop ?? (p.current ? 'here' : p.trail?'pista-'+p.trail.key:'pin');
     const status = $('#atlasInfo');
     const snow = this.course?.snow;
@@ -239,7 +287,14 @@ export class Mountain {
       toggle,
       p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length + ' km'
     );
-    let hint = 'Toca una línea para elegir pista o un punto libre para salir desde allí.';
+    let hint = this.overview
+      ? 'Toca una pista o un punto libre. La lupa amplía la zona de salida.'
+      : 'Toca el nombre de una pista o un punto libre para salir desde allí.';
+    if (p.base) {
+      hint = this.overview
+        ? 'Frena junto al telesilla para subir. Usa la lupa para ver las pistas cercanas.'
+        : 'Frena junto al telesilla para subir o elige una pista por su nombre.';
+    }
     const shortcut = $('#slopeToggle');
     shortcut.hidden = !p.segment && !(p.trail?.profile.where > 35);
     if(p.trail) {
@@ -267,7 +322,7 @@ export class Mountain {
             ? 'Paso ' + (progress.count + 1) + ' de 5 · ' + progress.next.name
             : 'El Molino · 5 de 5 pasos completados'
           : 'Sigue los cinco puntos amarillos hasta el valle. Tú controlas los esquís.'
-        : p.base?'Frena junto al telesilla para subir.':hint
+        : hint
     );
     button.disabled = !!this.pending;
     button.setAttribute('aria-busy', String(!!this.pending));
@@ -548,6 +603,7 @@ export class Mountain {
     a.run = a.party = a.sports.run = null;
     a.sports.changeCourse(a.course);
     this.point = this.stops.get('pico');
+    this.overview = true;
   }
   key(e) {
     const a = this.app;
@@ -580,6 +636,11 @@ export class Mountain {
   action(name) {
     if (name === 'mountain') return this.show();
     if (name === 'mountainGo') return this.go();
+    if (name === 'mountainNorth' || name === 'mountainPanorama') {
+      this.north = name === 'mountainNorth';
+      if (!this.north) this.loadPanorama();
+      return this.refresh();
+    }
     if (name==='mountainZoom') {
       this.overview=!this.overview;
       return this.refresh();
@@ -613,6 +674,7 @@ export class Mountain {
     }
     if (name === 'mountainValley') {
       this.point = { ...this.point, valley: !this.point.valley };
+      if (this.point.valley) this.overview = true;
       return this.refresh();
     }
     if (name.startsWith('mountainLift-')) return this.board(Number(name.split('-')[1]));

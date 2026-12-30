@@ -225,6 +225,7 @@ const common = {
 function payload(mini, frame, cinema = false) {
   return {
     ...common,
+    panorama: frame ? null : img('panoramica'),
     ...(cinema ? terrain() : {}),
     cinema,
     music: frame ? null : mini ? 'data:audio/mpeg;base64,' + b64('datos/altura.mp3') : 'terreno/altura.mp3',

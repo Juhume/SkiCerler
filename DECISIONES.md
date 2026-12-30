@@ -515,3 +515,17 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Control en explanadas | Separar retornos altos cuando están aislados sobre una plataforma bien respaldada por puntos de suelo. Marcar los huecos sin apoyo suficiente. | Promediar las dos alturas, usar el punto más bajo o tratar la maquinaria del remonte como relieve. |
 
 [Medidas, límites y fuentes por pista](PISTAS.md)
+
+## Plano de Montaña libre
+
+| Decisión | Elección y motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Orientación inicial | Mirar desde el valle hacia Gallinero, con Castanesa a la izquierda y El Molino abajo a la derecha. Así se reconoce la distribución del [plano de la estación](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html). | Abrir siempre con el norte arriba o girar el mapa 180°. El giro dejaba las bases de Ampriu y Castanesa demasiado altas. |
+| Perspectiva | Dar profundidad a partir de las cotas del juego y reservar espacio a las laderas que quedan detrás de una cresta. Un toque corresponde a un único punto del terreno. | Una cámara oblicua en 3D podía ocultar tramos. Un dibujo libre requería colocar a mano cada salida y cada cruce. |
+| Acabado | Dibujar el relieve con nieve iluminada, sombras azules, pinos y sierras de fondo. Mantener los colores de dificultad por encima de esa ilustración. | Un fondo plano con curvas de nivel o una ortofoto de verano. |
+| Cambio de vista | Mantener **Panorámica** y **Norte arriba** en la cabecera. Conservar la elección hasta recargar el juego. Mostrar la escala únicamente donde es uniforme. | Un giro con arrastre, una única orientación o guardar la última vista entre visitas. |
+| Lectura | Dar prioridad al destino, los sectores y la pala marcada. En móvil se ven menos rótulos, con las 15 paradas en el selector. Al ampliar, la lupa evita la pista elegida. | Rotular a la vez todas las bajadas o enseñar solo la seleccionada. |
+| Ampliar una zona | La lupa acerca cinco veces una parada o la posición en la nieve. Los nombres de las pistas cercanas se pueden pulsar y llevan un punto del color de su dificultad. | Ampliar únicamente una pista ya elegida, usar gestos de pinza o depender del selector para los ramales cortos. |
+| Mapa táctil | Reservar sitio para el perfil y las indicaciones bajo el mapa. Al tocar varias paradas seguidas, los puntos permanecen en el mismo sitio. | Centrar el panel de nuevo al cambiar el texto, con desplazamientos de hasta 39 píxeles en los móviles probados. |
+| Partida en pausa | Reproyectar la huella, la ruta y la flecha según el rumbo en la ladera. Se mantiene la selección del perfil. | Usar una flecha fija o volver al punto de inicio al girar el mapa. |
+| Descarga | Preparar el paisaje fuera del navegador y pedirlo al entrar en Montaña libre. Durante la carga ya se pueden elegir las pistas. | Incluir la ilustración en la descarga de portada o renderizar otra escena 3D al abrir el plano. |

@@ -89,6 +89,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const models = Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, meshDeltas(part)]));
   const initial = {
     ...essential,
+    panorama: image('panoramica', startup.panorama),
     // Las nueve vistas de catálogo se piden de una en una al entrar en
     // Vestuario. Nunca se descargan para arrancar una bajada normal.
     wardrobe: Object.fromEntries(Object.entries(startup.wardrobe??{}).map(([name,src])=>[name,image('equipo-'+name,src)])),

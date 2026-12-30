@@ -39,6 +39,7 @@ def comprobar_mapa_tactil(browser, url, fallos):
     client = p.context.new_cdp_session(p)
     p.goto(url, wait_until="commit")
     p.wait_for_function("window.cerler?.dialog?.opened==='mountain' && !!cerler.mountain.course")
+    p.wait_for_function("cerler.mountain.panorama?.naturalWidth > 0")
     p.evaluate("() => document.fonts.ready")
     assert p.locator("#openStop").input_value() == "pista-tempestades"
     toggle = p.locator("#slopeToggle")
@@ -49,6 +50,16 @@ def comprobar_mapa_tactil(browser, url, fallos):
             {"insets": {"top": top, "bottom": bottom, "left": side, "right": side}},
         )
         p.locator("#openStop").select_option("pista-quebrantahuesos")
+        for selector in ["#atlasNorth", "#atlasPanorama"]:
+            orientacion = p.locator(selector)
+            assert orientacion.evaluate("""e => {
+                const r = e.getBoundingClientRect();
+                return r.width >= 44 && r.height >= 44 &&
+                  e.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+            }"""), (selector, w, h)
+            orientacion.tap()
+            assert orientacion.get_attribute("aria-pressed") == "true"
+            assert p.locator("#openStop").input_value() == "pista-quebrantahuesos"
         perfil = p.locator("#atlasProfile")
         assert perfil.is_visible() and perfil.bounding_box()["height"] >= 43, (w, h)
         assert p.locator("#openGo").evaluate("""e => {
@@ -77,8 +88,38 @@ def comprobar_mapa_tactil(browser, url, fallos):
         assert toggle.is_hidden()
         p.locator("#openStop").select_option("ampriu")
         assert perfil.is_hidden()
+        zoom = p.locator("#atlasZoom")
+        for label in ["Ampliar zona", "Ver estación"]:
+            assert zoom.get_attribute("aria-label") == label
+            # La pulsación anterior puede seguir en :active, con la escala
+            # visual de los botones al presionarlos. Medir su caja de diseño.
+            assert zoom.evaluate("e => e.offsetWidth >= 44 && e.offsetHeight >= 44"), (w, h)
+            zoom.tap()
+            assert p.evaluate("cerler.mountain.point.stop==='ampriu'")
+        assert p.evaluate("cerler.mountain.overview")
+        # Infantil ocupa muy pocos píxeles junto al embarque. Localizar su
+        # rótulo en el lienzo y pulsar realmente la pantalla en ese punto.
+        xy = p.evaluate("""() => {
+            const canvas = document.getElementById('atlas'), c = canvas.getContext('2d');
+            const draw = c.fillText;
+            let center;
+            c.fillText = function(text, x, y, ...args) {
+                if (text === 'Infantil') {
+                    const r = canvas.getBoundingClientRect();
+                    const p = new DOMPoint(x + c.measureText(text).width / 2, y).matrixTransform(c.getTransform());
+                    center = [r.left + p.x / canvas.width * r.width, r.top + p.y / canvas.height * r.height];
+                }
+                return draw.call(this, text, x, y, ...args);
+            };
+            try { document.getElementById('atlasZoom').click(); }
+            finally { c.fillText = draw; }
+            return center;
+        }""")
+        assert xy, (w, h)
+        p.touchscreen.tap(*xy)
+        assert p.locator("#openStop").input_value() == "pista-infantil", (w, h)
     p.close()
-    print(len(SCREENS), "pantallas táctiles con selección de tramo y vuelta a la salida")
+    print(len(SCREENS), "pantallas táctiles con las dos orientaciones, zoom de zona y selección de tramo")
 
 
 pistas = filas("Pendientes_pistas.csv")

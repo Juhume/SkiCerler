@@ -13,6 +13,50 @@
 #stage #dialog.mountainSheet header {
   margin-bottom: 18px;
 }
+@container (width >= 1000px) and (height >= 735px) {
+  #stage #dialog.mountainSheet {
+    /* Aprovechar el alto disponible para separar las pistas de Cota 2000. */
+    --side: 270px;
+    width: min(1120px, calc(100% - 60px), calc(1.17 * var(--atlas-h) + 99px));
+  }
+}
+#stage .atlasSwitch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid #c8dff026;
+  border-radius: 12px;
+  background: #04192980;
+}
+#stage #dialog .atlasSwitch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  min-width: 44px;
+  height: 44px;
+  color: #d3e6f4;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 8px;
+  background: transparent;
+}
+#stage #dialog .atlasSwitch button:hover { background: #ffffff19; }
+#stage #dialog .atlasSwitch button[aria-pressed="true"] {
+  background: #eff8ff;
+  color: #102e43;
+}
+#stage #dialog .atlasSwitch svg { width: 22px; height: 22px; }
+#stage #dialog .atlasSwitch button:focus-visible { z-index: 1; }
+@container (width < 640px) or (height <= 485px) {
+  #stage #dialog .atlasSwitch { padding: 0; border: 0; border-radius: 8px; }
+  #stage #dialog .atlasSwitch button { padding: 0; }
+  #stage #dialog .atlasSwitch span { display: none; }
+  #stage #dialog.mountainSheet .cardButton { font-size: 0; gap: 0; padding: 0; width: 44px; }
+  #stage #dialog.mountainSheet .cardButton svg { display: block; }
+}
 #stage .atlasLayout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
@@ -20,13 +64,17 @@
   align-items: center;
 }
 #stage .atlasPaper {
-  position:relative;
   min-width:0;
 }
+#stage .atlasViewport {
+  position: relative;
+  container: zum / inline-size;
+}
 #stage #dialog #atlasZoom {
+  --inset: 9px;
   position:absolute;
-  left:9px;
-  top:9px;
+  left:var(--inset);
+  top:var(--inset);
   color:#112d43;
   background:#fbfdff;
   border:1px solid #16344838;
@@ -37,6 +85,19 @@
   font-size:13px;
   font-weight:650;
   box-shadow:0 2px 6px #11334e17;
+}
+#stage #dialog #atlasZoom.right { left: auto; right: var(--inset); }
+#stage #dialog #atlasZoom.low { top: auto; bottom: var(--inset); }
+#stage #dialog #atlasZoom svg { display: none; }
+#stage #dialog #atlasZoom.zoomArea { width: 44px; padding: 0; }
+#stage #dialog #atlasZoom.zoomArea span { display: none; }
+#stage #dialog #atlasZoom.zoomArea:not(.zoomIn) svg:first-child,
+#stage #dialog #atlasZoom.zoomArea.zoomIn svg:nth-child(2) { display: block; width: 21px; height: 21px; }
+@container zum (width < 300px) {
+  #stage #dialog #atlasZoom { --inset: 4px; padding: 0; width: 44px; }
+  #stage #dialog #atlasZoom span { display: none; }
+  #stage #dialog #atlasZoom:not(.zoomIn) svg:first-child,
+  #stage #dialog #atlasZoom.zoomIn svg:nth-child(2) { display: block; width: 21px; height: 21px; }
 }
 #stage #dialog #atlasZoom:hover { background:#e9f4ff; }
 #stage #atlas {
@@ -470,7 +531,13 @@
   }
   #stage #dialog #atlasHint {
     order: 4;
+    /* Al cambiar de parada el mapa debe seguir bajo el mismo dedo.
+       Reservar dos líneas y el enlace opcional de ruta o pendiente. */
+    min-height: calc(2lh + 36px);
+    align-content: center;
   }
+  #stage #dialog.mountainSheet .atlasReading { min-height: 44px; }
+  #stage #dialog.mountainSheet #atlasInfo { margin-top: 0; }
   #stage .atlasActions {
     display: flex;
     gap: 7px;
@@ -607,6 +674,45 @@
   #stage #dialog .atlasActions button {
     margin-top: 0;
   }
+}
+@container (width <= 360px) {
+  #stage #dialog.mountainSheet header:has(.cardButton) h2 { font-size: 19px; }
+  #stage #dialog.mountainSheet header:has(.cardButton) .eyebrow { display: none; }
+}
+@container (width >= 520px) and (height <= 335px) {
+  #stage #dialog.mountainSheet header h2 { font-size: 16px; }
+  #stage #dialog.mountainSheet header:has(.cardButton) > div:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container (width <= 436px) and (height < 600px) {
+  #stage #dialog.mountainSheet { --gap: 6px; --pad: 9px; }
+  #stage #dialog.mountainSheet header { margin-bottom: 5px; }
+  #stage #dialog.mountainSheet .atlasSide { gap: 6px; }
+  #stage #dialog.mountainSheet .atlasPlace label {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+  }
+  #stage #dialog.mountainSheet #atlasHint { line-height: 1.24; }
+  #stage #dialog.mountainSheet .atlasPaper {
+    width: min(100%, max(170px, calc(1.23 * (var(--atlas-h) - 342px))));
+  }
+}
+@container (width >= 520px) and (height <= 300px) {
+  #stage #dialog.mountainSheet {
+    grid-template-rows: 48px minmax(0, 1fr);
+    align-self: start;
+    margin-top: 7px;
+  }
+  #stage #dialog.mountainSheet header,
+  #stage #dialog.mountainSheet .atlasPaper { align-self: start; }
+  #stage #dialog.mountainSheet #atlasHint { font-size: 11px; }
 }
 @container (width < 320px) {
   #stage #dialog .atlasActions:has(.secondary) button {

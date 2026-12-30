@@ -281,7 +281,13 @@ def exercise(page, opt):
         if opt.movil:
             resize(320, 480)
         wait("a.mountain.course && !a.mountain.pending")
-        layout("#dialog .close,#atlasZoom,#openStop,#openGo")
+        layout("#dialog .close,#atlasNorth,#atlasPanorama,#atlasZoom,#openStop,#openGo")
+        click("#atlasNorth")
+        assert state("a.mountain.north")
+        assert page.locator("#openStop").input_value() == trail
+        click("#atlasPanorama")
+        assert not state("a.mountain.north")
+        assert page.locator("#openStop").input_value() == trail
         assert page.locator("#atlasZoom").evaluate("""button => {
           const b = button.getBoundingClientRect();
           const map = document.querySelector('#atlas').getBoundingClientRect();

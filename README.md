@@ -4,6 +4,8 @@ Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja des
 
 ## Probar la pendiente de una pista
 
+El plano de **Montaña libre** se abre en **Panorámica**. Elige una parada y pulsa la lupa para ver las pistas cercanas. Para medir distancias cambia a **Norte arriba**. La montaña y la brújula de la cabecera alternan las vistas en móvil. Ambas conservan la misma salida.
+
 Pulsa **B** y elige una pista de Montaña libre. En **Perfil** puedes tocar el dibujo o mover el control para medir un tramo de 10 o 50 m. Pulsa **Ver tramo en el mapa** para preparar la salida. El juego espera tu confirmación.
 
 Abre el juego local, pulsa **B** y elige **Quebrantahuesos → Probar el tramo más inclinado → Esquiar el tramo**. Aparecerás 25 m antes de la pala. Con **I** puedes comparar la inclinación en el sentido de los esquís con la de la ladera. Prueba a cruzar la pendiente y luego a encarar la bajada.

@@ -56,6 +56,12 @@ En WebGL 2, el detalle de pisado de todos los ramales comparte una textura de 32
 
 ## Montaña libre
 
+La vista inicial se inspira en la disposición de sectores del [plano de Aramón Cerler](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html). El [generador](herramientas/panoramica.py) dibuja un fondo propio a partir de las cotas y las copas del juego. Una cámara oblicua puede ocultar un tramo detrás de una cresta. Para mantenerlas visibles, la [proyección](fuentes/proyeccion.js) distribuye cada fila de este a oeste y cada columna de sur a norte en dos pasos reversibles. La distancia sobre el papel varía con la ladera. La vista cenital conserva una escala uniforme en ambos ejes.
+
+El botón de orientación cambia la proyección del plano. Tanto el perfil como la simulación siguen usando metros en las coordenadas del juego. La flecha de posición se orienta con la dirección de marcha proyectada en ese punto. Los ejes, las etiquetas y la zona de toque se calculan juntos. El cielo y las sierras exteriores quedan fuera de la zona de salida.
+
+Con las dependencias de `requirements.txt`, ejecuta `python herramientas/panoramica.py` para regenerar el fondo y la rejilla, `node pruebas/panoramica.mjs` para comprobarlos y `npm run build:web` para incorporarlos a las dos ediciones. La versión web pide la ilustración al abrir el plano. El juego local la incluye para que funcione sin conexión.
+
 En [el mapa](fuentes/atlas.js) puedes partir de una de las quince zonas o tocar la ladera. El [punto de salida](fuentes/libre.js) apunta en el sentido de la pista o hacia la máxima pendiente local. Con un obstáculo delante se busca un pasillo de seis metros en un radio de hasta 28 m. En un embarque se empieza en reposo. Durante la primera selección se prepara el terreno de la vista elegida en los huecos de tiempo del navegador.
 
 El jugador puede abandonar cualquier eje. El buscador localiza los tramos cercanos en celdas de 128 m. Una franja de ocho metros alrededor del borde estimado interpola los parámetros de nieve hasta la nieve suelta. Las 960 teselas de la [capa de nieve](fuentes/nieve_abierta.js) comparten el relieve de contacto y el de dibujo. En los 24 m junto a un borde sin vecina se mezclan las cotas con el modelo general. Las discrepancias de nieve real se deben contrastar en invierno.

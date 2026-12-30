@@ -4,6 +4,10 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 
 ## Sin publicar
 
+**El plano desde el valle.** Montaña libre se abre con Castanesa a la izquierda, Gallinero arriba y El Molino abajo a la derecha. Toca Ampriu y pulsa la lupa para elegir las pistas cercanas por su nombre. La brújula recupera la vista a escala con el norte arriba. Al cambiar de vista se conservan la salida, el tramo elegido y la huella de la bajada.
+
+[Diseño del plano y alternativas](DECISIONES.md#plano-de-montaña-libre)
+
 **Elige un tramo de Cerler.** Pulsa **B**, elige **Tempestades** y abre **Perfil**. Selecciona 10 m, mueve el inicio al metro 155 y confirma la salida en el plano. Empiezas 25 m antes del cambio de rasante.
 
 - **Pendientes.** Se ha revisado el contacto de los esquís en las 74 pistas y el itinerario Cibollés con el modelo del terreno de 50 cm y los retornos de suelo del vuelo de 2023. La escala se mantiene en los tres ejes.
