@@ -6,21 +6,20 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { lightUniforms, sunMap } from './sombras.js';
+import { lightUniforms, solar } from './sombras.js';
 
-// Nieve en el aire. Con el cielo cubierto cae una nevada fina y en la mañana
-// fría flotan cristales sueltos que sólo se ven al devolver el sol. La GPU
-// repite una caja de aire alrededor de la cámara: no hay simulación en la CPU
-// y cada copo conserva su sitio en el valle mientras el esquiador lo cruza.
+// Nevada fina con el cielo cubierto. La GPU repite una caja de aire alrededor
+// de la cámara: no hay simulación en la CPU y cada copo conserva su sitio en
+// el valle mientras el esquiador lo cruza. Con cielo despejado no cae nada.
 const COUNT = 9000;
 
 const vertexShader = `
-${sunMap}
+${solar}
 attribute vec4 seed;
 uniform vec3 drift,travel;
-uniform float fall,clock;
+uniform float clock;
 varying vec2 spot;
-varying vec4 tint;
+varying float veil;
 void main(){
   const vec3 room=vec3(26.,17.,26.);
   vec3 sway=vec3(sin(clock*(.7+seed.w)+seed.x*39.),0.,cos(clock*(.6+seed.y)+seed.z*41.))*.34;
@@ -35,35 +34,25 @@ void main(){
   vec2 flow=vec2(dot(speed,right),dot(speed,up));
   float pace=length(flow);
   vec2 dir=pace>.01?flow/pace:vec2(0.,1.);
-  float size=mix(.0036,.0064+.0126*seed.w*seed.w*seed.w,fall);
-  float radius=max(size,depth*mix(.00105,.00142,fall));
-  float reach=radius+min(.19,pace*.0056)*fall;
+  float size=.0064+.0126*seed.w*seed.w*seed.w;
+  float radius=max(size,depth*.00142);
+  float reach=radius+min(.19,pace*.0056);
   vec2 corner=position.xy;
   spot=corner;
   vec2 offset=dir*corner.y*reach+vec2(dir.y,-dir.x)*corner.x*radius;
   float edge=1.-smoothstep(.40,.5,max(max(abs(rel.x)/room.x,abs(rel.z)/room.z),abs(rel.y)/room.y));
-  float alpha=edge*smoothstep(.22,1.5,depth)*min(1.,size/radius*1.7)*pow(radius/reach,.34);
-  vec3 ray=normalize(rel);
-  float lit=directAt(p.xz-.25)*cloudSun(p);
-  if(fall>.5){
-    tint=vec4(skylight*1.34+sunlight*.6,alpha*.86);
-  }else{
-    // Una placa de hielo gira despacio y destella un instante.
-    float turn=sin(clock*(1.1+2.7*seed.w)+seed.x*91.)*sin(clock*.83+seed.z*57.);
-    float flash=smoothstep(.80,.985,turn)*(.35+1.6*pow(max(0.,dot(ray,sun)),3.));
-    tint=vec4(sunlight*lit*(2.2+6.5*film)*flash,alpha*min(1.,flash*1.6)*lit);
-  }
+  veil=.86*edge*smoothstep(.22,1.5,depth)*min(1.,size/radius*1.7)*pow(radius/reach,.34);
   gl_Position=projectionMatrix*viewMatrix*vec4(p+right*offset.x+up*offset.y,1.);
 }`;
 
 const fragmentShader = `
-uniform float film;
+${solar}
 varying vec2 spot;
-varying vec4 tint;
+varying float veil;
 void main(){
-  float a=tint.a*(1.-smoothstep(.22,1.,dot(spot,spot)));
+  float a=veil*(1.-smoothstep(.22,1.,dot(spot,spot)));
   if(a<.004)discard;
-  gl_FragColor=vec4(min(sqrt(max(tint.rgb,vec3(0.))),vec3(mix(1.,3.,film))),a);
+  gl_FragColor=vec4(emit(expose(skylight*1.34+sunlight*.6)),a);
 }`;
 
 export class Snowfall {
@@ -84,9 +73,8 @@ export class Snowfall {
     );
     geo.setAttribute('seed', new InstancedBufferAttribute(seed, 4));
     this.u = {
-      drift: { value: new Vector3() },
+      drift: { value: new Vector3(2.9, -1.7, -1.1) },
       travel: { value: new Vector3() },
-      fall: { value: 1 },
       clock: { value: 0 },
     };
     this.mesh = new Mesh(
@@ -107,11 +95,9 @@ export class Snowfall {
   update(camera, state) {
     const { render, u, mesh } = this;
     const { lighting, quality, slow, compact } = render;
-    const snowing = !!lighting.cloudy;
-    // El mediodía y la tarde quedan limpios. Desde el aire no hay referencia
-    // cercana y los copos sólo parecerían ruido.
+    // Desde el aire no hay referencia cercana y los copos parecerían ruido.
     const on =
-      (snowing || lighting.channel === 0) &&
+      !!lighting.cloudy &&
       state.style === 1 &&
       !state.air &&
       !compact &&
@@ -123,16 +109,12 @@ export class Snowfall {
       dt = now - this.seconds;
     this.seconds = now;
     if (!on) return;
-    mesh.geometry.instanceCount = Math.round(COUNT * (snowing ? (quality === 'alta' ? 1 : 0.55) : 0.17));
-    u.fall.value = snowing ? 1 : 0;
+    mesh.geometry.instanceCount = Math.round(COUNT * (quality === 'alta' ? 1 : 0.55));
     u.clock.value = now % 3600;
-    if (snowing) u.drift.value.set(2.9, -1.7, -1.1);
-    else u.drift.value.set(0.34, -0.11, -0.13);
     // Velocidad de la cámara suavizada. Un corte de plano no deja estelas.
     const move = this.step.copy(camera.position).sub(this.last);
     this.last.copy(camera.position);
-    if (state.photo || state.cut || !(dt > 0.001 && dt < 0.2) || move.length() > 12) {
-      if (!(dt === 0 && !state.cut)) u.travel.value.set(0, 0, 0);
-    } else u.travel.value.lerp(move.divideScalar(dt), 0.35);
+    if (state.photo || state.cut || dt < 0 || dt > 0.2 || move.length() > 12) u.travel.value.set(0, 0, 0);
+    else if (dt > 0.001) u.travel.value.lerp(move.divideScalar(dt), 0.35);
   }
 }

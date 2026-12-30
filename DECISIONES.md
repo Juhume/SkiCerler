@@ -8,6 +8,7 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | --- | --- | --- |
 | Aspecto del día de esquí | Un día claro de marzo como punto de partida. A las 14:00 se lee bien el relieve y la nieve sigue teniendo zonas de sombra. | Amanecer con sombras muy largas, luz de tarde por defecto, cielo totalmente cubierto. |
 | Hora y fecha | Cuatro ambientes seleccionables. Sol calculado para el 10 de marzo de 2026 en hora peninsular, con luz de las 09:40, 14:00 y 17:25 y un cuarto cielo cubierto. Permiten repetir una bajada con la misma luz y precalcular la sombra de las montañas. | Reloj en directo, hora libre con sombras recalculadas continuamente, una única iluminación fija. |
+| Revelado | En ordenador, la escena se guarda en coma flotante y se revela al final, como un negativo. La nieve al sol, un canto con hielo y el disco solar son tres blancos distintos. El móvil y la calidad baja conservan los 8 bits. `?hdr=0` permite comparar. | Subir el contraste sobre la imagen ya recortada, exigir coma flotante a todos los equipos o un halo intenso por toda la nieve. |
 | Cielo | Panoramas HDR de nubes, orientados respecto al sol y recortados al cielo. Cada cumbre la dibuja el terreno. | Degradado procedural, panorámica fotográfica completa con montañas ajenas a Cerler, nubes volumétricas en tiempo real. |
 | Color y distancia | Nieve clara con sombras azuladas, luz cálida baja y una ligera pérdida de contraste hacia las cumbres lejanas para separar planos. | Blanco neutro en toda la ladera, saturación más intensa, niebla densa para ocultar el horizonte. |
 | Superficies | Relieves de materiales fotografiados combinados con marcas direccionales de la pisadora, ondulaciones y huellas temporales. Las estrías se atenúan con la distancia para evitar parpadeos. | Un color y ruido por material, aplicar una ortofoto de verano, dibujar cada surco en geometría. |
@@ -192,6 +193,17 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | Primera reproducción | Dejar las tomas pausadas y en silencio al abrir. Permitir sonido, pantalla completa y navegación cuadro a cuadro. Mantener el vídeo fuera del juego para no añadir descargas a la partida. | Reproducir automáticamente con audio, obligar a cargar cuatro vídeos antes de esquiar o entregar únicamente grabaciones separadas. |
 | Recuperar cada versión | Etiquetar el estado anterior y la mejora en Git local. Guardar los datos procesados imprescindibles y las comparaciones originales. Generar los ejecutables web y el paquete final desde el código. | Guardar una copia completa por cambio, incluir las descargas geográficas originales, imponer Git LFS o dar por decidida la publicación remota. |
 | Respuesta del mando | Con la vibración activada, distinguir una compresión del terreno a velocidad alta, un derrape y un aterrizaje con pulsos de 36, 62 y 115 ms. En recta lisa el mando permanece quieto. | Vibración continua proporcional al velocímetro, vibrar en el aire o usar el mismo pulso para todos los contactos. |
+
+## Nieve en el aire y golpe de la recepción
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Nube del giro | Dos poblaciones en la GPU. El grano sigue una parábola y brilla suelto. La nube se frena en el aire, crece, recibe luz y proyecta sombra en la ladera. El caudal nace del canto, el derrape, la carga y la nieve de cada pista. | Aumentar las partículas anteriores, usar una textura de humo animada o simular un fluido. |
+| Equipos con menos margen | El emisor anterior sigue en móvil, calidad baja, dibujo por CPU y esquiadores visitantes. | Sustituirlo en todas partes o mantener una sola versión reducida. |
+| Tiempo cubierto | Nevada fina en una caja de 26 m que acompaña a la cámara. Cada copo conserva su sitio en el valle y se alarga al cruzarlo deprisa. Con cielo despejado no cae nada. | Cristales flotando en los días de sol, una textura delante de la cámara o miles de copos simulados en la CPU. |
+| Recepción de un salto | Un golpe de cámara menor de un grado que se apaga en medio segundo. La vista estable lo anula. En recta el horizonte no tiembla. | Vibración continua a gran velocidad, un golpe idéntico para todos los saltos o ninguna respuesta visual. |
+| Desenfoque | Obturador corto. Lo lejano apenas se arrastra al girar la cámara y la nieve cercana conserva el cordón de la pisadora. | El mismo arrastre en todo el paisaje o eliminarlo. |
+| Coste | Un 7 % más de tiempo de GPU en Labert a 1600×900 y calidad alta, medido contra 1.7.0 en la misma escena y con la misma frecuencia de la tarjeta. | Aplicar todos los efectos en cualquier calidad. |
 
 ## Rendimiento sin perder detalle
 

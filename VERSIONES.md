@@ -2,6 +2,17 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## Sin publicar
+
+**La nieve vuela.** Prueba **Marmotas** por la mañana y carga un giro largo.
+
+- **Luz.** La nieve al sol, el hielo y el cielo ya no se funden en el mismo blanco. El sol deslumbra al asomar por una cresta.
+- **Nieve.** Los cantos levantan una nube con volumen y sombra. El cordón de la pisadora se distingue desde más lejos.
+- **Cubierto.** Con este cielo nieva.
+- **Cámara.** El campo se abre a gran velocidad y la recepción de un salto se nota. La vista estable queda igual.
+
+En el móvil y en calidad baja se mantiene la imagen anterior. [Decisiones y alternativas](DECISIONES.md#nieve-en-el-aire-y-golpe-de-la-recepción)
+
 ## v1.7.0
 
 29 de diciembre de 2026

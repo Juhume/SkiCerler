@@ -164,7 +164,7 @@ vec3 reveal(vec3 col,vec2 uv){
                    +.013*(1.-smoothstep(.115,.128,length(q-1.21*axis)));
         lin+=vec3(.55,.86,1.)*ghost*seen;
     }
-    lin*=1.09*exp2(clamp(ev*1.22,-.21,.46))*mix(1.,.98,finish);
+    lin*=1.17*exp2(clamp(ev*1.22,-.21,.46))*mix(1.,.98,finish);
     // Pie suave: los negros de los pinos ganan cuerpo sin empastarse.
     lin=.19*pow(max(lin/.19,vec3(0.)),vec3(1.075));
     float l=value(lin);

@@ -32,3 +32,6 @@ datos/aux_sierra.npy
 .env
 .env.*
 !.env.example
+
+# Memoria local del proyecto
+/FORJULIO.md

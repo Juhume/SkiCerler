@@ -116,7 +116,7 @@ void main(){
     // confunde con la pista y parece un simple desenfoque.
     // En la umbría manda la luz del cielo, que le llega por todas partes.
     float open=1.-min(1.,dot(sunFlux,vec3(.36)));
-    light=skyFlux*(.82+.30*normal.y+.52*open)+sunFlux*(.27+.87*side*side*side+through);
+    light=skyFlux*(.96+.27*normal.y+.40*open)+sunFlux*(.40+.76*side*side*side+through);
     alpha*=smoothstep(-.08,.42,ground);
   }
   if(alpha<.004)discard;
@@ -243,7 +243,10 @@ export class Plume {
       if (!s.airborne && dt > 0) {
         const slip = Math.abs(k.slip),
           edge = Math.abs(k.edge);
-        const cut = Math.min(1.9, slip * 0.3 + 1.22 * edge * smooth((s.speed - 2.4) / 10) + 0.7 * s.impact + 0.52 * s.brake);
+        const cut = Math.min(
+          1.9,
+          slip * 0.3 + 1.22 * edge * smooth((s.speed - 2.4) / 10) + 0.7 * s.impact + 0.52 * s.brake
+        );
         const weight = Math.sqrt(Math.max(0, k.weight)) * (0.5 + 0.5 * clamp(s.load, 0, 2));
         const pace = smooth((s.speed - 1.6) / 10.5);
         const wake = 0.09 * smooth((s.speed - 7) / 16);
@@ -277,7 +280,19 @@ export class Plume {
             const vx = cs * out + sn * ahead,
               vz = sn * out - cs * ahead;
             if (kind === GRAIN)
-              this.add(x, y, z, vx, rise * 1.16, vz, 0.24 + 0.62 * roll(), 0.0035 + 0.0075 * roll() ** 2, 0, GRAIN, 1);
+              this.add(
+                x,
+                y,
+                z,
+                vx,
+                rise * 1.16,
+                vz,
+                0.24 + 0.62 * roll(),
+                0.0035 + 0.0075 * roll() ** 2,
+                0,
+                GRAIN,
+                1
+              );
             else
               this.add(
                 x,
