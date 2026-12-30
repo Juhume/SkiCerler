@@ -120,7 +120,9 @@ export function moveBody(s, dt) {
   const open = s.airborne ? (1 - 0.51 * s.tuck) * (0.44 + 0.56 * smooth(s.toSnow / 0.18)) : 0.39 * s.impact;
   s.spread += clamp((open - s.spread) * 13, -4.5, 6.2) * dt;
   const glide = pace * (1 - s.swing);
-  const base = 0.095 + 0.235 * glide + 0.065 * load + 0.011 * breath;
+  // En marcha la rodilla ronda los 60°. Con las piernas casi estiradas el
+  // cuerpo parece de pie sobre una plataforma y no sobre dos esquís.
+  const base = 0.1 + 0.32 * glide + 0.13 * load + 0.011 * breath;
   const tuck = 0.53 * s.tuck * smooth((s.speed - 2) / 7);
   const coil = 0.24 * s.crouch + 0.49 * smooth(s.charge / 0.49);
   const absorb = s.impact * (0.95 - 0.34 * s.tuck);
@@ -148,7 +150,7 @@ export function moveBody(s, dt) {
     0.28 +
     0.54 * s.seat +
     0.088 * glide +
-    0.12 * s.tuck * glide +
+    0.2 * s.tuck * glide +
     0.075 * load +
     0.24 * s.swing * s.sweep +
     0.009 * breath;

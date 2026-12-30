@@ -1495,16 +1495,19 @@ function trouserDrape(style, top) {
       // La curva del tiro une los dos paños bajo la pelvis. La pinza
       // oblicua orienta la tela del muslo hacia la rótula.
       const seat = bell(y - 428, 89), quad = bell(y - 237, 129), knee = bell(y - 12, 72);
-      node.p[0] += seat * (6 * x - 13 - 24 * inner * z*z) - quad * 3 * inner;
+      // Por detrás la tela cuelga entre las dos perneras. Sin este relleno el
+      // tiro se hunde y el pantalón de esquí parece una malla ceñida.
+      const span = inner * back * bell(y - 409, 118);
+      node.p[0] += seat * (6 * x - 13 - 24 * inner * z*z) - quad * 3 * inner - 37 * span;
       node.p[1] += 9 * inner * bell(y - 501, 57);
-      node.p[2] += seat * (12 * back + 33 * inner * z) - 13 * quad * front;
+      node.p[2] += seat * (12 * back + 33 * inner * z) - 13 * quad * front + 47 * span;
       node.p[2] -= 10 * knee * front**4 - 6 * knee * back;
       const dart = fold(y - 362 - 34 * x - 25 * z, 17) * (0.32 + 0.68 * inner);
       const thigh = fold(y - 288 - 81 * x + 13 * z, 20) * (1 - 0.88 * Math.max(0, x));
       const bend = fold(y - 103 + 33 * x + 26 * z, 17) + 0.8 * fold(y - 145 - 36 * x + 9 * z, 15);
       const tension = Math.sin(6 * t + y / 75) * quad;
       gather(node, x, z, ease * (13 * dart + 7 * thigh + 10 * bend + 3.8 * tension));
-      node.ao *= 1 - 0.32 * inner**3 - 0.18 * bell(y - 438, 54) - 0.14 * bell(y + 39, 27);
+      node.ao *= 1 - 0.32 * inner**3 * (1 - 0.7 * back) - 0.18 * bell(y - 438, 54) - 0.14 * bell(y + 39, 27);
     } else {
       const calf = bell(y - 271, 88), boot = bell(y - 143, 59);
       node.p[2] += 13 * back * calf - 7 * front**5 * calf;
@@ -5048,8 +5051,17 @@ export class Equipment {
     this.ski = style.ski;
     this.jacketMesh = skiing && style.pack ? (set.loaded ??= shell(style, true)) : set.shell;
   }
-  jacket(b, hip, up, right) {
-    (this.jacketMesh || this.kit.shell).apply(b, hip, ...basis(up, right));
+  // La espalda se curva por encima de la cintura. La recta entre la cadera y
+  // los hombros no cambia: las lumbares se enderezan lo que el pecho avanza.
+  jacket(b, hip, up, right, round = 0) {
+    const mesh = this.jacketMesh || this.kit.shell;
+    if (!round) return mesh.apply(b, hip, ...basis(up, right));
+    const pivot = 0.15,
+      length = 0.505,
+      bow = (round * (length - pivot)) / length;
+    const [side, , back] = basis(up, right);
+    const spine = up.clone().addScaledVector(back, bow).normalize();
+    mesh.apply(b, hip, ...basis(spine, side), 1, 1 / Math.hypot(1, bow), { pivot, x: 0, z: -round });
   }
   head(b, head, s, flex) {
     if (b.localViewer) b.eye.copy(b.localViewer).sub(head).normalize();

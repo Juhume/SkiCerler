@@ -127,6 +127,42 @@ const bent = settle.reduce((index, p, i) => (p.fold > settle[index].fold ? i : i
 assert.ok(lowest > 5 && lowest < 24 && bent > lowest && bent < 36);
 assert.ok(settle[bent].fold > f[t].fold + 0.04 && f[t + 72].hip > settle[lowest].hip + 0.09);
 
+// El recogido y el giro se encadenan sin que un bastón cruce al otro lado ni
+// salte de un fotograma a otro. La muñeca tampoco se dobla más de la cuenta.
+for (const [v, slope, input] of [
+  [15, 14, (i) => ({ tuck: i > 40 && i < 220 })],
+  [20, 16, (i) => ({ tuck: i % 90 < 45, steer: Math.sin(i / 30) })],
+  [22, 18, (i) => ({ tuck: i % 200 < 100, steer: i % 120 < 60 ? 1 : -1 })],
+]) {
+  const s = plane(v, slope);
+  let last;
+  for (let i = 0; i < 432; i++) {
+    s.step(input(i));
+    joints(s);
+    const p = rider.joints.map((k) => k.clone());
+    assert.ok(p[14].x - p[7].x > 0.4, 'Los bastones se cruzan');
+    for (const k of [3, 10]) {
+      const arm = p[k + 2].clone().sub(p[k + 3]).normalize();
+      const shaft = p[k + 4].clone().sub(p[k + 3]).normalize();
+      assert.ok(Math.abs(arm.dot(shaft)) < 0.57, 'La muñeca se dobla demasiado');
+      if (last) assert.ok(p[k + 4].distanceTo(last[k + 4]) < 0.08, 'El bastón salta');
+    }
+    last = p;
+  }
+}
+// Rodillas y bastones de una bajada recta. En los vídeos de referencia la
+// pierna nunca va estirada y las puntas quedan atrás, lejos de la nieve.
+for (const tuck of [false, true]) {
+  const s = plane(15, 14);
+  for (let i = 0; i < 160; i++) s.step({ tuck });
+  joints(s);
+  const p = rider.joints;
+  const bend = Math.PI - p[0].clone().sub(p[4]).angleTo(p[3].clone().sub(p[4]));
+  assert.ok(tuck ? bend > 1.35 && bend < 1.75 : bend > 0.9 && bend < 1.25, 'Rodilla: ' + bend);
+  // En recogido el bastón pasa bajo el brazo, casi paralelo a la pista.
+  assert.ok(tuck ? p[14].y > 0.5 : p[14].y > 0.15 && p[14].y < 0.45, 'Punta: ' + p[14].y);
+}
+
 // El primer fotograma de un segundo salto no hereda los metros ni los
 // segundos de la recepción anterior, aunque caiga entre pasos de física.
 const twice = plane(15, 12);

@@ -946,15 +946,17 @@ export class Athlete extends Batch {
     const lean = s.balance ?? clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.54, 0.54);
     const hip = vec(
       lean,
-      1.019 - 0.23 * flex - 0.118 * Math.abs(lean),
-      0.047 + 0.237 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
+      1.019 - 0.25 * flex - 0.118 * Math.abs(lean),
+      0.04 + 0.205 * flex + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
     );
     const twist = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
     const lowerTwist = mix(angle, twist, 0.54);
     const pelvis = vec(Math.cos(lowerTwist), -0.21 * bank, Math.sin(lowerTwist)).normalize();
     const incline = s.fold ?? 0.33 + 0.53 * flex + 0.24 * swing * push;
+    // El tronco acompaña un tercio de la inclinación de las piernas. El resto
+    // se reparte en la cadera, que es lo que mantiene el canto cargado.
     const along = vec(
-      0.09 * bank + Math.sin(twist) * Math.sin(incline),
+      0.25 * bank + Math.sin(twist) * Math.sin(incline),
       Math.cos(incline),
       -Math.cos(twist) * Math.sin(incline)
     ).normalize();
@@ -972,6 +974,12 @@ export class Athlete extends Batch {
     key[0].copy(hip);
     key[1].copy(shoulder);
     const headTurn = s.gaze ?? twist;
+    const glide = smooth(((s.speed ?? 0) - 1.5) / 7) * (1 - swing);
+    // Las marcas guardadas no apuntan el recogido. Se reconoce por el tronco.
+    const tucked = (s.tuck ?? smooth((incline - 0.88) / 0.15)) * glide * (1 - 0.55 * smooth(Math.abs(bank) / 0.85));
+    // El reloj de la bajada repite el mismo gesto en pausa y en la repetición.
+    const clock = s.clock ?? 0,
+      settle = 0.011 * glide * (1 - 0.7 * tucked);
     const neck = 0.112 + 0.045 * flex;
     key[2]
       .copy(shoulder)
@@ -995,32 +1003,38 @@ export class Athlete extends Batch {
       // se desvanecen al cruzar el centro, sin intercambiar las manos de golpe.
       const reachAhead = this.anticipate ? smooth((side * (s.reach ?? 0) - 0.03) / 0.55) : 0;
       const reachForward = side * (0.124 * turn + 0.078 * pressure);
+      // Equilibrio fino. Cada mano corrige por su cuenta y con otro compás.
+      const drift = settle * Math.sin(3.1 * clock + 2.3 * side) + 0.6 * settle * Math.sin(5.3 * clock - side);
       const hand = vec(
         root.x +
           side *
-            (0.213 +
-              0.146 * Math.abs(bank) -
-              0.184 * flex -
-              0.11 * swing +
-              0.09 * flight +
-              0.198 * spread) -
-          0.068 * turn,
-        hip.y +
-          0.098 +
-          flex * 0.128 +
-          mix(0.045, -0.065, inside) * Math.abs(bank) -
-          plant * 0.065 +
-          0.033 * reachAhead +
+            (0.272 +
+              mix(0.11, 0.02, inside) * Math.abs(bank) -
+              0.07 * flex -
+              0.17 * tucked -
+              0.16 * swing +
+              0.07 * flight +
+              0.17 * spread) -
+          0.05 * turn +
+          0.6 * drift,
+        // Las piernas absorben el terreno y las manos se quedan a su altura.
+        0.585 +
+          0.55 * hip.y +
+          0.03 * flex +
+          mix(0.06, -0.05, inside) * Math.abs(bank) -
+          plant * 0.085 +
+          0.045 * reachAhead +
           0.06 * flight -
-          0.07 * spread,
-        hip.z -
-          0.432 -
-          flex * 0.317 -
+          0.03 * spread +
+          drift,
+        shoulder.z -
+          0.318 +
+          0.02 * tucked -
           reachForward +
-          plant * 0.059 -
-          0.105 * reachAhead +
-          0.09 * flight +
-          0.065 * spread
+          plant * 0.045 -
+          0.1 * reachAhead +
+          0.06 * flight +
+          0.05 * spread
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.61 * push, swing);
@@ -1028,12 +1042,28 @@ export class Athlete extends Batch {
       hand.copy(root).add(reach);
       // Asociar la apertura de los codos al tronco, que sigue con cierto
       // retraso a las piernas al despegar y amortiguar la recepción.
-      const compact = smooth((incline - 0.18) / 0.77);
-      const elbow = joint(root, hand, vec(side * (0.8 + 0.3*swing + .18*compact), -0.52 + 0.81*compact, 0.9), 0.306, 0.3);
+      // Con el pecho a la altura de las manos los codos salen hacia fuera.
+      // Si bajan, el antebrazo se alinea con el bastón y la muñeca no gira tanto.
+      const drop = smooth((root.y - hand.y) / 0.24),
+        wing = mix(0.3, 0.9, smooth(Math.abs(bank) / 0.45));
+      const elbow = joint(
+        root,
+        hand,
+        vec(
+          side * (1 + 0.3 * swing),
+          mix(mix(0.7, -0.62, drop), wing, tucked) + 0.2 * spread + 0.4 * swing,
+          0.42 - 0.38 * tucked + 0.5 * swing
+        ),
+        0.306,
+        0.3
+      );
       if (fullBody) this.outfit.sleeve(this, side, root, elbow);
-      const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant + 0.064 * spread);
+      // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
+      const width =
+        side *
+        (0.19 + 0.17 * glide + 0.07 * Math.abs(bank) - 0.2 * tucked - 0.1 * plant + 0.064 * spread);
       const clearance = s.planted ? 0 : mix(
-        0.161 + 0.085 * flex + 0.045 * Math.abs(bank) + 0.092 * flight,
+        0.15 + 0.17 * glide + 0.34 * tucked + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
         -0.006,
         Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
@@ -1052,7 +1082,7 @@ export class Athlete extends Batch {
       else if (cam) this.nearArm(s, cam, elbow, hand, tip, side);
     }
     if (fullBody) {
-      this.outfit.jacket(this, hip, along, cross);
+      this.outfit.jacket(this, hip, along, cross, clamp(0.06 + 0.36 * incline, 0.08, 0.4));
       const head = key[2],
         chin = head.clone().add(vec(0, -0.076, -0.023));
       this.loft(
