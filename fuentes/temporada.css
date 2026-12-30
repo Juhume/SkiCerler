@@ -16,7 +16,7 @@
 #stage .sLinks {margin:12px 0;gap:8px}
 #stage .sTabs {margin-left:auto;background:#061b29;border-radius:var(--radio);padding:3px}
 #stage #dialog :is(.sTabs,.sLinks) button,#stage #dialog .sNote {
-  border-radius:8px;min-height:40px;padding:0 16px;font-size:14px;font-weight:650;
+  border-radius:8px;min-height:44px;padding:0 16px;font-size:14px;font-weight:650;
 }
 #stage #dialog .sLinks button,#stage #dialog .sNote {background:#ffffff14;flex:1}
 #stage #dialog .sNote {width:100%;margin-top:12px;white-space:normal;text-align:left;line-height:1.28;padding:10px 14px}
@@ -83,7 +83,7 @@
 @container (max-width:610px) {
  #stage #dialog:has(#seasonBody) {width:calc(100% - 12px);max-height:calc(100% - 12px)}
  #stage #dialog:has(#seasonBody) header {display:grid;grid-template-columns:1fr auto;padding-block:12px;gap:8px;margin-bottom:8px}
- #stage #dialog:has(#seasonBody) .close {grid-column:2;grid-row:1;width:40px;height:40px}
+ #stage #dialog:has(#seasonBody) .close {grid-column:2;grid-row:1;width:44px;height:44px}
  #stage #dialog:has(#seasonBody) .eyebrow {font-size:9px;letter-spacing:.04em}
  #stage .sTabs {grid-column:1/-1;width:100%}
  #stage #dialog :is(.sTabs,.sLinks) button {flex:1;padding:0 7px;gap:6px;font-size:13px}
