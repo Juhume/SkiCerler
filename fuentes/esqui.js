@@ -9,15 +9,25 @@ export const PENALTY = 2;
 export const kmh = (speed) => speed * 3.6;
 export const speedText = (speed) => String(Math.round(kmh(speed)));
 export const defaultInput = { steer: 0, brake: false, tuck: false, jump: false };
+// Centésimas enteras de un tiempo. El reloj avanza en pasos de 1/120 s y uno
+// de cada seis cae justo en media centésima. Ahí la coma flotante redondeaba
+// hacia un lado u otro según lo sumado, y el tiempo en pista más la
+// penalización no daba el total. El margen fija siempre el redondeo hacia
+// arriba. Toda comparación de marcas que se vaya a leer pasa por aquí.
+export const hundredths = (t) => Math.round(t * 100 + 1e-6);
+// Diferencia entre dos marcas tal y como se leen en pantalla.
+export const timeGap = (a, b) => (hundredths(a) - hundredths(b)) / 100;
 export function raceTime(t, precise = true) {
-  const c = Math.max(0, Math.round(t * 100));
+  const c = Math.max(0, hundredths(t));
   const two = (a) => String(a).padStart(2, '0');
   return (
     two(Math.floor(c / 6000)) + ':' + two(Math.floor(c / 100) % 60) + (precise ? '.' + two(c % 100) : '')
   );
 }
+// Una diferencia que se redondea a cero se escribe sin signo.
 export function deltaTime(t) {
-  return (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t).toFixed(2).replace('.', ',') + ' s';
+  const c = hundredths(Math.abs(t));
+  return (c && t > 0 ? '+' : c && t < 0 ? '−' : '') + (c / 100).toFixed(2).replace('.', ',') + ' s';
 }
 
 // Conservar también la proyección sobre el trazado y la parábola del último

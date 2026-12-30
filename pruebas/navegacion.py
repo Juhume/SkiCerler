@@ -407,7 +407,12 @@ def exercise(page, opt):
         key("Escape")
         dialog("finish")
         assert state("a.best.time") == record
+        # Esc cierra la meta y deja ver la montaña. Otra vez, la reabre.
         key("Escape")
+        assert state("a.dialog.opened") is None and state("a.view") == "race"
+        key("Escape")
+        dialog("finish")
+        click('#dialog [data-action="home"]')
         view("home")
         click('#bar [data-action="records"]')
         dialog("records")

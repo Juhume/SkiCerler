@@ -161,6 +161,21 @@
   color: var(--tinta);
   stroke-width: 3.4;
 }
+/* Meta de una bajada anterior: el mismo visto, en hueco y sin brillo. */
+#stage #dialog .runGoals .earlier {
+  color: var(--hielo);
+}
+#stage .runGoals .earlier svg {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--mejora);
+  color: var(--mejora);
+}
+#stage #dialog .runGoals small {
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--hielo);
+  opacity: 0.82;
+}
 
 /* Detalle de la bajada. */
 #stage .practiceRow {

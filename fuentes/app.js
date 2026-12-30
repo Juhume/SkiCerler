@@ -21,7 +21,7 @@ import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
-import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText } from './esqui.js';
+import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
 import { Sports } from './deporte.js';
 import { Resort } from './estacion.js';
 import { preparePassengers } from './visitantes.js';
@@ -719,6 +719,7 @@ class App {
     this.h = h;
     this.render.resize(w, h);
     this.rig.resize(w, h);
+    if (changed) this.placeNotice();
     if (changed && this.dialog.opened === 'mountain') this.mountain.refresh();
     if (this.view === 'home' && changed) {
       this.flight?.clear();
@@ -1122,7 +1123,11 @@ class App {
       if (d.opened === 'mountain') return this.mountain.close();
       if (d.back()) return;
       if (d.opened === 'pause') return this.action('resume');
-      if (d.opened === 'finish') return this.home();
+      // Cerrar la meta deja ver la montaña. La portada tiene su botón.
+      if (d.opened === 'finish') {
+        d.hide(true);
+        return this.message((this.touch ? 'Toca la pausa' : 'Pulsa Esc') + ' para volver al resultado', 2600);
+      }
       if (d.opened === 'practiceEnd') return this.action('summary');
       if (d.opened) return d.hide(true);
       if (this.pop) return this.hidePop(true);
@@ -1187,6 +1192,9 @@ class App {
       }
       this.play(name==='restart',entry,skis);
     }
+    // Tras cerrar la meta, la pausa (Esc, P o el botón) la vuelve a abrir.
+    if (name === 'pause' && this.view === 'race' && this.run.completed && !d.opened && this.finishedRun === this.run)
+      d.show('finish');
     if (name === 'pause' && this.view === 'race' && !this.run.completed) {
       // El menú suelta los controles, incluso al cambiar de pestaña o
       // desconectar el mando. Cancelar la carga evita saltar al reanudar.
@@ -1276,11 +1284,62 @@ class App {
     const m = $('#notice');
     m.hidden = !text;
     m.textContent = text;
+    this.placeNotice();
     clearTimeout(this.timer);
     if (text)
       this.timer = setTimeout(() => {
         m.hidden = true;
       }, delay);
+  }
+  // Con una hoja abierta, el aviso pasa por encima (estilo.css) y busca un
+  // hueco que no tape sus botones: al lado de la hoja lateral, encima o
+  // debajo de una ventana centrada y, si la hoja ocupa toda la pantalla, la
+  // primera franja sin controles empezando por arriba. Sin hoja vuelve a la
+  // posición de cada vista.
+  placeNotice() {
+    const m = $('#notice'),
+      s = m.style;
+    s.left = s.top = s.width = s.maxWidth = '';
+    if (m.hidden || !this.dialog || this.dialog.modal.hidden) return;
+    // Con `left` lejos del centro, el ancho disponible se acorta y el texto
+    // se partía en dos líneas. El tope lo pone `maxWidth`.
+    s.width = 'max-content';
+    const stage = this.stage.getBoundingClientRect(),
+      sheet = this.dialog.panel.getBoundingClientRect();
+    const right = stage.right - sheet.right,
+      left = sheet.left - stage.left;
+    if (Math.max(left, right) >= 280) {
+      const [from, to] = right >= left ? [sheet.right - stage.left, stage.width] : [0, left];
+      s.left = (from + to) / 2 + 'px';
+      s.maxWidth = to - from - 32 + 'px';
+      return;
+    }
+    s.maxWidth = Math.min(stage.width - 32, 520) + 'px';
+    const h = m.offsetHeight,
+      w = m.offsetWidth;
+    // El margen superior de la vista, ya resuelto con la muesca del teléfono.
+    const probe = document.createElement('i');
+    probe.style.cssText = 'position:absolute;visibility:hidden;padding-top:var(--top)';
+    this.stage.append(probe);
+    const inset = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    const above = sheet.top - stage.top - inset,
+      below = stage.bottom - sheet.bottom;
+    if (above >= h + 16) return void (s.top = inset + above / 2 + 'px');
+    if (below >= h + 16) return void (s.top = stage.height - below / 2 + 'px');
+    const x0 = sheet.left + sheet.width / 2 - w / 2 - 8,
+      x1 = x0 + w + 16;
+    const controls = [...this.dialog.panel.querySelectorAll('button, a, select, input, summary, [tabindex]')]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width && r.right > x0 && r.left < x1);
+    const top = Math.max(sheet.top, stage.top + inset);
+    let y = top;
+    for (; y + h <= sheet.bottom; y += 4) {
+      if (!controls.some((r) => r.bottom > y - 8 && r.top < y + h + 8)) break;
+    }
+    if (y + h > sheet.bottom) y = top;
+    s.left = sheet.left + sheet.width / 2 - stage.left + 'px';
+    s.top = y + h / 2 - stage.top + 'px';
   }
   play(restart, entry = null, skis = this.kit.skis) {
     if (restart && this.mountain.active) this.mountain.account();
@@ -1418,7 +1477,7 @@ class App {
       );
     }
     if (type === 'split' && info.n < 2) {
-      const diff = this.prior ? info.time - this.prior.splits[info.n] : 0;
+      const diff = this.prior ? timeGap(info.time, this.prior.splits[info.n]) : 0;
       this.feedback(
         'Parcial ' + (info.n + 1) + '  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
         diff > 0 ? 'bad' : 'good',
@@ -1443,7 +1502,8 @@ class App {
         if (!storeData(this.seriesKey, s.turns.best))
           this.message('Mejor serie disponible hasta cerrar esta ventana.', 4500);
       }
-      if (!s.freeSki && (!this.previous || info.time < this.previous.time)) {
+      // La marca se guarda si mejora lo que se lee: una milésima no es récord.
+      if (!s.freeSki && (!this.previous || hundredths(info.time) < hundredths(this.previous.time))) {
         this.records[this.recordKey] = info;
         if (!storeData(this.recordKey, info))
           this.message('Marca disponible hasta cerrar esta ventana.', 4500);
@@ -1542,7 +1602,9 @@ class App {
     showText(reach, Math.round(Math.max(0, gate.d - s.d)) + ' m');
     const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
     const arrow = $('#direction');
-    arrow.toggleAttribute('hidden', !!(p && p.x >= 0 && p.x < this.w));
+    // Pasada la meta ya no hay adónde ir. Sin esto, al cerrar la hoja de la
+    // meta la flecha señalaba hacia atrás, a la línea recién cruzada.
+    arrow.toggleAttribute('hidden', s.completed || !!(p && p.x >= 0 && p.x < this.w));
     if (!arrow.hidden) {
       const right = (gate.x - s.x) * Math.cos(s.yaw) + (gate.z - s.z) * Math.sin(s.yaw) > 0;
       arrow.style.left = right ? '83%' : '17%';

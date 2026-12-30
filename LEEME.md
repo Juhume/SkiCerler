@@ -192,6 +192,7 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 | Recuperar la trayectoria, con 3 s de penalización solo en contrarreloj | F |
 | Repetir la bajada o la práctica actual | R |
 | Pausar y continuar | Esc o P |
+| Cerrar el resultado para ver la montaña y volver a abrirlo | Esc |
 | Sonido | M |
 
 **Velocidad.** La cuenta atrás empieza en 0 km/h. Unos impulsos de bastones ayudan a salir de la plataforma. El marcador indica la rapidez del esquiador a lo largo de su trayectoria tridimensional, incluido el movimiento vertical en los saltos. El número grande se redondea al km/h más cercano. **I** añade una cifra decimal y la pendiente media de diez metros horizontales en la dirección del movimiento. Una flecha hacia abajo indica descenso y hacia arriba, subida. Durante un salto aparece «En vuelo». Cruza la misma pala en diagonal para ver cómo disminuye la pendiente que recorres.
