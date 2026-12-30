@@ -486,5 +486,6 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Teléfono apaisado | En pantallas bajas, colocar la cabecera sobre el plano y dejar la columna derecha para la salida y los controles. Reservar los márgenes de la pantalla en ambas orientaciones. | Hacer más pequeños los botones o desplazar la hoja para poder esquiar. |
 | Entrega del informe | Generar por separado las versiones local y web con las series de cotas guardadas. Se puede recompilar el juego sin las hojas originales de LiDAR. | Incorporar las series a la descarga inicial o exigir el modelo de terreno de 50 cm en cada compilación. |
 | Comprobar la aceleración | Cambiar solo la superficie de contacto y medir con el mismo motor, entrando a 36 km/h y saliendo también desde el mapa. | Comparar dos versiones completas con cambios de física o deducir la velocidad de la pendiente media. |
+| Control en explanadas | Separar retornos altos cuando están aislados sobre una plataforma bien respaldada por puntos de suelo. Marcar los huecos sin apoyo suficiente. | Promediar las dos alturas, usar el punto más bajo o tratar la maquinaria del remonte como relieve. |
 
 [Medidas, límites y fuentes por pista](PISTAS.md)

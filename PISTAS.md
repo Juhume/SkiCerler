@@ -28,7 +28,9 @@ El cálculo sigue el eje en planta. Divide la pérdida de altura por la distanci
 
 El [filtro del terreno](herramientas/depurar_nieve.py) trata en memoria 1.405 de los 208 millones de celdas del recorte, en puntos elevados junto a cables y dos zonas de instalaciones. Afecta a diez muestras de los ejes. Conserva los originales. Después ajusta el suavizado entre 0,75 y 1,20 m según la forma del terreno y limita la influencia del talud sobre el camino. El juego utiliza una rejilla de contacto de 1 m.
 
-En cuatro tramos de Abedules, Camino del Sarrau y Barranco, la línea discurría en parte sobre el talud. Se han [movido lateralmente 20 vértices](herramientas/plataformas.py) entre 0,75 y 4,50 m, manteniendo las conexiones. Se ha comprobado el resultado con secciones transversales de cuatro metros, ortofotos y puntos de suelo. En Abedules el percentil 95 de la inclinación transversal en la zona estudiada pasa de 37,82° a 5,75° según el LiDAR.
+En cuatro tramos de Abedules, Camino del Sarrau y Barranco, la línea discurría en parte sobre el talud. Se han [movido lateralmente 20 vértices](herramientas/plataformas.py) entre 0,75 y 4,50 m, manteniendo las conexiones. Se ha comprobado el resultado con secciones transversales de cuatro metros, ortofotos y puntos de suelo. En Abedules el percentil 95 de la inclinación transversal en la zona estudiada pasa de 37,85° a 5,77° según los 274 cortes con apoyo LiDAR.
+
+También se revisó la llegada de [Nou Fons a Castanesa](https://www.nevasport.com/noticias/art/61688/La-estacion-de-esqui-de-Cerler-inaugura-su-nuevo-telesilla-Castanesa/). En el metro 2.027 la [ortofoto del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:25831&BBOX=303477,4713863,303505,4713891&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg) muestra un objeto en la explanada. Entre los 49 puntos de clase suelo hay 37 bajos y otros 12 más altos, con un hueco de 1,43 m entre los grupos. Para evitar que dos superficies separadas inclinen el plano, el [control LiDAR](herramientas/control_laderas.py) separa las cotas altas si al menos dos tercios de las muestras se concentran en los primeros 50 cm y hay un hueco de 1 m o más. Se mantienen los requisitos de apoyo en ambos ejes. Este cálculo usa solo la nube de puntos y conserva intactos los originales.
 
 Para estimar los [dos bordes](datos/margenes.json) se han usado 46 áreas de pista, el arbolado y las plataformas estudiadas en 138 ejes y ramales. Hay tramos de anchura estimada. El juego coloca 3.132 postes finos rematados por un disco del color de la pista. Los 585 hitos con texto llevan una cuenta descendente propia del juego. En Cibollés, clasificado como itinerario, se usa amarillo. Las posiciones de las señales, redes y equipos de nieve son reconstrucciones. No sirven para orientarse en la estación real.
 
@@ -161,6 +163,7 @@ Las siguientes pruebas leen los originales y comprueban que los resultados guard
 
 ```sh
 python pruebas/perfiles_catalogo.py --mdt "$mdt"
+python pruebas/control_lidar.py --tramos Tramos.csv
 python pruebas/plataformas.py --mdt "$mdt" --laz "$vuelo" "$hojas"
 python herramientas/control_laderas.py --laz "$vuelo" "$hojas" --comprobar
 npm run test:pistas

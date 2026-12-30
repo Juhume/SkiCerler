@@ -65,17 +65,43 @@ def detectar(fichero, centros, grupos):
         return cab.point_count
 
 
+def base_continua(p):
+    """Separar dos capas de retornos de clase 2 en una explanada.
+
+    En el acceso a Castanesa hay objetos altos clasificados como suelo.
+    Con un grupo de puntos tan compacto y desplazado hacia un lado, el
+    primer ajuste por mínimos cuadrados inclina todo el plano y la poda
+    por residuo deja de distinguirlos. Comprobar la separación en cota
+    antes de ajustar, sin consultar el juego ni el modelo del terreno.
+    """
+    if len(p) < 12:
+        return p
+    z = p[:, 2]
+    suelo = z.min()
+    if z.max() - suelo < 1:
+        return p
+    bajos = z <= suelo + 0.5
+    # Exigir al menos dos tercios de las muestras en una banda de 50 cm
+    # y un hueco vertical sin retornos de al menos un metro. Las laderas
+    # continuas y los dos niveles con apoyo similar se evalúan completos.
+    if 3 * np.count_nonzero(bajos) < 2 * len(z) or z[~bajos].min() - z[bajos].max() < 1:
+        return p
+    return p[bajos]
+
+
 def plano(partes):
     """Plano local robusto, sólo con apoyo a ambos lados de los dos ejes."""
     if not partes:
         return None, 0
-    p = np.unique(np.concatenate(partes), axis=0)
+    p = base_continua(np.unique(np.concatenate(partes), axis=0))
     for i in range(2):
         x, y, z = p.T
         if (len(p) < 12 or min(x.max(), y.max(), -x.min(), -y.min()) < 0.4):
             return None, len(p)
         A = np.column_stack([x, y, np.ones_like(x)])
-        coef = np.linalg.lstsq(A, z, rcond=None)[0]
+        coef, _, rango, _ = np.linalg.lstsq(A, z, rcond=None)
+        if rango < 3:
+            return None, len(p)
         res = z - A @ coef
         if i == 0:
             med = np.median(res)
