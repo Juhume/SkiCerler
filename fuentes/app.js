@@ -1922,9 +1922,11 @@ async function start() {
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
   // El reto sólo cambia la salida de esta visita. Se guarda como cualquier
-  // elección si después se toca una preferencia.
+  // elección si después se toca una preferencia. Las puertas se leen desde
+  // atrás: en primera persona sólo se ven los esquís y, en el móvil, ni eso.
   const challenge = challengeFrom(location);
-  if (challenge) Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false });
+  if (challenge)
+    Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false, chase: true });
   const first = (circuitById(options.track) || DEFAULT).id;
   const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
   const pending = script.dataset.src
