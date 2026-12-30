@@ -23,3 +23,7 @@
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
 - El aviso del ordenador (`#bootDesk`) sale una vez por navegador (`cerler.v1.ordenador`). Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.
+- `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
+- La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
+- `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
+- En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.

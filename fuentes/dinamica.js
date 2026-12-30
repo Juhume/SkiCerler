@@ -2,8 +2,9 @@ import { clamp, mix, smooth, wrap } from './dem.js';
 import { bodyState, moveBody, takeOff, touchDown } from './cuerpo.js';
 
 export const STEP = 1 / 120;
+// Masa del esquiador con su equipo, en kg. golpes.js la usa en los choques.
+export const MASS = 82;
 const G = 9.81,
-  MASS = 82,
   CONTACT = 0.73;
 const damp = (a, b, rate) => mix(a, b, 1 - Math.exp(-rate * STEP));
 const limit = (x, r) => clamp(x, -r, r);

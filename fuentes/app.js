@@ -447,6 +447,7 @@ class App {
     this.resort = this.render.resort = new Resort(this.render, this.dem, this.data, pines);
     this.resort.kit = this.kit;
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
+    this.sports.audio = this.audio;
     this.sports.player.equip(this.kit);
     this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
@@ -1347,6 +1348,12 @@ class App {
         if (!space.free(skier.x, skier.z, skier.height)) return 'fixed';
         if (this.company && (party.nearPlayer() || arrivals.touch(skier))) return 'person';
       };
+    } else {
+      // En contrarreloj solo chocan las estructuras fijas, iguales en todos
+      // los navegadores. Ni los árboles estimados ni la gente.
+      const skier = this.run;
+      const space = (this.walkways ??= new Walkways(this.resort));
+      skier.collision = () => (space.fixed(skier.x, skier.z, skier.height) ? null : 'fixed');
     }
     $('#ride').classList.toggle('freeSki', this.freeSki);
     if (open) this.mountain.begin();
@@ -1390,6 +1397,14 @@ class App {
     const s = this.run;
     if (type === 'branch') return this.day.branch(info);
     if (type === 'valley') return this.mountain.reached(info);
+    if (type === 'touch') {
+      // Un golpe en la puerta se nota en el mando. Varios contactos de la
+      // misma pasada cuentan como uno.
+      if (info.approach < 1.5 || s.clock - (this.touchedAt ?? -1) < 0.15) return;
+      this.touchedAt = s.clock;
+      this.input.pulse(Math.round(clamp(6 + 2.2 * info.approach, 8, 36)));
+      return;
+    }
     if (type === 'gate') {
       this.audio.hit(type, info.ok);
       this.passGate(info.g.i, info.ok);
@@ -1421,6 +1436,9 @@ class App {
           'bad',
           1.57
         );
+      } else if (s.obstacle) {
+        this.input.buzz(0.48, true);
+        this.feedback('Obstáculo · Vuelta a pista  +3 s', 'bad', 1.57);
       } else this.feedback(s.freeSki ? 'De nuevo en la pista' : 'Vuelta a pista  +3 s', 'bad', 1.33);
     }
     if (type === 'pole') this.audio.hit(type, true);

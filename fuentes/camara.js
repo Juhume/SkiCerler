@@ -1,6 +1,7 @@
 import { bootLift } from './cuerpo.js';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { clamp, mix, smooth, wrap } from './dem.js';
+import { gateJolt } from './palos.js';
 
 export const SPOTS = [
   { name: 'Toda la estación', x: -560, z: 170, eye: [-4150, 4860, -5510], offset: 20 },
@@ -122,13 +123,15 @@ export class Rig {
     const hit = s.airborne ? 0 : clamp(s.impact || 0, 0, 1.3);
     this.jolt = Math.max(hit > this.lastHit + 0.04 ? hit : 0, this.jolt * Math.exp(-4.6 * dt));
     this.lastHit = hit;
-    if (this.jolt < 0.02) return null;
+    // Un golpe contra una puerta se suma al de la recepción.
+    const gate = gateJolt(s, chase);
+    if (this.jolt < 0.02) return gate;
     const force = (chase ? 0.0135 : 0.0084) * this.jolt ** 1.5;
     const t = s.clock || 0;
     return {
-      pitch: force * (Math.sin(t * 57.3) + 0.6 * Math.sin(t * 91.7 + 1.3)),
-      yaw: force * 0.62 * (Math.sin(t * 49.1 + 2.1) + 0.5 * Math.sin(t * 83.9)),
-      roll: force * 0.9 * Math.sin(t * 41.7 + 0.7),
+      pitch: force * (Math.sin(t * 57.3) + 0.6 * Math.sin(t * 91.7 + 1.3)) + (gate?.pitch ?? 0),
+      yaw: force * 0.62 * (Math.sin(t * 49.1 + 2.1) + 0.5 * Math.sin(t * 83.9)) + (gate?.yaw ?? 0),
+      roll: force * 0.9 * Math.sin(t * 41.7 + 0.7) + (gate?.roll ?? 0),
     };
   }
   resize(w, h) {

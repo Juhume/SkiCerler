@@ -71,15 +71,7 @@ export class Walkways {
     }
   }
   free(x, z, above = 0) {
-    if (Math.abs(x) > 3999 || Math.abs(z) > 3249) return false;
-    for (const b of this.blocks.get(tile(x, z)) || []) {
-      if (above > b.top) continue;
-      const u = x - b.x,
-        v = z - b.z;
-      if (u * u + v * v > b.r * b.r) continue;
-      const h = b.shape;
-      if (!h || (Math.abs(u * h.c + v * h.s) < h.a && Math.abs(v * h.c - u * h.s) < h.b)) return false;
-    }
+    if (!this.built(x, z, above)) return false;
     const { points: p, count: n } = this.world.forest;
     const first = tile(x - 1, z - 1),
       last = tile(x + 1, z + 1);
@@ -96,6 +88,23 @@ export class Walkways {
         }
       }
     return clearOfBuildings(this.houses, x, z, 0.59);
+  }
+  // Solo lo construido: pilonas, estaciones, casetas, carteles, cañones,
+  // redes y edificios. Las copas de los árboles son estimadas y no cuentan.
+  fixed(x, z, above = 0) {
+    return this.built(x, z, above) && clearOfBuildings(this.houses, x, z, 0.59);
+  }
+  built(x, z, above) {
+    if (Math.abs(x) > 3999 || Math.abs(z) > 3249) return false;
+    for (const b of this.blocks.get(tile(x, z)) || []) {
+      if (above > b.top) continue;
+      const u = x - b.x,
+        v = z - b.z;
+      if (u * u + v * v > b.r * b.r) continue;
+      const h = b.shape;
+      if (!h || (Math.abs(u * h.c + v * h.s) < h.a && Math.abs(v * h.c - u * h.s) < h.b)) return false;
+    }
+    return true;
   }
   floor(x, z) {
     const dem = this.dem;

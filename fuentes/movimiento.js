@@ -89,6 +89,7 @@ export class RideMotion {
     out.next = s.next;
     out.snow = s.snow;
     out.condition = s.condition;
+    out.hits = s.hits;
     const f = s.flight;
     if (f) {
       if (s.airborne || t < f.until) {

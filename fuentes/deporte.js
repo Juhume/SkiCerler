@@ -5,6 +5,7 @@ import { Plume } from './rociada.js';
 import { clamp } from './dem.js';
 import { lightSkier, lightSnow } from './sombras.js';
 import { GateWind } from './lonas.js';
+import { GateHits } from './palos.js';
 
 export class Sports {
   constructor(render, overlay, course, rig) {
@@ -56,6 +57,7 @@ export class Sports {
     this.shadows = markerShadows(course, render.lighting);
     render.gateWind =
       render.gpu && this.gates.panels.length ? new GateWind(this.gates, this.shadows, course.snow) : null;
+    this.struck = new GateHits(this.gates, this.shadows, course, !!render.gpu);
     this.tracks = new Tracks(course.snow);
     this.tracks.lighting = render.lighting;
     if (render.gpu) {
@@ -69,6 +71,7 @@ export class Sports {
   }
   reset() {
     this.tracks.clear();
+    this.struck?.reset();
     this.captured = false;
     if (this.spray) this.spray.reset(this.course.snow, this.course.def.id);
     else this.spray = new SnowSpray(this.course.snow, this.rendering.gpu, this.course.def.id);
@@ -87,6 +90,37 @@ export class Sports {
     if (this.plume?.active) this.plume.step(run, dt, tails, tips);
     else this.spray.step(run, dt, tails);
   }
+  // Nieve que levanta un palo de puerta, con el mismo emisor que dust().
+  puff(x, z, dx, dz, force, seed) {
+    if (this.plume?.active) this.plume.spurt(x, z, dx, dz, force, seed);
+    else this.spray.spurt(x, z, dx, dz, force, seed);
+  }
+  // Banderas golpeadas: se dibujan a partir de la lista de golpes y del
+  // reloj de quien baja. Suenan y levantan nieve solo al avanzar. Sin
+  // lista de golpes también se llama: así vuelven a su sitio las de antes.
+  gateHits(run, dt) {
+    if (run.freeSki || !this.struck) return;
+    const cam = this.rig.cam;
+    for (const e of this.struck.update(run, cam, dt)) {
+      const dx = e.x - cam.position.x,
+        dz = e.z - cam.position.z;
+      const far = Math.hypot(dx, e.y - cam.position.y, dz);
+      // Panorámica según el lado de la cámara en que suena.
+      const right = cam.matrixWorld.elements;
+      const pan = clamp((dx * right[0] + dz * right[2]) / Math.max(1, far), -0.9, 0.9);
+      const gain = 1 / (1 + 0.12 * far * far);
+      if (e.kind === 'golpe') {
+        const h = e.hit;
+        this.audio?.gate(h, pan, gain);
+        // Un golpe bajo y fuerte hace saltar la nieve junto al muelle.
+        if (h.h < 0.7 && h.approach > 5)
+          this.puff(e.x, e.z, 0, 0, clamp(h.approach / 22, 0.15, 0.5), (h.tick * 17 + h.key) | 0);
+      } else {
+        this.audio?.slap(e.speed, pan, gain);
+        this.puff(e.x, e.z, e.dx, e.dz, clamp(e.speed / 7, 0.25, 1), e.seed);
+      }
+    }
+  }
   clear() {
     if (!this.live) return;
     this.sign.hidden = true;
@@ -100,6 +134,7 @@ export class Sports {
     this.gates.mesh.visible = this.shadows.mesh.visible = !run.freeSki;
     if (this.rendering.gateWind) this.rendering.gateWind.focus = run;
     this.player.photograph = photo;
+    this.gateHits(run, photo ? 0 : dt);
     this.player.compact = !!(chase && !photo && this.rendering.slow === 2 && !this.rendering.gpu);
     if (this.rendering.api) this.player.exposure = this.rendering.api.visibility(run.x, run.z);
     const gpu = !!this.rendering.gpu;

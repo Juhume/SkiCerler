@@ -109,4 +109,32 @@ export class SnowSpray {
     }
     this.wasGrounded = !s.airborne;
   }
+  // Nieve que levanta un palo de puerta al dar contra la pista. Copos de la
+  // espátula para que también se vean desde los ojos.
+  spurt(x, z, dx, dz, force, seed) {
+    const roll = seeded(seed);
+    const n = Math.min(
+      this.capacity - this.flakes.length,
+      Math.round((this.capacity > 100 ? 16 : 6) * force)
+    );
+    for (let i = 0; i < n; i++) {
+      const along = roll() ** 0.7;
+      const a = this.free.pop() || {};
+      a.x = x + dx * along;
+      a.z = z + dz * along;
+      a.y = this.snow.height(a.x, a.z) + 0.03;
+      const angle = 2 * Math.PI * roll(),
+        v = (0.2 + 0.8 * roll()) * force;
+      a.vx = Math.cos(angle) * v;
+      a.vz = Math.sin(angle) * v;
+      a.vy = (0.7 + 1.4 * roll()) * force;
+      a.age = 0;
+      a.duration = 0.22 + 0.3 * roll();
+      a.cloud = roll() < 0.4;
+      a.radius = a.cloud ? 0.05 + 0.08 * roll() : 0.006 + 0.014 * roll();
+      a.tip = true;
+      this.flakes.push(a);
+      this.hasTips = true;
+    }
+  }
 }
