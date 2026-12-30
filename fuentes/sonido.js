@@ -1,32 +1,18 @@
 import { clamp, smooth } from './dem.js';
 import { snowTextureSampler } from './huellas.js';
-
-const cell = (x) => Math.floor(x / 32);
-const key = (i, j) => i + j * 4096;
+import { Nearby } from './cercania.js';
 
 // Las lonas de las puertas sólo existen en contrarreloj. En las dos
 // modalidades cuentan las balizas y los carteles situados junto a la nieve.
 function passSources(s, trails) {
-  const points = new Map();
-  // Registrar cada poste en todas las celdas que alcanza su sonido. Así
-  // basta una consulta por cuadro, incluso en los bordes de la cuadrícula.
-  const add = ({ x, z }, r, gain) => {
-    const point = { x, z, r, gain };
-    for (let j = cell(z - r); j <= cell(z + r); j++)
-      for (let i = cell(x - r); i <= cell(x + r); i++) {
-        const k = key(i, j);
-        let list = points.get(k);
-        if (!list) points.set(k, (list = []));
-        list.push(point);
-      }
-  };
+  const points = new Nearby(32);
+  const add = (p, r, gain) => points.add({ x: p.x, z: p.z, r, gain }, r);
   if (!s.freeSki)
     for (const g of s.course.gates) {
       for (const side of [-1, 1]) add(s.course.at(g.d, g.offset + side * (g.r + 0.5)), 5.2, 1);
     }
   if (trails) {
     for (const p of trails.poles) add(p, 2.9, 0.45);
-    for (const p of trails.badges) add(p, 4.2, 0.65);
     for (const p of trails.boards) add(p, 6.7, 0.96);
     for (const p of trails.guns) add(p, 4.6, 0.68);
     for (const net of trails.nets) for (const p of net) add(p, 5.6, 0.54);
@@ -306,8 +292,8 @@ export class MountainAudio {
     // al acelerar. En una red continua los tramos no suman volumen.
     let left = 0,
       right = 0;
-    const candidates = s.speed > 4 && this.sources.get(key(cell(s.x), cell(s.z)));
-    if (candidates) {
+    const candidates = s.speed > 4 ? this.sources.at(s.x, s.z) : null;
+    if (candidates?.length) {
       const cs = Math.cos(s.yaw),
         sn = Math.sin(s.yaw);
       const lift = Math.max(0, s.height - 0.65);

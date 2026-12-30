@@ -1,46 +1,40 @@
-import { Course } from './pista.js';
-import { CIRCUITS } from './circuitos.js';
-import { edgeAt } from './lindes.js';
-import { colors, junctions, turns } from './rotulos.js';
-import { Model, seeded, carbon, steel, wood, stripe, iron, ember, ice } from './mallas.js';
+import plan from '../datos/balizas.json' with { type: 'json' };
+import fichas from '../datos/catalogo.json' with { type: 'json' };
+import { levels, panelKey } from './rotulos.js';
+import { Model, carbon, steel, iron, ember, ice } from './mallas.js';
 
-const darkWood = 0x663b22,
-  warn = 0xf6bd28;
+const warn = 0xf6bd28;
 
+// Soporte galvanizado y fundas acolchadas, separados de las balizas.
+// Las placas van por delante de los postes. Al rodearlas se ven los
+// travesaños, las abrazaderas traseras y el canto plegado de la chapa.
+const lower = 1.405,
+  upper = 1.848;
 function direction(pair, near) {
   const m = new Model();
-  const w = 4.36;
+  const top = (pair ? upper : lower) + 0.245;
   for (const s of [-1, 1]) {
     const x = s * 1.52;
-    m.box(x, 1.486, -0.092, 0.186, 4.59, 0.189, darkWood);
-    m.bar([x, -0.55, -0.092], [x, 1.42, -0.092], 0.204, ember, near ? 10 : 5, 0.193);
+    m.box(x, (top - 1.1) * 0.5, -0.092, 0.077, top + 1.1, 0.086, steel);
+    m.bar([x, -1.16, -0.092], [x, 1.116, -0.092], 0.185, ember, near ? 12 : 6, 0.175);
     if (near) {
-      for (const y of [0.23, 1.13]) m.bar([x, y, -0.092], [x, y + 0.033, -0.092], 0.207, 0xa33819, 10);
-      m.bar([x, 1.377, -0.092], [x, 1.437, -0.092], 0.209, stripe, 10);
-      m.box(x, 3.8, -0.092, 0.224, 0.069, 0.203, ice, 1, 0.95);
+      m.bar([x, 1.116, -0.092], [x, 1.15, -0.092], 0.175, ember, 12, 0.134);
+      m.box(x, top, -0.092, 0.09, 0.025, 0.092, iron);
+      for (const y of [0.19, 1.02])
+        m.bar([x, y, -0.092], [x, y + 0.016, -0.092], 0.189, 0xb63a18, 12, 0.188);
     }
   }
-  for (const h of pair ? [3.16, 2.14] : [2.62]) {
-    m.box(0, h, 0, w, 0.936, 0.159, wood);
-    m.box(0, h - 0.426, 0.081, w, 0.071, 0.043, darkWood);
-    m.box(0, h + 0.474, 0, w + 0.07, 0.096, 0.224, darkWood, 1, 0.96);
+  for (const h of pair ? [upper, lower] : [lower]) {
+    m.box(0, h, 0, 3.184, 0.434, 0.037, steel);
     if (near) {
+      for (const y of [h - 0.205, h + 0.205]) m.box(0, y, -0.027, 3.184, 0.027, 0.047, iron);
       for (const s of [-1, 1]) {
-        m.box(s * 2.087, h, 0.092, 0.146, 0.845, 0.035, darkWood);
-        for (const k of [-0.24, 0.24])
-          m.bar([s * 2.083, h + k, 0.076], [s * 2.083, h + k, 0.124], 0.029, steel, 8);
+        m.box(s * 1.52, h, -0.143, 0.14, 0.046, 0.025, iron);
+        for (const y of [h - 0.171, h + 0.171])
+          m.bar([s * 1.555, y, 0.016], [s * 1.555, y, 0.038], 0.015, steel, 8);
       }
-      m.box(0, h + 0.537, -0.016, w - 0.11, 0.068, 0.196, ice);
     }
   }
-  return m;
-}
-function stake(color, near) {
-  const m = new Model();
-  m.bar([0, -0.41, 0], [0, 2.322, 0], 0.053, carbon, near ? 8 : 4);
-  m.bar([0, 1.3, 0], [0, 1.84, 0], 0.056, color, 6);
-  m.bar([0, 1.568, 0], [0, 1.673, 0], 0.061, ice, 5);
-  m.bar([0, 2.177, -0.05], [0, 2.177, 0.066], 0.387, color, near ? 24 : 11);
   return m;
 }
 function perimeter() {
@@ -65,12 +59,36 @@ export function lance() {
   m.box(0, 1.62, 0.35, 0.3, 0.36, 0.19, ice);
   return m;
 }
-function edgePole(color, right) {
+const centro = 2.035;
+const frente = 0.057;
+
+// Tubo vertical de fibra, con el disco montado delante del extremo. La cara
+// se orienta hacia el esquiador que llega y permanece fija al rodearla.
+export function edgePole(color, lod) {
   const m = new Model();
-  m.bar([0, -0.478, 0], [0, 2.104, 0], 0.03, color, 5, 0.021);
-  if (right) m.bar([0, 1.667, 0], [0, 2.105, 0], 0.025, stripe, 5);
-  m.bar([0, 1.49, 0], [0, 1.641, 0], 0.026, ice, 5);
-  m.bar([0, 2.073, 0], [0, 2.117, 0], 0.026, carbon, 5);
+  const fine = lod === 0;
+  const n = fine ? 40 : lod === 1 ? 18 : 10;
+  m.bar([0, -0.42, 0], [0, centro + 0.09, 0], 0.032, color, fine ? 10 : 5, 0.028, fine);
+  m.bar([0, centro, 0.035], [0, centro, frente], 0.222, color, n);
+  if (lod < 2) {
+    // Filete reflectante, separado del canto para que el color se recorte
+    // también sobre nieve blanca. No precisa una textura por cada poste.
+    const start = m.v.length / 7;
+    for (let i = 0; i < n; i++) {
+      const t = (Math.PI * 2 * i) / n;
+      for (const r of [0.193, 0.206]) m.pt(r * Math.cos(t), centro + r * Math.sin(t), frente + 0.0015, ice);
+      const a = start + 2 * i,
+        b = start + 2 * ((i + 1) % n);
+      m.quad(a, a + 1, b + 1, b);
+    }
+  }
+  if (fine) {
+    for (const h of [centro - 0.085, centro + 0.058]) {
+      m.bar([0, h - 0.012, 0], [0, h + 0.012, 0], 0.036, steel, 8);
+      m.box(0, h, 0.026, 0.103, 0.023, 0.017, iron);
+    }
+    m.bar([0, -0.165, 0], [0, 0.068, 0], 0.037, color, 8, 0.033);
+  }
   return m;
 }
 
@@ -119,100 +137,6 @@ export function fan(near) {
   return m;
 }
 
-// Distancias en planta. Las posiciones son escenográficas y están separadas
-// de la trazada, de los palos de carrera y de los accesos del telesilla.
-const setup = {
-  ampriu: {
-    boards: [
-      [13.8, 10.5],
-      [136, -14.5],
-    ],
-    net: [
-      [34, 99, 1],
-      [176, 224, 1],
-    ],
-    guns: [
-      [67, -14],
-      [152, 17],
-    ],
-  },
-  labert: {
-    boards: [
-      [22, 9.3],
-      [566, 15.8],
-      [1110, -15.9],
-      [1482, 15.9],
-    ],
-    net: [
-      [78, 167, -1],
-      [413, 518, 1],
-      [870, 976, -1],
-      [1330, 1438, 1],
-      [1640, 1714, 1],
-    ],
-    guns: [
-      [111, 19],
-      [358, -18],
-      [632, 19],
-      [826, 17],
-      [1001, 18.5],
-      [1247, -18],
-      [1583, 18],
-    ],
-  },
-  cogulla: {
-    boards: [
-      [21, -9],
-      [337, 15.6],
-      [690, 16.3],
-      [1151, -16.3],
-    ],
-    net: [
-      [48, 127, -1],
-      [219, 342, 1],
-      [509, 609, -1],
-      [800, 922, 1],
-      [1088, 1170, -1],
-      [1199, 1277, 1],
-    ],
-    guns: [
-      [52, 17],
-      [182, -18],
-      [380, 17],
-      [602, -18],
-      [733, 18],
-      [919, 18],
-      [1132, -18],
-      [1235, 19],
-    ],
-  },
-  marmotas: {
-    boards: [
-      [20, -9.6],
-      [455, 16],
-      [782, -15.4],
-      [1165, 16],
-    ],
-    net: [
-      [42, 128, 1],
-      [241, 349, -1],
-      [479, 594, 1],
-      [760, 909, -1],
-      [1126, 1202, 1],
-    ],
-    guns: [
-      [94, -16],
-      [327, 18],
-      [558, -18],
-      [782, 17],
-      [1023, -17],
-    ],
-  },
-};
-const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-const toward = (a, b) => Math.atan2(b.x - a.x, a.z - b.z);
-const position = (c, d, off) => ({ ...c.at(d, off), off });
-
 // Un mismo poste puede cerrar un tramo de red y abrir el siguiente. Se
 // consulta su apoyo incluso si es el extremo que queda fuera de cámara.
 function drop(w, p) {
@@ -235,100 +159,58 @@ function beyond(s, p, range) {
 }
 
 export class TrailSigns {
-  constructor(data) {
-    const approx = { height: () => 0 };
-    this.routes = CIRCUITS.map((def) => new Course(data.paths, approx, def));
-    this.boards = [];
-    this.badges = [];
-    this.nets = [];
-    this.guns = [];
+  constructor() {
+    // Cada escena conserva su propia caché de cotas, también si se reinicia
+    // con otra superficie o se abre el juego desde el archivo local.
+    this.boards = plan.boards.map(([x, z, yaw, sector, name, , turn]) => ({
+      x: x / 100,
+      z: z / 100,
+      yaw: yaw / 1000,
+      key: panelKey(name, turn),
+      pair: !!sector,
+    }));
+    this.guns = plan.guns.map(([x, z, yaw, fan]) => ({
+      x: x / 100,
+      z: z / 100,
+      yaw: yaw / 1000,
+      lance: !fan,
+    }));
+    this.nets = plan.nets.map((points) => {
+      const parts = [];
+      for (let i = 0; i < points.length; i += 2) {
+        const x = points[i] / 100,
+          z = points[i + 1] / 100;
+        const a = parts.at(-1);
+        if (a) {
+          a.span = Math.hypot(x - a.x, z - a.z);
+          a.spanYaw = Math.atan2(x - a.x, a.z - z);
+        }
+        parts.push({ x, z });
+      }
+      return parts;
+    });
+    this.netSections = this.nets.map(section);
     this.poles = [];
     this.poleSections = [];
-    for (const c of this.routes) {
-      const code = c.def.slug;
-      const { boards, net, guns } = setup[code];
-      for (const [d, off] of boards) {
-        const p = position(c, d, off);
-        const key = d === boards[0][0] && turns[code] ? code + '-turn' : code;
-        this.boards.push({ ...p, yaw: toward(c.at(Math.max(0, d - 35)), p), key, pair: true });
+    const colors = new Map(fichas.map((p) => [p.key, p.level]));
+    for (const [id, key, values] of plan.poles) {
+      const first = this.poles.length;
+      const color = parseInt(levels[colors.get(key) ?? key].slice(1), 16);
+      for (let i = 0; i < values.length; i += 6) {
+        this.poles.push({
+          id,
+          key,
+          color,
+          x: values[i] / 100,
+          z: values[i + 1] / 100,
+          yaw: values[i + 2] / 1000,
+          d: values[i + 3] / 10,
+          off: values[i + 4] / 100,
+          number: values[i + 5],
+        });
       }
-      for (const [a, b, s] of net) {
-        const n = Math.ceil((b - a) / 4.3);
-        const parts = Array.from({ length: n + 1 }, (_, i) =>
-          position(c, a + ((b - a) * i) / n, s * (code === 'ampriu' ? 16.9 : 19.1))
-        );
-        for (let i = 0; i < n; i++) {
-          const a = parts[i],
-            b = parts[i + 1];
-          a.span = Math.hypot(b.x - a.x, b.z - a.z);
-          a.spanYaw = toward(a, b);
-        }
-        this.nets.push(parts);
-      }
-      for (const [d, off] of guns) {
-        const p = position(c, d, off);
-        p.yaw += off > 0 ? -1.17 : 1.17;
-        // La posición de los equipos de innivación es orientativa.
-        // Predominan las lanzas, en particular en la ladera de Cogulla.
-        p.lance = !(
-          (code === 'ampriu' && d === 67) ||
-          (code === 'labert' && [111, 826, 1001, 1583].includes(d))
-        );
-        this.guns.push(p);
-      }
-      const marks = Math.min(12, Math.ceil(c.length / 129));
-      for (let i = 0; i < marks; i++) {
-        const d = ((i + 0.661) * c.length) / marks;
-        const sign = i % 2 === 0 ? 1 : -1;
-        const p = position(c, d, sign * (code === 'ampriu' ? 14.8 : edgeAt(c.def.id, d, sign) + 0.49));
-        p.yaw += sign * 0.348;
-        const gap = Math.min(...[...this.guns, ...this.boards].map((a) => sq(a, p)));
-        if (gap > 13)
-          this.badges.push({ ...p, key: code + (marks - i), color: parseInt(colors[code].slice(1), 16) });
-      }
-    }
-    // Ramales externos al circuito, legibles también a pie en Explorar.
-    for (const name of junctions) {
-      const p = data.paths.find((p) => p.name === name && !p.lift && p.level);
-      if (!p) continue;
-      const [x, z] = p.line[0];
-      const q = p.line.find(([u, v]) => Math.hypot(u - x, v - z) > 23);
-      if (!q) continue;
-      const yaw = Math.atan2(q[0] - x, z - q[1]);
-      const b = {
-        x: x + 23 * Math.sin(yaw) - 9 * Math.cos(yaw),
-        z: z - 23 * Math.cos(yaw) - 9 * Math.sin(yaw),
-        yaw: yaw - 0.32,
-        key: 'run' + name,
-        pair: false,
-      };
-      if (this.routes.some((c) => c.nodes.some((p) => sq(p, b) < 24 * 24))) continue;
-      if (this.boards.some((p) => sq(p, b) < 11 * 11)) continue;
-      if (data.resort.lifts.some((l) => l.nodes.some(([px, pz]) => sq({ x: px, z: pz }, b) < 10 * 10)))
-        continue;
-      this.boards.push(b);
-    }
-    this.netSections = this.nets.map(section);
-    const blocked = [...this.boards, ...this.badges, ...this.guns, ...this.nets.flat()];
-    const fixed = data.resort.lifts.flatMap((l) => l.nodes.map(([x, z]) => ({ x, z })));
-    for (const c of this.routes) {
-      const rand = seeded(c.def.id);
-      const start = this.poles.length;
-      // Alternar los márgenes evita crear falsas puertas. Mantener el
-      // hueco en cruces, redes y remontes aunque falte alguna baliza.
-      let side = rand() < 0.5 ? -1 : 1;
-      for (let d = 9 + rand() * 4; d < c.length - 3; d += 10.5 + rand() * 4.5, side = -side) {
-        const p = position(c, d, side * (edgeAt(c.def.id, d, side) - 0.28 + rand() * 0.94));
-        if (blocked.some((a) => sq(p, a) < 22) || fixed.some((a) => sq(p, a) < 64)) continue;
-        if (this.routes.some((r) => r !== c && r.nodes.some((a) => sq(p, a) < 196))) continue;
-        p.scale = 0.87 + rand() * 0.19;
-        if (c.ideal.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < 6.3 ** 2)) continue;
-        if (c.gates.some((g) => sq(g, p) < (g.r + 2.5) ** 2)) continue;
-        p.color = parseInt(colors[c.def.slug].slice(1), 16);
-        this.poles.push(p);
-      }
-      for (let i = start; i < this.poles.length; i += 16)
-        this.poleSections.push(section(this.poles.slice(i, i + 16)));
+      for (let i = first; i < this.poles.length; i += 8)
+        this.poleSections.push(section(this.poles.slice(i, i + 8)));
     }
   }
 
@@ -358,39 +240,11 @@ export class TrailSigns {
         d
       );
       if (d < range * 0.64) {
-        const u = x - 0.136 * Math.sin(yaw),
-          v = z + 0.136 * Math.cos(yaw);
-        cards.add(p.key, u, y + (pair ? 3.16 : 2.62), v, yaw, 4.034, 0.786);
-        if (pair) cards.add(p.key + '-sector', u, y + 2.142, v, yaw, 4.034, 0.783);
+        const u = x - 0.029 * Math.sin(yaw),
+          v = z + 0.029 * Math.cos(yaw);
+        cards.add(p.key, u, y + (pair ? upper : lower), v, yaw, 3.156, 0.414);
+        if (pair) cards.add(p.key + '-sector', u, y + lower, v, yaw, 3.156, 0.414);
       }
-      stats.signs++;
-    }
-    for (const p of this.badges) {
-      const d = dist(p, 3);
-      if (d < 0 || d > shortRange) continue;
-      const y = drop(w, p);
-      g.use('disco' + p.color + (d < fine), () => stake(p.color, d < fine)).add(
-        p.x,
-        y,
-        p.z,
-        p.yaw,
-        1,
-        1,
-        1,
-        0,
-        1,
-        d
-      );
-      if (d < fine * 1.25)
-        cards.add(
-          p.key,
-          p.x - 0.081 * Math.sin(p.yaw),
-          y + 2.177,
-          p.z + 0.081 * Math.cos(p.yaw),
-          p.yaw,
-          0.795,
-          0.795
-        );
       stats.signs++;
     }
     stats.edgePoles = stats.lances = stats.snowmakers3d = 0;
@@ -400,20 +254,36 @@ export class TrailSigns {
       for (const p of s.points) {
         const d = dist(p, 2);
         if (d < 0 || d > poleRange) continue;
-        const right = p.off > 0;
-        g.use('baliza' + p.color + right, () => edgePole(p.color, right), 12).add(
+        const lod = d < (cpu ? 12 : 29) ? 0 : d < (cpu ? 35 : 72) ? 1 : 2;
+        const y = drop(w, p);
+        g.use('baliza' + p.color + '-' + lod, () => edgePole(p.color, lod), 12).add(
           p.x,
-          drop(w, p),
+          y,
           p.z,
           p.yaw,
           1,
-          p.scale,
+          1,
           1,
           0,
           1,
           d
         );
+        if (p.number && d < (cpu ? 33 : 56)) {
+          const u = p.x - (frente + 0.006) * Math.sin(p.yaw);
+          const v = p.z + (frente + 0.006) * Math.cos(p.yaw);
+          cards.add(
+            (p.color === 0xffb918 ? 'natural-' : 'numero-') + p.number,
+            u,
+            y + centro + 0.026,
+            v,
+            p.yaw,
+            0.249,
+            0.191
+          );
+          cards.add('nombre-' + p.key, u, y + centro - 0.104, v, p.yaw, 0.272, 0.052);
+        }
         stats.edgePoles++;
+        stats.signs++;
       }
     }
     for (const p of this.guns) {

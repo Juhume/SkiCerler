@@ -60,15 +60,15 @@ function trailTexture(course, { x: originX, y: originZ, z: w, w: h }) {
   const size = 4 * w * h,
     rgba = new Uint8Array(2 * size);
   const err = new Float32Array(w * h);
-  stamp(course.line, originX, originZ, w, h, 44, rgba.subarray(0, size), err.fill(44 * 44), true);
-  stamp(course.ideal, originX, originZ, w, h, 10, rgba.subarray(size), err.fill(100), true);
+  stamp(course.line, originX, originZ, w, h, 44, rgba.subarray(0, size), err.fill(44 * 44), 'width');
+  stamp(course.ideal, originX, originZ, w, h, 10, rgba.subarray(size), err.fill(100), 'guide');
   const map = new DataArrayTexture(rgba, w, h, 2);
   map.minFilter = map.magFilter = LinearFilter;
   map.needsUpdate = true;
   return map;
 }
 
-export const palette = { novice: '#32d085', easy: '#398ff7', intermediate: '#ff5441', advanced: '#202836', itinerary:'#9b45a8' };
+export const palette = { novice: '#32d085', easy: '#398ff7', intermediate: '#ff5441', advanced: '#202836', itinerary:'#ffb918' };
 export function drawPaths(ctx, paths, size, lineSize) {
   ctx.clearRect(0, 0, size, size);
   const k = size / 8192;
@@ -395,9 +395,9 @@ export class WebScene {
     const tex = this.u.trail.value,
       data = tex.image.data;
     const err = this.routeError;
-    err.fill(24 * 24);
+    err.fill(27 * 27);
     data.fill(0);
-    for (const c of this.itinerary.values()) stamp(c.line, left, top, n, n, 24, data, err, true);
+    for (const c of this.itinerary.values()) stamp(c.line, left, top, n, n, 27, data, err, 'width');
     // Fuera de la ventana se ve la cobertura general de pistas de la estación.
     data.fill(0, 0, n * 4);
     data.fill(0, (n - 1) * n * 4);

@@ -510,7 +510,9 @@ class App {
       this.syncLayer();
       if (!document.hidden) this.play(false);
     } else if (action) this.action(action);
-    else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) this.mountain.show();
+    else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) {
+      this.mountain.show(undefined, location.search);
+    }
     requestAnimationFrame(this.nextFrame);
     window.cerler = this;
     window.cerlerProbe?.attach(this);

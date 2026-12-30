@@ -225,6 +225,18 @@ def mountain(page):
     )
     assert requested.count("terreno/jornada.bin") == 1
     check("a.mountain.stops.size===15 && !a.day.active && !a.run")
+    # Un atajo prepara una salida de Montaña libre. No inicia una bajada
+    # ni cambia la posición del jugador hasta que se confirma en el plano.
+    page.select_option("#openStop", "pista-quebrantahuesos")
+    assert "36,2° en 50 m" in page.locator("#atlasHint span").text_content()
+    click("#slopeToggle")
+    check("a.mountain.point.from===209 && !a.run && !a.mountain.active")
+    assert "Esquiar el tramo" in page.locator("#openGo").text_content()
+    click("#slopeToggle")
+    check("a.mountain.point.from===0")
+    page.select_option("#openStop", "pista-infantil")
+    assert page.locator("#slopeToggle").is_hidden()
+    page.select_option("#openStop", "pico")
     if page.evaluate("!!cerler.render.gpu"):
         # Cambiar de punto mientras se prepara la primera cámara debe cancelar
         # el trabajo antiguo sin modificar la salida, la sesión ni la nieve.

@@ -1,14 +1,58 @@
 import { clamp } from './dem.js';
 import { labels } from './plano.js';
-import { masCercana } from './catalogo.js';
+import { masCercana, puntoEnPista } from './catalogo.js';
 
 const palette = {
   novice: '#0a9762',
   easy: '#166fcf',
   intermediate: '#df4527',
   advanced: '#0e2033',
-  itinerary: '#8a388f',
+  itinerary: '#c88a06',
 };
+
+// Medir sobre la polilínea, sin unir los dos extremos por un atajo.
+// En la ampliación máxima cada dos metros ocupan un píxel del plano.
+function markPitch(c, trail, u, v, boxes, short, stroke, segment) {
+  const { peak, where, span = 50 } = segment ?? trail.profile;
+  const line = Array.from({ length: span + 1 }, (_, i) => puntoEnPista(trail, where + i));
+  const x = u(line[span / 2][0]), y = v(line[span / 2][1]);
+  stroke(line, '#102c43', short ? 16 : 13);
+  stroke(line, '#ffdb69', short ? 10 : 8, trail.status === 'ausente' ? [7, 5] : []);
+  c.setLineDash([]);
+  const label = segment
+    ? Math.round(where) + '–' + Math.round(where + span) + ' m'
+    : peak.toFixed(1).replace('.', ',') + '° en 50 m';
+  const font = short ? 26 : 19;
+  c.font = '720 ' + font + 'px Inter, sans-serif';
+  c.textBaseline = 'middle';
+  const w = c.measureText(label).width + 24, h = font + 17;
+  // Primero a un lado de la pala. En una horquilla, ampliar la búsqueda
+  // antes de ocupar el corredor o el rótulo de la salida.
+  for (const r of [36, 68, 105, 155, 210]) {
+    for (const dy of [0, -r, r]) for (const dx of [1, -1, 0]) {
+      if (!dx && !dy) continue;
+      const a = x + (dx ? dx * r - (dx < 0 ? w : 0) : -w / 2);
+      const b = y + dy - h / 2;
+      if (a < 10 || b < 10 || a + w > 790 || b + h > 640) continue;
+      if (boxes.some(([p,q,s,t]) => a+w+5 > p && a-5 < s && b+h+5 > q && b-5 < t)) continue;
+      boxes.push([a, b, a+w, b+h]);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(clamp(x, a+7, a+w-7), b+h/2);
+      c.lineWidth = 2.5;
+      c.strokeStyle = '#102c43';
+      c.stroke();
+      c.beginPath();
+      c.roundRect(a, b, w, h, 8);
+      c.fillStyle = '#ffdb69';
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#102c43';
+      c.fillText(label, a+12, b+h/2+1);
+      return {id: 'pista-'+trail.key, slope: true, left:a, top:b, width:w, height:h};
+    }
+  }
+}
 
 // Proyección isótropa del rectángulo 8 × 6,5 km, con el norte arriba.
 // Las etiquetas son pulsables y comparten la misma selección que el teclado.
@@ -153,13 +197,26 @@ export function atlas(canvas, view) {
       const size=short?28:21;
       c.font='700 '+size+'px Inter, sans-serif';
       const width=c.measureText(t.name).width+29, height=size+18;
-      const left=clamp(u(point.x)-width/2,10,790-width);
-      const top=clamp(v(point.z)+(v(ez)>v(point.z)?-height-26:26),10,640-height);
+      const [sx,sz]=t.line[0];
+      const left=clamp(u(sx)-width/2,10,790-width);
+      const top=clamp(v(sz)+(v(ez)>v(sz)?-height-26:26),10,640-height);
       if(focus) {
         // Etiquetas de contexto. Evitar la pista seleccionada, los controles
         // de zoom y la escala. El trazo sigue siendo la zona de selección.
         const boxes=[[left-8,top-8,left+width+8,top+height+8],[0,0,short?370:200,short?132:70],[720,0,w,70],[630,555,w,h]];
-        for(const [a,b] of point.trail.line) boxes.push([u(a)-14,v(b)-14,u(a)+14,v(b)+14]);
+        // Reservar el eje entre vértices también en rectas largas.
+        for (let i = 1; i < t.line.length; i++) {
+          const [a,b] = t.line[i-1], [x,z] = t.line[i];
+          const n = Math.max(1, Math.ceil(Math.hypot(u(x)-u(a), v(z)-v(b)) / 22));
+          for (let j = 0; j <= n; j++) {
+            const px = u(a + (x-a)*j/n), py = v(b + (z-b)*j/n);
+            boxes.push([px-14,py-14,px+14,py+14]);
+          }
+        }
+        if (t.profile?.peak != null) {
+          const label = markPitch(c, t, u, v, boxes, short, stroke, point.segment);
+          if (label) hit.push(label);
+        }
         const nearby=[...stops].map(([id,p])=>[network.stops[id],p.x,p.z,id]);
         for (const other of view.trails) {
           if (other===t) continue;
@@ -225,6 +282,10 @@ export function atlas(canvas, view) {
     const tag = hit.findLast(
       (b) => x >= b.left && y >= b.top && x <= b.left + b.width && y <= b.top + b.height
     );
+    if (tag?.slope) {
+      if (!point.segment && !point.from && point.trail.profile.where > 35) view.action('mountainSlope');
+      return;
+    }
     if (tag) return view.select(tag.id);
     const spot = Array.from(stops.values()).find(
       (p) => Math.hypot(u(p.x) - x, v(p.z) - y) < (short ? 17 : 11)

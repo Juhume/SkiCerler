@@ -22,6 +22,8 @@ def assets():
         "terreno/altura.mp3",
         "Jugar-con-NVIDIA.sh",
         "README.md",
+        "RENDIMIENTO_MOVIL.md",
+        "CLAUDE.md",
         "AVANCE.md",
         "EXPERIENCIA.md",
         "VERSIONES.md",
@@ -53,12 +55,16 @@ def assets():
         "modelos/Cerler-pinar.blend",
         "datos/Alturas_copas_CHMv2.tif",
     ]
+    if (ROOT / "Pendientes-Cerler.html").is_file():
+        fixed.append("Pendientes-Cerler.html")
     sources = [
         f.relative_to(ROOT).as_posix()
         for folder in ("fuentes", "pruebas", "herramientas")
         for f in (ROOT / folder).rglob("*")
         if f.is_file()
-        and f.suffix in {".js", ".css", ".glsl", ".html", ".py", ".mjs", ".sh", ".c"}
+        and (f.suffix in {".js", ".css", ".glsl", ".html", ".py", ".mjs", ".sh", ".c"}
+             or (f.is_relative_to(ROOT / "pruebas/experimentos")
+                 and f.suffix in {".md", ".rs", ".csv", ".json"}))
     ]
     processed = [
         f.relative_to(ROOT).as_posix()

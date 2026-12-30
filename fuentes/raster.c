@@ -1052,9 +1052,9 @@ EXPORT(field) int field(float x,float z,int w,int h,int count,int ideal){
  short *dst=ideal?guide:piste;
  for(int k=0;k<w*h;k++){
    dst[k]=30000;
-   if(!ideal)bankWidth[k]=255;
+   if(!ideal)bankWidth[k]=170;
  }
- int pad=ideal?7:22;
+ int pad=ideal?7:26;
  for(int k=1;k<count;k++){
    // Una semianchura negativa separa dos trazados de la ventana.
    if(data[4*k-2]<0.f||data[4*k+2]<0.f)continue;
@@ -1080,7 +1080,7 @@ EXPORT(field) int field(float x,float z,int w,int h,int count,int ideal){
        dst[idx]=(short)(right?d:-d);
        if(!ideal){
          int side=4*k+2+right;
-         bankWidth[idx]=(u8)(sat(mix(data[side-4],data[side],t)/16.f)*255.f+.5f);
+         bankWidth[idx]=(u8)(sat(mix(data[side-4],data[side],t)/24.f)*255.f+.5f);
        }
      }
    }
@@ -1111,7 +1111,7 @@ EXPORT(snowPass) void snowPass(float cy,float rx,float ry,float rz,float dim,int
      float red=old&255,green=(old>>8)&255,blue=(old>>16)&255;
      if(d<38){
        float across=gridAt(piste,k,fx,fy),a=ABS(across);
-       float edge=16.f/255.f*mix(mix(bankWidth[k],bankWidth[k+1],fx),
+       float edge=24.f/255.f*mix(mix(bankWidth[k],bankWidth[k+1],fx),
                       mix(bankWidth[k+cols],bankWidth[k+cols+1],fx),fy);
        float fade=sat((38-d)*.0357f);
        float grain=(rng((int)__builtin_floorf(x*17),(int)__builtin_floorf(z*17))-.5f)*7;

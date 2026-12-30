@@ -78,7 +78,6 @@ export function checkSigns(signs, courses, survey) {
           return d;
         };
         for (const p of signs.boards) place(p, 5);
-        for (const p of signs.badges) place(p, 3, range * 0.62);
         for (const p of signs.poles) place(p, 2, cpu ? 121 : 208);
         for (const p of signs.guns) place(p, p.lance ? 8 : 4);
         for (const parts of signs.nets) {

@@ -10,7 +10,7 @@ En Cerler hemos aplicado esos principios al motor local de Three.js y WebGL 2. L
 
 ## Cómo seguir una bajada
 
-- `fuentes/itinerario.js` construye la vuelta desde las líneas de la estación. Sus 32,04 km suman 18,94 km de bajadas y los tramos útiles del cable entre embarque y desembarque. El desnivel es la suma de las doce bajadas, unos 3.488 m. La longitud exacta recorrida sobre los cantos depende de los virajes.
+- `fuentes/itinerario.js` construye la vuelta desde las líneas de la estación. Sus 32,03 km suman 18,93 km de bajadas y los tramos útiles del cable entre embarque y desembarque. El desnivel es la suma de las doce bajadas, unos 3.488 m. La longitud exacta recorrida sobre los cantos depende de los virajes.
 - El guía lee la pendiente y el ancho, se recoge en rectas y enlaza giros donde hay espacio. El mismo integrador de 120 Hz calcula la trayectoria, la velocidad y los contactos del esquí manual. Para saltar a un punto, `fuentes/travesia.js` simula la bajada desde su salida hasta esa distancia. Un segundo salto cancela el primero.
 - `fuentes/realizacion.js` determina los cortes por metros recorridos. Al frenar, el plano se alarga. Se comprueba el espacio entre el objetivo y el cuerpo para elevar la cámara si la tapa la ladera. La primera persona usa la cabeza del esquiador y las cuatro vistas del remonte siguen el mismo vehículo sobre el cable.
 - Hay cortes entre las llegadas y los embarques cercanos. Las remontadas resumidas conservan 33 segundos de cada subida. En continuo se observan también los vanos intermedios. El mapa de pistas y el forfait de Jornada siguen disponibles al salir.

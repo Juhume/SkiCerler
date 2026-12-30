@@ -276,7 +276,7 @@ assert.equal(isolated.level, 4, 'Una imagen a tiempo interrumpe la secuencia de 
 
 const panel = {
   hidden: true,
-  children: [{}, {}, {}],
+  children: [{}, {}, {}, {}],
   querySelectorAll() {
     return this.children;
   },
@@ -292,6 +292,7 @@ const ride = {
 };
 meter.update(0, ride, true);
 assert.equal(meter.sensor.textContent, '0,0 km/h · ↘ 30,0°');
+assert.equal(meter.hill.textContent, 'Ladera 30,0° · 58 %');
 for (let i = 1; i <= 90; i++) meter.update((1000 * i) / 90, ride, false);
 assert.equal(meter.rate.textContent, '90 FPS · RTX 4060');
 assert.equal(meter.size.textContent, '2560 × 1600 · Alta');
@@ -301,10 +302,31 @@ meter.update(1010, ride, false);
 assert.equal(meter.sensor.textContent, '66,3 km/h · ↘ 30,0°');
 ride.yaw = Math.PI / 2;
 meter.update(1200, ride, false);
-assert.equal(meter.sensor.textContent, '66,3 km/h · Llano');
+assert.equal(meter.sensor.textContent, '66,3 km/h · → 0,0°');
+assert.equal(meter.hill.textContent, 'Ladera 30,0° · 58 %');
 ride.airborne = true;
 meter.update(1212, ride, false);
 assert.equal(meter.sensor.textContent, '66,3 km/h · En vuelo');
+ride.airborne = false;
+ride.yaw = Math.PI;
+ride.snow.grade = (x, z, yaw, span) => {
+  assert.equal(span, 5);
+  return -0.8 * Math.cos(yaw) - 0.6 * Math.sin(yaw);
+};
+meter.update(1400, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · ↗ 38,7°');
+assert.equal(meter.hill.textContent, 'Ladera 45,0° · 100 %');
+// Cresta diagonal sin caída en los dos ejes cardinales. La dirección del
+// jugador no debe cambiar la máxima local ni hacerla menor que la de marcha.
+ride.snow.grade = (x, z, yaw) => -2 * Math.cos(yaw) ** 2 * Math.sin(yaw);
+ride.yaw = Math.asin(1 / Math.sqrt(3));
+meter.update(1600, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · ↘ 37,6°');
+assert.equal(meter.hill.textContent, 'Ladera 37,6° · 77 %');
+ride.yaw = Math.PI / 2;
+meter.update(1800, ride, false);
+assert.equal(meter.sensor.textContent, '66,3 km/h · → 0,0°');
+assert.equal(meter.hill.textContent, 'Ladera 37,6° · 77 %');
 meter.reset();
 meter.update(6000, ride, false);
 for (let f = 0; f < 40; f++) meter.update(6020 + f * 20, ride, false);

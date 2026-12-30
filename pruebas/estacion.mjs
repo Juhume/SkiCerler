@@ -294,16 +294,16 @@ assert.equal(
 assert.equal(w.stats.carriers, carriers);
 checkDistantChairs(network);
 checkSigns(signs, courses, survey);
-assert.equal(signs.poles.length, 242);
-for (const route of signs.routes) {
-  const poles = signs.poles.filter((p) => {
-    const q = route.at(p.d, p.off);
-    return p.x === q.x && p.z === q.z;
-  });
+assert.ok(signs.poles.length > 2000);
+assert.equal(w.stats.edgePoles, signs.poles.length);
+for (const route of courses) {
+  const poles = signs.poles.filter((p) => p.id === route.def.id);
   assert.ok(poles.length >= route.length / 32);
   for (let i = 0; i < poles.length; i++) {
     const p = poles[i],
       side = Math.sign(p.off);
+    const ref = route.at(p.d, p.off);
+    assert.ok(distance(p, ref) < 0.02);
     assert.ok(Math.abs(p.off) >= edgeAt(route.def.id, p.d, side) - 0.28);
     assert.ok(route.gates.every((g) => Math.hypot(g.x - p.x, g.z - p.z) >= g.r + 2.5));
     if (!i) continue;
@@ -312,9 +312,9 @@ for (const route of signs.routes) {
     if (p.d - q.d < 21) assert.equal(Math.sign(q.off), -side, 'Alternar los márgenes');
   }
 }
-assert.equal(w.stats.lances, 17);
-assert.equal(w.stats.guns, 22);
-assert.ok(w.stats.guns > 20 && w.stats.nets > 290 && w.stats.signs > 45);
+assert.equal(w.stats.lances, 122);
+assert.equal(w.stats.guns, 127);
+assert.ok(w.stats.nets > 290 && w.stats.signs > 45);
 for (const c of courses) {
   for (const b of [markers(c), markerShadows(c)]) {
     assert.ok(b.data.subarray(0, b.n * 7).every(Number.isFinite));
@@ -326,7 +326,7 @@ for (const c of courses) {
       !ideal.some((q) => (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < r * r),
       c.def.slug + ' ' + JSON.stringify(p)
     );
-  for (const p of [...signs.guns, ...signs.boards, ...signs.nets.flat(), ...signs.badges]) safe(p, 8);
+  for (const p of [...signs.guns, ...signs.boards, ...signs.nets.flat()]) safe(p, 8);
   for (const p of signs.poles) safe(p, 5.7);
   for (const l of network.lines) if (!l.belt) for (const p of l.supports) safe(p, 2.31);
 }
@@ -334,9 +334,9 @@ const forest = new Forest(get('copas'));
 assert.equal(forest.count, 131908);
 assert.equal(forest.flight, 89064);
 const labert = courses.find((c) => c.def.slug === 'labert');
-assert.equal(edgeAt(labert.def.id, 1060, -1), 16);
+assert.ok(edgeAt(labert.def.id, 1060, -1) > 16);
 assert.ok(edgeAt(labert.def.id, 1060, 1) < 8.7);
-assert.equal(edgeAt(labert.def.id, 1120, 1), 16);
+assert.ok(edgeAt(labert.def.id, 1120, 1) > 16);
 let treeCount = 0,
   minGap = Infinity;
 for (const cell of forest.cells) {

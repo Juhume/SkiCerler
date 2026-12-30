@@ -341,7 +341,7 @@ export class FrameMeter {
     this.panel = panel;
     this.renderer = renderer;
     const info = panel.querySelectorAll('span');
-    [this.rate, this.size, this.sensor] = info;
+    [this.rate, this.size, this.sensor, this.hill] = info;
     this.source = renderer.gpu
       ? (gpuName.match(/(?:RTX|GTX)\s+\d{3,4}(?:\s*Ti)?/i)?.[0] ??
         (/Intel/i.test(gpuName) ? 'Intel' : /AMD|Radeon/i.test(gpuName) ? 'AMD' : 'WebGL 2'))
@@ -381,10 +381,38 @@ export class FrameMeter {
   }
 }
 
+// Busca la mayor caída real en un diámetro horizontal de 10 m. Cerca de
+// una rasante, las secciones norte-sur y este-oeste no forman un plano.
+// Cada 0,5° el extremo avanza menos de 4,4 cm. Afinar sólo el mejor sector.
+// Se ejecuta al actualizar el panel visible (hasta ocho veces por segundo).
+export function steepestGrade(snow, x, z, along) {
+  const sections = 360;
+  const step = Math.PI / sections;
+  let best = 0,
+    heading = 0;
+  for (let i = 0; i < sections; i++) {
+    const grade = Math.abs(snow.grade(x, z, i * step, 5));
+    if (grade > best) {
+      best = grade;
+      heading = i * step;
+    }
+  }
+  for (let delta = step / 2; delta >= step / 64; delta /= 2) {
+    const left = Math.abs(snow.grade(x, z, heading - delta, 5));
+    const right = Math.abs(snow.grade(x, z, heading + delta, 5));
+    if (left > best || right > best) {
+      heading += left > right ? -delta : delta;
+      best = Math.max(left, right);
+    }
+  }
+  return Math.max(best, Math.abs(along));
+}
+
 export class RideMeter extends FrameMeter {
   reset() {
     super.reset();
     this.sensor.textContent = '';
+    this.hill.textContent = '';
   }
   update(time, s, standing) {
     if (this.panel.hidden) return;
@@ -393,7 +421,10 @@ export class RideMeter extends FrameMeter {
       // Es distinto de la máxima pendiente de la ladera, sobre todo al cruzar.
       const slope = -s.snow.grade(s.x, s.z, s.yaw, 5);
       const degrees = (Math.atan(Math.abs(slope)) * 180) / Math.PI;
-      this.label = degrees < 0.5 ? 'Llano' : (slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+      this.label = (degrees < 0.5 ? '→ ' : slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+      const grade = steepestGrade(s.snow, s.x, s.z, slope);
+      const label = 'Ladera ' + decimal(Math.atan(grade) * 180 / Math.PI) + '° · ' + Math.round(100 * grade) + ' %';
+      if (this.hill.textContent !== label) this.hill.textContent = label;
     }
     const reading =
       decimal(standing ? 0 : kmh(s.speed)) + ' km/h · ' + (s.airborne ? 'En vuelo' : this.label);

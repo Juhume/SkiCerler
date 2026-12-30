@@ -2,6 +2,12 @@
 
 Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 76 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
 
+## Probar la pendiente de una pista
+
+Abre el juego local, pulsa **B** y elige **Quebrantahuesos → Probar el tramo más inclinado → Esquiar el tramo**. Aparecerás 25 m antes de la pala. Con **I** puedes comparar la inclinación en el sentido de los esquís con la de la ladera. Prueba a cruzar la pendiente y luego a encarar la bajada.
+
+La entrega local incluye `Pendientes-Cerler.html` para comparar el terreno y la nieve en las [75 bajadas](PISTAS.md). La versión publicada en la web puede ser anterior a estos cambios.
+
 ## Novedades de la 1.7
 
 Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. También puedes [jugar en el navegador](https://skicerler.vercel.app/).

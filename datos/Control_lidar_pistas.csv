@@ -1,0 +1,76 @@
+﻿clave,nombre,estado,pala_inicio_m,pala_fin_m,puntos_inicio,puntos_fin,lidar_grados,mdt_grados,contacto_grados,dif_contacto_lidar_grados
+bosque-encantado,Bosque Encantado,cubierta,78.0,128.0,58,38,10.79,10.879,10.751,-0.039
+deb-remascaro,Deb. Remáscaro,ambigua,31.0,81.0,48,52,7.803,7.866,7.796,-0.007
+fontanals,Fontanals,cubierta,229.0,279.0,58,67,12.185,12.273,12.171,-0.014
+mirador,Mirador,cubierta,18.0,68.0,64,60,11.505,11.523,11.495,-0.01
+puentet,Puentet,ambigua,4.0,54.0,63,47,11.094,11.286,11.101,0.007
+robellons,Robellóns,cubierta,3.0,53.0,60,64,9.625,9.633,9.614,-0.011
+snowspeed,Snowspeed,cubierta,3.0,53.0,59,67,5.977,5.983,5.976,-0.001
+abedules,Abedules,cubierta,978.0,1028.0,58,50,18.66,18.761,18.617,-0.043
+barranco,Barranco,cubierta,2363.0,2413.0,66,58,15.934,16.266,16.008,0.074
+camino-les-pllanes,Camino Les Pllanes,cubierta,26.0,76.0,63,69,5.374,5.39,5.361,-0.013
+el-sarrau,El Sarrau,cubierta,677.0,727.0,76,72,8.069,8.049,8.075,0.006
+farnuserals,Farnuserals,cubierta,41.0,91.0,77,68,16.345,16.384,16.328,-0.017
+la-cabanera,La Cabanera,cubierta,7.0,57.0,79,65,20.219,20.256,20.2,-0.019
+la-liebre,La Liebre,cubierta,491.0,541.0,47,56,18.668,18.665,18.664,-0.004
+labert,Labert,cubierta,453.0,503.0,58,66,21.769,21.893,21.754,-0.015
+les-abelles,Les Abelles,cubierta,267.0,317.0,72,74,21.641,21.723,21.632,-0.009
+les-pllanes,Les Pllanes,cubierta,253.0,303.0,59,55,18.664,18.734,18.659,-0.005
+moixardons,Moixardóns,cubierta,66.0,116.0,69,65,10.443,10.447,10.433,-0.01
+rincon-del-cielo,Rincón del Cielo,cubierta,327.0,377.0,54,57,17.971,18.029,17.98,0.009
+urogallo,Urogallo,cubierta,23.0,73.0,71,70,18.374,18.399,18.364,-0.01
+ardillas,Ardillas,cubierta,298.0,348.0,58,64,23.754,23.784,23.751,-0.003
+camino-del-sarrau,Camino del Sarrau,cubierta,1169.0,1219.0,64,58,11.064,11.019,11.051,-0.013
+chinebros,Chinebros,cubierta,128.0,178.0,60,80,23.72,23.744,23.714,-0.006
+cogulla,Cogulla,cubierta,973.0,1023.0,56,51,22.04,22.252,22.027,-0.013
+cronoslalom,Cronoslalom,cubierta,80.0,130.0,74,68,16.283,16.388,16.26,-0.023
+diagonal-del-royero,Diagonal del Royero,cubierta,32.0,82.0,75,81,19.394,19.446,19.401,0.007
+el-royero,El Royero,cubierta,205.0,255.0,57,47,25.946,26.016,25.938,-0.008
+esparbe,Esparbé,cubierta,247.0,297.0,71,65,24.192,24.323,24.171,-0.021
+estadium,Estadium,cubierta,352.0,402.0,61,57,25.653,25.741,25.626,-0.027
+guelles,Güelles,cubierta,206.0,256.0,65,61,24.054,24.083,24.038,-0.016
+pilonas,Pilonas,cubierta,573.0,623.0,43,46,22.702,22.854,22.66,-0.042
+pinar,Pinar,cubierta,376.0,426.0,63,62,19.978,20.001,19.972,-0.006
+rabosa,Rabosa,cubierta,472.0,522.0,53,53,22.614,22.628,22.602,-0.012
+snowpark,Snowpark,ausente,79.0,129.0,65,71,14.179,14.228,14.147,-0.032
+tubo-del-cogulla,Tubo del Cogulla,cubierta,856.0,906.0,64,48,22.561,22.595,22.549,-0.012
+el-tubo,El Tubo,cubierta,92.0,142.0,59,53,30.646,30.724,30.665,0.019
+muidors,Muidors,cubierta,306.0,356.0,23,21,31.534,31.738,31.542,0.008
+pitarroy,Pitarroy,cubierta,181.0,231.0,55,60,28.088,28.184,28.104,0.016
+quebrantahuesos,Quebrantahuesos,cubierta,234.0,284.0,53,87,36.042,36.172,36.049,0.007
+debutante-ampriu,Debutante Ampriu,cubierta,33.0,83.0,63,64,14.487,14.521,14.492,0.005
+infantil,Infantil,cubierta,6.0,56.0,31,46,5.487,5.567,5.489,0.002
+turberes,Turberes,cubierta,15.0,65.0,47,53,5.028,5.036,5.037,0.009
+ampriu,Ampriu,cubierta,301.0,351.0,52,48,19.181,19.225,19.164,-0.017
+basibe,Basibé,cubierta,2179.0,2229.0,45,46,19.91,20.023,19.904,-0.006
+epic-trail,Epic Trail,cubierta,703.0,753.0,55,53,19.462,19.729,19.482,0.02
+funny-track,Funny Track,cubierta,376.0,426.0,78,75,28.066,28.094,28.06,-0.006
+ixarsos,Ixarsos,cubierta,256.0,306.0,56,86,20.017,20.109,20.013,-0.004
+perdiz-blanca,Perdiz Blanca,cubierta,1189.0,1239.0,76,74,21.074,21.167,21.04,-0.034
+boardercross,Boardercross,cubierta,315.0,365.0,57,58,16.176,16.19,16.186,0.01
+canal-de-gallinero,Canal de Gallinero,cubierta,426.0,476.0,53,45,27.397,27.512,27.384,-0.013
+cantal,Cantal,cubierta,390.0,440.0,67,53,21.95,22.108,21.933,-0.017
+els-falcons,Els Falcons,cubierta,286.0,336.0,45,47,24.471,24.545,24.461,-0.01
+falda-gallinero,Falda Gallinero,cubierta,641.0,691.0,55,70,20.119,20.255,20.087,-0.032
+la-fetiella,La Fetiella,cubierta,51.0,101.0,48,57,28.242,28.274,28.247,0.005
+la-olla,La Olla,parcial,581.0,631.0,75,49,27.66,27.664,27.638,-0.022
+la-solana,La Solana,cubierta,488.0,538.0,57,61,29.42,29.522,29.416,-0.004
+las-codornices,Las Codornices,cubierta,816.0,866.0,63,98,26.178,26.232,26.192,0.014
+las-torcaces,Las Torcaces,cubierta,76.0,126.0,78,70,28.387,28.413,28.378,-0.009
+pasolobino,Pasolobino,cubierta,42.0,92.0,74,58,30.78,30.811,30.791,0.011
+tempestades,Tempestades,cubierta,418.0,468.0,62,65,29.909,30.008,29.889,-0.02
+barraina,Barraina,cubierta,461.0,511.0,56,56,32.51,32.687,32.524,0.014
+canal-amplla,Canal Amplla,cubierta,850.0,900.0,75,64,30.593,30.727,30.586,-0.007
+cresta,Cresta,cubierta,88.0,138.0,64,61,27.787,27.976,27.792,0.005
+edelweiss,Edelweiss,cubierta,372.0,422.0,81,77,31.682,31.722,31.672,-0.01
+el-ibon,El Ibón,cubierta,199.0,249.0,34,54,34.074,34.162,34.05,-0.024
+la-canal,La Canal,ausente,117.0,167.0,76,70,32.084,32.142,32.053,-0.031
+la-fuina,La Fuina,cubierta,205.0,255.0,91,75,23.986,24.088,23.976,-0.01
+marmotas,Marmotas,cubierta,791.0,841.0,71,66,31.995,32.075,31.991,-0.004
+padellasos,Padellasos,parcial,49.0,99.0,46,55,34.239,34.409,34.217,-0.022
+aguilas,Águilas,cubierta,102.0,152.0,68,73,32.035,32.107,32.036,0.001
+cibolles,Cibollés,ausente,341.0,391.0,74,59,35.0,35.086,35.014,0.014
+nou-fons,Nou Fons,cubierta,792.0,842.0,86,82,13.077,13.203,13.052,-0.025
+els-fallas,Els Fallas,cubierta,290.0,340.0,52,56,25.215,25.252,25.21,-0.005
+els-salineras,Els Salineras,cubierta,222.0,272.0,55,65,22.914,22.979,22.894,-0.02
+pala-dreta,Pala Dreta,cubierta,95.0,145.0,52,46,36.461,36.481,36.455,-0.006

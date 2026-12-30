@@ -1,10 +1,10 @@
 import { clamp } from './dem.js';
-import { CIRCUITS } from './circuitos.js';
 import { verges } from './lindes.js';
+import { Nearby } from './cercania.js';
 
 // Distancia lateral con signo en dos canales de ocho bits. La interpolación
 // bilineal conserva el centro aunque la marca mida menos de un píxel.
-export function stamp(line, originX, originZ, w, h, band, rgba, err, saveWidth = false) {
+export function stamp(line, originX, originZ, w, h, band, rgba, err, mode = 'local') {
   for (let j = 1; j < line.length; j++) {
     const [xa, za] = line[j - 1],
       [xb, zb] = line[j];
@@ -45,8 +45,11 @@ export function stamp(line, originX, originZ, w, h, band, rgba, err, saveWidth =
         rgba[id * 4 + 1] = q & 255;
         const kSide = side > 0 ? 3 : 2;
         const edge = line[j][kSide] === undefined ? 16 : (1 - t) * line[j - 1][kSide] + t * line[j][kSide];
-        const width = saveWidth ? band : band + edge - 16;
-        rgba[id * 4 + 2] = 255 * clamp((width - d) * 0.27, 0, 1) * (saveWidth ? edge / 16 : 1);
+        // El canal azul guarda semianchuras de hasta 24 m. La capa de
+        // trazada ideal sólo necesita la opacidad original de la guía.
+        const width = mode === 'local' ? edge + 1 : band;
+        const factor = mode === 'width' ? edge / 24 : 1;
+        rgba[id * 4 + 2] = 255 * clamp((width - d) * 0.27, 0, 1) * factor;
         rgba[id * 4 + 3] = Math.min(255, Math.round(alongEnd * 4));
       }
   }
@@ -58,10 +61,12 @@ export function stamp(line, originX, originZ, w, h, band, rgba, err, saveWidth =
 export class Footprints {
   constructor({ lifts, trails, data, forest }) {
     this.forest = forest;
-    const points = (this.points = []);
-    function point(x, z, radius, depth) {
-      points.push({ x, z, radius, depth });
-    }
+    const points = (this.points = new Nearby());
+    this.reach = 0;
+    const point = (x, z, radius, depth) => {
+      this.reach = Math.max(this.reach, radius);
+      points.add({ x, z, radius, depth });
+    };
     for (const l of lifts.lines)
       if (!l.belt)
         for (const a of l.supports) point(a.x, a.z, l.data.seats ? (a.terminal ? 2.45 : 1.75) : 1.23, 0.46);
@@ -74,7 +79,7 @@ export class Footprints {
           0.37
         );
     for (const a of trails.guns) point(a.x, a.z, a.lance ? 0.94 : 1.62, 0.39);
-    for (const a of [...trails.badges, ...trails.poles, ...trails.nets.flat()])
+    for (const a of [...trails.poles, ...trails.nets.flat()])
       point(a.x, a.z, 0.556, 0.224);
     for (const {
       center: [x, z],
@@ -113,7 +118,7 @@ export class Footprints {
           data[p] = Math.max(data[p], Math.round(255 * depth * s * s));
         }
     };
-    for (const a of this.points) place(a.x, a.z, a.radius, a.depth);
+    this.points.visit(cx, cz, half + this.reach, (a) => place(a.x, a.z, a.radius, a.depth));
     const { cells, points, count } = this.forest;
     for (const c of cells) {
       if (Math.abs(cx - c.x - 64) > half + 67 || Math.abs(cz - c.z - 64) > half + 67) continue;
@@ -130,12 +135,11 @@ export class Footprints {
 export class Grooming {
   constructor(paths, resort) {
     this.feet = resort ? new Footprints(resort) : null;
-    const selected = new Set(CIRCUITS.map((c) => c.id));
     this.tracks = paths
       .filter((p) => !p.lift && p.type!=='itinerary')
       .map((p) => ({
         line: verges(p.id, p.line),
-        radius: selected.has(p.id) ? 17 : p.level === 'advanced' ? 8.8 : 11.5,
+        radius: 23,
         x0: Math.min(...p.line.map(([x]) => x)),
         x1: Math.max(...p.line.map(([x]) => x)),
         z0: Math.min(...p.line.map(([, z]) => z)),

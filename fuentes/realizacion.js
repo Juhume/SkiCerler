@@ -87,7 +87,9 @@ export function skiShots(length, { index: leg, route: { key } }) {
     if (key === 'ardillas' && type === 'valle') type = 'frontal';
     if (key === 'robellons' && type === 'perfil') type = 'rasante';
     if (key === 'mirador' && start) type = 'perfil';
-    const lens = lenses[type];
+    // En el final del Mirador se pasa junto a la terraza de Cota 2000.
+    // Dejar sitio también para el brazo un 9,4 % más largo en vertical.
+    const lens = key === 'mirador' && type === 'perfil' ? { ...lenses.perfil, boom: 7.45 } : lenses[type];
     const desired = start + lens.length;
     const end = desired > length - 66 ? length : desired;
     let mirror = (Math.floor(index / 3) + leg) % 2 ? -1 : 1;

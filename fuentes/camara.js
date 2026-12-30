@@ -448,6 +448,10 @@ export class Rig {
     // a partir de cuatro grados. No se toca la escala del terreno ni el
     // ángulo físico de los esquís. En el aire manda la ladera de aterrizaje.
     const fall = Math.max(0, -face - 0.07);
+    // Mantener el valle como referencia en las palas fuertes. El ajuste
+    // depende del desnivel sostenido en el sentido de marcha. Así no se
+    // activa con cada bache, ni al cruzar la ladera horizontalmente.
+    const wall = intensity * smooth((-descent - 0.20) / 0.48);
     // La velocidad va en m/s. La postura deja de cambiar a 86,4 km/h.
     // La posición estable conserva la distancia y la óptica anteriores.
     const pace = intensity * smooth((s.speed - 3) / 21);
@@ -477,14 +481,15 @@ export class Rig {
       const pivot = s.y - this.airLift;
       const rise =
         2.49 -
+        0.365 * wall -
         0.74 * pace -
         clamp(Math.tan(face), -1.08, 0.82) * r -
         0.18 * bend -
         (body ? 0 : 0.61 * moving * bump);
-      this.boom = blend(this.boom, Math.max(floor - pivot + 1.96 - 0.42 * pace, rise), 6.8);
+      this.boom = blend(this.boom, Math.max(floor - pivot + 1.96 - 0.42 * pace - 0.20 * wall, rise), 6.8);
       this.p.set(x, Math.max(pivot + this.boom, floor + 1.48 - 0.18 * pace), z);
       this.yaw = this.followYaw + clamp(0.19 * wrap(angle - this.followYaw), -0.12, 0.12);
-      this.liftLook = blend(this.liftLook, Math.min(0.226, 0.389 * fall), 7.6);
+      this.liftLook = blend(this.liftLook, Math.min(0.226, 0.389 * fall + 0.012 * wall), 7.6);
       const gaze = Math.atan2(pivot + 1.6 - 0.42 * pace - this.p.y, r) + 0.029 + this.liftLook;
       // Reservar sitio para las colas incluso al cambiar de rasante.
       const boots = Math.atan2(pivot - this.p.y, r);
@@ -514,7 +519,7 @@ export class Rig {
           0.09 * s.push -
           intensity * bump -
           pace * (0.082 + 0.12 * s.crouch);
-      this.eyeHeight = blend(this.eyeHeight, lift, 17);
+      this.eyeHeight = blend(this.eyeHeight, lift - 0.162 * wall, 17);
       this.eyeLean = blend(this.eyeLean, lean * (stable ? 0.23 : 1), 13);
       const x = s.x + Math.cos(s.yaw) * this.eyeLean,
         z = s.z + Math.sin(s.yaw) * this.eyeLean;
@@ -522,7 +527,8 @@ export class Rig {
       this.yaw = angle;
       const target =
         face +
-        Math.min(0.398, 0.59 * fall) -
+        Math.min(0.398, 0.59 * fall) +
+        0.055 * wall -
         0.248 -
         0.036 * bend -
         (narrow ? 0.038 : 0) -

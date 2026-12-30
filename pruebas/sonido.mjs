@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { mock } from 'node:test';
 import { HaulRope } from '../fuentes/remontes.js';
 import { TrailSigns } from '../fuentes/balizas.js';
+import { CIRCUITS } from '../fuentes/circuitos.js';
+import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { clamp, smooth } from '../fuentes/dem.js';
 import { MountainAudio, rollerContacts } from '../fuentes/sonido.js';
 import { snowMarks, snowTextureSampler } from '../fuentes/huellas.js';
@@ -157,9 +159,17 @@ s.height = 0;
 const free = { ...s, freeSki: true };
 audio.update(free);
 assert.equal(gain(audio.passL), 0, 'Sin puertas durante el esquí libre');
-const signs = { poles: [{ x: -3.5, z: -20 }], badges: [], boards: [], guns: [], nets: [] };
+const signs = { poles: [{ x: -3.5, z: -20 }], boards: [], guns: [], nets: [] };
 audio.update(free, signs);
 assert.ok(gain(audio.passL) > 0);
+for (const x of [-128, 0, 64]) {
+  const border = { ...signs, poles: [{ x: x - 0.6, z: x + 0.1 }] };
+  audio.update({ ...free, x: x + 0.5, z: x - 0.1 }, border);
+  assert.ok(gain(audio.passL) > 0, 'Se oye al cruzar dos bordes de celda');
+  audio.update({ ...free, x: x + 3, z: x - 0.1 }, border);
+  assert.equal(gain(audio.passL), 0);
+}
+audio.update(free, signs);
 
 // Dos fuentes de ruido independientes. La energía se reparte sin un salto
 // al cruzar el centro, sin apagar las balizas ni alterar los propios cantos.
@@ -233,17 +243,18 @@ console.log('Nieve, mezcla estéreo, contacto, cruces, vuelo y silencio verifica
 // solapes de red, cambios de celda, esquí libre y pasos por encima de un poste.
 const station = JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url)));
 const { paths } = JSON.parse(readFileSync(new URL('../datos/referencias.json', import.meta.url)));
-const trails = new TrailSigns({ paths, resort: station });
+const trails = new TrailSigns();
 const posts = [];
 for (const [list, radius, level] of [
   [trails.poles, 2.9, 0.45],
-  [trails.badges, 4.2, 0.65],
   [trails.boards, 6.7, 0.96],
   [trails.guns, 4.6, 0.68],
   [trails.nets.flat(), 5.6, 0.54],
 ])
   for (const p of list) posts.push({ ...p, radius, level });
-const run = { ...s, course: trails.routes[0], speed: 21 };
+const snow = JSON.parse(readFileSync(new URL('../datos/circuitos.json', import.meta.url)));
+const def = CIRCUITS[0];
+const run = { ...s, course: new Course(paths, new PreparedSnow(snow[def.id]), def), speed: 21 };
 const gates = run.course.gates.flatMap((g) =>
   [-1, 1].map((side) => ({
     ...run.course.at(g.d, g.offset + side * (g.r + 0.5)),
@@ -283,7 +294,7 @@ for (const freeSki of [false, true]) {
     assert.equal(audio.passR.f.frequency.value, 510 + 540 * (run.speed / 31) + 792 * right);
     probes++;
   }
-  for (const list of audio.sources.values()) busiest = Math.max(busiest, list.length);
+  for (const list of audio.sources.cells.values()) busiest = Math.max(busiest, list.length);
 }
 assert.ok(busiest < posts.length / 10);
 const grid = audio.sources;

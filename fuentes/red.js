@@ -209,9 +209,11 @@ export function lineOfSight(course) {
     if (!q || nodes[i].d - q.d > 32) bends.push({ d: nodes[i].d, t });
     else if (t > q.t) Object.assign(q, { d: nodes[i].d, t });
   }
-  // En estos dos apoyos sobre ladera la combinación de peralte y nieve
+  // En estos apoyos sobre ladera la combinación de peralte y nieve
   // dura exige preparar el giro antes de llegar al cambio de dirección.
   if (key==='tubo') bends.push({d:553,t:1.001});
+  // La Solana cruza la ladera justo al salir de una curva a izquierdas.
+  if (key === 'solana') bends.push({ d: 701, t: 1.04 });
   if (key==='aguilas') bends.push({d:407,t:1.702});
   if (key==='bosque-encantado') bends.push({d:825,t:1.897},{d:860,t:1.894});
   if (sections[1]?.[0]===27161384) bends.push({d:178,t:1.84});

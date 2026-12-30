@@ -153,13 +153,6 @@ function checkDescent(route) {
   const parts = sections.map(([axis]) => profiles[axis]);
   assert.equal(points[0], parts[0].points[0], name);
   assert.equal(points.at(-1), parts.at(-1).points.at(-1), name);
-  // Tres muestras de las fichas bajo los cables de Gallinero se corrigen
-  // durante la exportación. Los perfiles originales por eje son inmutables.
-  if (key === 'tempestades' || key === 'perdiz-blanca') {
-    const expected = key === 'tempestades' ? [872.9, 30, 418] : [1749.6, 21.2, 1189];
-    assert.deepEqual([distancia, profile.peak, profile.where], expected, name);
-    return;
-  }
   if (parts.length === 1) assert.deepEqual(profile, parts[0], name);
   assert.ok(Math.abs(parts.reduce((sum, p) => sum + p.distance, 0) - distancia) < 1, name);
 }
@@ -173,7 +166,11 @@ function checkStart(route) {
   assert.ok(Number.isFinite(yaw) && onMap(x, z, 10), name);
   const [u, v] = at(line, 8);
   const alignment = ((u - x) * Math.sin(yaw) - (v - z) * Math.cos(yaw)) / Math.hypot(u - x, v - z);
-  assert.ok(alignment > 1 - 1e-10, name);
+  const [a, b] = at(line, 18);
+  const ahead = ((a - x) * Math.sin(yaw) - (b - z) * Math.cos(yaw)) / Math.hypot(a-x, b-z);
+  // En las curvas muy cerradas, los dos puntos deben quedar a la vista.
+  assert.ok(alignment >= Math.cos(0.23) - 1e-10 && ahead >= Math.cos(0.30) - 1e-10, name);
+  if (ahead > Math.cos(0.30) + 1e-10) assert.ok(alignment > 1 - 1e-10, name);
   const pos = course.start(x, z, space, yaw);
   assert.ok(pos && Number.isFinite(pos.y) && course.locate(pos.x, pos.z).onPiste, name);
   assert.equal(pos.yaw, yaw, name);

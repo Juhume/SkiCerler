@@ -7,7 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
-from comun import CORE, DATA, dumps, read_lines
+from comun import CORE, DATA, dumps, guardar_referencias
+from depurar_nieve import limpiar
 from muestreo_perfil import muestrear_perfil
 from scipy.ndimage import map_coordinates
 
@@ -26,7 +27,7 @@ def calcular(h, paths, *, remontes=None):
         else:
             y = muestrear_perfil(h, x, z, remontes)
         assert np.min(y) > 1100
-        # Orientar perfiles de descenso de mayor a menor cota sin alterar la geometría OSM.
+        # Orientar el perfil de descenso de mayor a menor cota.
         reverse = bool(y[0] < y[-1]) if not p["lift"] else bool(y[0] > y[-1])
         if reverse:
             s, y = length - s[::-1], y[::-1]
@@ -122,10 +123,13 @@ def main():
         if args.catalogo:
             return catalogo(d)
         h = d.read(1)
-    profiles, export = calcular(h, read_lines())
+    # Explorar abre también tramos individuales. Usar en ellos el mismo
+    # suelo que en la ficha completa, incluso bajo las líneas de sillas.
+    limpiar(h, json.loads((DATA / "estacion.json").read_text())["lifts"])
+    profiles, export = calcular(h, guardar_referencias())
     (DATA / "perfiles.json").write_text(dumps(profiles))
     with (DATA / "Tramos_3D.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(
             [
                 "osm_way",

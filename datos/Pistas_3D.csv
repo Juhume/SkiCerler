@@ -6,8 +6,8 @@ mirador,Mirador,Cerler,novice,cubierta,353.95,356.93,2022.04,1980.79,41.25,11.5,
 puentet,Puentet,Cerler,novice,ambigua,159.25,161.92,1884.82,1859.96,24.86,11.3,4.0,1580171296 27153839,"El parte nombra la pista Puentet y mantiene Zona Snowy como área especial. Se asocia al eje verde que sale de la cabecera del telesquí Puentet, rotulado Zona Snowy en OSM."
 robellons,Robellóns,Cerler,novice,cubierta,1120.47,1127.77,1994.91,1873.81,121.1,9.6,3.0,1580171294 1580010768 231241161 231241024,
 snowspeed,Snowspeed,Cerler,novice,cubierta,54.87,55.23,1862.92,1857.54,5.37,6.0,3.0,1516572289,
-abedules,Abedules,Cerler,easy,cubierta,1372.12,1395.3,1809.83,1608.26,201.57,18.8,979.0,192306857 27153751,La variante alta 1512201170 aparece roja en OSM. Se prioriza la azul desde Les Pllanes.
-barranco,Barranco,Cerler,easy,cubierta,2464.52,2498.09,2367.35,2015.02,352.32,16.3,2363.0,27160467 702032987 702032989,Desde Cogulla por el collado de Ampriu hasta el último tramo de la roja Cogulla.
+abedules,Abedules,Cerler,easy,cubierta,1371.04,1393.48,1809.83,1608.26,201.57,18.8,978.0,192306857 27153751,La variante alta 1512201170 aparece roja en OSM. Se prioriza la azul desde Les Pllanes.
+barranco,Barranco,Cerler,easy,cubierta,2464.61,2498.11,2367.35,2015.02,352.32,16.3,2363.0,27160467 702032987 702032989,Desde Cogulla por el collado de Ampriu hasta el último tramo de la roja Cogulla.
 camino-les-pllanes,Camino Les Pllanes,Cerler,easy,cubierta,582.65,584.27,1856.4,1818.17,38.23,5.4,26.0,1516572286 208557278,
 el-sarrau,El Sarrau,Cerler,easy,cubierta,734.25,737.77,2322.56,2257.17,65.39,8.0,677.0,27160570,
 farnuserals,Farnuserals,Cerler,easy,cubierta,778.12,795.54,2140.94,1994.91,146.03,16.4,41.0,27154139 1580010769,
@@ -20,7 +20,7 @@ moixardons,Moixardóns,Cerler,easy,cubierta,203.81,206.02,2022.04,1994.41,27.63,
 rincon-del-cielo,Rincón del Cielo,Cerler,easy,cubierta,877.45,897.92,2310.18,2140.94,169.24,18.0,327.0,27154010,
 urogallo,Urogallo,Cerler,easy,cubierta,1191.09,1217.02,2353.61,2133.4,220.21,18.4,23.0,37747539,
 ardillas,Ardillas,Cerler,intermediate,cubierta,370.32,385.33,1917.13,1818.17,98.96,23.8,298.0,27153715,
-camino-del-sarrau,Camino del Sarrau,Cerler,intermediate,cubierta,2018.74,2039.91,2257.17,1995.61,261.56,11.0,1171.0,1548589535 27160688,
+camino-del-sarrau,Camino del Sarrau,Cerler,intermediate,cubierta,2017.88,2037.48,2257.17,1995.61,261.56,11.0,1169.0,1548589535 27160688,
 chinebros,Chinebros,Cerler,intermediate,cubierta,307.88,320.67,2232.98,2152.08,80.9,23.7,128.0,37853818,
 cogulla,Cogulla,Cerler,intermediate,cubierta,1282.93,1340.73,2367.8,1995.51,372.29,22.3,973.0,27160513,
 cronoslalom,Cronoslalom,Cerler,intermediate,cubierta,248.17,255.42,2118.64,2062.9,55.74,16.4,80.0,1580010763,
@@ -58,9 +58,9 @@ la-solana,La Solana,Ampriu,intermediate,cubierta,1572.22,1623.49,2322.56,1992.57
 las-codornices,Las Codornices,Ampriu,intermediate,cubierta,1231.06,1293.85,2267.49,1907.44,360.04,26.2,816.0,27161462,
 las-torcaces,Las Torcaces,Ampriu,intermediate,cubierta,647.72,672.65,2409.75,2265.64,144.11,28.4,76.0,37747578,
 pasolobino,Pasolobino,Ampriu,intermediate,cubierta,381.96,408.35,2280.42,2156.35,124.06,30.8,42.0,37747615,
-tempestades,Tempestades,Ampriu,intermediate,cubierta,811.65,872.92,2441.55,2152.88,288.67,30.0,418.0,208556845,
+tempestades,Tempestades,Ampriu,intermediate,cubierta,811.65,872.91,2441.55,2152.88,288.67,30.0,418.0,208556845,
 barraina,Barraina,Ampriu,advanced,cubierta,581.26,628.28,2396.57,2193.51,203.06,32.7,461.0,1580171281,
-canal-amplla,Canal Amplla,Ampriu,advanced,cubierta,2325.24,2449.34,2529.35,1906.19,623.16,30.7,850.0,49342425,
+canal-amplla,Canal Amplla,Ampriu,advanced,cubierta,2325.24,2444.68,2529.35,1906.19,623.16,30.7,850.0,49342425,
 cresta,Cresta,Ampriu,advanced,cubierta,203.21,219.23,2590.87,2513.93,76.93,28.0,88.0,27161255,
 edelweiss,Edelweiss,Ampriu,advanced,cubierta,517.54,558.27,2507.49,2323.89,183.6,31.7,372.0,49342358,
 el-ibon,El Ibón,Ampriu,advanced,cubierta,565.83,622.37,2310.68,2073.88,236.8,34.2,199.0,208556005,
@@ -70,7 +70,7 @@ marmotas,Marmotas,Ampriu,advanced,cubierta,1218.17,1307.86,2617.77,2183.2,434.57
 padellasos,Padellasos,Ampriu,advanced,parcial,187.03,213.67,2284.77,2187.46,97.31,34.4,49.0,49342920,OSM aporta dos puntos. La longitud y el perfil son de esa cuerda.
 aguilas,Águilas,Ampriu,advanced,cubierta,419.59,447.68,2377.78,2253.17,124.61,32.1,102.0,37721116,
 cibolles,Cibollés,Ampriu,itinerary,ausente,1260.8,1351.76,2413.69,1991.03,422.66,35.1,341.0,-493424252,"Itinerario sin eje OSM. Se estima un descenso de juego por la cuenca oriental, con retorno a Canal Amplla. No representa una pista pisada ni un itinerario GPS."
-nou-fons,Nou Fons,Castanesa,easy,cubierta,2049.11,2069.35,2287.71,2038.81,248.9,13.2,792.0,1578015127 1580171292 1581608280 1580171293 1553393004,
+nou-fons,Nou Fons,Castanesa,easy,cubierta,2049.11,2067.91,2287.71,2038.81,248.9,13.2,792.0,1578015127 1580171292 1581608280 1580171293 1553393004,
 els-fallas,Els Fallas,Castanesa,intermediate,cubierta,347.59,358.68,2328.42,2250.82,77.6,25.3,290.0,1011462804,
 els-salineras,Els Salineras,Castanesa,intermediate,cubierta,278.45,293.85,2191.14,2107.66,83.48,23.0,222.0,1011462802,
 pala-dreta,Pala Dreta,Castanesa,advanced,cubierta,312.98,347.06,2357.69,2220.53,137.16,36.5,95.0,1011462803,

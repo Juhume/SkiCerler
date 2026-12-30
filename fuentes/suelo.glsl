@@ -233,10 +233,10 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
     float ice=0.;
     if(descent && d<105.){
         float across=(dot(route.rg,vec2(65280.,255.))-32768.)/512.;
-        float margin=16.*route.b;
-        float groomed=(1.-smoothstep(margin-5.,margin,abs(across)))*smoothstep(.0,.45,route.b);
+        float margin=24.*route.b;
+        float groomed=(1.-smoothstep(margin-5.,margin,abs(across)))*smoothstep(.0,.30,route.b);
         prepared=max(prepared,groomed);
-        path=smoothstep(.0,.45,route.b)*(1.-smoothstep(66.,105.,d));
+        path=smoothstep(.0,.30,route.b)*(1.-smoothstep(66.,105.,d));
         loose=snowKind==1?path:0.;
         ice=snowKind<0?path:0.;
         float lines=snowKind==1?.065:snowKind<0?.36:1.;
@@ -448,8 +448,8 @@ void main(){
     vec3 color=vec3(0.);
     float pistes=cover.b;
     if(descent){
-        float margin=16.*route.b;
-        pistes=max(pistes,smoothstep(.0,.45,route.b)*(1.-smoothstep(margin-4.,margin+1.,abs((dot(route.rg,vec2(65280.,255.))-32768.)/512.))));
+        float margin=24.*route.b;
+        pistes=max(pistes,smoothstep(.0,.30,route.b)*(1.-smoothstep(margin-4.,margin+1.,abs((dot(route.rg,vec2(65280.,255.))-32768.)/512.))));
     }
     if(style==2) color=slopeColor(steep)*(.62+.52*lit*max(cosine,0.)+.124*n.y);
     else if(style==3) color=vec3(.765,.79,.78)*(.52+.70*lit*max(cosine,0.))*(.84+.16*ao);
