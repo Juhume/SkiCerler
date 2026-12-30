@@ -307,7 +307,22 @@ def mountain(page):
     page.locator("#openStop").focus()
     page.keyboard.press("b")
     check("a.dialog.opened==='pause'")
+    # Consultar una pala en mitad de otra bajada. Elegir un tramo en el
+    # perfil cambia la preselección del plano. Solo el botón de esquiar
+    # debe sustituir la partida y su posición.
+    frozen = page.evaluate("window.runInMap=cerler.run; cerler.run.ticks")
     click('#dialog [data-action="mountain"]')
+    page.select_option("#openStop", "pista-tempestades")
+    click("#atlasProfile")
+    click("#sectionProfile button[value='10']")
+    page.locator("#sectionDistance").fill("155")
+    click("#sectionChoose")
+    check("a.mountain.point.from===130 && a.run===window.runInMap")
+    page.keyboard.press("Escape")
+    check("a.dialog.opened==='pause' && a.run===window.runInMap")
+    assert page.evaluate("cerler.run.ticks") == frozen
+    click('#dialog [data-action="mountain"]')
+    check("a.mountain.point.current && a.run===window.runInMap")
     # Un punto libre en la ladera sin indicaciones ni accesos cercanos.
     page.locator("#atlas").click(position={"x": 20, "y": 17})
     check("!a.mountain.point.stop && !a.mountain.point.current")
