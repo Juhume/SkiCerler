@@ -10,9 +10,18 @@ Pulsa **B** y elige una pista de Montaña libre. En **Perfil** puedes tocar el d
 
 Abre el juego local, pulsa **B** y elige **Quebrantahuesos → Probar el tramo más inclinado → Esquiar el tramo**. Aparecerás 25 m antes de la pala. Con **I** puedes comparar la inclinación en el sentido de los esquís con la de la ladera. Prueba a cruzar la pendiente y luego a encarar la bajada.
 
-Tanto el juego local como la compilación web incluyen `Pendientes-Cerler.html` junto a `index.html`. Abre ese informe para comparar el terreno y la nieve en las [75 bajadas](PISTAS.md) y probar el tramo elegido. La versión publicada en la web puede ser anterior a estos cambios.
+Tanto el juego local como la compilación web incluyen `Pendientes-Cerler.html` junto a `index.html`. Abre ese informe para comparar el terreno y la nieve en las [75 bajadas](PISTAS.md) y probar el tramo elegido. También puedes [consultar el perfil en la web](https://skicerler.vercel.app/Pendientes-Cerler.html).
 
-## Novedades de la 1.7
+## Novedades de la 1.8
+
+- En **Montaña libre**, toca **Ampriu** y pulsa la lupa. Las pistas cercanas aparecen por nombre. La brújula cambia la panorámica del valle por un plano a escala sin perder la salida ni la huella.
+- Elige **Quebrantahuesos → Perfil** para medir una pala y probarla. En la bajada, las balizas siguen el color de la pista. Con **I** puedes comparar la pendiente según la dirección de los esquís con la de la ladera.
+- Prueba **Marmotas** para ver la postura de descenso, los bastones y la nieve que levantan los cantos. En Cota 2000 hay esquiadores que desembarcan y grupos que conversan en la terraza.
+- En el móvil, **Salida rápida** permite entrar directamente en la nieve. Al terminar una de las cuatro contrarrelojes, **Ver bajada** permite recorrer los últimos tres minutos desde cinco cámaras.
+
+[Plano e informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) · [Qué cambia en la 1.8](VERSIONES.md#v180) · [Decisiones y alternativas](DECISIONES.md#plano-de-montaña-libre)
+
+## Equipo y temporada
 
 Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. También puedes [jugar en el navegador](https://skicerler.vercel.app/).
 
@@ -23,7 +32,7 @@ Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** p
 
 [Decisiones de diseño y alternativas](DECISIONES.md) · [Referencias del equipo](REFERENCIAS_EQUIPO.md)
 
-[Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Notas de la 1.7](VERSIONES.md#v170) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
+[Jugar en el navegador](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia) · [Notas de la 1.8](VERSIONES.md#v180) · [Comparar las dos cámaras en Labert a 70 km/h](Velocidad-Cerler.html) · [Historial y recuperación](VERSIONES.md)
 
 Para jugar sin conexión, compila el proyecto o descomprime el paquete y abre `index.html` con doble clic. [Estado de las cinco fases del proyecto](AVANCE.md).
 

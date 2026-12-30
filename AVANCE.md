@@ -1,12 +1,13 @@
 # Ski Cerler · Dónde estamos respecto al plan original
 
-**Revisión del 29 de diciembre de 2026.** Ya se puede recorrer la estación en el navegador y bajar sin interrupciones desde Gallinero hasta El Molino. La mayor incertidumbre está en la correspondencia entre la nieve del juego y las pistas de invierno. El siguiente paso que más aportaría sería contrastar una bajada completa con referencias de campo.
+**Revisión del 30 de diciembre de 2026.** Ya se puede recorrer la estación en el navegador y bajar sin interrupciones desde Gallinero hasta El Molino. La mayor incertidumbre está en la correspondencia entre la nieve del juego y las pistas de invierno. El siguiente paso que más aportaría sería contrastar una bajada completa con referencias de campo.
 
 **Para probarlo en dos minutos**, abre [el mapa de Montaña libre](https://skicerler.vercel.app/#montana), elige **Gallinero → Marcar ruta a El Molino → Bajar al valle**. **B** muestra dónde has pasado. **C** cambia la cámara para comparar el cuerpo y su sombra. Si quieres probar enseguida el viaje de vuelta, elige **Ampriu** en el mapa y frena junto al embarque. Allí hay dos telesillas.
 
 ### Qué está disponible
 
-- La [versión 1.7.0](VERSIONES.md#v170) se puede [jugar en el navegador](https://skicerler.vercel.app/). Conserva las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
+- La [versión 1.8.0](VERSIONES.md#v180) reúne las mejoras de móvil, el nuevo esquiador, los visitantes y la representación de la nieve con el [plano desde el valle](https://skicerler.vercel.app/#montana). Conserva las cuatro contrarrelojes, Esquí libre por pista, Jornada y Exploración.
+- El [informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) abre tramos de 10 o 50 m en el juego. La revisión de los ejes mantiene [siete casos con incertidumbre](PISTAS.md). La panorámica redistribuye el relieve en el plano y la simulación mantiene la escala real.
 - En [Travesía](https://skicerler.vercel.app/#travesia) puedes seguir doce bajadas y nueve subidas y tomar el control cuando quieras.
 - La versión 1.6.0 añade [Montaña libre](https://skicerler.vercel.app/#montana), la ruta opcional al valle, la nueva portada, la sombra articulada en primera persona y las mejoras de control, marcas y rendimiento descritas en [Experiencia de esquí](EXPERIENCIA.md). Los enlaces relativos a archivos jugables se abren tras compilar o descomprimir el paquete.
 
@@ -40,7 +41,7 @@ El plan proponía empezar por Cogulla y volver a subir en su telesilla. El [perf
 
 El requisito de abrir un enlace llevó a elegir **Three.js y WebGL 2** con una alternativa de dibujo mediante WebAssembly. Se preparan los modelos en Blender y los datos en Python. La simulación avanza a **120 Hz** y calcula el apoyo de cada esquí. [El diseño y la física](DISENO.md) explican el efecto de los cantos, el viento, los saltos y la asistencia. La guía puede frenar en recta desde unos 79 km/h. En Montaña libre el jugador dirige y frena, incluso con una ruta marcada.
 
-En Chrome con una RTX 4060 Laptop GPU, las pruebas de la versión anterior dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
+En Chrome con una RTX 4060 Laptop GPU, las pruebas anteriores a esta entrega dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
 
 - **Medido o derivado del vuelo.** Se han estimado 89.064 copas con LiDAR y otras 42.844 con el modelo complementario. Hay 55 contornos de edificios, 36 con alturas derivadas. Se conservan 79 observaciones de apoyos y 676 muestras de cable en 72 vanos de ocho telesillas. [Datos del ajuste](datos/estructuras.json).
 - **Interpretado para el juego.** Los 38 carteles, 3.133 balizas y 128 equipos de nieve usan posiciones propuestas. Hay 138 ejes con [márgenes variables](PISTAS.md) en función de las áreas cartografiadas, el arbolado y los taludes identificados. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).

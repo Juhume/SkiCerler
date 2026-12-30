@@ -2,7 +2,16 @@
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
-## Novedades de la 1.7
+## Novedades de la 1.8
+
+- En **Montaña libre**, toca **Ampriu** y pulsa la lupa. Las pistas cercanas aparecen por nombre. La brújula cambia la panorámica del valle por un plano a escala sin perder la salida ni la huella.
+- Elige **Quebrantahuesos → Perfil** para medir una pala y probarla. En la bajada, las balizas siguen el color de la pista. Con **I** puedes comparar la pendiente según la dirección de los esquís con la de la ladera.
+- Prueba **Marmotas** para ver la postura de descenso, los bastones y la nieve que levantan los cantos. En Cota 2000 hay esquiadores que desembarcan y grupos que conversan en la terraza.
+- En el móvil, **Salida rápida** permite entrar directamente en la nieve. Al terminar una de las cuatro contrarrelojes, **Ver bajada** permite recorrer los últimos tres minutos desde cinco cámaras.
+
+[Plano e informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) · [Qué cambia en la 1.8](VERSIONES.md#v180) · [Decisiones y alternativas](DECISIONES.md#plano-de-montaña-libre)
+
+## Equipo y temporada
 
 Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** para jugar en un solo archivo. También puedes [jugar en el navegador](https://skicerler.vercel.app/).
 
