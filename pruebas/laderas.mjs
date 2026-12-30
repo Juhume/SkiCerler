@@ -8,6 +8,8 @@ import { openGrid } from '../fuentes/nieve.js';
 import { MountainSnow } from '../fuentes/nieve_abierta.js';
 import { MountainCourse, MountainRun } from '../fuentes/libre.js';
 import { Mountain } from '../fuentes/montana.js';
+import { STEP, kmh } from '../fuentes/esqui.js';
+import { crossingSpeed } from '../fuentes/movimiento.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { TrailSigns } from '../fuentes/balizas.js';
 import { Course } from '../fuentes/pista.js';
@@ -37,6 +39,69 @@ const walkways = new Walkways({
 const map = Object.assign(Object.create(Mountain.prototype), { app: { walkways }, course });
 const trails = catalogo(paths);
 map.byKey = new Map(trails.map((t) => [t.key, t]));
+
+// Dos pasos por cada pala. Primero se entra por el eje a 36 km/h. Después
+// se arranca desde el mapa, 25 m antes. Ninguno dirige los esquís.
+// Las dos secciones de cronometraje son perpendiculares a la cuerda en
+// planta. Interpolar el instante del cruce evita contar un paso de más.
+function pasar(trayecto, t, desde, n, mapa, actual) {
+  const [x, z] = puntoEnPista(t, desde);
+  const [u, v] = puntoEnPista(t, desde + n);
+  const largo = Math.hypot(u - x, v - z);
+  const dx = (u - x) / largo, dz = (v - z) / largo;
+  const p = mapa
+    ? map.fromProfile(new URLSearchParams({ pista: t.key, desde, tramo: n }))
+    : { x, z, yaw: Math.atan2(dx, -dz) };
+  trayecto.spawn = trayecto.start(p.x, p.z, walkways, p.yaw);
+  const s = new MountainRun(trayecto, undefined, 'pista');
+  if (!mapa) {
+    s.place(0, 10);
+    s.startPush = 0;
+    s.updateSurface();
+  }
+  const avance = () => (s.x - x) * dx + (s.z - z) * dz;
+  const seccion = (d) => {
+    while (s.clock < 15) {
+      const previo = avance(), velocidad = s.speed, y = s.y;
+      s.step();
+      assert.ok(!s.recovered && s.p.onPiste && walkways.free(s.x, s.z, s.height), t.name);
+      if (actual) assert.ok(!s.airborne, t.name + ' · despegue inesperado');
+      const fin = avance();
+      if (previo > d || fin <= d) continue;
+      const k = (d - previo) / (fin - previo);
+      return {
+        y: y + k * (s.y - y),
+        v: crossingSpeed(s, velocidad, k),
+        t: s.clock - (1 - k) * STEP,
+      };
+    }
+    assert.fail(t.name + ' · no alcanzó el control');
+  };
+  const a = seccion(0), b = seccion(largo);
+  const energia = (b.v ** 2 - a.v ** 2) / 2;
+  // Sin impulso ni salto, la ganancia de energía por kg debe proceder
+  // del desnivel. Se admiten 5 cm de diferencia por el apoyo de los esquís.
+  assert.ok(energia > 0 && energia <= 9.81 * (a.y - b.y + 0.05), t.name);
+  console.log(t.name, desde + '–' + (desde + n) + ' m ·', mapa ? 'mapa' : 'eje',
+    actual ? 'actual' : 'anterior', '·', (a.y - b.y).toFixed(2), 'm de caída ·',
+    kmh(a.v).toFixed(2), '→', kmh(b.v).toFixed(2), 'km/h ·', (b.t - a.t).toFixed(3), 's');
+}
+const anterior = process.argv.find((arg) => arg.startsWith('--anterior='))?.slice(11);
+const superficies = [course];
+if (anterior) {
+  const grid = await openGrid(JSON.parse(readFileSync(anterior, 'utf8')));
+  superficies.unshift(new MountainCourse(data, new MountainSnow(grid, dem)));
+}
+for (const [clave, desde, longitud] of [
+  ['tempestades', 155, 10],
+  ['perdiz-blanca', 613, 10],
+  ['quebrantahuesos', 234, 50],
+]) {
+  for (const desdeMapa of [false, true])
+    for (const c of superficies)
+      pasar(c, map.byKey.get(clave), desde, longitud, desdeMapa, c === course);
+}
+
 for (const query of [
   '?pista=x&desde=0&tramo=50',
   '?pista=abedules&tramo=10',

@@ -277,7 +277,8 @@ function stop() {
   get('bootSkip').hidden = true;
 }
 function end(action) {
-  const { finish } = landing ?? {};
+  const { finish, limit } = landing ?? {};
+  clearTimeout(limit);
   landing = null;
   stop();
   finish?.(action);
@@ -364,7 +365,10 @@ function arrive(immediate = false, rig) {
   const thin = sheets.filter((_, i) => level(i) * unit > eye - 90);
   let trimmed = false;
   return new Promise((finish) => {
-    landing = { finish };
+    // Un compositor muy lento puede tardar segundos entre fotogramas.
+    // El juego ya está listo. Si el vuelo no termina, usar el mismo
+    // fundido breve que al omitirlo a mano.
+    landing = { finish, limit: setTimeout(skip, (dive + 1) * 1000) };
     get('bootSkip').hidden = false;
     root.addEventListener('click', skip);
     window.addEventListener('keydown', shortcut, true);

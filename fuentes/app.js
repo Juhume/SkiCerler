@@ -472,6 +472,7 @@ class App {
     );
     this.home();
     const direct = !this.data.frame && (location.hash === '#libre' || !!$('#splash').dataset.play);
+    const mapEntry = !this.data.frame && ['#montana', '#sandbox'].includes(location.hash);
     if (direct) {
       this.freeSki = true;
       this.refreshHome();
@@ -492,14 +493,17 @@ class App {
       this.watch.enter(true, liftTour);
     }
     this.flight = new Flight(this);
-    if (!direct) this.flight.start();
+    // Un enlace al plano necesita la portada encuadrada por si se vuelve
+    // a ella, pero no su vuelo. La pista se confirma una vez en el mapa.
+    if (mapEntry) this.flight.frame();
+    else if (!direct) this.flight.start();
     this.lastFrame = performance.now();
     // La primera escena está lista bajo la maqueta, que vuela hasta esta misma
     // cámara. El vuelo del juego empieza al fundirse, para que se vea entero.
     this.tick(this.lastFrame, false);
     const { action, gone } = await playable(
       this.stage,
-      direct || this.data.frame || this.view !== 'home',
+      direct || mapEntry || this.data.frame || this.view !== 'home',
       this.rig
     );
     this.lastFrame = performance.now();
@@ -510,7 +514,7 @@ class App {
       this.syncLayer();
       if (!document.hidden) this.play(false);
     } else if (action) this.action(action);
-    else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) {
+    else if (mapEntry) {
       this.mountain.show(undefined, location.search);
     }
     requestAnimationFrame(this.nextFrame);

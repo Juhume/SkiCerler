@@ -161,6 +161,14 @@ with sync_playwright() as pw:
         game.on("pageerror", lambda e: fallos.append(str(e)))
         game.set_default_timeout(120000)
         game.wait_for_function("window.cerler?.dialog?.opened==='mountain' && !!cerler.mountain.course")
+        # El plano se abre sin el vuelo de presentación. La portada debe
+        # quedar lista detrás y los esquís quietos hasta confirmar.
+        assert game.evaluate("""() => {
+            const splash = document.getElementById('splash');
+            return splash.hidden && !splash.classList.contains('melting') &&
+              cerler.view === 'home' && !!cerler.flight.air && !cerler.flight.active &&
+              !cerler.mountain.active;
+        }""")
         assert game.locator("#openStop").input_value() == "pista-tempestades"
         assert "155–165 m" in game.locator("#atlasHint").inner_text()
         assert game.evaluate("cerler.mountain.point.from===130")

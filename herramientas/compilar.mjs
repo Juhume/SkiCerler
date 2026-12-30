@@ -268,6 +268,13 @@ if (!args.includes('--ligero')) {
 write('Cerler-ligero.html', true, false);
 write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
+// Los perfiles se consultan aparte. Ni la descarga inicial ni la partida
+// necesitan las series de cotas, que ya se calcularon sobre el MDT.
+if (!args.includes('--ligero') || args.includes('--web')) {
+  const fichas = read('datos/perfil_pistas.json').trim().replaceAll('<', '\\u003c');
+  const report = read('herramientas/perfil_pistas.html').replace('/*FICHAS*/null', () => fichas);
+  fs.writeFileSync('Pendientes-Cerler.html', report);
+}
 if (args.includes('--visor-carga'))
   await writeSample('Ver-maqueta.html', ascent, 5 + Object.keys(common.materials).length);
 function terrain() {

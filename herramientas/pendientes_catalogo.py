@@ -197,13 +197,14 @@ def main():
     parser.add_argument("--mdt", type=Path, default=CORE)
     parser.add_argument("--anterior", type=Path, help="nieve_jornada.json de la versión anterior")
     parser.add_argument("--informe", type=Path, help="comparación interactiva sin conexión")
+    parser.add_argument("--perfiles", type=Path, help="guardar las mediciones para compilar el informe sin el MDT")
     parser.add_argument("--control-lidar", type=Path, help="CSV de control_laderas.py para el informe")
     modo = parser.add_mutually_exclusive_group()
     modo.add_argument("--guardar", action="store_true", help="escribir el CSV de las 75 pistas")
     modo.add_argument("--comprobar", action="store_true", help="contrastar el CSV guardado")
     args = parser.parse_args()
     series = args.control_lidar and args.control_lidar.with_name("perfiles_lidar.npz")
-    if args.informe and series and series.is_file():
+    if (args.informe or args.perfiles) and series and series.is_file():
         with np.load(series) as controles:
             filas, informe = medir(args.mdt, args.anterior, controles)
     else:
@@ -217,12 +218,15 @@ def main():
         destino.write_text(buf.getvalue(), encoding="utf-8-sig")
     if args.comprobar and destino.read_text(encoding="utf-8-sig") != buf.getvalue():
         raise ValueError("Pendientes_pistas.csv no coincide con las medidas")
-    if args.informe:
+    if args.informe or args.perfiles:
         if args.control_lidar:
             agregar_control(args.control_lidar, filas, informe)
-        plantilla = (ROOT / "herramientas/perfil_pistas.html").read_text(encoding="utf-8")
         datos = dumps({"anterior": bool(args.anterior), "pistas": informe}).replace("<", "\\u003c")
-        args.informe.write_text(plantilla.replace("/*FICHAS*/null", datos), encoding="utf-8")
+        if args.perfiles:
+            args.perfiles.write_text(datos + "\n", encoding="utf-8")
+        if args.informe:
+            plantilla = (ROOT / "herramientas/perfil_pistas.html").read_text(encoding="utf-8")
+            args.informe.write_text(plantilla.replace("/*FICHAS*/null", datos), encoding="utf-8")
 
 
 if __name__ == "__main__":

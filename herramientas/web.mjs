@@ -141,6 +141,9 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     .replace('</head>', preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', html);
+  // El informe tiene el juego a su lado tanto en disco como en la web.
+  const report = fs.readFileSync('Pendientes-Cerler.html', 'utf8');
+  put('Pendientes-Cerler.html', report.replace('<html lang="es">', '<html lang="es" class="local">'));
   for (let j = -7; j < 7; j++)
     for (let i = -8; i < 8; i++) {
       const tile = 'terreno/' + i + '_' + j + '.js';

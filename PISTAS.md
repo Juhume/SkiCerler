@@ -8,6 +8,8 @@ Las [cotas y longitudes](datos/Pistas_3D.csv) se expresan en metros sobre el eje
 
 ## Cómo comprobar una pendiente
 
+Las compilaciones local y web generan `Pendientes-Cerler.html` junto al juego a partir de las [mediciones guardadas](datos/perfil_pistas.json). Para consultar el perfil abre ese archivo o esa ruta de la web. El juego no descarga el informe durante la partida. Los enlaces a un tramo abren el mapa directamente y esperan la confirmación de salida.
+
 En la copia local abre `Pendientes-Cerler.html`, selecciona **Tempestades**, cambia a **10 m** y sitúa el inicio en el metro **155**. El ángulo de contacto pasa de 15,76° en la 1.7 a 23,16°. El ajuste a los retornos de suelo da 23,29°. Pulsa **Probar este tramo en el juego** y confirma la salida en el mapa para empezar a esquiar 25 m antes. En el tramo 234–284 de **Quebrantahuesos** la diferencia era mucho menor. La versión actual da 36,05° y el control LiDAR, 36,04°.
 
 El cálculo sigue el eje en planta. Divide la pérdida de altura por la distancia horizontal y aplica la arcotangente para obtener grados. Un descenso de 25 m en 50 m horizontales tiene un 50 % de pendiente, unos 26,57°. La pendiente de una diagonal puede quedarse muy por debajo de la línea de máxima caída. El ángulo que se ve en pantalla también depende del encuadre. El juego conserva la escala vertical y la gravedad.
@@ -147,7 +149,7 @@ npm run pendientes
 python herramientas/pendientes_catalogo.py --mdt "$mdt" --guardar
 python herramientas/control_laderas.py --laz "$vuelo" "$hojas" --guardar
 python herramientas/pendientes_catalogo.py --mdt "$mdt" --comprobar \
-  --control-lidar datos/Control_lidar_pistas.csv --informe Pendientes-Cerler.html
+  --control-lidar datos/Control_lidar_pistas.csv --perfiles datos/perfil_pistas.json
 npm run build
 ```
 
@@ -163,4 +165,12 @@ npm run test:pistas
 node pruebas/laderas.mjs --completa
 npm run test:esquiabilidad
 python pruebas/informe_pistas.py --control-lidar --juego
+```
+
+Para comprobar la entrega web local con las rutas HTTPS simuladas y sin abrir un puerto, ejecuta las siguientes pruebas.
+
+```sh
+npm run build:web
+python pruebas/inicio_web.py --caso perfil --movil
+python pruebas/inicio_web.py --caso montana-incidencias
 ```

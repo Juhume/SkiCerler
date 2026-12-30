@@ -25,6 +25,7 @@ parser.add_argument(
         "jornada",
         "montana",
         "montana-directa",
+        "perfil",
         "montana-incidencias",
         "visita",
         "explora",
@@ -70,6 +71,19 @@ def serve(route):
 
 def total():
     return sum(files[key] for key in requested)
+
+
+def desde_perfil(report):
+    """Comprobar el enlace HTTPS sin descargar ni arrancar el juego antes del clic."""
+    report.on("pageerror", lambda e: errors.append(str(e)))
+    report.goto(base + "Pendientes-Cerler.html")
+    report.locator("#pista").select_option("perdiz-blanca")
+    report.locator("button[value='10']").click()
+    report.locator("#mover").fill("613")
+    assert requested == ["Pendientes-Cerler.html"], requested
+    with report.expect_popup() as popup:
+        report.locator("#esquiar").click()
+    return popup.value
 
 
 def learning(page):
@@ -465,20 +479,37 @@ with sync_playwright() as pw:
         page.add_init_script("window.DecompressionStream = undefined")
     if case == "montana-incidencias":
         page.add_init_script("window.Worker = undefined")
+        if not opts.reducir:
+            # Sin fotogramas durante el vuelo, la portada debe seguir
+            # abriéndose cuando el terreno ya está listo.
+            page.add_init_script("""{
+              const draw = window.requestAnimationFrame.bind(window);
+              window.requestAnimationFrame = fn => draw(function waitForFlight(time) {
+                if (document.getElementById('bootSkip')?.hidden === false) {
+                  window.vueloInterrumpido = true;
+                  return draw(waitForFlight);
+                }
+                fn(time);
+              });
+            }""")
+    page.context.route("https://**/*", serve)
+    if case == "perfil":
+        page = desde_perfil(page)
+        page.set_default_timeout(120000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on(
         "console", lambda m: errors.append(m.text[:180]) if m.type == "error" else None
     )
-    page.route("https://**/*", serve)
-    page.goto(
-        base
-        + {
-            "jornada": "#jornada",
-            "visita": "#telesilla",
-            "montana-directa": "#montana",
-        }.get(case, ""),
-        wait_until="domcontentloaded",
-    )
+    if case != "perfil":
+        page.goto(
+            base
+            + {
+                "jornada": "#jornada",
+                "visita": "#telesilla",
+                "montana-directa": "#montana",
+            }.get(case, ""),
+            wait_until="domcontentloaded",
+        )
     page.wait_for_function(
         "window.cerler?.stage.classList.contains('ready') || document.getElementById('splash')?.dataset.phase==='error'"
     )
@@ -489,6 +520,11 @@ with sync_playwright() as pw:
     )
     if case != "anterior":
         page.wait_for_function("document.getElementById('splash').hidden")
+    if case == "montana-incidencias" and not opts.reducir:
+        assert page.evaluate(
+            "window.vueloInterrumpido && !document.getElementById('splash').classList.contains('melting')"
+        )
+        print("Portada disponible tras interrumpir el vuelo", flush=True)
     if case == "anterior":
         page.wait_for_function("cerler.full")
     if case in {
@@ -545,6 +581,17 @@ with sync_playwright() as pw:
                 page.wait_for_function("cerler.view==='race'&&cerler.run?.clock>0")
     if case == "montana-directa":
         mountain(page)
+    if case == "perfil":
+        page.wait_for_function("cerler.dialog.opened==='mountain' && !!cerler.mountain.course")
+        assert page.locator("#openStop").input_value() == "pista-perdiz-blanca"
+        assert "613–623 m" in page.locator("#atlasHint").inner_text()
+        assert page.evaluate("cerler.mountain.point.from===588 && !cerler.run")
+        page.locator("#openGo").click()
+        page.wait_for_function("cerler.view==='race' && cerler.mountain.active && !cerler.dialog.opened")
+        assert page.evaluate("cerler.mountain.startTrail.key==='perdiz-blanca'")
+        print("Del perfil web al tramo de Perdiz Blanca, metros 613 a 623", flush=True)
+    else:
+        assert "Pendientes-Cerler.html" not in requested, requested
     if case == "jornada":
         page.wait_for_function("cerler.view==='day'")
         page.evaluate("async ()=>{await cerler.day.depot.load()}")
