@@ -276,13 +276,15 @@
     <div id="raceInfo" class="placa"><span id="nextText"><b></b><small></small></span><span id="stageName">Primer tramo</span></div>
     <div id="direction" hidden>{{ArrowRight}}</div>
     <div id="velocity">
-      <div id="pace" class="placa">
-        <strong>0</strong><small>km/h</small>
+      <div id="speedPanel" class="placa">
+        <div id="pace">
+          <strong>0</strong><small>km/h</small>
+          <span id="speedScale"><span id="velocityBar"></span></span>
+        </div>
         <div id="balance" aria-label="Reparto de carga entre el esquí izquierdo y el derecho">
           <span id="grip">Paralelo</span>
           <div class="pressure">I<span><i></i></span><span><i></i></span>D</div>
         </div>
-        <span id="speedScale"><span id="velocityBar"></span></span>
       </div>
       <div id="turnSeries" hidden><b></b><span></span><i></i></div>
     </div>

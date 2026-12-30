@@ -296,6 +296,13 @@
   white-space: nowrap;
 }
 
+/* En tabletas verticales, la altura de la pantalla no refleja el ancho
+   de la hoja lateral. Reservar espacio para los ocho caracteres del tiempo. */
+@container (width > 760px) and (orientation: portrait) {
+  #stage #dialog.lateral .bigTime {
+    font-size: clamp(88px, 8cqw, 112px);
+  }
+}
 @container (width <= 760px) {
   #stage #dialog :is(.bigTime, .figures div:first-child dd) {
     font-size: clamp(54px, 18.5cqw, 88px);

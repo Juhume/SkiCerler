@@ -556,3 +556,11 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Dar al armario el 57 % del alto y ocultar los rótulos de época por debajo de 860 píxeles | Con las barras de Safari a la vista, las fotos medían 35 píxeles de alto. El año ya distingue la ropa retro. | Una fila deslizante con tres modelos fuera de la vista o quitar la marca de cada prenda. |
 | Mantener las nueve pestañas a la vista en dos filas | Se sabe qué hay sin deslizar y cada una se alcanza con el pulgar. | Una tira deslizante o solo iconos. |
 | Medir el texto dibujado en las pruebas | Cada botón seguía dentro del panel aunque su nombre pisara al vecino. | Comparar capturas píxel a píxel. |
+
+## Velocímetro clásico y meta
+
+| Elección | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Recuperar en vertical la presentación de la 1.7.0 y conservar en horizontal la de la 1.8.2 | La petición se refería al espacio en vertical. Se mantienen los mandos y el aviso de virajes del juego actual. | Cambiar también la vista horizontal o recuperar toda la interfaz de la 1.7.0. |
+| Conservar el recorrido original de la línea naranja y el apoyo opcional de Carrera | La línea de cuatro píxeles abarca la cifra y la unidad a 200 km/h. El apoyo queda separado a la derecha. La placa horizontal conserva su escala de 140 km/h. | Usar una única escala en las dos orientaciones o retirar la información de apoyo en vertical. |
+| Ajustar el tamaño del tiempo de meta al ancho en tabletas verticales | Al usar solo la altura para calcular el tamaño, se perdía parte de la última cifra en la hoja lateral. | Ensanchar la hoja o reducir el tiempo de todos los tamaños de pantalla. |

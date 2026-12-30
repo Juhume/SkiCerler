@@ -2,13 +2,19 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
-## Próxima versión
+## v1.8.3
+
+30 de diciembre de 2026
+
+**Velocímetro clásico en vertical.** Vuelven las cifras blancas, la unidad y el subrayado naranja de la 1.7.0. En carrera, el apoyo de cada esquí aparece a la derecha si lo tienes activado. En Esquí libre queda oculto. La línea se llena a 200 km/h. En horizontal se mantiene el marcador de la 1.8.2 con su escala de 140 km/h. Estas escalas solo afectan al dibujo de la barra. La velocidad se sigue calculando a partir del movimiento del esquiador.
+
+**Meta en tableta.** El tiempo se ajusta al ancho disponible en vertical para que se lea la última cifra.
 
 **Vestuario en vertical.** En Safari de iPhone se abría con el reparto de escritorio, con los nombres montados y el botón de equipar cortado. Ahora el modelo ocupa la parte de arriba y el armario la de abajo, con fotos más grandes, botones más altos y la pestaña de conjuntos con su nombre. La tabla para comparar esquís ya no queda bajo el botón de cerrar.
 
 `node pruebas/estilos.mjs` revisa la sintaxis que provocó el fallo. `python pruebas/vestuario.py --movil --dist` detecta textos cortados en once tamaños de pantalla.
 
-[Decisiones y alternativas](DECISIONES.md#vestuario-en-vertical)
+[Velocímetro y meta](DECISIONES.md#velocímetro-clásico-y-meta) · [Vestuario](DECISIONES.md#vestuario-en-vertical)
 
 ## v1.8.2
 
@@ -270,14 +276,14 @@ Desde la carpeta del repositorio se pueden revisar las etiquetas y los cambios d
 ```sh
 git tag --list
 git log --oneline --decorate
-git diff --stat v1.8.1..v1.8.2
+git diff --stat v1.8.2..v1.8.3
 ```
 
 Para probar la versión anterior en una carpeta nueva conservando intacta la copia de trabajo, utiliza Node.js 24 y npm.
 
 ```sh
-git clone --no-hardlinks --branch v1.8.1 . ../Cerler-1.8.1
-cd ../Cerler-1.8.1
+git clone --no-hardlinks --branch v1.8.2 . ../Cerler-1.8.2
+cd ../Cerler-1.8.2
 npm ci
 npm run build
 npm test
@@ -287,11 +293,11 @@ Abre el `index.html` de esa carpeta. Al cambiar de versión en otra copia, vuelv
 
 ## Copia portátil
 
-`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.8.2.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
+`Cerler-Web.zip` es la entrega para jugar. `Cerler-v1.8.3.bundle` guarda la rama y las etiquetas de Git en el momento de la copia. Si se mueve el archivo de historial y su comprobante a otra máquina, se puede verificar y recuperar con estos comandos desde la carpeta que los contiene.
 
 ```sh
-sha256sum -c Cerler-v1.8.2.bundle.sha256
-git clone Cerler-v1.8.2.bundle Cerler-recuperado
+sha256sum -c Cerler-v1.8.3.bundle.sha256
+git clone Cerler-v1.8.3.bundle Cerler-recuperado
 cd Cerler-recuperado
 git fsck --full
 git tag --list
@@ -311,7 +317,7 @@ Con la versión ya etiquetada, ejecuta desde la raíz del repositorio
 npm run historial
 ```
 
-El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.8.2.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
+El comando comprueba que la etiqueta de la revisión coincide con la versión de `package.json`, guarda las ramas locales y las etiquetas, verifica el archivo y añade el comprobante SHA-256. El nombre incluye la versión, por ejemplo `Cerler-v1.8.3.bundle`. Se puede elegir un nombre distinto como `npm run historial -- Cerler-respaldo.bundle`. El comando se detiene si hay trabajo pendiente o el archivo ya existe y conserva las copias anteriores.
 
 ## Repetir la comparación de vídeo
 

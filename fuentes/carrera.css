@@ -31,7 +31,7 @@
 }
 /* Las placas de la izquierda nacen fuera de la pantalla, como un rótulo de
    retransmisión que entra desde el borde. */
-#stage :is(#score, #raceInfo, #pace, #openAtlas, #liftBearing, #dayDirection)::before {
+#stage :is(#score, #raceInfo, #speedPanel, #openAtlas, #liftBearing, #dayDirection)::before {
   left: calc(-2 * var(--space) - 20px);
 }
 
@@ -216,12 +216,15 @@
   align-items: flex-end;
   gap: 26px;
 }
-#stage #pace {
+#stage #speedPanel {
   position: relative;
   display: grid;
   grid-template: 'cifra unidad' 1fr 'cifra apoyo' auto / auto minmax(118px, auto);
   column-gap: 14px;
   padding: 11px 30px 24px 0;
+}
+#stage #pace {
+  display: contents;
 }
 #stage #pace strong {
   grid-area: cifra;
@@ -436,7 +439,7 @@
 }
 
 /* En esquí libre quedan la velocidad y los mandos. */
-#stage #ride.freeSki #pace {
+#stage #ride.freeSki #speedPanel {
   grid-template: 'cifra unidad' auto / auto auto;
 }
 #stage #ride.freeSki :is(#score, #meter, #raceInfo, #direction, #balance) {
@@ -529,7 +532,7 @@
   #stage[data-view='race'] #notice {
     top: calc(var(--top) + 131px);
   }
-  #stage #pace {
+  #stage #speedPanel {
     grid-template-columns: auto minmax(96px, auto);
     column-gap: 10px;
     padding: 9px 22px 20px 0;
@@ -542,7 +545,7 @@
 #stage.touch #velocity {
   bottom: calc(var(--bottom) + clamp(54px, 15cqw, 79px) + 15px);
 }
-@container (width >= 901px) and (height > 515px) {
+@container (orientation: landscape) and (width >= 901px) and (height > 515px) {
   #stage.touch #velocity {
     bottom: calc(var(--bottom) - 4px);
     left: calc(var(--space) + 210px);
@@ -551,7 +554,7 @@
   #stage.touch.steer-right #velocity {
     left: calc(var(--space) + 292px);
   }
-  #stage.touch #pace::before {
+  #stage.touch #speedPanel::before {
     left: -18px;
   }
   #stage.touch #speedScale {
@@ -623,7 +626,7 @@
     padding: 8px 16px;
     font-size: 13px;
   }
-  #stage #pace {
+  #stage #speedPanel {
     grid-template-columns: auto minmax(84px, auto);
     column-gap: 9px;
     padding: 7px 18px 16px 0;
@@ -651,44 +654,107 @@
     font-size: 12px;
   }
 }
-/* En vertical dejamos libre la punta del esquí. La unidad no se desplaza
-   al pasar de dos a tres cifras. */
+/* En vertical, la lectura de la 1.7.0. El apoyo vuelve a ocupar su propio
+   espacio, por lo que la línea naranja solo abarca la cifra y la unidad. */
 @container (orientation: portrait) {
-  #stage #pace::before,
-  #stage #speedScale,
-  #stage #balance {
+  #stage #velocity {
+    bottom: var(--bottom);
+    gap: 21px;
+  }
+  #stage #speedPanel {
+    display: contents;
+  }
+  #stage #speedPanel::before,
+  #stage #speedScale::after {
     display: none;
   }
   #stage #pace {
+    position: relative;
     display: flex;
     align-items: baseline;
-    gap: 5px;
-    padding: 0;
-    color: var(--tinta);
-    text-shadow: 0 0 2px white, 0 1px 5px white;
+    gap: 7px;
+    text-shadow: 0 1px 7px #12243355;
   }
   #stage #pace strong {
-    min-width: 1.55em;
-    font-size: clamp(34px, 9.5cqw, 48px);
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
+    min-width: 0;
+    font: italic 800 72px/1 Barlow, sans-serif;
   }
   #stage #pace > small {
     align-self: auto;
-    font-size: 14px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 690;
     color: inherit;
   }
+  #stage #speedScale {
+    inset: auto 0 -2px;
+    height: 4px;
+    background: transparent;
+    overflow: visible;
+    transform: none;
+  }
+  #stage #velocityBar {
+    background: #ff542c;
+    box-shadow: 0 1px 7px #12243355;
+    border-radius: 3px;
+  }
+  #stage #balance {
+    gap: 4px;
+    margin-bottom: 2px;
+    text-align: center;
+    font: 670 13px/1.1 Inter, sans-serif;
+    text-shadow: 0 1px 4px #071b31, 0 1px 13px #071b31;
+  }
+  #stage .pressure {
+    font: 500 11px/1 Mono, monospace;
+    color: inherit;
+  }
+  #stage .pressure span {
+    flex: none;
+    width: 40px;
+    border-radius: 2px;
+    background: #0b294e77;
+  }
+  #stage .sliding .pressure i {
+    background: #ff734f;
+  }
 }
-/* Al encoger la velocidad, el aviso de virajes quedaría sobre los esquís. */
-@container (orientation: portrait) and (width <= 900px) {
+@container (orientation: portrait) and (width <= 740px) {
   #stage #velocity {
+    gap: 14px;
+  }
+  #stage #balance {
+    font-size: 12px;
+  }
+  #stage .pressure span {
+    width: 32px;
+  }
+}
+@container (orientation: portrait) and (width <= 655px) {
+  #stage #pace strong {
+    font-size: 58px;
+  }
+}
+@container (orientation: portrait) and (width <= 900px) {
+  #stage.touch #velocity {
+    bottom: calc(var(--bottom) + 87px);
     right: var(--space);
     justify-content: space-between;
+  }
+  #stage.touch #pace strong {
+    font-size: 52px;
   }
   #stage #turnSeries {
     min-width: 0;
     padding: 5px 12px 8px;
     gap: 1px;
+  }
+}
+@container (orientation: portrait) and (width > 900px) {
+  #stage.touch #velocity {
+    bottom: var(--bottom);
+    left: 50%;
+    transform: translateX(-50%);
   }
 }
 /* La penalización baja junto a la puerta: arriba empujaría al recorrido. */

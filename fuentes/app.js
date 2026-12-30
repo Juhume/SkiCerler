@@ -1497,7 +1497,9 @@ class App {
     this.sports.render(pose, ghost, this.chase, dt);
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
-    this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 140, 0, 1) + ')';
+    // El subrayado clásico y la escala graduada tienen recorridos distintos.
+    const scaleKmh = this.w > this.h ? 140 : 200;
+    this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / scaleKmh, 0, 1) + ')';
     if (this.mountain.active) {
       this.mountain.hud();
       this.challenge.update(s, !this.mountain.lifts.hidden);

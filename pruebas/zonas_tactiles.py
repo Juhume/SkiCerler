@@ -12,6 +12,7 @@ SCREENS = [
     (360, 628, 0, 0, 0),
     (375, 640, 24, 0, 18),
     (390, 742, 47, 0, 34),
+    (393, 852, 59, 0, 34),
     (430, 932, 59, 0, 34),
     (568, 270, 0, 0, 0),
     (568, 250, 0, 0, 0),
@@ -24,12 +25,14 @@ SCREENS = [
     (844, 390, 0, 47, 21),
     (932, 370, 0, 59, 21),
     (768, 1024, 24, 0, 20),
+    (1024, 1366, 24, 0, 20),
     (1024, 708, 24, 0, 20),
 ]
 AUDIT = """([lefty,penalty,top,side,bottom])=>{
     const a=window.cerler, $=s=>document.querySelector(s), box=el=>el.getBoundingClientRect();
     a.resize();
     a.stage.classList.toggle('steer-right',lefty);
+    a.updateRide(0);
     $('#passed').textContent='12';
     $('#timer').textContent='01:28.14';
     $('#comparison').hidden=false;
@@ -38,25 +41,36 @@ AUDIT = """([lefty,penalty,top,side,bottom])=>{
     $('#stageName').textContent='Giros amplios · Con guía';
     $('#nextText b').textContent='Puerta 12';
     $('#nextText small').textContent='146 m';
-    $('#pace strong').textContent='103';
     $('#splitTag').hidden=!penalty;
     $('#splitTag').textContent=penalty?'+24 s':'';
     a.feedback(penalty?'Puerta perdida  +2 s':'Puerta 12 · ¡Bien!',penalty?'bad':'good');
     const targets=[...document.querySelectorAll('#rideKeys button,#raceActions button')];
     const rects=[],issues=[];
-    const pace=$('#pace'), digits=$('#pace strong'), unit=$('#pace small');
-    const landscape=a.w>a.h, label=box(unit);
+    const landscape=a.w>a.h, panel=$('#speedPanel'), pace=$('#pace');
+    const digits=$('#pace strong'), unit=$('#pace small'), label=box(unit);
+    // Medir la escala de la barra sin la inclinación de la placa horizontal.
+    const fill=new DOMMatrixReadOnly(getComputedStyle($('#velocityBar')).transform).a;
+    const speed=a.run.visiblePose().speed*3.6;
+    if(speed<=0 || Number(digits.textContent)!==Math.round(speed) ||
+       Math.abs(fill-Math.min(1,speed/(landscape?140:200)))>0.00001)
+        issues.push('la barra y la velocidad no corresponden al movimiento');
     if(!box(digits).width || !label.width || unit.textContent!=='km/h' ||
        box(digits).right>label.left || label.right>a.w-side)issues.push('velocidad ilegible');
-    const plate=getComputedStyle(pace,'::before');
+    const plate=getComputedStyle(panel,'::before');
     const hasPlate=plate.display!=='none' && plate.content!=='none';
-    if(hasPlate!==landscape || Boolean(box($('#speedScale')).width)!==landscape ||
-       Boolean(box($('#balance')).width)!==landscape)issues.push('marcador según orientación');
+    if(hasPlate!==landscape || !box($('#balance')).width)issues.push('marcador de carrera');
+    // Comprobar el espacio de tres cifras después de medir la velocidad real.
+    digits.textContent='103';
     if(!landscape){
-        if(box(pace).width>a.w/3)issues.push('velocímetro demasiado ancho');
-        digits.textContent='9';
-        if(Math.abs(box(unit).left-label.left)>.5)issues.push('la unidad cambia de posición');
-        digits.textContent='103';
+        const font=getComputedStyle(digits), line=box($('#speedScale')), value=box(pace);
+        if(font.color!=='rgb(255, 255, 255)' || font.fontSize!==(a.w<=900?'52px':'72px') ||
+           getComputedStyle($('#velocityBar')).backgroundColor!=='rgb(255, 84, 44)' ||
+           line.height!==4 || Math.abs(line.bottom-value.bottom-2)>.1 ||
+           Math.abs(line.left-value.left)>.1 || Math.abs(line.right-box(unit).right)>.1)
+            issues.push('lectura clásica en vertical');
+        const margin=Math.max(a.w<=655?18:24,bottom);
+        if(a.w<=900 && Math.abs(value.bottom-(a.h-margin-87))>.1)
+            issues.push('margen vertical del velocímetro');
     }
     const tag=box($('#splitTag'));
     if((tag.width>0)!==penalty||tag.right>a.w||tag.bottom>a.h)issues.push('penalización');
@@ -72,7 +86,8 @@ AUDIT = """([lefty,penalty,top,side,bottom])=>{
     }
     // El tiempo lleva dentro la diferencia y la penalización. En vertical
     // bajan a su propia fila, así que cada placa se mide por separado.
-    const items=[...targets,...['#timer','#comparison','#splitTag','#meter','#raceInfo','#pace','#feedback'].map($)];
+    const speedItems=landscape?[panel]:[pace,$('#balance')];
+    const items=[...targets,...['#timer','#comparison','#splitTag','#meter','#raceInfo','#feedback'].map($),...speedItems];
     if(box($('#raceActions')).left-box($('#score')).right<4) issues.push('espacio tras el tiempo');
     for(let i=0;i<items.length;i++){
         const r=box(items[i]);
@@ -116,6 +131,8 @@ def main(o):
             await document.fonts.ready;
             window.requestAnimationFrame=()=>0;
             cerler.play(true);
+            cerler.count=-1;
+            cerler.run.advance(10);
             cerler.tick(cerler.lastFrame,false);
         }""")
         if o.css:
