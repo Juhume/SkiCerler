@@ -1,12 +1,14 @@
-// Send-O-Vision. El tinte base de la pantalla distingue los dos baños
-// iridiscentes, los dos neutros y el amarillo en el shader del visor.
+// Parabrisas: gafas de sol de pantalla continua, con nombre propio del juego.
+// Los id se conservan porque son los que guardan las equipaciones. El tinte
+// base de la pantalla distingue los dos baños iridiscentes, los dos neutros
+// y el amarillo en el shader del visor.
 export const gafas = [
-  { id: 'yellow', name: 'Yellow', frame: 0xffdf12, lens: 0xff587e, filter: 1 },
-  { id: 'white', name: 'White', frame: 0xf2f9fa, lens: 0xffa430, filter: -1 },
-  { id: 'silver', name: 'Silver', frame: 0xcac9c8, lens: 0xbbbcc1, filter: 0 },
-  { id: 'gold', name: 'Gold', frame: 0xffbb33, lens: 0x373a41, filter: 0 },
-  { id: 'black', name: 'Black', frame: 0x14141a, lens: 0xffa430, filter: -1 },
-  { id: 'white-rave', name: 'White Rave', frame: 0xfffef3, lens: 0xffdf30, filter: -1 },
+  { id: 'yellow', name: 'Limón', frame: 0xffdf12, lens: 0xff587e, filter: 1 },
+  { id: 'white', name: 'Nieve', frame: 0xf2f9fa, lens: 0xffa430, filter: -1 },
+  { id: 'silver', name: 'Escarcha', frame: 0xcac9c8, lens: 0xbbbcc1, filter: 0 },
+  { id: 'gold', name: 'Miel', frame: 0xffbb33, lens: 0x373a41, filter: 0 },
+  { id: 'black', name: 'Carbón', frame: 0x14141a, lens: 0xffa430, filter: -1 },
+  { id: 'white-rave', name: 'Verbena', frame: 0xfffef3, lens: 0xffdf30, filter: -1 },
 ];
 
 // En el rasterizador por CPU se conserva la familia del espejo. Se usan

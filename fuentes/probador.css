@@ -39,7 +39,6 @@
 #stage #modal:has(.wardrobe){
   background:#061629d9;
 }
-#stage #notice:has(+ #modal:not([hidden]) :is(.pauseActions, #seasonBody)){z-index:8}
 #stage #dialog.wardrobe{
   display:grid;
   grid-template-columns:1.12fr 1fr;

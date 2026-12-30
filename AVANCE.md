@@ -25,7 +25,7 @@ Las fases se solapan. Una pista clasificada en el mapa puede carecer de un itine
 
 ## 1 · Qué precisión tiene el relieve
 
-El [contraste de las 75 pistas](PISTAS.md) compara las cotas del terreno con la malla de nieve y los esquís. Usa también dos hojas adicionales de retornos de suelo. En los 59.379 tramos de 50 m el error absoluto de inclinación es inferior a 0,15° en el 95 % de los casos frente al MDT tratado. Los cruces y el relieve del invierno requieren comprobación sobre el terreno.
+El [contraste de los 75 descensos](PISTAS.md) compara las cotas del terreno con la malla de nieve y los esquís. Usa también dos hojas adicionales de retornos de suelo. En los 59.379 tramos de 50 m el error absoluto de inclinación es inferior a 0,15° en el 95 % de los casos frente al MDT tratado. Los cruces y el relieve del invierno requieren comprobación sobre el terreno.
 
 El recorte procede de 15 hojas del [MDT de la tercera cobertura PNOA](https://pnoa.ign.es/pnoa-lidar/productos-a-descarga) de 2023, en ETRS89 / UTM 31N, EPSG:25831. Mide 8 × 6,5 km y tiene 16.000 × 13.000 celdas. La [comprobación de alturas](pruebas/comprobar_alturas.py) de los 208 millones de valores del recorte obtuvo 418 bordes coincidentes entre teselas, una diferencia media absoluta de 7,8 mm y un máximo de 15,625 mm respecto al GeoTIFF. Es el error de codificar las alturas para el juego. La exactitud del levantamiento sobre el terreno es una cuestión distinta.
 

@@ -223,7 +223,7 @@ export class Probador {
     stock.querySelector('span').textContent=sun?'De serie':'Original';
     stock.title=sun?'Volver a la máscara del casco':'Usar el modelo original de Cerler';
     for (const [k,section] of this.panel.querySelectorAll('.wCatalog section').entries()){
-      const label=sun?(k?'Otras monturas':'Send-O-Vision'):eras[k][0];
+      const label=sun?(k?'Otras monturas':'Parabrisas'):eras[k][0];
       section.setAttribute('aria-label',label);
       section.querySelector('.wEra').textContent=label;
     }
@@ -270,7 +270,7 @@ export class Probador {
       const item=modelo(id);
       active(btn,id===selected);
       const ski=piece==='skis'||piece==='all'?' · '+patin(id).title:'';
-      btn.setAttribute('aria-label',sun?(id?'Send-O-Vision '+pantalla(id).name+' · '+tint[id]:'Máscara de serie'):(piece==='all'?'Conjunto':piezas[piece])+' '+(item?item.brand+' '+item.name+' · '+styles[id]:'original de Cerler')+ski);
+      btn.setAttribute('aria-label',sun?(id?'Gafas Parabrisas '+pantalla(id).name+' · '+tint[id]:'Máscara de serie'):(piece==='all'?'Conjunto':piezas[piece])+' '+(item?item.brand+' '+item.name+' · '+styles[id]:'original de Cerler')+ski);
     }
     active(find('[data-ward="pack"]'),choice.pack);
     active(find('[data-ward="bib"]'),choice.bib);
@@ -287,8 +287,8 @@ export class Probador {
     zoom.innerHTML=this.zoom>1?this.icon.ZoomOut:this.icon.ZoomIn;
     zoom.title=this.zoom>1?'Alejar':'Acercar';
     zoom.setAttribute('aria-label',zoom.title);
-    const title=pose==='bib'?'Caution':sun?glass?.name??'De serie':m?.name ?? (selected===null?'A medida':'Cerler');
-    find('.wBrand').innerHTML=pose==='bib'?'Peto':sun?(glass?'Send-O-Vision':'Máscara'):marca(m)+(m?.brand??(selected===null?'Combinación':'Original'));
+    const title=pose==='bib'?'No sé frenar':sun?glass?.name??'De serie':m?.name ?? (selected===null?'A medida':'Cerler');
+    find('.wBrand').innerHTML=pose==='bib'?'Peto':sun?(glass?'Parabrisas':'Máscara'):marca(m)+(m?.brand??(selected===null?'Combinación':'Original'));
     find('.wMark strong').textContent=title;
     find('.wMark > span').textContent=pose==='bib'?'Bandas reflectantes':sun?tint[selected]??'De tu casco':m?details[piece][coleccion.indexOf(m)]:(piece==='all'?'Esquí alpino':piezas[piece]);
     this.canvas.setAttribute('aria-label','Vista 3D · '+(labels[pose] ?? '')+' · '+title);

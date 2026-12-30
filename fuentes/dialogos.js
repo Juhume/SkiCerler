@@ -2,7 +2,7 @@ import { Probador } from './probador.js';
 import { previewProfile } from './perfil_pista.js';
 import { sectionPanel } from './perfil_tramo.js';
 import { CIRCUITS } from './circuitos.js';
-import { raceTime, deltaTime, speedText } from './esqui.js';
+import { raceTime, deltaTime, speedText, hundredths, timeGap } from './esqui.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
 import { turnGoal } from './reto.js';
@@ -61,6 +61,7 @@ export class Dialogs {
     this.panel.replaceChildren(...parent.nodes);
     this.season?.resume();
     this.panel.scrollTop = parent.top;
+    this.app.placeNotice?.();
     if (document.hasFocus()) {
       const target = this.panel.contains(parent.focus) ? parent.focus : this.panel.querySelector('.close');
       target.focus({ preventScroll: true });
@@ -156,6 +157,9 @@ export class Dialogs {
     this.app.season?.flush();
     this.releaseWardrobe();
     if (name === 'wardrobe') {
+      // Quitar la forma de la hoja anterior. Abierto tras una pausa o una
+      // meta, el probador heredaba `lateral` y quedaba pegado a la esquina.
+      this.dress(name);
       this.wardrobe = new Probador(this);
       return;
     }
@@ -697,7 +701,8 @@ export class Dialogs {
       title = 'Sobre Cerler';
       eyebrow = 'Pirineo aragonés · España';
       content =
-        '<p>Modelo independiente a escala 1:1 de 8 × 6,5 km. Vuelo LiDAR de 2023. El paso horizontal del MDT original es de 0,50 m. Las alturas están en metros, sin exageración.</p>' +
+        '<p><strong>Juego independiente y gratuito. Sin relación con Aramón ni con la estación de Cerler.</strong></p>' +
+        '<p>Modelo a escala 1:1 de 8 × 6,5 km. Vuelo LiDAR de 2023. El paso horizontal del MDT original es de 0,50 m. Las alturas están en metros, sin exageración.</p>' +
         '<p>' +
         (a.data.mini
           ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los cuatro circuitos a 1 m.'
@@ -843,7 +848,6 @@ export class Dialogs {
           : 'Mantén un giro medio segundo y cambia de lado para enlazar el siguiente.';
       eyebrow = 'Esquí libre · ' + condition.name;
       title = course.title + ' completada';
-      close = 'home';
       const figure = (value, unit, label) =>
         '<div><dt>' + label + '</dt><dd>' + value + ' <small>' + unit + '</small></dd></div>';
       content =
@@ -875,9 +879,8 @@ export class Dialogs {
       eyebrow =
         course.name + ' · ' + condition.name + ' · ' + (a.mode === 'guia' ? 'Con guía' : 'Sin ayudas');
       title = report?.times && !report.gains ? '¡Primera bajada limpia!' : '¡Meta!';
-      if (prev && !res.penalty && res.time < prev.time) title = '¡Nueva mejor marca!';
-      close = 'home';
-      const delta = prev ? res.time - prev.time : 0;
+      if (prev && !res.penalty && hundredths(res.time) < hundredths(prev.time)) title = '¡Nueva mejor marca!';
+      const delta = prev ? timeGap(res.time, prev.time) : 0;
       const gain = report?.gains ? Math.max(...report.gains) : 0;
       const note = res.penalty
         ? '<p>' + raceTime(res.clock) + ' en pista + ' + res.penalty + ' s de penalización.</p>'
@@ -943,6 +946,7 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
+    a.placeNotice?.();
     const gate = name === 'finish' && a.run.take && this.panel.querySelector('#practiceGate');
     const review = gate && this.panel.querySelector('[data-action="reviewGate"]');
     if (review) {
@@ -994,6 +998,9 @@ export class Dialogs {
       ' puertas</small></b></div>'
     );
   }
+  // Las metas se calculan con la marca guardada, pero tras una bajada mala
+  // una lista toda en verde parecía un premio. Las que vienen de antes
+  // llevan el visto en hueco y lo dicen.
   goals(...records) {
     const list = metas(this.app.course, records);
     return (
@@ -1002,13 +1009,17 @@ export class Dialogs {
         .map(
           (m) =>
             '<li class="' +
-            (m.done ? 'done' : '') +
+            (m.now ? 'done' : m.done ? 'done earlier' : '') +
             '">' +
             (m.done ? this.icon.Check : '<i></i>') +
             '<span>' +
             m.text +
             '</span>' +
-            (m.done ? '<span class="oculto">, conseguida</span>' : '') +
+            (m.now
+              ? '<span class="oculto">, conseguida en esta bajada</span>'
+              : m.done
+                ? '<small>ya conseguida</small>'
+                : '') +
             '</li>'
         )
         .join('') +
@@ -1016,17 +1027,20 @@ export class Dialogs {
     );
   }
   stats(r, gates = true) {
+    const cell = (value, label) => '<div><b>' + value + '</b><span>' + label + '</span></div>';
+    // Sin un salto de verdad, «0,0 m» solo ocupa sitio. Es el umbral del
+    // esquí libre. Los esquís van con su fuerte y no con la nieve, que ya
+    // figura en la cabecera y se confundía con la de la bajada.
+    const model = modelo(r.skis);
     return (
-      '<div class="resultsGrid"><div>' +
-      (gates
-        ? '<b>' + r.pass + '/' + this.app.course.gates.length + '</b><span>Puertas</span></div><div>'
-        : '') +
-      '<b>' +
-      speedText(r.maxSpeed) +
-      ' km/h</b><span>Máxima</span></div><div><b>' +
-      fmt(r.maxJump) +
-      ' m</b><span>Mejor salto</span></div></div>'+
-      '<p class="fine">Esquís · '+skiName(r.skis)+' · '+patin(r.skis).title+'</p>'
+      '<div class="resultsGrid">' +
+      (gates ? cell(r.pass + '/' + this.app.course.gates.length, 'Puertas') : '') +
+      cell(speedText(r.maxSpeed) + ' km/h', 'Máxima') +
+      (r.maxJump > 1 ? cell(fmt(r.maxJump) + ' m', 'Mejor salto') : '') +
+      '</div>' +
+      '<p class="fine">' +
+      (model ? 'Esquís ' + model.name + ' · para ' + patin(r.skis).title.toLowerCase() : 'Esquís originales · equilibrados') +
+      '</p>'
     );
   }
   splits(r, report) {
@@ -1109,7 +1123,8 @@ export class Dialogs {
         raceTime(target / 100) +
         '.';
     } else {
-      cue = 'Repite el tramo en ' + raceTime(target / 100) + ' o menos.';
+      // Los tres tramos ya son tu mejor tiempo: repetir uno no enseña nada.
+      return this.timeGoal();
     }
     const loss=this.app.splitReport?.gains?.[index];
     const detail=loss<0?'A '+(-loss/100).toFixed(2).replace('.',',')+' s de tu mejor tramo. ':'';
@@ -1126,6 +1141,21 @@ export class Dialogs {
       '</span>'+retry+'</div>'
     );
   }
+  // Con cada tramo en su mejor tiempo, se propone la meta de tiempo que
+  // falte. Si ya está conseguida, no queda nada útil que proponer.
+  timeGoal() {
+    const { course, last, previous } = this.app;
+    const pending = metas(course, [last, previous]).find((m) => m.id === 'tiempo' && !m.done);
+    if (!pending) return '';
+    const short = (hundredths(last.time) - hundredths(course.def.target) + 1) / 100;
+    return (
+      '<div class="nextGoal" id="splitGoal"><span><small>Otra bajada</small><b>' +
+      pending.text +
+      '</b><br>Te faltan ' +
+      short.toFixed(2).replace('.', ',') +
+      ' s.</span></div>'
+    );
+  }
   releaseWardrobe() {
     this.wardrobe?.dispose();
     this.wardrobe = null;
@@ -1139,6 +1169,7 @@ export class Dialogs {
     this.modal.hidden = true;
     if (['mountain', 'season', 'valleyCard'].includes(this.opened)) this.panel.replaceChildren();
     this.opened = null;
+    this.app.placeNotice?.();
     const target = restore && this.opener?.getClientRects().length ? this.opener : this.app.stage;
     this.opener = null;
     if (document.hasFocus()) target.focus({ preventScroll: true });

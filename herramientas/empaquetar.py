@@ -40,6 +40,7 @@ def assets():
         "Velocidad-Cerler.html",
         "datos/Marmotas_antes.png",
         "datos/Marmotas_ahora.png",
+        "docs/cerler-perdiz-blanca.jpg",
         "package.json",
         "package-lock.json",
         "requirements.txt",

@@ -130,4 +130,4 @@ for (const [detail, studio, budget] of [[false,false,600], [true,false,1800], [t
     }
   }
 }
-console.log('Seis Send-O-Vision, engaste continuo, tintes en CPU y máscaras intercambiables en tres niveles.');
+console.log('Seis Parabrisas, engaste continuo, tintes en CPU y máscaras intercambiables en tres niveles.');

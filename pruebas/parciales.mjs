@@ -181,7 +181,14 @@ function summary(run, report, prior = previous) {
 const html = summary(slower, mixed);
 assert.match(summary(first, baseline, null), /Primera bajada limpia/);
 assert.match(summary(first, baseline, result(skipped)), /Primera bajada limpia/);
-assert.match(summary(quicker, sweep), /Nueva mejor marca/);
+const sweepHtml = summary(quicker, sweep);
+assert.match(sweepHtml, /Nueva mejor marca/);
+// Con los tres tramos en su mejor tiempo no se propone repetir lo ya hecho.
+assert.doesNotMatch(sweepHtml, /Repite el tramo|Repetir tramo/);
+// Si falta la meta de tiempo, se propone con lo que queda; si ya se tiene,
+// no hay tarjeta. 29,67 s frente a 00:20.00: hay que llegar a 19,99.
+assert.match(sweepHtml, /<b>Bajar de 00:20\.00<\/b><br>Te faltan 9,68 s\./);
+assert.doesNotMatch(summary(quicker, sweep, { ...result(quicker), time: 19.5 }), /id="splitGoal"/);
 assert.match(html, /«Giros amplios» en 0,30 s/);
 assert.match(html, /Recorta 0,50 s para hacer 00:11\.00/);
 assert.doesNotMatch(html, /Nueva mejor marca|00:29\.70/);

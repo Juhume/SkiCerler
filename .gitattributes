@@ -7,10 +7,12 @@
 /datos/canchales.json binary
 *.mp3 binary
 # Las comparaciones conservan sus originales en el documento sin conexión.
-/Cuaderno-Cerler.html binary
-/Velocidad-Cerler.html binary
+# Son documentación: no cuentan en la barra de lenguajes de GitHub.
+/Cuaderno-Cerler.html binary linguist-documentation
+/Velocidad-Cerler.html binary linguist-documentation
 *.webp binary
 *.png binary
+*.jpg binary
 *.npz binary
 *.tif binary
 *.blend binary
