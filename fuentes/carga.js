@@ -14,7 +14,7 @@ function status(phase, text) {
 function mark(now, total) {
   meter.setAttribute('aria-valuemax', total);
   meter.setAttribute('aria-valuenow', now);
-  splash.lift?.advance(now / total);
+  splash.model?.advance(now / total);
 }
 
 // Una tarea tras el fotograma permite pintar el texto antes del siguiente
@@ -74,35 +74,39 @@ export function painting(data) {
   if (!data.frame) return present();
 }
 
-export async function playable(stage, direct) {
+export async function playable(stage, direct, rig) {
   status('ready', 'Pistas listas');
   const max = Number(meter.getAttribute('aria-valuemax'));
   mark(max, max);
-  // Solo se inicia la salida de los pasajeros tras dibujar el primer fotograma.
-  // Los accesos directos, una vista incrustada y el movimiento reducido son inmediatos.
-  const action = await splash.lift?.arrive(direct);
+  // El vuelo hasta la montaña espera al primer fotograma del juego. Los accesos
+  // directos, una vista incrustada y el movimiento reducido son inmediatos.
+  const action = await splash.model?.arrive(direct, rig);
   splash.setAttribute('aria-hidden', 'true');
   splash.inert = true;
   stage.tabIndex = 0;
   stage.classList.add('ready');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#142633');
-  // Retirar la ilustración tras el fundido.
+  // Retirar la maqueta tras el fundido.
   function release() {
     splash.hidden = true;
-    document.getElementById('liftView')?.replaceChildren();
-    delete splash.lift;
+    document.getElementById('modelSpin')?.replaceChildren();
+    delete splash.model;
   }
+  let gone;
   if (direct || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) release();
+  // Si el vuelo ha terminado, el papel se deshace sobre la montaña. Quien lo
+  // omite pasa directamente al juego.
+  else if (action === undefined && splash.model) gone = splash.model.melt(rig).then(release);
   else {
     const fade = splash.getAnimations().filter((a) => a.transitionProperty === 'opacity');
-    if (fade.length) Promise.allSettled(fade.map((a) => a.finished)).then(release);
+    if (fade.length) gone = Promise.allSettled(fade.map((a) => a.finished)).then(release);
     else release();
   }
-  return action;
+  return { action, gone };
 }
 
 export function failed() {
-  splash.lift?.stop();
+  splash.model?.stop();
   const failedTexture = splash.dataset.phase === 'textures';
   status('error', failedTexture ? 'Error al cargar una textura.' : 'Error al preparar la estación.');
   meter.hidden = true;

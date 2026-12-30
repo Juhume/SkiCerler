@@ -11,12 +11,29 @@ parser.add_argument(
     "--motor", choices=("chromium", "firefox", "webkit"), default="chromium"
 )
 opt = parser.parse_args()
-url = (Path(__file__).resolve().parents[1] / "Ver-remonte.html").as_uri()
+url = (Path(__file__).resolve().parents[1] / "Ver-maqueta.html").as_uri()
 
 
-def check_profiles(page):
-    # El desplazamiento es del conjunto de la silla. El cambio de postura
-    # pertenece a cada esquiador y solo es posible al final de la subida.
+MODEL = """()=>{
+  const get=id=>document.getElementById(id);
+  const range=get('demoScrub'),sheets=[...document.querySelectorAll('#modelSpin canvas')];
+  const box=el=>el.getBoundingClientRect();
+  return [0,3400,6880,6900,7950,Number(range.max)].map(ms=>{
+    range.value=ms;
+    range.dispatchEvent(new Event('input',{bubbles:true}));
+    const bounds=box(get('splash')),word=box(get('modelWord')),foot=box(get('boot'));
+    return {phase:get('splash').dataset.phase,
+      seen:sheets.filter(s=>Number(s.style.opacity)>0.6).length,
+      drum:Number(get('modelDrum').style.transform.match(/-?[\\d.]+/)[0]),
+      camera:get('modelTable').style.transform,
+      inside:[word,foot].every(b=>b.width>1&&b.left>=bounds.left&&b.right<=bounds.right&&b.top>=bounds.top&&b.bottom<=bounds.bottom),
+      clear:word.bottom<foot.top};
+  });
+}"""
+
+
+def check_model(page):
+    # Las láminas se apoyan durante la carga y la cámara solo vuela al final.
     for width, height in [
         (320, 480),
         (390, 844),
@@ -29,35 +46,16 @@ def check_profiles(page):
         page.evaluate(
             "()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))"
         )
-        frames = page.evaluate("""()=>{
-          const get=id=>document.getElementById(id);
-          const range=get('demoScrub'),seat=get('liftCar'),guard=get('liftGuard');
-          const pose=el=>el.getAttribute('transform').match(/-?[\\d.]+/g).map(Number);
-          return [0,3400,6880,6900,7648,8240,8830,Number(range.max)].map(ms=>{
-            range.value=ms;
-            range.dispatchEvent(new Event('input',{bubbles:true}));
-            const boxes=[...get('liftPassengers').children].map(r=>r.getBoundingClientRect());
-            const bodies=[...get('liftPassengers').children].map(r=>pose(r.querySelector('[data-bone=torso]')));
-            const bounds=get('splash').getBoundingClientRect();
-            const bottom=get('boot').getBoundingClientRect().top;
-            return {phase:get('splash').dataset.phase,chair:pose(seat),guard:pose(guard)[0],bodies,
-              visible:boxes.every(b=>b.width>1&&b.left>bounds.left-1&&b.right<bounds.right+1&&b.bottom<bottom)};
-          });
-        }""")
-        assert all(frame["visible"] for frame in frames), (width, height, frames)
-        assert frames[0]["chair"][1] > frames[1]["chair"][1] > frames[2]["chair"][1]
-        assert frames[0]["chair"][0] < frames[1]["chair"][0] < frames[2]["chair"][0]
+        frames = page.evaluate(MODEL)
+        assert all(f["inside"] and f["clear"] for f in frames), (width, height, frames)
+        seen = [f["seen"] for f in frames]
+        # Veinte láminas y las diecinueve sombras que dejan en la de abajo.
+        assert seen == sorted(seen) and seen[0] < seen[1] < seen[2] == 39, seen
+        assert frames[0]["drum"] == 0 and frames[2]["drum"] == -19
         assert frames[2]["phase"] != "ready" and frames[3]["phase"] == "ready"
-        assert all(f["guard"] == 0 for f in frames[:4])
-        assert frames[4]["guard"] == -80
-        for rider in [0, 1]:
-            seated = frames[0]["bodies"][rider]
-            assert all(f["bodies"][rider] == seated for f in frames[:4])
-            assert frames[4]["bodies"][rider][:2] == seated[:2]
-            assert frames[6]["bodies"][rider][1] < seated[1] - 45
-            assert frames[-1]["bodies"][rider][0] > seated[0] + 370
+        assert len({f["camera"] for f in frames[3:]}) == 3
     print(
-        "OK · Dos perfiles, llegada y salida en seis tamaños, de móvil a ultrapanorámico.",
+        "OK · Veinte láminas, cota y vuelo en seis tamaños, de móvil a ultrapanorámico.",
         flush=True,
     )
 
@@ -130,7 +128,7 @@ def check(browser, reduced):
         button.click()
         assert state()[0] in ("terrain", "textures") and state()[-1] == "Pausa", state()
         print("OK · Pausa, continuación y repetición.", flush=True)
-    check_profiles(page)
+    check_model(page)
     assert not errors, errors
     page.close()
 

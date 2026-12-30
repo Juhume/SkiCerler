@@ -6,6 +6,7 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 
 **La nieve vuela.** Prueba **Marmotas** por la mañana y carga un giro largo.
 
+- **Carga.** Cerler se levanta en papel, lámina a lámina, mientras se prepara el juego. Después la cámara vuela hasta tu pista. Un clic o **Intro** saltan el vuelo.
 - **Luz.** La nieve al sol, el hielo y el cielo ya no se funden en el mismo blanco. El sol deslumbra al asomar por una cresta.
 - **Nieve del giro.** El canto levanta una cortina con crestas, grano suelto y base en sombra. Detrás queda un velo que se lleva el aire.
 - **Postura.** Piernas flexionadas, espalda curvada y brazos abiertos por delante. En recogido los bastones van bajo los brazos.

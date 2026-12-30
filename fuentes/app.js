@@ -389,15 +389,22 @@ class App {
     this.flight = new Flight(this);
     this.flight.start();
     this.lastFrame = performance.now();
-    // La primera escena está lista bajo el remonte. El vuelo empieza
-    // al desaparecer la carátula, para que se vea el recorrido entero.
+    // La primera escena está lista bajo la maqueta, que vuela hasta esta misma
+    // cámara. El vuelo del juego empieza al fundirse, para que se vea entero.
     this.tick(this.lastFrame, false);
-    const action = await playable(this.stage, this.data.frame || this.view !== 'home');
+    const { action, gone } = await playable(
+      this.stage,
+      this.data.frame || this.view !== 'home',
+      this.rig
+    );
     this.lastFrame = performance.now();
     if (action) this.action(action);
     else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) this.mountain.show();
     requestAnimationFrame((t) => this.tick(t));
     window.cerler = this;
+    // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
+    // se haya fundido para no congelar la llegada.
+    await gone;
     // Preparar las mallas en otro núcleo una vez visible la portada. La
     // lectura del relieve tiene su propia cola y puede continuar en paralelo.
     if (this.render.gpu && !this.render.compact) {
