@@ -600,3 +600,9 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Proponer la meta de tiempo cuando los tres tramos ya son el mejor | La tarjeta pedía repetir el tramo en el tiempo que se acababa de hacer. Con la meta de tiempo conseguida no aparece. | Pedir siempre unas centésimas menos, que sin margen real es un consejo vacío. |
 | Ocultar el mejor salto por debajo de un metro y presentar los esquís por su fuerte | «0,0 m» ocupaba sitio en casi todas las pistas. «Esquís · Arista · Nieve suelta» parecía describir la nieve de la bajada. | Mostrar siempre las tres cifras o quitar la línea de los esquís. |
 | Subir los avisos por encima de las hojas y buscarles un hueco | Detrás de la hoja lateral no se leían. Se colocan junto a ella, encima o debajo de una ventana centrada o en la primera franja sin botones. | Cerrar la hoja para mostrar el aviso o repetirlo dentro de cada panel. |
+
+## Cámaras, fantasma y detalles de la revisión
+
+| Decisión | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| El grano fino de la roca mezcla las muestras de sus dos proyecciones, no las coordenadas | Entre 17° y 44° la coordenada intermedia se plegaba en cada faceta del MDT y dibujaba espigas oscuras bajo los esquís fuera de pista. En marcha el desenfoque las disimulaba; la pausa y el Modo foto las dejaban a la vista. La imagen de la pausa ya salía con el obturador a cero y sin historial. | Achacarlo a la reproyección de la pausa, apagar la roca cerca del esquiador o quitar el grano fino. |
