@@ -84,6 +84,7 @@ export class RideMotion {
     for (const k of fields) out[k] = mix(p[k], s[k], t);
     out.yaw = angle(p.yaw, s.yaw, t);
     out.freeSki = s.freeSki;
+    out.forward = s.forward;
     out.wasJump = s.wasJump;
     out.next = s.next;
     out.snow = s.snow;

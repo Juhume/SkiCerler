@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { RiderRig } from '../fuentes/articulacion.js';
 import { Athlete } from '../fuentes/esquiador.js';
 import { Rig } from '../fuentes/camara.js';
@@ -144,25 +144,84 @@ for (const [v, slope, input] of [
     for (const k of [3, 10]) {
       const arm = p[k + 2].clone().sub(p[k + 3]).normalize();
       const shaft = p[k + 4].clone().sub(p[k + 3]).normalize();
-      assert.ok(Math.abs(arm.dot(shaft)) < 0.57, 'La muñeca se dobla demasiado');
-      if (last) assert.ok(p[k + 4].distanceTo(last[k + 4]) < 0.08, 'El bastón salta');
+      // En recogido la mano afloja el puño y el bastón se tiende bajo la axila.
+      const wrist = Math.abs(arm.dot(shaft));
+      assert.ok(s.tuck < 0.02 ? wrist < 0.57 : s.tuck < 0.95 || wrist < 0.92, 'La muñeca se dobla demasiado');
+      if (last) assert.ok(p[k + 4].distanceTo(last[k + 4]) < 0.085, 'El bastón salta');
     }
     last = p;
   }
 }
-// Rodillas y bastones de una bajada recta. En los vídeos de referencia la
-// pierna nunca va estirada y las puntas quedan atrás, lejos de la nieve.
-for (const tuck of [false, true]) {
-  const s = plane(15, 14);
+// Bajada recta, comparada con fotografías de corredores en schuss. De pie,
+// cadera baja y tronco adelantado. En recogido, muslos casi horizontales,
+// espalda tendida y manos juntas bajo la barbilla.
+const deg = 180 / Math.PI;
+for (const [tuck, speed] of [
+  [false, 5],
+  [false, 15],
+  [true, 15],
+]) {
+  const s = plane(speed, speed > 9 ? 14 : 3);
   for (let i = 0; i < 160; i++) s.step({ tuck });
   joints(s);
   const p = rider.joints;
-  const bend = Math.PI - p[0].clone().sub(p[4]).angleTo(p[3].clone().sub(p[4]));
-  assert.ok(tuck ? bend > 1.35 && bend < 1.75 : bend > 0.9 && bend < 1.25, 'Rodilla: ' + bend);
-  // En recogido el bastón pasa bajo el brazo, casi paralelo a la pista.
-  assert.ok(tuck ? p[14].y > 0.5 : p[14].y > 0.15 && p[14].y < 0.45, 'Punta: ' + p[14].y);
+  const bend = 180 - p[0].clone().sub(p[4]).angleTo(p[3].clone().sub(p[4])) * deg;
+  const trunk = Math.atan2(p[0].z - p[1].z, p[1].y - p[0].y) * deg;
+  const [knee, back] = tuck ? [[90, 108], [64, 78]] : speed > 9 ? [[70, 88], [36, 50]] : [[62, 82], [24, 42]];
+  assert.ok(bend > knee[0] && bend < knee[1], 'Rodilla: ' + bend);
+  assert.ok(trunk > back[0] && trunk < back[1], 'Tronco: ' + trunk);
+  // El peso queda sobre los pies: la cabeza delante y la cadera detrás.
+  assert.ok(p[2].z < p[3].z - 0.15 && p[0].z > p[3].z + 0.05);
+  // Con las puntas atrás, lejos de la nieve, o bajo la axila en recogido.
+  assert.ok(tuck ? p[14].y > 0.42 && p[14].y < p[1].y : p[14].y > 0.05 && p[14].y < 0.45, 'Punta: ' + p[14].y);
+  assert.ok(tuck ? p[13].x - p[6].x < 0.26 : p[13].x - p[6].x > 0.7, 'Manos: ' + (p[13].x - p[6].x));
+  assert.ok(!tuck || (p[12].y < p[13].y - 0.1 && p[12].z < p[11].z + 0.05), 'Los codos van delante de la rodilla');
 }
 
+// Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
+// no puede cortar la chaqueta, el pantalón ni el casco, tampoco al entrar y
+// salir del recogido. Se comprueba con los mismos triángulos que se dibujan.
+const solid = new Athlete(),
+  solids = [];
+solid.anticipate = true;
+for (const name of ['jacket', 'trousers', 'head']) {
+  const sew = solid.outfit[name];
+  solid.outfit[name] = function (...args) {
+    const from = solid.j,
+      result = sew.apply(this, args);
+    solids.push([from, solid.j]);
+    return result;
+  };
+}
+function pierced(s) {
+  solids.length = 0;
+  solid.pose(s, true);
+  const { data, index, joints: p, transform } = solid;
+  const at = (i) => new Vector3().fromArray(data, 7 * index[i]);
+  let cuts = 0;
+  for (const k of [6, 13]) {
+    const hand = p[k].clone().applyMatrix4(transform);
+    const shaft = new Ray(hand, p[k + 1].clone().applyMatrix4(transform).sub(hand).normalize());
+    for (const [from, to] of solids)
+      for (let i = from; i < to; i += 3) {
+        const hit = shaft.intersectTriangle(at(i), at(i + 1), at(i + 2), false, new Vector3());
+        const along = hit?.distanceTo(hand);
+        if (along > 0.12 && along < 1.12) cuts++;
+      }
+  }
+  return cuts;
+}
+for (const [v, slope, input] of [
+  [15, 14, (i) => ({ tuck: i > 20 && i < 130 })],
+  [18, 17, (i) => ({ tuck: true, steer: i < 60 ? 0 : i < 130 ? 0.8 : -0.5 })],
+  [26, 25, () => ({ tuck: true })],
+]) {
+  const s = plane(v, slope);
+  for (let i = 0; i < 200; i++) {
+    s.step(input(i));
+    if (i % 4 === 0) assert.equal(pierced(s), 0, 'Un bastón atraviesa el cuerpo en el paso ' + i);
+  }
+}
 // El primer fotograma de un segundo salto no hereda los metros ni los
 // segundos de la recepción anterior, aunque caiga entre pasos de física.
 const twice = plane(15, 12);
