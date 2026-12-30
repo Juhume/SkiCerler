@@ -13,10 +13,36 @@ import { touchControls } from '../fuentes/tactil.js';
 function preloadStation(id, images, touch) {
   const tag = document.currentScript;
   const request = (url) => fetch(url).catch(() => null);
-  tag.pending = request(tag.dataset.src);
   const params = new URLSearchParams(location.search);
   const trial = params.get('medir');
   const guided = ['ampriu', 'bosque', 'cogulla', 'sesion'].includes(trial);
+  const input = globalThis.navigator;
+  const apple =
+    /iPhone|iPad|iPod/i.test(input?.userAgent) ||
+    (input?.platform === 'MacIntel' && input.maxTouchPoints > 1);
+  const boot = (tag.boot = { apple, safe: params.get('seguro') === '1' });
+  // Si el sistema mata la pestaña, no quedan promesas ni eventos de error
+  // que atender. La siguiente carga de esta pestaña puede evitar WebGL.
+  if (apple && !guided) {
+    const key = 'cerler.arranque.1';
+    const stamp = Date.now();
+    try {
+      const age = stamp - Number(sessionStorage.getItem(key));
+      if (age >= 0 && age < 120000) boot.safe = true;
+      sessionStorage.setItem(key, String(stamp));
+      boot.finish = () => {
+        try {
+          if (sessionStorage.getItem(key) === String(stamp)) sessionStorage.removeItem(key);
+        } catch {
+          // La privacidad del navegador puede cambiar con la página abierta.
+        }
+      };
+      globalThis.addEventListener?.('pagehide', boot.finish, { once: true });
+    } catch {
+      // La opción explícita sigue funcionando sin almacenamiento.
+    }
+  }
+  tag.pending = request(tag.dataset.src);
   let quality = params.get('calidad');
   if (!guided) {
     let options;
@@ -30,7 +56,11 @@ function preloadStation(id, images, touch) {
     tag.first = Number.isInteger(options?.track) && pistes[options.track] ? options.track : id;
     tag.pendingSnow = request(pistes[tag.first]);
   }
-  const mobile = touch && params.get('detalle') !== 'total' && quality !== 'alta' && quality !== 'ultra';
+  // Una preferencia de Ultra guardada en otro arranque no debe provocar que
+  // la portada del teléfono descomprima todo el valle mientras se abre.
+  boot.limit = boot.safe || (apple && !guided && params.get('detalle') !== 'total');
+  const mobile =
+    boot.limit || (touch && params.get('detalle') !== 'total' && quality !== 'alta' && quality !== 'ultra');
   for (const pair of images) {
     const hint = document.createElement('link');
     hint.rel = 'preload';

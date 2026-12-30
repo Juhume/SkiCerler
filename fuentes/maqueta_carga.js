@@ -13,6 +13,7 @@ const root = get('splash'),
   word = get('modelWord'),
   drum = get('modelDrum');
 const demo = !!get('demoButton');
+const compact = !demo && (touchControls() || !!get('dataset')?.boot?.limit);
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const { radius, unit, floor, step, cuts } = model;
 const total = cuts.length;
@@ -58,11 +59,93 @@ function cut(loops) {
   }
   return path;
 }
-function print(text) {
+function print(text, project) {
   const path = new Path2D();
   for (const run of text.split(' '))
-    unpack(run).forEach((p, i) => (i ? path.lineTo(...p) : path.moveTo(...p)));
+    unpack(run).forEach((point, i) => {
+      const p = project ? project(point) : point;
+      if (i) path.lineTo(...p);
+      else path.moveTo(...p);
+    });
   return path;
+}
+
+// En un teléfono las veinte hojas y sus sombras sumaban hasta 104 MiB
+// antes de abrir WebGL. Proyectar los contornos con la misma cámara sobre
+// un único lienzo. Cada nueva cota se imprime sobre las anteriores una vez.
+let board;
+function compactBoard() {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'modelRelief';
+  canvas.setAttribute('aria-hidden', 'true');
+  table.hidden = true;
+  table.before(canvas);
+  const c = canvas.getContext('2d');
+  if (!c) {
+    canvas.remove();
+    return null;
+  }
+  let m, scale;
+  function resize() {
+    const ratio = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(750000 / (w * h)));
+    canvas.width = Math.max(1, Math.floor(w * ratio));
+    canvas.height = Math.max(1, Math.floor(h * ratio));
+    c.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+    c.lineJoin = c.lineCap = 'round';
+    const camera = still(model, w, h, yaw);
+    m = lens(model, camera);
+    scale = (camera.focal * unit) / camera.r;
+    const r = (radius / unit) * scale;
+    c.save();
+    c.translate(camera.cx, camera.cy + r * 0.19);
+    c.scale(1, 0.58);
+    const shade = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.28);
+    shade.addColorStop(0, '#0d2f4ab8');
+    shade.addColorStop(1, '#0d2f4a00');
+    c.fillStyle = shade;
+    c.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+    c.restore();
+  }
+  function add(i) {
+    const y = level(i);
+    const project = ([x, z]) => {
+      const d = m[3] * x + m[7] * z + m[11] * y + m[15];
+      return [
+        (m[0] * x + m[4] * z + m[8] * y + m[12]) / d,
+        (m[1] * x + m[5] * z + m[9] * y + m[13]) / d,
+      ];
+    };
+    const outline = cut(cuts[i].split(' ').map((run) => unpack(run).map(project)));
+    c.save();
+    c.translate(5 * scale, 9 * scale);
+    c.fillStyle = '#081f3459';
+    c.fill(outline, 'evenodd');
+    c.restore();
+    c.save();
+    c.clip(outline, 'evenodd');
+    const wash = c.createLinearGradient(w * 0.2, h * 0.25, w * 0.8, h * 0.75);
+    wash.addColorStop(0, ink(i, 0.16));
+    wash.addColorStop(1, ink(i));
+    c.fillStyle = wash;
+    c.fillRect(0, 0, w, h);
+    const line = (path, width, color) => {
+      c.lineWidth = Math.max(0.55, width * scale);
+      c.strokeStyle = color;
+      c.stroke(path);
+    };
+    line(print(model.pistes, project), 1.7, i < 9 ? '#ffffff3d' : '#2a5f8a4d');
+    c.setLineDash([5 * scale, 4 * scale]);
+    line(print(model.lifts, project), 1.3, i < 9 ? '#ffffff70' : '#12324b80');
+    c.setLineDash([]);
+    for (const [color, text] of model.courses) {
+      const path = print(text, project);
+      line(path, 10, 'white');
+      line(path, 6, color);
+    }
+    line(outline, 2.4, ink(i, 0.62));
+    c.restore();
+  }
+  return { canvas, resize, add };
 }
 
 // Cada hoja se pinta una sola vez. Después solo la mueve el compositor del
@@ -200,7 +283,7 @@ function wind(to, duration) {
 // El giro es una sola traslación del compositor. Se recupera el ángulo
 // exacto al terminar, sin saltos.
 function turn() {
-  if (orbit || done || demo || preference.matches) return;
+  if (compact || orbit || done || demo || preference.matches) return;
   const degrees = (a) => 'rotateZ(' + a + 'deg)';
   orbit = spin.animate([{ transform: degrees(0) }, { transform: degrees(-360) }], {
     duration: (2000 * Math.PI) / pace,
@@ -217,6 +300,15 @@ function halt() {
 function raise(count) {
   count = Math.min(total, count);
   if (count <= placed) return;
+  if (compact) {
+    while (placed < count) {
+      board?.add(placed);
+      placed++;
+    }
+    if (preference.matches || document.hidden) Object.assign(drum.style, rolled(placed - 1));
+    else wind(placed - 1, 260);
+    return;
+  }
   const now = performance.now();
   while (placed < count) {
     const i = placed++;
@@ -234,8 +326,15 @@ function raise(count) {
 }
 function fit() {
   if (!root.clientWidth || !root.clientHeight) return;
+  if (done || (w === root.clientWidth && h === root.clientHeight)) return;
   w = root.clientWidth;
   h = root.clientHeight;
+  if (compact) {
+    if (board === undefined) board = compactBoard();
+    board?.resize();
+    for (let i = 0; i < placed; i++) board?.add(i);
+    return;
+  }
   if (!sheets.length) {
     // Algo más de detalle que en reposo, porque la cámara termina muy cerca.
     const { focal, r } = still(model, w, h, yaw);
@@ -347,7 +446,7 @@ function relay(el, goal, shape = '') {
       ')');
 }
 function arrive(immediate = false, rig) {
-  if (immediate || done || !rig || preference.matches || document.hidden) {
+  if (compact || immediate || done || !rig || preference.matches || document.hidden) {
     end(null);
     return null;
   }
@@ -422,6 +521,19 @@ async function melt(rig) {
   live = false;
 }
 
+// Ocultar un canvas o retirarlo del DOM no libera necesariamente su búfer.
+function dispose() {
+  roll?.effect.cancel();
+  for (const canvas of root.querySelectorAll('canvas')) {
+    for (const effect of canvas.getAnimations()) effect.cancel();
+    canvas.width = canvas.height = 0;
+    canvas.remove();
+  }
+  board = null;
+  sheets.length = 0;
+  spin.replaceChildren();
+}
+
 document.fonts.load('italic 800 36px Barlow', '0').finally(() => root.classList.add('lettered'));
 fit();
 watch.observe(root);
@@ -438,7 +550,7 @@ if (demo) {
     },
   };
 } else {
-  root.model = { advance, arrive, melt, stop };
+  root.model = { advance, arrive, melt, stop, dispose };
   // En el móvil se puede pedir la bajada mientras se levanta la maqueta. El
   // juego arranca ya esquiando, sin pasar por la portada.
   const quick =

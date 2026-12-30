@@ -346,8 +346,13 @@ export class Labels {
   constructor(batches, data, pines) {
     this.batches = batches;
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 2048;
+    // Mantener las coordenadas del dibujo y las UV normalizadas. En un
+    // teléfono el atlas de pinos ya llega a 1536 px. Evitar ampliarlo.
+    const size = batches.gpu && batches.render.compact && pines.width === 1536 ? 1536 : 2048;
+    if (size < 2048) this.labelData = data;
+    canvas.width = canvas.height = size;
     const c = canvas.getContext('2d', { willReadFrequently: !batches.gpu });
+    c.scale(size / 2048, size / 2048);
     this.tiles = paintLabels(c, data);
     c.drawImage(pines, 0, 1024, 2048, 1024);
     if (batches.gpu) {
@@ -360,7 +365,23 @@ export class Labels {
       new Uint8Array(api.memory.buffer, api.letters(), 2048 * 2048 * 4).set(
         c.getImageData(0, 0, 2048, 2048).data
       );
+      canvas.width = canvas.height = 0;
     }
+  }
+  upgradePines(image) {
+    const atlas = this.batches.material.uniforms.designs.value;
+    const canvas = atlas.image;
+    const ctx = canvas.getContext('2d');
+    // Al elegir Alta, recuperar también el tamaño original de los rótulos.
+    // Las coordenadas de las balizas siguen siendo las mismas.
+    if (this.labelData) {
+      atlas.dispose();
+      canvas.width = canvas.height = 2048;
+      paintLabels(ctx, this.labelData);
+      this.labelData = null;
+    } else ctx.clearRect(0, 1024, 2048, 1024);
+    ctx.drawImage(image, 0, 1024, 2048, 1024);
+    atlas.needsUpdate = true;
   }
   // La lámina de El Molino va sobre los paños inclinados de Blender.
   // El origen y las dos secciones corresponden a trapezoid() en terminales.py.

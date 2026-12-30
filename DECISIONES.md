@@ -529,3 +529,13 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Mapa táctil | Reservar sitio para el perfil y las indicaciones bajo el mapa. Al tocar varias paradas seguidas, los puntos permanecen en el mismo sitio. | Centrar el panel de nuevo al cambiar el texto, con desplazamientos de hasta 39 píxeles en los móviles probados. |
 | Partida en pausa | Reproyectar la huella, la ruta y la flecha según el rumbo en la ladera. Se mantiene la selección del perfil. | Usar una flecha fija o volver al punto de inicio al girar el mapa. |
 | Descarga | Preparar el paisaje fuera del navegador y pedirlo al entrar en Montaña libre. Durante la carga ya se pueden elegir las pistas. | Incluir la ilustración en la descarga de portada o renderizar otra escena 3D al abrir el plano. |
+
+## Arranque en Safari
+
+| Elección | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Proyectar las 20 cotas sobre un lienzo en pantallas táctiles | Mantiene el relieve, el rótulo, los recorridos y el avance por altura. El límite de 750.000 píxeles deja el respaldo RGBA de la maqueta por debajo de 3 MB. | Mantener 39 lienzos animados, abrir con una imagen fija o quitar la maqueta. |
+| Fundir la maqueta y dejar el vuelo de la cámara del juego | La carga termina en cuanto el primer fotograma está listo. En escritorio se conserva el giro de las láminas. | Hacer volar de nuevo cada recorte sobre la escena 3D o eliminar toda transición. |
+| Descodificar hasta cuatro imágenes a la vez en la vista previa y componer los carteles a la resolución de los pinos del móvil | Reduce las reservas simultáneas y evita ampliar de 1536 a 2048 píxeles una imagen ya adaptada. Si se sube la calidad se reconstruye el atlas completo. | Descodificar todos los mapas a la vez, leerlos uno por uno o reducir de forma permanente la resolución. |
+| Abrir en calidad automática en iPhone y iPad si había una calidad superior guardada | Evita solicitar los mapas completos del valle durante el arranque. Se mantiene la preferencia del usuario y puede seleccionar otra calidad en la partida. | Cargar Ultra al entrar o bloquear los ajustes altos. |
+| Ofrecer el modo compatible tras un inicio interrumpido y con `?seguro=1` | Se usa el motor de CPU existente. La señal de inicio vive en la pestaña, caduca en dos minutos y se elimina al mostrar la escena o al salir de forma normal. El enlace funciona aunque se bloquee el almacenamiento. | Reintentar WebGL indefinidamente, guardar la calidad baja para siempre o desactivar la aceleración en todos los iPhone. |

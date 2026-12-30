@@ -36,7 +36,7 @@ function present() {
   });
 }
 
-export async function textures(data, read) {
+export async function textures(data, read, compact = false) {
   const materials = Object.entries(data.materials);
   const layers = [data.light, data.map, data.cover, data.pines, data.horizon];
   const total = layers.length + materials.length;
@@ -56,15 +56,28 @@ export async function textures(data, read) {
     }
     return img;
   };
-  const assets = await Promise.all([
-    ...layers.map(load),
-    Promise.all(materials.map(async ([name, uri]) => [name, await load(uri)])),
+  // Limitar las decodificaciones simultáneas durante el arranque en móvil.
+  // Conservar el orden de los mapas aunque termine antes la última descarga.
+  const queue = [...layers, ...materials.map(([, uri]) => uri)];
+  const images = [];
+  let next = 0;
+  async function decode() {
+    while (next < queue.length) {
+      const i = next++;
+      images[i] = await load(queue[i]);
+    }
+  }
+  await Promise.all([
+    ...Array.from({ length: compact ? 4 : total }, decode),
     document.fonts.load('750 28px Inter').catch(() => {}),
     document.fonts.load('italic 800 36px Barlow').catch(() => {}),
   ]);
   status('station', 'Preparando pistas y remontes');
   if (!data.frame) await present();
-  return assets;
+  return [
+    ...images.slice(0, layers.length),
+    materials.map(([name], i) => [name, images[layers.length + i]]),
+  ];
 }
 
 export function painting(data) {
@@ -89,7 +102,7 @@ export async function playable(stage, direct, rig) {
   // Retirar la maqueta tras el fundido.
   function release() {
     splash.hidden = true;
-    document.getElementById('modelSpin')?.replaceChildren();
+    splash.model?.dispose();
     delete splash.model;
   }
   let gone;
@@ -107,6 +120,7 @@ export async function playable(stage, direct, rig) {
 
 export function failed() {
   splash.model?.stop();
+  splash.model?.dispose();
   const failedTexture = splash.dataset.phase === 'textures';
   status('error', failedTexture ? 'Error al cargar una textura.' : 'Error al preparar la estación.');
   meter.hidden = true;

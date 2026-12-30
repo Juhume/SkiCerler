@@ -2,6 +2,10 @@
 
 Juego de esquí para navegador. Elige una ladera en **Montaña libre**, baja desde Gallinero hasta El Molino o explora Cerler, Ampriu y Castanesa a tu ritmo. En **Jornada** puedes encadenar 76 itinerarios y nueve telesillas. Para competir, elige Ampriu, Labert, Cogulla o Marmotas.
 
+[Jugar en el navegador](https://skicerler.vercel.app/) · [Abrir en modo compatible](https://skicerler.vercel.app/?seguro=1)
+
+Si Safari se cierra durante la carga, prueba el enlace de modo compatible. Arranca sin WebGL y conserva tus marcas y tu equipo. Para volver a los gráficos habituales, abre el enlace normal.
+
 ## Probar la pendiente de una pista
 
 El plano de **Montaña libre** se abre en **Panorámica**. Elige una parada y pulsa la lupa para ver las pistas cercanas. Para medir distancias cambia a **Norte arriba**. La montaña y la brújula de la cabecera alternan las vistas en móvil. Ambas conservan la misma salida.

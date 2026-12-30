@@ -2,6 +2,10 @@
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
+## Arranque en iPhone y iPad
+
+Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos minutos siguientes se puede activar el modo compatible. También puedes [abrirlo directamente](https://skicerler.vercel.app/?seguro=1), incluso con el almacenamiento bloqueado. Usa el procesador para dibujar la estación. El [enlace habitual](https://skicerler.vercel.app/) permite volver a la aceleración gráfica. El modo compatible respeta tus preferencias guardadas.
+
 ## Novedades de la 1.8
 
 - En **Montaña libre**, toca **Ampriu** y pulsa la lupa. Las pistas cercanas aparecen por nombre. La brújula cambia la panorámica del valle por un plano a escala sin perder la salida ni la huella.

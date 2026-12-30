@@ -64,6 +64,10 @@ for (const [name, url] of Object.entries(preview)) {
 const uri = (key) => 'data:image/webp;base64,' + web(key).toString('base64');
 const images = ['light', 'cover', 'horizon', 'pines', 'map'];
 for (const key of images) initial[key] = uri(initial[key]);
+// La panorámica se descarga al abrir el plano. El archivo sin conexión la
+// lleva integrada y ambos deben contener la misma imagen, incluido su tamaño.
+assert.match(initial.panorama, /^recursos\/panoramica\.webp\?v=[0-9a-f]{16}$/);
+initial.panorama = uri(initial.panorama);
 for (const key of Object.keys(initial.materials)) initial.materials[key] = uri(initial.materials[key]);
 assert.equal(Object.keys(initial.wardrobe).length,9);
 for (const key of Object.keys(initial.wardrobe)) initial.wardrobe[key]=uri(initial.wardrobe[key]);
@@ -93,5 +97,5 @@ for (let j = -7; j < 7; j++)
 console.log(
   'Datos idénticos · ' +
     (images.length + Object.keys(initial.materials).length) +
-    ' imágenes iniciales, nueve hojas de vestuario, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
+    ' imágenes iniciales, panorámica, nueve hojas de vestuario, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
 );

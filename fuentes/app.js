@@ -79,14 +79,15 @@ async function image(uri) {
   return p;
 }
 class App {
-  constructor(data, options) {
+  constructor(data, options, boot = {}) {
     this.stage = $('#stage');
+    this.boot = boot;
     this.data = data;
-    this.touch = touchControls();
+    this.touch = boot.apple || touchControls();
     const params = new URLSearchParams(location.search);
     const detail = params.get('detalle');
-    this.fullDetail = detail === 'total';
-    this.continuousDetail = detail === 'continuo';
+    this.fullDetail = !boot.safe && detail === 'total';
+    this.continuousDetail = !boot.safe && detail === 'continuo';
     this.stage.classList.toggle('touch', this.touch);
     this.audio = new MountainAudio();
     this.kit = seleccion(readData('equipo', conjunto('arista')));
@@ -376,7 +377,7 @@ class App {
     const data = this.data;
     // La cabecera aún no sabe si habrá WebGL. Consumir los mismos mapas
     // al arrancar también si hay que dibujar con el rasterizador local.
-    const mobile = this.touch && !this.fullDetail && !high(this.options.quality);
+    const mobile = this.boot.limit || (this.touch && !this.fullDetail && !high(this.options.quality));
     const preview = mobile && data.preview;
     let sources = data;
     if (preview) {
@@ -391,7 +392,7 @@ class App {
       }
     }
     const [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
-      textures(sources, image),
+      textures(sources, image, !!preview),
       data.modelUrl && !preview ? readPack(data.modelUrl) : null,
       hardware ? null : Software.compile(data),
     ]);
@@ -467,9 +468,15 @@ class App {
       $$('.fs').forEach((el) => (el.hidden = true));
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
-    const preferred = this.options.quality;
+    let preferred = this.options.quality;
+    if (this.boot.safe || (this.boot.limit && high(preferred))) {
+      // Mantener la preferencia del usuario para otros inicios. El selector
+      // de calidad permite cambiarla explícitamente después de arrancar.
+      this.preferredQuality = preferred ?? 'auto';
+      preferred = this.boot.safe ? 'baja' : 'auto';
+    }
     if (!this.render.gpu && (preferred === 'auto' || preferred === 'ultra'))
-      this.preferredQuality = preferred;
+      this.preferredQuality ??= preferred;
     this.setQuality(
       ['alta', 'media', 'baja'].includes(preferred) || (preferred === 'ultra' && this.render.gpu)
         ? preferred
@@ -502,7 +509,7 @@ class App {
     this.flight = new Flight(this);
     // Un enlace al plano necesita la portada encuadrada por si se vuelve
     // a ella, pero no su vuelo. La pista se confirma una vez en el mapa.
-    if (mapEntry) this.flight.frame();
+    if (mapEntry || (this.boot.safe && this.view === 'home')) this.flight.frame();
     else if (!direct) this.flight.start();
     this.lastFrame = performance.now();
     // La primera escena está lista bajo la maqueta, que vuela hasta esta misma
@@ -531,6 +538,11 @@ class App {
     // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
     // se haya fundido para no congelar la llegada.
     await gone;
+    if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
+    if (this.boot.finish) {
+      // Esperar al primer dibujo visible, también en las entradas directas.
+      requestAnimationFrame(() => requestAnimationFrame(this.boot.finish));
+    }
     // Preparar las mallas en otro núcleo una vez visible la portada. La
     // lectura del relieve tiene su propia cola y puede continuar en paralelo.
     if (this.render.gpu && !this.render.compact) {
@@ -1788,6 +1800,7 @@ class App {
 }
 async function start() {
   const script = $('#dataset');
+  const boot = script.boot ?? {};
   const options = { ...readData('options', {}) };
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
@@ -1799,15 +1812,22 @@ async function start() {
   script.remove();
   // El navegador puede abrir el dispositivo gráfico mientras llegan los
   // datos. Mantener el lienzo alternativo si WebGL 2 no está disponible.
-  const gl =
-    location.hash !== '#cpu' &&
-    $('#vista').getContext('webgl2', {
-      alpha: false,
-      depth: false,
-      antialias: false,
-      desynchronized: true,
-      powerPreference: 'high-performance',
-    });
+  let gl;
+  if (!boot.safe && location.hash !== '#cpu') {
+    try {
+      gl = $('#vista').getContext('webgl2', {
+        alpha: false,
+        depth: false,
+        antialias: false,
+        desynchronized: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      // Cuando el navegador rechaza la apertura, usar el mismo recorrido
+      // que cuando getContext devuelve null.
+      gl = null;
+    }
+  }
   const [data, snow] = await Promise.all([
     pending,
     pistes && readPack(pistes[first], script.first === first ? script.pendingSnow : null),
@@ -1816,7 +1836,7 @@ async function start() {
     data.ski = { [first]: snow };
     data.pistes = pistes;
   }
-  const app = new App(data, options);
+  const app = new App(data, options, boot);
   await app.start(gl);
 }
 start().catch((e) => {

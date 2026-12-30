@@ -603,10 +603,13 @@ with sync_playwright() as pw:
     if case != "anterior":
         page.wait_for_function("document.getElementById('splash').hidden")
     if case == "montana-incidencias" and not opts.reducir:
-        assert page.evaluate(
-            "window.vueloInterrumpido && !document.getElementById('splash').classList.contains('melting')"
-        )
-        print("Portada disponible tras interrumpir el vuelo", flush=True)
+        assert page.evaluate("!document.getElementById('splash').classList.contains('melting')")
+        if opts.movil:
+            assert page.evaluate("!window.vueloInterrumpido && !document.querySelector('#splash canvas')")
+            print("Maqueta táctil liberada sin vuelo de las láminas", flush=True)
+        else:
+            assert page.evaluate("window.vueloInterrumpido")
+            print("Portada disponible tras interrumpir el vuelo", flush=True)
     if case == "anterior":
         page.wait_for_function("cerler.full")
     if case in {

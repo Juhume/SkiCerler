@@ -36,6 +36,10 @@ const cases = [
   [{}, false, '', '', true, { maxTouchPoints: 1, userAgentData: { mobile: true } }],
   [{}, false, '', '', false, { maxTouchPoints: 10, userAgent: 'Windows NT' }],
   [{}, false, '', '', false, { maxTouchPoints: 0, userAgent: 'Linux; Android 14' }],
+  [{ quality: 'ultra' }, true, '', '', true, { userAgent: 'iPhone' }],
+  [{ quality: 'alta' }, false, '', '', true, { platform: 'MacIntel', maxTouchPoints: 5 }],
+  [{ quality: 'alta' }, true, '?detalle=total', '', false, { userAgent: 'iPad' }],
+  [{ quality: 'alta' }, false, '?seguro=1', '', true],
 ];
 let checks = 0;
 for (const [options, coarse, search, hash, compact, navigator] of cases) {
@@ -85,6 +89,49 @@ for (const [options, coarse, search, hash, compact, navigator] of cases) {
     checks++;
   }
 }
+// Ejecutar el mismo programa que se envía al teléfono. Un cierre brusco
+// deja la marca, una recarga voluntaria o una llegada completa la retiran.
+let now = 500000;
+const session = new Map();
+function openTab() {
+  const tag = { dataset: { src, snow } };
+  let leave;
+  runInNewContext(script, {
+    document: { currentScript: tag, createElement: () => ({}), head: { appendChild() {} } },
+    location: { search: '' },
+    navigator: { userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 5 },
+    matchMedia: () => ({ matches: true }),
+    URLSearchParams,
+    fetch: async (url) => url,
+    Date: { now: () => now },
+    sessionStorage: {
+      getItem: (key) => session.get(key) ?? null,
+      setItem: (key, value) => session.set(key, value),
+      removeItem: (key) => session.delete(key),
+    },
+    addEventListener(name, fn) {
+      if (name === 'pagehide') leave = fn;
+    },
+  });
+  return { ...tag.boot, leave };
+}
+const firstTab = openTab();
+assert.equal(firstTab.safe, false);
+assert.equal(session.size, 1);
+now += 2500;
+const retryTab = openTab();
+assert.equal(retryTab.safe, true);
+firstTab.finish();
+assert.equal(session.size, 1);
+retryTab.finish();
+assert.equal(session.size, 0);
+const healthyTab = openTab();
+assert.equal(healthyTab.safe, false);
+healthyTab.leave();
+assert.equal(session.size, 0);
+assert.equal(openTab().safe, false);
+now += 121000;
+assert.equal(openTab().safe, false);
 const wasted = ['horizon', 'cover', 'light', 'sol_lejano'].reduce(
   (sum, k) => sum + web(station.preview[k]).length,
   0
@@ -94,5 +141,5 @@ console.log(
   checks,
   'selecciones de pista y mapas,',
   wasted,
-  'bytes de mapas reducidos omitidos en Alta y Ultra.'
+  'bytes de mapas reducidos omitidos con detalle completo. Recuperación y caducidad verificadas.'
 );

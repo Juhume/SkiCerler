@@ -12,8 +12,14 @@ function texels(map, w, h) {
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(map, 0, 0, w, h);
-  return ctx.getImageData(0, 0, w, h).data;
+  try {
+    ctx.drawImage(map, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  } finally {
+    // Los píxeles ya son independientes. Liberar el respaldo antes del
+    // siguiente mapa, aunque el recolector aún conserve el objeto.
+    c.width = c.height = 0;
+  }
 }
 
 // Alternativa local para entornos que no pueden abrir un contexto WebGL 2.

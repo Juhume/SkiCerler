@@ -312,12 +312,7 @@ export class WebScene {
   }
   upgradeMap(name, image) {
     if (name === 'pines') {
-      // Las señales comparten el atlas. Conservar su mitad superior intacta.
-      const atlas = this.resort.batches.material.uniforms.designs.value;
-      const ctx = atlas.image.getContext('2d');
-      ctx.clearRect(0, 1024, 2048, 1024);
-      ctx.drawImage(image, 0, 1024, 2048, 1024);
-      atlas.needsUpdate = true;
+      this.resort.cards.upgradePines(image);
       return;
     }
     const key = {
