@@ -12,7 +12,7 @@ A 690 × 800 el rótulo de meta tapaba parte de **Cambiar pista**. A 568 × 320 
 
 **La montaña se construye mientras esperas.** La carga recorta el Cerler real en veinte láminas de papel y las apoya de una en una, del valle a la cumbre, mientras sube la cota. Al terminar, la cámara vuela hasta la pista elegida y el papel se funde con la nieve en el mismo sitio de la pantalla. Un clic o **Intro** saltan el vuelo.
 
-**Tres maneras de empezar.** La misma cabecera acompaña a Descenso, Jornada y Explorar. En la portada explica las cuatro pistas con o sin reloj, los 41 itinerarios y 9 remontes que se pueden enlazar y las opciones de vuelo y paseo. Los textos se pueden pulsar. Una ayuda exclusiva al pasar el ratón habría dejado fuera a quien juega con los dedos. Al guardar una llegada aparece «Jornada en curso». El botón y la tecla J recuperan la última parada.
+**Tres maneras de empezar.** La misma cabecera acompaña a Descenso, Jornada y Explorar. En la portada explica las cuatro pistas con o sin reloj, los 76 itinerarios y 9 remontes que se pueden enlazar y las opciones de vuelo y paseo. Los textos se pueden pulsar. Una ayuda exclusiva al pasar el ratón habría dejado fuera a quien juega con los dedos. Al guardar una llegada aparece «Jornada en curso». El botón y la tecla J recuperan la última parada.
 
 **Reconocer el terreno.** Las flechas recorren las cuatro pistas y **Cambiar pista** permite compararlas. Cada miniperfil adapta su escala al recorrido. El perfil interactivo abre en el tramo de mayor pendiente media en 50 m. Al mover el cursor, deslizar el dedo o usar las flechas del teclado se consultan la cota, la distancia recorrida y el punto correspondiente sobre el relieve.
 

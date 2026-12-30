@@ -4,7 +4,7 @@ Este juego independiente recrea el entorno de Cerler a escala real. Puedes encad
 
 ## Arranque en iPhone y iPad
 
-Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos minutos siguientes se puede activar el modo compatible. También puedes [abrirlo directamente](https://skicerler.vercel.app/?seguro=1), incluso con el almacenamiento bloqueado. Usa el procesador para dibujar la estación. El [enlace habitual](https://skicerler.vercel.app/) permite volver a la aceleración gráfica. El modo compatible respeta tus preferencias guardadas.
+Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos minutos siguientes se puede activar el modo compatible. También puedes [abrirlo directamente](https://skicerler.vercel.app/?seguro=1), incluso con el almacenamiento bloqueado. Usa el procesador para dibujar la estación. El [enlace habitual](https://skicerler.vercel.app/) permite volver a la aceleración gráfica. El modo compatible conserva tus marcas, tu equipo y tus preferencias.
 
 ## Novedades de la 1.8
 
@@ -49,11 +49,11 @@ Si se mueve solo el `index.html` de la edición local, seguirá funcionando con 
 
 **Cadencia.** Automática busca un divisor estable del refresco del navegador, hasta 60 FPS. Si la carga persiste tras reducir detalle, prueba un tope de 30. Para alargar la batería puedes fijar **30 FPS · Ahorro**. Con **Nativa** el juego puede superar los 60 FPS si el navegador lo permite. Si se pierden demasiados fotogramas, baja el objetivo. La interfaz mantiene la resolución de la pantalla.
 
-En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada antes y después de los cambios de cámara, nieve y sonido. El [informe de las cuatro pistas](Mediciones-Cerler.html) detalla cómo se midieron el desnivel, la velocidad y la fluidez. En [Versiones](VERSIONES.md) se explica cómo recuperar cada entrega con Git.
+En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada antes y después de los cambios de cámara, nieve y sonido. El [informe de las cuatro pistas](Mediciones-Cerler.html) detalla cómo se midieron el desnivel, la velocidad y la fluidez. En [Versiones](VERSIONES.md) se explica cómo recuperar cada entrega con Git. Desde una versión etiquetada, `npm run historial` genera una copia portátil con todas las ramas locales y sus etiquetas.
 
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
 
-En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. En pantallas estrechas pulsa **Perfil**. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
+En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. **Ver trazados** sitúa las pistas en el paisaje. En pantallas estrechas pulsa **Perfil**. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
 
 ## Montaña libre
 
@@ -63,11 +63,11 @@ Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#
 
 **Ampliar una zona.** Elige una parada como **Ampriu** y pulsa la lupa. El mapa se acerca cinco veces. Puedes tocar **Infantil** o **Turberes** por su nombre. Cada punto de color indica la dificultad. Pulsa **Ver estación** para volver al plano completo. La lupa también funciona sobre una ladera y en tu posición durante la pausa.
 
-**Pendiente.** Al elegir una pista, la franja resaltada señala los 50 m en planta con mayor caída media del terreno. Pulsa **Probar el tramo más inclinado** y después **Esquiar el tramo**. La salida queda 25 m antes. Si el tramo comienza en los primeros 35 m basta con la salida normal. **Volver al inicio de la pista** deshace la selección.
+**Pendiente.** Al elegir una pista, la franja resaltada señala los 50 m en planta con mayor caída media del terreno. Pulsa **Probar el tramo más inclinado** y después **Esquiar el tramo**. La salida queda 25 m antes. Prueba con **Quebrantahuesos**: cruza primero la pala y después encárala. Si el tramo comienza en los primeros 35 m basta con la salida normal. **Volver al inicio de la pista** deshace la selección.
 
-**Perfil.** Toca la curva o arrastra el control. Las flechas de la pantalla y del teclado permiten afinar la posición de metro en metro. El dibujo mantiene la misma escala en ambos ejes. Elige **10 m** o **50 m** para medir la caída sobre la nieve que pisan los esquís. Pulsa **Ver tramo en el mapa** y confirma con **Esquiar el tramo**. Si faltan 25 m para tomar impulso, sales desde el principio. Cerrar el perfil sin confirmar conserva el punto que tenías.
+**Perfil.** Toca la curva o arrastra el control. Las flechas de la pantalla y del teclado permiten afinar la posición de metro en metro. El dibujo mantiene la misma escala en ambos ejes. Elige **10 m** o **50 m** para medir la caída sobre la nieve que pisan los esquís. Pulsa **Ver tramo en el mapa** y confirma con **Esquiar el tramo**. Por ejemplo, en **Tempestades** elige **10 m** y lleva la selección al metro 155. Si faltan 25 m para tomar impulso, sales desde el principio. Cerrar el perfil sin confirmar conserva el punto que tenías.
 
-**Lecturas.** Pulsa **I** o activa el indicador de rendimiento en los ajustes. La flecha indica si bajas o subes en tu dirección de marcha. **Ladera** muestra la máxima inclinación local estimada en grados y porcentaje. Las dos lecturas abarcan diez metros, cinco a cada lado de tu posición. Puedes cruzar una ladera muy empinada con poca pérdida de altura. Para comparar con el terreno abre `Pendientes-Cerler.html` en la copia descargada. Elige la pista y el tramo, pulsa **Probar este tramo en el juego** y confirma la salida en el mapa.
+**Lecturas.** Pulsa **I** o activa el indicador de rendimiento en los ajustes. La flecha indica si bajas o subes en tu dirección de marcha. **Ladera** muestra la máxima inclinación local estimada en grados y porcentaje. Las dos lecturas abarcan diez metros, cinco a cada lado de tu posición. Puedes cruzar una ladera muy empinada con poca pérdida de altura. Para comparar con el terreno abre `Pendientes-Cerler.html`, que acompaña a `index.html` en el juego local y en la compilación web. También puedes [consultarlo en la web](https://skicerler.vercel.app/Pendientes-Cerler.html). Recoge el terreno, la nieve y las balizas de los [75 descensos](PISTAS.md). Elige la pista y el tramo, pulsa **Probar este tramo en el juego** y confirma la salida en el mapa.
 
 **Señales.** Los discos de los márgenes indican el color de la pista. Los amarillos identifican el itinerario Cibollés. En los hitos numerados, la cuenta desciende hacia el final. Las flechas de los cruces indican la dirección de salida.
 
@@ -85,7 +85,7 @@ Pulsa **B** o toca el nombre de la pista durante la bajada para detener el reloj
 
 ## Travesía
 
-Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza 18,94 km de esquí y nueve remontes hasta regresar a Gallinero. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
+Pulsa **G** o elige **Travesía** en la portada. También puedes añadir `#travesia` a la dirección de la edición completa o ligera. El guía parte de Gallinero por Perdiz Blanca. La vuelta enlaza doce bajadas, que suman 18,94 km de esquí, y nueve remontes hasta regresar a Gallinero. Puedes dejar que el guía esquíe, tomar los mandos con las flechas o elegir otra pista con **L**. Las tres luces del recorrido cambian al entrar en Barranco inferior y Labert.
 
 **Calidad del viaje.** Automática busca 60 FPS en la visita guiada, los telesillas y el control manual. Pulsa **I** o elige **Ajustes → Rendimiento → FPS y resolución** para consultar la cadencia de dibujo, la resolución interna y la calidad activa. El indicador se reinicia al pausar y al cambiar de tramo. Las fotografías se calculan aparte. En móvil se puede reducir la resolución de la luz precalculada del valle. Alta y las fotos utilizan el mapa completo cuando está disponible.
 
@@ -151,7 +151,7 @@ Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas
 
 ## Esquiar
 
-**Desde el móvil.** En la web, durante la carga puedes elegir **Salida rápida · Esquí libre**. La portada sigue ofreciendo los modos habituales. Desliza un dedo lateralmente para dosificar los cantos. Llévalo hacia arriba para impulsarte o hacia abajo para frenar. Si estás girando con una flecha o con ese dedo, desliza otro dedo sobre la pista para mirar alrededor. Al soltarlo vuelves al frente. Puedes mantener Salto al mismo tiempo. En pausa cambia **Giro al deslizar** y **Flechas a la derecha**. En dispositivos compatibles puedes activar vibración breve en puertas e impactos. Tras cambiar de aplicación, vuelve a pulsar Reanudar.
+**Desde el móvil.** En la web, durante la carga puedes elegir **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Desliza un dedo lateralmente para dosificar los cantos. Llévalo hacia arriba para impulsarte o hacia abajo para frenar. Si estás girando con una flecha o con ese dedo, desliza otro dedo sobre la pista para mirar alrededor. Al soltarlo vuelves al frente. Puedes mantener Salto al mismo tiempo. En pausa cambia **Giro al deslizar** y **Flechas a la derecha**. En dispositivos compatibles puedes activar vibración breve en puertas e impactos. Tras cambiar de aplicación, vuelve a pulsar Reanudar.
 
 **Revive la bajada.** La meta de las cuatro pistas de Descenso permite ver los últimos tres minutos desde cinco cámaras. Alterna entre **Órbita**, **Seguimiento**, **Primera persona**, **Aérea** y **Cine**. Cine monta los planos durante la reproducción. Arrastra la imagen para orbitar o usa el cursor para retroceder. Toca la estrella para ver a cámara lenta un salto, un cruce en Esquí libre, un viraje o el tramo más rápido. Cuando hay varios momentos puedes pasar al siguiente con otro toque. La cámara guarda una foto en PNG. En la contrarreloj, selecciona una puerta en la lista y pulsa **Ver puerta**. La línea discontinua une los banderines y el círculo señala tu paso. La indicación de un fallo muestra la corrección necesaria. **Practicar** retoma la entrada original. La repetición se queda en memoria hasta cambiar de bajada y es independiente del fantasma guardado.
 
@@ -167,7 +167,7 @@ Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevem
 
 **Recibir un salto.** En una recta, mantén **Espacio**, **Salto** o **A** y suelta. La barra se llena en medio segundo. Un toque breve produce un salto pequeño. Si estás frenando o los esquís derrapan, tienes menos apoyo para despegar. El marcador indica la distancia horizontal y, en un salto casi en el sitio, el tiempo de vuelo.
 
-Cuando ya estés en el aire, suelta la dirección y recoge las piernas con **↑**, **Impulso** o **RT** para alinear los esquís. Si llegas de lado, perderás más velocidad. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
+En Cogulla, pulsa **C** para ver al esquiador desde atrás: se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. Cuando ya estés en el aire, suelta la dirección y recoge las piernas con **↑**, **Impulso** o **RT** para alinear los esquís. Si llegas de lado, perderás más velocidad. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
 
 Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
 
@@ -257,7 +257,7 @@ El botón de ruta junto a la lista de lugares abre los perfiles. También se pue
 - El visor completo combina una vista general central a 4 m y 224 teselas de 512 × 512 m, con un borde compartido y algo de margen exterior. Las teselas conservan el paso de 0,5 m. La geometría varía con la distancia a la cámara. El horizonte combina las hojas vecinas, 16 recortes del [MDT05 del IGN](datos/origen_sierra.json) y Copernicus GLO-30. La [comprobación en el solape](datos/control_sierra.json) compara ambos modelos del IGN a intervalos de 32 m antes de integrar la cordillera.
 - Las [comprobaciones de detalle](datos/control_detalle.json) comparan los 208 millones de valores codificados con el recorte original y los 418 bordes comunes. La altura de una tesela se guarda en pasos de 1/32 m. El error máximo añadido por esa codificación es de 0,015625 m. El error medio absoluto es de unos 0,0078 m. Estos valores se refieren a los nodos de detalle, antes de la interpolación y de la reducción de geometría con la distancia.
 - Las dos ediciones comparten la misma superficie de contacto en carrera y en las bajadas de la jornada, muestreada a 1 m tras el [filtrado adaptativo](herramientas/depurar_nieve.py) del MDT de 50 cm. La desviación se ajusta entre 0,75 y 1,20 m según la forma del terreno. La nieve, su espesor, las huellas, la luz y las puertas son interpretaciones para el juego.
-- En 20 km² que incluyen los cuatro recorridos y los nueve telesillas se han procesado [20 recortes LiDAR de 2023](datos/vuelo.json) con 200.471.116 puntos. Para contrastar los perfiles de las 75 bajadas se han añadido otras dos hojas al [control de pendientes](PISTAS.md). Los LAZ se procesan fuera del navegador.
+- En 20 km² que incluyen los cuatro recorridos y los nueve telesillas se han procesado [20 recortes LiDAR de 2023](datos/vuelo.json) con 200.471.116 puntos. Para contrastar los perfiles de los 75 descensos se han añadido otras dos hojas al [control de pendientes](PISTAS.md). Los LAZ se procesan fuera del navegador.
 - El arbolado visible incluye 131.908 copas tras despejar edificios, tendidos y zonas de paso. 89.064 proceden de [máximos locales del vuelo](datos/alturas_laser.json) y 42.844 del [modelo de altura de copas CHMv2](datos/Alturas_copas_CHMv2.tif). La detección puede fusionar árboles o dividir una misma copa. La especie, la ramificación y la carga de nieve son aproximadas.
 - En Labert el [límite de la nieve pisada](datos/lindes.json) se ajusta a las copas del borde. En el conjunto de la estación, los [márgenes](datos/margenes.json) se estiman con las áreas cartografiadas, las copas del arbolado y los taludes estudiados. En Abedules, Camino del Sarrau y Barranco, los [ajustes en planta](herramientas/plataformas.py) acercan el eje al firme del camino.
 - El [extracto vectorial](datos/Entorno_OSM.geojson) y la [escena procesada](datos/estacion.json) aportan 55 huellas de edificio, 19 líneas de remonte y 124 referencias de apoyos en OpenStreetMap. Se han contrastado [36 cubiertas y ocho líneas de telesilla](datos/estructuras.json) con el vuelo. El nuevo Sarrau es posterior al vuelo. Las fachadas, las instalaciones y los apoyos sin medidas son reconstrucciones. El [diseño](DISENO.md) detalla las referencias utilizadas.
@@ -276,7 +276,7 @@ Puedes editar una copia en Blender y [llevar los cambios al juego](#pasar-un-ret
 
 ## Código y reconstrucción
 
-El [documento de diseño](DISENO.md) explica la dificultad, el movimiento, los saltos y las pruebas de calibración. El [estudio de la interfaz](UX.md) recoge los cambios de portada y los ensayos con pantallas pequeñas. El ZIP conserva los fuentes editables, los datos procesados y el resultado ya listo para abrir.
+El [documento de diseño](DISENO.md) explica la dificultad, el movimiento, los saltos y las pruebas de calibración. El [estudio de la interfaz](UX.md) recoge los cambios de portada y los ensayos con pantallas pequeñas. El ZIP conserva los fuentes editables, los datos procesados y el resultado ya listo para abrir. El repositorio incluye los 224 mosaicos, los datos preparados, los modelos, el motor WebAssembly y el código editable. El cuaderno de decisiones y la comparación de velocidad conservan los originales de sus imágenes y vídeos.
 
 El [cuaderno de diseño](Cuaderno-Cerler.html) permite comparar las dos ediciones del juego. Arrastra la línea de separación entre las capturas o elige **Antes** y **Ahora**. Puedes buscar por palabras, filtrar por tema y saltar desde cada imagen a la elección relacionada. El [registro de decisiones](DECISIONES.md) reúne la misma lista en texto, con los motivos y las alternativas consideradas.
 
@@ -290,7 +290,7 @@ npm run build
 npm test
 ```
 
-El comando de compilación genera las dos ediciones, la vista incrustada, la base de terreno y la nieve de la jornada. Las teselas ya están hechas. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
+El comando de compilación genera las dos ediciones, la vista incrustada, la base de terreno y la nieve de la jornada. Las teselas ya están hechas. La compilación normal funciona sin los vuelos originales, Blender, Python ni un servidor web. Los archivos generados se pueden volver a crear para cualquier versión: si cambias de versión con Git, repite estos pasos antes de abrir el juego. Para iterar en la interfaz basta con `npm run build -- --rapido`. El comando `node pruebas/fisica.mjs --informe` actualiza [simulaciones.json](datos/simulaciones.json).
 
 ### Compilar la pantalla de carga y la web
 
@@ -385,7 +385,7 @@ npm test
 
 ### Pruebas y distribución
 
-Para comparar la entrega web, repetir una sesión de media hora o activar el panel de diagnóstico en un teléfono, consulta [Rendimiento móvil](RENDIMIENTO_MOVIL.md). Con la web compilada, `npm run serve:web -- --lan` imprime las direcciones accesibles desde la misma red. Sin `--lan` escucha sólo en la máquina local. Reinícialo después de cada compilación.
+Para comparar la entrega web, repetir una sesión de media hora o activar el panel de diagnóstico en un teléfono, consulta [Rendimiento móvil](RENDIMIENTO_MOVIL.md). Para probar en el teléfono la copia que tienes en el ordenador, compila con `npm run build:web` y ejecuta `npm run serve:web -- --lan`. Conecta el móvil a la misma wifi y abre la dirección de la red local que imprime el servidor. Solo se comparte la carpeta de juego compilada. Sin `--lan` escucha solo en la máquina local. Reinícialo después de cada compilación. El diagnóstico solo aparece al pedirlo en la dirección. El enlace de producción apunta a la última versión publicada mediante el despliegue manual.
 
 Tras compilar con `npm run build:web`, se puede verificar el terreno y el recorrido completo en los tres tipos de nieve con `npm run test:valle`. La prueba usa entradas analógicas simuladas y comprueba los cinco pasos, el tráfico y las colisiones. El piloto de prueba solo existe en [pruebas/valle.mjs](pruebas/valle.mjs).
 
@@ -393,7 +393,7 @@ La integración de la web se comprueba sin abrir puertos. Ejecuta `python prueba
 
 Con `node pruebas/inventario.mjs` puedes contrastar el inventario de pistas y las dificultades con los datos preparados. La [revisión de las cinco fases](AVANCE.md) detalla las equivalencias de nombre aún pendientes.
 
-`npm test` comprueba la red en nieve pisada y los virajes con distintos dispositivos y frecuencias de entrada. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
+`npm test` comprueba la red en nieve pisada y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 360 saltos en las cuatro pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
 
 ```sh
 npm run test:jornada
