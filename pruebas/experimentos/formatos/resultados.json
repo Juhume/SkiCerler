@@ -1,0 +1,940 @@
+{
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "logicalCpusAvailable": 1,
+    "node": "v24.18.0",
+    "zlib": "1.3.1-e00f703",
+    "libwebp": "1.6.0",
+    "versions": {
+      "three": "0.188.0",
+      "sharp": "0.35.6",
+      "fflate": "0.8.4",
+      "esbuild": "0.28.2",
+      "gltf-validator": "2.0.0-dev.3.10",
+      "meshoptimizer": "1.3.0",
+      "draco3dgltf": "1.5.9",
+      "basisu": "1.16.3",
+      "texture2ddecoder-wasm": "1.3.0"
+    },
+    "rounds": {
+      "warmup": 3,
+      "samples": 15
+    }
+  },
+  "models": {
+    "input": {
+      "bytes": 1680272,
+      "sha256": "c744831a8bdd032f7b1c1e43d562e2d6a0c1bb95db9595a8e8e0f90a1ec4fb32",
+      "original": true,
+      "exactParts": 49,
+      "retainedArrayBuffers": 8698726
+    },
+    "sources": [
+      {
+        "name": "sillas",
+        "parts": 23
+      },
+      {
+        "name": "terminales",
+        "parts": 12
+      },
+      {
+        "name": "accesos",
+        "parts": 4
+      },
+      {
+        "name": "canones",
+        "parts": 2
+      },
+      {
+        "name": "pinos",
+        "parts": 8
+      }
+    ],
+    "vertices": 135831,
+    "indices": 643944,
+    "branches": 2713,
+    "variants": {
+      "original": {
+        "packedBytes": 1680272,
+        "exactParts": 49,
+        "retainedArrayBuffers": 8698726,
+        "decodeMs": {
+          "p50": 85.767,
+          "p90": 91.58
+        }
+      },
+      "indices": {
+        "packedBytes": 1078740,
+        "exactParts": 49,
+        "retainedArrayBuffers": 8698726,
+        "decodeMs": {
+          "p50": 50.543,
+          "p90": 67.41
+        }
+      },
+      "positionsIndices": {
+        "packedBytes": 994101,
+        "exactParts": 49,
+        "retainedArrayBuffers": 8698726,
+        "decodeMs": {
+          "p50": 65.976,
+          "p90": 76.806
+        }
+      },
+      "split": {
+        "packedBytes": 935925,
+        "exactParts": 49,
+        "retainedArrayBuffers": 6797092,
+        "decodeMs": {
+          "p50": 51.225,
+          "p90": 65.688
+        }
+      }
+    }
+  },
+  "glb": {
+    "decoders": {
+      "meshopt": {
+        "files": [
+          {
+            "name": "meshopt_decoder.module.js",
+            "bytes": 28989,
+            "gzip": 7751
+          }
+        ],
+        "bytes": 28989,
+        "gzip": 7751,
+        "initMs": 10.001
+      },
+      "draco": {
+        "files": [
+          {
+            "name": "draco/gltf/draco_wasm_wrapper.js",
+            "bytes": 58456,
+            "gzip": 11667
+          },
+          {
+            "name": "draco/gltf/draco_decoder.wasm",
+            "bytes": 192420,
+            "gzip": 63395
+          }
+        ],
+        "bytes": 250876,
+        "gzip": 75062,
+        "initMs": 7.14
+      }
+    },
+    "loaders": {
+      "gltf": {
+        "loaders": [
+          "GLTFLoader"
+        ],
+        "minified": 48076,
+        "gzip": 14319
+      },
+      "draco": {
+        "loaders": [
+          "GLTFLoader",
+          "DRACOLoader"
+        ],
+        "minified": 55620,
+        "gzip": 16914
+      }
+    },
+    "rotatedTriangles": 73753,
+    "passengerBytes": 98684,
+    "variants": {
+      "plain": {
+        "rawGlb": 4130108,
+        "deflatedGlb": 2013117,
+        "packedBytes": 2111801,
+        "bytesPlusDecoder": 2111801,
+        "bytesPlusLoader": 2126120,
+        "validation": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "issues": []
+        },
+        "exactParts": 49,
+        "retainedArrayBuffers": 6797092,
+        "decodeMs": {
+          "p50": 64.3,
+          "p90": 74.197
+        }
+      },
+      "meshopt": {
+        "rawGlb": 2022308,
+        "deflatedGlb": 884831,
+        "packedBytes": 983515,
+        "bytesPlusDecoder": 991266,
+        "bytesPlusLoader": 1005585,
+        "validation": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "issues": [
+            "UNSUPPORTED_EXTENSION",
+            "UNUSED_OBJECT"
+          ]
+        },
+        "exactParts": 49,
+        "retainedArrayBuffers": 6797092,
+        "decodeMs": {
+          "p50": 38.988,
+          "p90": 69.599
+        }
+      },
+      "meshoptKhr": {
+        "rawGlb": 1929064,
+        "deflatedGlb": 867538,
+        "packedBytes": 966222,
+        "bytesPlusDecoder": 973973,
+        "bytesPlusLoader": 988292,
+        "validation": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "issues": [
+            "UNSUPPORTED_EXTENSION",
+            "UNUSED_OBJECT"
+          ]
+        },
+        "exactParts": 49,
+        "retainedArrayBuffers": 6797092,
+        "decodeMs": {
+          "p50": 38.182,
+          "p90": 62.423
+        }
+      },
+      "draco": {
+        "rawGlb": 2363640,
+        "deflatedGlb": 1878483,
+        "packedBytes": 1977167,
+        "bytesPlusDecoder": 2052229,
+        "bytesPlusLoader": 2069143,
+        "validation": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "issues": [
+            "UNSUPPORTED_EXTENSION",
+            "UNUSED_OBJECT"
+          ]
+        },
+        "exactParts": 49,
+        "retainedArrayBuffers": 6797092,
+        "decodeMs": {
+          "p50": 110.115,
+          "p90": 132.278
+        }
+      }
+    }
+  },
+  "textures": {
+    "decoder": {
+      "files": [
+        {
+          "name": "basis/basis_transcoder.js",
+          "bytes": 57529,
+          "gzip": 15143
+        },
+        {
+          "name": "basis/basis_transcoder.wasm",
+          "bytes": 527333,
+          "gzip": 247535
+        }
+      ],
+      "bytes": 584862,
+      "gzip": 262678,
+      "loader": {
+        "loaders": [
+          "KTX2Loader"
+        ],
+        "minified": 101729,
+        "gzip": 39802
+      },
+      "initMs": 124.088
+    },
+    "encoder": "Basis Universal GPU Texture Compressor v1.15",
+    "flags": [
+      "-ktx2",
+      "-linear",
+      "-mipmap",
+      "-mip_filter",
+      "box",
+      "-no_multithreading"
+    ],
+    "formats": {
+      "etc1s128": [
+        "-q",
+        "128"
+      ],
+      "etc1s255": [
+        "-q",
+        "255"
+      ],
+      "uastc": [
+        "-uastc",
+        "-uastc_level",
+        "2"
+      ]
+    },
+    "encodeNineFilesMs": {
+      "etc1s128": 8700.529,
+      "etc1s255": 19517.499,
+      "uastc": 18389.779
+    },
+    "mobile": {
+      "inputs": [
+        {
+          "name": "nieve",
+          "width": 640,
+          "height": 640,
+          "levels": 10,
+          "bytes": 249436,
+          "sha256": "f89402888b0b938778e6ed73f6874fbda4934b9a6e2fb679d27a047ab9fa2736"
+        },
+        {
+          "name": "m_roca",
+          "width": 384,
+          "height": 384,
+          "levels": 9,
+          "bytes": 50730,
+          "sha256": "b0373d9d58220d46efb0ad45d526cd8c3d6931dc05d7676458c31342afeb9e63"
+        },
+        {
+          "name": "m_madera",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "bytes": 11776,
+          "sha256": "059d8fe6f2b2debd57f95383056288c7bcc8611866e3350530cc148b0f7e7d7b"
+        },
+        {
+          "name": "m_corteza",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "bytes": 30436,
+          "sha256": "c5111b2034c9803bdea126b30585b58ba40cd7cf64fa49a612b7015330ab9306"
+        },
+        {
+          "name": "m_muro",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "bytes": 27708,
+          "sha256": "3f894a0fcc39cc9ac95762be5c375d05068887986440d3d7d98f111355fc6a97"
+        }
+      ],
+      "variants": {
+        "webp": {
+          "bytes": 370086,
+          "rgba8MipBytesEstimate": 4019516,
+          "decodeMs": {
+            "p50": 71.917,
+            "p90": 94.41
+          }
+        },
+        "etc1s128_etc": {
+          "bytes": 172000,
+          "bytesPlusDecoder": 434678,
+          "bytesPlusLoader": 474480,
+          "mipBytes": 502560,
+          "rmseRGB": [
+            14.566,
+            14.457,
+            12.479
+          ],
+          "psnrRGB": 25.291,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 84211,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                15.533,
+                15.97,
+                12.803
+              ]
+            },
+            {
+              "name": "m_roca",
+              "bytes": 37226,
+              "mipBytes": 98328,
+              "rmseRGB": [
+                13.092,
+                12.258,
+                10.621
+              ]
+            },
+            {
+              "name": "m_madera",
+              "bytes": 13467,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                7.976,
+                6.792,
+                9.467
+              ]
+            },
+            {
+              "name": "m_corteza",
+              "bytes": 18561,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                15.223,
+                14.512,
+                14.799
+              ]
+            },
+            {
+              "name": "m_muro",
+              "bytes": 18535,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                15.84,
+                14.657,
+                14.273
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 6.02,
+            "p90": 8.553
+          }
+        },
+        "etc1s255_etc": {
+          "bytes": 317268,
+          "bytesPlusDecoder": 579946,
+          "bytesPlusLoader": 619748,
+          "mipBytes": 502560,
+          "rmseRGB": [
+            11.402,
+            11.102,
+            9.384
+          ],
+          "psnrRGB": 27.57,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 157447,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                11.837,
+                11.984,
+                9.334
+              ]
+            },
+            {
+              "name": "m_roca",
+              "bytes": 71266,
+              "mipBytes": 98328,
+              "rmseRGB": [
+                10.808,
+                10.108,
+                8.087
+              ]
+            },
+            {
+              "name": "m_madera",
+              "bytes": 20655,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                7.338,
+                6.294,
+                8.536
+              ]
+            },
+            {
+              "name": "m_corteza",
+              "bytes": 34598,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                11.527,
+                10.372,
+                10.656
+              ]
+            },
+            {
+              "name": "m_muro",
+              "bytes": 33302,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                13.03,
+                11.946,
+                11.6
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 11.762,
+            "p90": 14.834
+          }
+        },
+        "uastc_astc": {
+          "bytes": 973675,
+          "bytesPlusDecoder": 1236353,
+          "bytesPlusLoader": 1276155,
+          "mipBytes": 1005120,
+          "rmseRGB": [
+            5.381,
+            5.349,
+            5.143
+          ],
+          "psnrRGB": 33.658,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 531226,
+              "mipBytes": 546240,
+              "rmseRGB": [
+                5.827,
+                5.844,
+                5.525
+              ]
+            },
+            {
+              "name": "m_roca",
+              "bytes": 191110,
+              "mipBytes": 196656,
+              "rmseRGB": [
+                4.539,
+                4.494,
+                4.362
+              ]
+            },
+            {
+              "name": "m_madera",
+              "bytes": 80965,
+              "mipBytes": 87408,
+              "rmseRGB": [
+                2.599,
+                2.497,
+                2.628
+              ]
+            },
+            {
+              "name": "m_corteza",
+              "bytes": 85532,
+              "mipBytes": 87408,
+              "rmseRGB": [
+                5.843,
+                5.686,
+                5.641
+              ]
+            },
+            {
+              "name": "m_muro",
+              "bytes": 84842,
+              "mipBytes": 87408,
+              "rmseRGB": [
+                5.789,
+                5.623,
+                5.646
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 20.453,
+            "p90": 25.007
+          }
+        },
+        "uastc_etc": {
+          "bytes": 973675,
+          "bytesPlusDecoder": 1236353,
+          "bytesPlusLoader": 1276155,
+          "mipBytes": 502560,
+          "rmseRGB": [
+            9.754,
+            6.109,
+            8.378
+          ],
+          "psnrRGB": 29.834,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 531226,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                10.357,
+                6.642,
+                8.554
+              ]
+            },
+            {
+              "name": "m_roca",
+              "bytes": 191110,
+              "mipBytes": 98328,
+              "rmseRGB": [
+                9.27,
+                5.3,
+                7.547
+              ]
+            },
+            {
+              "name": "m_madera",
+              "bytes": 80965,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                4.821,
+                3.152,
+                6.052
+              ]
+            },
+            {
+              "name": "m_corteza",
+              "bytes": 85532,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                9.953,
+                6.312,
+                9.473
+              ]
+            },
+            {
+              "name": "m_muro",
+              "bytes": 84842,
+              "mipBytes": 43704,
+              "rmseRGB": [
+                10.392,
+                6.357,
+                9.768
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 28.746,
+            "p90": 36.574
+          }
+        }
+      }
+    },
+    "full": {
+      "inputs": [
+        {
+          "name": "nieve",
+          "width": 640,
+          "height": 640,
+          "levels": 10,
+          "bytes": 249436,
+          "sha256": "f89402888b0b938778e6ed73f6874fbda4934b9a6e2fb679d27a047ab9fa2736"
+        },
+        {
+          "name": "roca",
+          "width": 768,
+          "height": 768,
+          "levels": 10,
+          "bytes": 205446,
+          "sha256": "532d09ead83a356f37ec02266c9895e7dbddb6f7b1e6e321ff81db2156c8e643"
+        },
+        {
+          "name": "madera",
+          "width": 512,
+          "height": 512,
+          "levels": 10,
+          "bytes": 77538,
+          "sha256": "36da36b280ee1070dc0f02bf9d06a40bfc759170bd48b385b9b44a41321c9498"
+        },
+        {
+          "name": "corteza",
+          "width": 512,
+          "height": 512,
+          "levels": 10,
+          "bytes": 154490,
+          "sha256": "0c7c8f455d3380d94954b9dd1cce0cbfc681711919d5cfda8b971117563ade76"
+        },
+        {
+          "name": "muro",
+          "width": 512,
+          "height": 512,
+          "levels": 10,
+          "bytes": 123336,
+          "sha256": "5b641809e95333230c8f667a3c7c91d61db87a70fa012b79d7d48b14e334f3f9"
+        }
+      ],
+      "variants": {
+        "webp": {
+          "bytes": 810246,
+          "rgba8MipBytesEstimate": 9524540,
+          "decodeMs": {
+            "p50": 136.426,
+            "p90": 155.977
+          }
+        },
+        "etc1s128_etc": {
+          "bytes": 364411,
+          "bytesPlusDecoder": 627089,
+          "bytesPlusLoader": 666891,
+          "mipBytes": 1190688,
+          "rmseRGB": [
+            13.946,
+            13.857,
+            12.113
+          ],
+          "psnrRGB": 25.633,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 84211,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                15.533,
+                15.97,
+                12.803
+              ]
+            },
+            {
+              "name": "roca",
+              "bytes": 111429,
+              "mipBytes": 393240,
+              "rmseRGB": [
+                12.493,
+                11.608,
+                9.541
+              ]
+            },
+            {
+              "name": "madera",
+              "bytes": 48035,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                9.987,
+                11.338,
+                11.424
+              ]
+            },
+            {
+              "name": "corteza",
+              "bytes": 61246,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                16.432,
+                16.398,
+                15.216
+              ]
+            },
+            {
+              "name": "muro",
+              "bytes": 59490,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                15.07,
+                14.456,
+                13.291
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 12.266,
+            "p90": 20.373
+          }
+        },
+        "etc1s255_etc": {
+          "bytes": 674932,
+          "bytesPlusDecoder": 937610,
+          "bytesPlusLoader": 977412,
+          "mipBytes": 1190688,
+          "rmseRGB": [
+            11.628,
+            11.406,
+            9.758
+          ],
+          "psnrRGB": 27.333,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 157447,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                11.837,
+                11.984,
+                9.334
+              ]
+            },
+            {
+              "name": "roca",
+              "bytes": 195616,
+              "mipBytes": 393240,
+              "rmseRGB": [
+                10.988,
+                10.169,
+                8.026
+              ]
+            },
+            {
+              "name": "madera",
+              "bytes": 86557,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                8.691,
+                10.554,
+                10.33
+              ]
+            },
+            {
+              "name": "corteza",
+              "bytes": 121842,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                13.697,
+                12.839,
+                11.621
+              ]
+            },
+            {
+              "name": "muro",
+              "bytes": 113470,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                12.937,
+                12.367,
+                11.218
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 25.127,
+            "p90": 34.88
+          }
+        },
+        "uastc_astc": {
+          "bytes": 2278939,
+          "bytesPlusDecoder": 2541617,
+          "bytesPlusLoader": 2581419,
+          "mipBytes": 2381376,
+          "rmseRGB": [
+            4.897,
+            4.793,
+            4.713
+          ],
+          "psnrRGB": 34.503,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 531226,
+              "mipBytes": 546240,
+              "rmseRGB": [
+                5.827,
+                5.844,
+                5.525
+              ]
+            },
+            {
+              "name": "roca",
+              "bytes": 749437,
+              "mipBytes": 786480,
+              "rmseRGB": [
+                3.857,
+                3.673,
+                3.693
+              ]
+            },
+            {
+              "name": "madera",
+              "bytes": 324109,
+              "mipBytes": 349552,
+              "rmseRGB": [
+                3.538,
+                3.301,
+                3.213
+              ]
+            },
+            {
+              "name": "corteza",
+              "bytes": 339944,
+              "mipBytes": 349552,
+              "rmseRGB": [
+                6.176,
+                6.131,
+                6.15
+              ]
+            },
+            {
+              "name": "muro",
+              "bytes": 334223,
+              "mipBytes": 349552,
+              "rmseRGB": [
+                5.115,
+                4.926,
+                4.98
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 51.589,
+            "p90": 67.634
+          }
+        },
+        "uastc_etc": {
+          "bytes": 2278939,
+          "bytesPlusDecoder": 2541617,
+          "bytesPlusLoader": 2581419,
+          "mipBytes": 1190688,
+          "rmseRGB": [
+            9.802,
+            5.606,
+            8.458
+          ],
+          "psnrRGB": 29.913,
+          "details": [
+            {
+              "name": "nieve",
+              "bytes": 531226,
+              "mipBytes": 273120,
+              "rmseRGB": [
+                10.357,
+                6.642,
+                8.554
+              ]
+            },
+            {
+              "name": "roca",
+              "bytes": 749437,
+              "mipBytes": 393240,
+              "rmseRGB": [
+                9.274,
+                4.594,
+                7.292
+              ]
+            },
+            {
+              "name": "madera",
+              "bytes": 324109,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                6.418,
+                3.972,
+                7.175
+              ]
+            },
+            {
+              "name": "corteza",
+              "bytes": 339944,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                11.981,
+                7.001,
+                10.57
+              ]
+            },
+            {
+              "name": "muro",
+              "bytes": 334223,
+              "mipBytes": 174776,
+              "rmseRGB": [
+                10.422,
+                5.735,
+                9.497
+              ]
+            }
+          ],
+          "decodeMs": {
+            "p50": 72.734,
+            "p90": 95.392
+          }
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,50 @@ const order = [
   'ojos',
 ];
 const follow = (a, b, rate, dt) => mix(a, b, 1 - Math.exp(-rate * dt));
+
+// Altura mínima de la cámara para salvar un cambio de rasante. Trabajar
+// sobre la recta entre la bota y el objetivo, no sobre un plano horizontal.
+function clearance(dem, p, x, z, track, floor) {
+  const checks = Math.ceil(track / 0.88);
+  const target = p.y + 0.41;
+  for (let i = 1; i < checks; i++) {
+    const t = i / checks;
+    const y = dem.get(mix(p.x, x, t), mix(p.z, z, t)) + 0.125 + 0.28 * t;
+    floor = Math.max(floor, target + (y - target) / t);
+  }
+  return floor;
+}
+
+// Travelling de un adelantamiento. La óptica abarca a los dos esquiadores,
+// también en vertical. La cámara acompaña la pista sin seguir sus derrapes.
+export function together(app, subject, other, moment, time) {
+  const { rig: r, dem } = app;
+  const narrow = smooth((1.17 - r.cam.aspect) / 0.76);
+  const t = smooth((time - moment.from) / (moment.to - moment.from));
+  const axis = subject.course.at(subject.d).yaw;
+  const yaw = axis + moment.side * (0.39 - 0.65 * t) * (1 - 0.52 * narrow);
+  const sn = Math.sin(yaw),
+    cs = Math.cos(yaw);
+  other.y = dem.get(other.x, other.z) + other.height;
+  const dx = other.x - subject.x,
+    dz = other.z - subject.z;
+  const across = Math.abs(dx * cs + dz * sn) * 0.5;
+  const along = Math.abs(dx * sn - dz * cs) * 0.5;
+  const fov = 40 + 12 * narrow;
+  const half = Math.tan((fov * Math.PI) / 360);
+  const width = (across + 1.32) / (r.cam.aspect * half * 0.86);
+  const range = along + Math.max(7.25, width);
+  const x = subject.x + dx * 0.5 - sn * range;
+  const z = subject.z + dz * 0.5 + cs * range;
+  const center = (subject.y + other.y) * 0.5 + 0.87;
+  let floor = Math.max(center + 0.72, dem.get(x, z) + 2.25 + 0.07 * range);
+  floor = clearance(dem, subject, x, z, range + along, floor);
+  floor = clearance(dem, other, x, z, range + along, floor);
+  r.p.set(x, floor, z);
+  r.yaw = yaw;
+  r.pitch = Math.atan2(center - floor, range);
+  r.orient(fov);
+}
 export function skiShots(length, { index: leg, route: { key } }) {
   const shots = [];
   let start = 0;
@@ -187,13 +231,7 @@ export class Director {
     let floor = ground + 0.47;
     // Despejar la línea de visión en cambios de rasante. Usar altura
     // relativa para que las irregularidades del MDT no hagan saltar el plano.
-    const checks = Math.ceil(track / 0.88);
-    const target = s.y + 0.41;
-    for (let i = 1; i < checks; i++) {
-      const t = i / checks;
-      const y = a.dem.get(mix(s.x, x, t), mix(s.z, z, t)) + 0.125 + 0.28 * t;
-      floor = Math.max(floor, target + (y - target) / t);
-    }
+    floor = clearance(a.dem, s, x, z, track, floor);
     const grade = (ahead.y - behind.y) / Math.max(1, ahead.d - behind.d);
     const behindHeight = clamp(-grade * Math.cos(side), -0.64, 0.82) * track;
     const y = s.y + behindHeight + rise + Math.sin(height) * radius;

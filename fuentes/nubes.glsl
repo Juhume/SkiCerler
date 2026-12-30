@@ -87,6 +87,8 @@ void main() {
             old=textureLod(history,uv,0.);
             // Un grupo de píxeles contiguos toma la misma decisión para
             // que los demás no esperen las 112 muestras de un único rayo.
+            // 4 deja los cuatro grupos en reproyección. Las franjas que
+            // entran en la vista siguen calculándose fuera de este bloque.
             vec2 tile=mod(floor(gl_FragCoord.xy/16.),2.);
             if(refreshSky>=0. && dot(tile,vec2(1.,2.))!=refreshSky){
                 gl_FragColor=old;

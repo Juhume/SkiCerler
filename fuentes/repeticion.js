@@ -1,0 +1,388 @@
+import { clamp, wrap, smooth } from './dem.js';
+import { raceTime, speedText } from './esqui.js';
+import { saveScene } from './foto.js';
+import { Take } from './toma.js';
+import { Director, together } from './realizacion.js';
+import { Vector3 } from 'three';
+
+const $ = (id) => document.getElementById(id);
+const titles = ['Órbita', 'Seguimiento', 'Primera persona', 'Aérea', 'Cine'];
+
+export class Replay {
+  constructor(app) {
+    this.app = app;
+    this.active = false;
+    this.enabled = new URLSearchParams(location.search).get('repeticion') !== '0';
+    const panel = (this.panel = $('replay'));
+    this.scrub = $('replayTime');
+    this.scrub.oninput = () => this.seek(this.scrub.valueAsNumber);
+    panel.addEventListener('pointerdown', (e) => {
+      if (e.target !== panel || this.drag) return;
+      panel.setPointerCapture(e.pointerId);
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, angle: this.angle, level: this.level };
+    });
+    panel.addEventListener('pointermove', (e) => {
+      const d = this.drag;
+      if (d?.id !== e.pointerId) return;
+      const dx = e.clientX - d.x,
+        dy = e.clientY - d.y;
+      if (!d.moved && dx * dx + dy * dy < 16) return;
+      d.moved = true;
+      this.angle = d.angle - (4.9 * dx) / Math.max(390, app.w);
+      this.level = clamp(d.level + (3.1 * dy) / Math.max(365, app.h), -0.43, 1.39);
+      if (this.view !== 0) this.camera(0);
+      this.manual = true;
+      app.dirty = true;
+    });
+    for (const name of ['pointerup', 'lostpointercapture', 'pointercancel'])
+      panel.addEventListener(name, (e) => {
+        if (this.drag?.id !== e.pointerId) return;
+        if (name === 'pointerup' && !this.drag.moved) this.pause(!this.paused);
+        this.drag = null;
+      });
+  }
+  begin(run, party) {
+    if (this.enabled && !this.app.day.active && !this.app.mountain.active)
+      run.take = new Take(run, party, this.app.company);
+  }
+  start(index) {
+    const a = this.app;
+    const take = a.run?.take;
+    if (!take || a.dialog.opened !== 'finish' || !(take.end > take.start)) return;
+    this.gate = index === undefined ? null : take.gate(index, a.run);
+    if (index !== undefined && !this.gate) return;
+    this.index = index;
+    this.take = take;
+    this.active = true;
+    this.rate = 1;
+    this.time = this.gate?.from ?? take.start;
+    this.moments = take.moments();
+    this.moment = this.moments[0];
+    this.nextMoment = 0;
+    this.highlight = false;
+    const button = $('replayMoment');
+    button.hidden = !!this.gate || !this.moment;
+    $('replayTrain').hidden = !this.gate;
+    $('replayMeasure').setAttribute('hidden', '');
+    if (this.moment) this.labelMoment();
+    this.state = { ...a.state, guide: 0, company: null, seconds: 0 };
+    this.cut = true;
+    this.manual = false;
+    this.angle = 2.58;
+    this.level = 0.12;
+    this.scrub.min = take.start;
+    this.scrub.max = take.end;
+    $('replayName').textContent = this.gate?.cue ?? a.course.def.name;
+    $('replayLabel').textContent = this.gate
+      ? 'Puerta ' + (index + 1) + (this.gate.ok ? ' · Paso' : ' · Fallo')
+      : take.first
+        ? 'Últimos minutos'
+        : 'Repetición';
+    $('replaySave').hidden = !!a.data.frame;
+    $('replayRate').textContent = this.gate ? 'Auto' : '1×';
+    this.camera(this.gate ? 3 : a.stable ? 1 : 0);
+    this.pause(false);
+    this.scroll = a.dialog.panel.scrollTop;
+    a.dialog.hide();
+    a.input.reset();
+    a.sports.clear();
+    a.sports.reset();
+    a.stage.classList.add('reviewing');
+    this.panel.hidden = false;
+    $('replayPlay').focus({ preventScroll: true });
+    a.lastFrame = performance.now();
+  }
+  leave() {
+    if (!this.active) return;
+    const a = this.app;
+    this.pause(true);
+    this.take = this.state = this.drag = this.moment = this.gate = this.director = null;
+    this.moments = null;
+    this.active = false;
+    this.panel.hidden = true;
+    a.stage.classList.remove('reviewing');
+    a.sports.reset();
+    a.resetCamera = true;
+    a.dialog.show('finish');
+    if (this.index !== undefined && $('practiceGate')) {
+      $('practiceGate').value = String(this.index);
+      $('practiceGate').onchange?.();
+    }
+    a.dialog.panel.scrollTop = this.scroll;
+    const button = this.index === undefined ? 'review' : 'reviewGate';
+    a.dialog.panel.querySelector('[data-action="' + button + '"]')?.focus({ preventScroll: true });
+    a.lastFrame = performance.now();
+    a.dirty = true;
+  }
+  labelMoment() {
+    const button = $('replayMoment');
+    const next = this.moments[this.nextMoment];
+    const total = this.moments.length;
+    button.querySelector('span').textContent = next.kind;
+    button.querySelector('small').textContent = total > 1 ? this.nextMoment + 1 + '/' + total : '';
+    button.title = next.kind + ' a cámara lenta · ' + raceTime(next.time);
+    button.setAttribute('aria-label', button.title + ' · ' + (this.nextMoment + 1) + ' de ' + total);
+  }
+  camera(n) {
+    this.view = n;
+    this.cut = true;
+    this.manual = this.duo = false;
+    if (n === 4) {
+      const { course, run } = this.app;
+      this.director ??= new Director(this.app);
+      this.director.start({ index: course.def.id % 4, route: { key: course.def.slug } }, run);
+    }
+    $('replayView').textContent = titles[n];
+    this.app.dirty = true;
+  }
+  pause(paused = true) {
+    this.paused = paused;
+    if (!paused && !this.highlight) this.duo = false;
+    const a = this.app;
+    if (paused) a.audio.update(null);
+    else if (this.gate && this.time >= this.gate.time) {
+      this.time = this.gate.from;
+      this.cut = true;
+    } else if (this.time >= this.take.end) {
+      this.endHighlight();
+      this.time = this.take.start;
+      this.cut = true;
+    }
+    const button = $('replayPlay');
+    button.innerHTML = a.data.icons[paused ? 'Play' : 'Pause'];
+    button.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar');
+    a.lastFrame = performance.now();
+    a.dirty = true;
+  }
+  seek(t) {
+    this.duo = false;
+    this.endHighlight();
+    this.endGate();
+    this.pause();
+    this.time = clamp(t, this.take.start, this.take.end);
+    this.cut = true;
+  }
+  endHighlight() {
+    if (!this.highlight) return;
+    this.highlight = false;
+    $('replayRate').textContent = String(this.rate).replace('.', ',') + '×';
+    $('replayLabel').textContent = this.take.first ? 'Últimos minutos' : 'Repetición';
+  }
+  endGate() {
+    if (!this.gate) return;
+    this.gate = null;
+    $('replayMeasure').setAttribute('hidden', '');
+    $('replayTrain').hidden = true;
+    $('replayMoment').hidden = !this.moment;
+    $('replayName').textContent = this.app.course.def.name;
+    $('replayLabel').textContent = this.take.first ? 'Últimos minutos' : 'Repetición';
+    $('replayRate').textContent = '1×';
+  }
+  key(e) {
+    if (e.code === 'Escape') this.leave();
+    else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') this.pause(!this.paused);
+    else if (e.code === 'KeyC') this.action('replayView');
+    else if (e.code === 'ArrowRight') this.seek(this.time + 1);
+    else if (e.code === 'ArrowLeft') this.seek(this.time - 1);
+    else return;
+    e.preventDefault();
+  }
+  action(name) {
+    if (name === 'dismiss' || name === 'replayBack') return this.leave();
+    if (name === 'replayView') return this.camera((this.view + 1) % titles.length);
+    if (name === 'replayPlay') return this.pause(!this.paused);
+    if (name === 'replayTrain' && this.gate) {
+      this.leave();
+      return this.app.action('practice');
+    }
+    if (name === 'replayMoment' && this.moment) {
+      this.moment = this.moments[this.nextMoment];
+      this.nextMoment = (this.nextMoment + 1) % this.moments.length;
+      this.labelMoment();
+      this.time = this.moment.from;
+      this.highlight = true;
+      this.camera(this.app.stable ? 1 : 0);
+      this.duo = this.view === 0 && this.moment.person !== undefined;
+      $('replayLabel').textContent = this.moment.kind + ' · Cámara lenta';
+      $('replayRate').textContent = 'Auto';
+      this.pause(false);
+    }
+    if (name === 'replayRate') {
+      this.duo = false;
+      this.endHighlight();
+      this.endGate();
+      this.rate = this.rate === 1 ? 0.5 : this.rate === 0.5 ? 0.25 : 1;
+      $('replayRate').textContent = String(this.rate).replace('.', ',') + '×';
+    }
+    if (name === 'replaySave' && !this.app.data.frame) {
+      this.pause();
+      this.frame(0);
+      const a = this.app;
+      saveScene(a, a.course.def.slug, () => a.render.render(a.rig.cam, this.state));
+    }
+  }
+  compose(s, dt, reset) {
+    const a = this.app,
+      r = a.rig;
+    if (this.view === 4) {
+      if (reset) this.director.clear();
+      this.director.ski(s, s.course, dt, false);
+      return;
+    }
+    if (this.view === 1 || this.view === 2) {
+      r.ski(s, dt, this.view === 1, reset, a.stable);
+      return;
+    }
+    // El travelling sigue la dirección media del esquiador, no cada
+    // cambio de canto. La inclinación del terreno limita la altura mínima.
+    const overhead = this.view === 3;
+    if (overhead && this.gate) {
+      const m = this.gate;
+      // Fijar el rumbo local de la pista. Encuadrar ambos postes y el
+      // punto de cruce, incluso si se falló por el exterior en vertical.
+      const outside = m.gap - clamp(m.gap, -m.radius, m.radius);
+      const radius = m.radius + Math.abs(outside) * 0.5 + 1.25;
+      const distance = Math.max(10, 2.67 * radius * Math.max(0.64, a.h / a.w));
+      const lead = smooth(1 - (m.time - this.time) / 1.3);
+      const shift = lead * (outside * 0.5 - m.gap);
+      const dx = shift * Math.cos(m.yaw),
+        dz = shift * Math.sin(m.yaw);
+      r.p.set(
+        s.x + dx - distance * 0.39 * Math.sin(m.yaw),
+        s.y + distance * 0.92,
+        s.z + dz + distance * 0.39 * Math.cos(m.yaw)
+      );
+      r.yaw = m.yaw;
+      r.pitch = -1.17;
+      r.orient(49);
+      return;
+    }
+    if (this.duo && !this.manual && s.company) {
+      const other = this.take.cast.sampleInto(this.time, this.moment.person, (this.other ??= {}));
+      if (other) {
+        together(a, s, other, this.moment, this.time);
+        this.heading = s.yaw;
+        this.angle = wrap(r.yaw - s.yaw);
+        this.level = clamp(-r.pitch, -0.43, 1.39);
+        return;
+      }
+    }
+    if (!this.manual) {
+      const orbit = a.stable ? 0 : Math.sin(s.clock * 0.34);
+      if (!overhead && this.highlight && !a.stable) {
+        const m = this.moment;
+        const t = smooth((this.time - m.from) / (m.to - m.from));
+        this.angle = m.side * (2.45 - 1.42 * t);
+        this.level = 0.16 - 0.09 * Math.sin(Math.PI * t);
+      } else {
+        this.angle = overhead ? 0.34 : 2.55 + 0.53 * orbit;
+        this.level = overhead ? 1.06 : 0.147 + 0.078 * orbit;
+      }
+    }
+    this.heading = reset ? s.yaw : this.heading + wrap(s.yaw - this.heading) * (1 - Math.exp(-4.8 * dt));
+    const yaw = this.heading + this.angle;
+    const distance = overhead ? 18 : 5.35 * Math.max(1, (0.617 * a.h) / a.w);
+    const across = distance * Math.cos(this.level);
+    const x = s.x - across * Math.sin(yaw);
+    const z = s.z + across * Math.cos(yaw);
+    const target = s.y + 0.89 - 0.19 * s.crouch;
+    const floor = Math.max(s.snow.height(x, z), a.dem.get(x, z));
+    const y = Math.max(floor + 0.41, target + distance * Math.sin(this.level));
+    r.p.set(x, y, z);
+    r.yaw = yaw;
+    r.pitch = Math.atan2(target - y, across);
+    r.orient(overhead ? 49 : 43);
+  }
+  measureGate() {
+    const layer = $('replayMeasure');
+    const gate = this.gate;
+    if (this.view !== 3 || gate.time - this.time > 0.85) {
+      layer.setAttribute('hidden', '');
+      return;
+    }
+    const project = (p) => this.app.rig.project(p.x, p.y + 0.14, p.z);
+    const l = project(gate.left),
+      r = project(gate.right),
+      p = project(gate.cross);
+    if (!l || !r || !p) {
+      layer.setAttribute('hidden', '');
+      return;
+    }
+    const line = (a, b) => 'M' + a.x + ' ' + a.y + ' L' + b.x + ' ' + b.y;
+    const [range, loss, outline, ring] = layer.children;
+    layer.removeAttribute('hidden');
+    range.setAttribute('d', line(l, r));
+    loss.setAttribute('d', gate.ok ? '' : line(gate.gap < 0 ? l : r, p));
+    for (const outlineOrRing of [outline, ring]) {
+      outlineOrRing.setAttribute('cx', p.x);
+      outlineOrRing.setAttribute('cy', p.y);
+    }
+    ring.setAttribute('stroke', gate.ok ? '#0c8877' : '#f25322');
+  }
+  rebuild(recovered) {
+    // Recuperar sólo los 2,7 s de huellas visibles. Las posiciones de
+    // las botas y los ángulos ya están en la toma. No repetir la física.
+    const a = this.app,
+      sports = a.sports;
+    sports.reset();
+    const actor = (this.supports ??= { tails: [new Vector3(), new Vector3()] });
+    for (let i = 54; i > 0; i--) {
+      const t = this.time - i * 0.05;
+      if (t < this.take.start) continue;
+      const p = this.take.sample(t);
+      if (p.recovered !== recovered) continue;
+      for (let j = 0; j < 2; j++) {
+        const k = j ? p.right : p.left,
+          tail = actor.tails[j];
+        const length = 0.8 / Math.hypot(1, k.rise);
+        const x = k.x - length * Math.sin(k.yaw),
+          z = k.z + length * Math.cos(k.yaw);
+        tail.set(x, p.snow.height(x, z) + 0.014, z);
+      }
+      sports.tracks.update(p, actor, false);
+      if (i <= 14) sports.spray.step(p, 0.05, actor.tails);
+    }
+    this.take.sample(this.time);
+  }
+  frame(elapsed) {
+    const a = this.app;
+    if (this.paused && !a.dirty) return;
+    const previous = this.time;
+    const end = this.gate?.time ?? (this.highlight ? this.moment.to : this.take.end);
+    if (!this.paused) {
+      const speed = this.gate
+        ? 0.25 + 0.75 * smooth((end - this.time - 0.14) / 0.6)
+        : this.highlight
+          ? 0.25 + 0.75 * smooth((Math.abs(this.time - this.moment.time) - 0.15) / 0.55)
+          : this.rate;
+      this.time = Math.min(end, this.time + Math.min(elapsed, 0.13) * speed);
+      if (this.time >= end) {
+        if (this.highlight && !this.duo && !this.manual && this.view === 0) this.manual = true;
+        this.endHighlight();
+        this.pause();
+      }
+    }
+    const s = this.take.sample(this.time);
+    const cut = this.cut || this.recovered !== s.recovered;
+    if (cut) this.rebuild(s.recovered);
+    this.recovered = s.recovered;
+    const dt = cut ? 0 : this.time - previous;
+    this.compose(s, dt, cut);
+    if (this.gate) this.measureGate();
+    const state = this.state;
+    state.company = s.company ? this.take.cast : null;
+    state.seconds = this.time;
+    state.cut = cut || (this.view === 4 && this.director.cut);
+    const external = this.view === 4 ? this.director.key !== 'ojos' : this.view !== 2;
+    a.sports.render(s, null, external, dt);
+    if (dt > 0) a.render.tune?.(elapsed, false);
+    a.resort.prepare(a.rig.cam, state);
+    a.render.render(a.rig.cam, state);
+    if (!this.paused) a.audio.update(s, a.resort.trails, state.company ? a.resort.skiers.traffic : null);
+    this.scrub.value = this.time;
+    $('replayClock').textContent = raceTime(this.time);
+    $('replaySpeed').textContent = speedText(s.speed) + ' km/h';
+    this.cut = false;
+    a.dirty = false;
+  }
+}

@@ -112,6 +112,23 @@ globalThis.document = Object.assign(element(), {
 });
 try {
   controls(app);
+  const sweeps = ['suave', 'normal', 'rapida'].map((response) => {
+    app.response = response;
+    pointer('pointerdown', 1, canvas);
+    const values = [];
+    for (const x of [100, 102, 131, 162, 193, 69, 38, 7]) {
+      pointer('pointermove', 1, canvas, 2, x);
+      values.push(current().steer);
+    }
+    pointer('pointerup', 1, canvas);
+    current();
+    released();
+    const [a, b, c, d, e, f, g, h] = values;
+    assert.deepEqual([a, b, d, e, f, g, h], [0, 0, 1, 1, -c, -1, -1]);
+    return c;
+  });
+  assert.ok(sweeps[0] < sweeps[1] && sweeps[1] < sweeps[2]);
+  app.response = 'normal';
   for (const keyboardFirst of [true, false]) {
     if (keyboardFirst) key('keydown', 'ArrowRight');
     pointer('pointerdown', 1, right);
@@ -269,7 +286,32 @@ try {
   pointer('pointercancel', 1, canvas);
   assert.equal(current().steer, 0);
   released();
+
+  // El teléfono y el mando no producen un doble aviso. Los pulsos están
+  // desactivados de partida y sólo se emiten con la página visible.
+  const pulses = [];
+  navigator.vibrate = (ms) => pulses.push(ms);
+  app.touch = true;
+  input.buzz(0.7, true);
+  app.haptic = true;
+  input.buzz(0.7, false);
+  document.hidden = true;
+  input.pulse(25);
+  document.hidden = false;
+  input.active = true;
+  input.pulse(20);
+  input.active = false;
+  input.buzz(0.7, true);
+  input.pulse(10);
+  assert.deepEqual(pulses, [28]);
+  input.nextPulse = 0;
+  navigator.vibrate = () => {
+    throw Error('Vista sin vibración');
+  };
+  input.pulse(10);
+  assert.equal(input.nextPulse, Infinity);
 } finally {
+  delete navigator.vibrate;
   delete globalThis.window;
   delete globalThis.document;
 }

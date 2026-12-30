@@ -13,6 +13,8 @@ import {
   DoubleSide,
   OrthographicCamera,
   Frustum,
+  Euler,
+  Quaternion,
   Matrix4,
   Vector3,
   WebGLRenderTarget,
@@ -172,10 +174,34 @@ export class Model {
 
 const setup = `
  attribute vec4 paint, site, axes, pitch;
+ // El cuaternión incluye la talla. El color y la sombra giran en el
+ // mismo plano de nieve que las botas de la postura articulada.
+ vec3 skierFrame(vec3 p){
+   vec3 q=axes.xyz;
+   return p*(axes.w*axes.w-dot(q,q))+2.*(q*dot(q,p)+axes.w*cross(q,p));
+ }
  vec3 place(){
   vec2 foot=position.xz;
-  if(pitch.w!=0.)foot.y=dot(pitch.wx,position.yz);
-  return site.xyz+vec3(dot(axes.xz,foot),dot(pitch.xy,position.yz),dot(axes.yw,foot));
+  float height=position.y;
+  if(pitch.w!=0.){
+    if(site.w<0.){
+      // Separación, cuña y avance de cada tabla hasta la rodilla. Las puntas
+      // de los bastones quedan fuera de la franja de las botas.
+      vec3 flex=smoothstep(vec3(.34,.58,.94),vec3(.62,.95,1.56),vec3(height));
+      float leg=sign(foot.x)*(1.-flex.y)*(1.-step(.26,abs(foot.x)));
+      foot+=leg*vec2(pitch.x-.144+pitch.y*foot.y,-pitch.z);
+      float motion=floor((abs(site.w)-1.)*.5);
+      float lower=-site.w-1.-2.*motion;
+      float pole=step(.49,abs(position.x))*(1.-flex.x);
+      foot.x+=(pitch.w-2.)*(dot(flex,vec3(.57,.43,.06))+pole);
+      foot.y+=.20*pole*motion/32.;
+      height+=.21*pole*motion/32.;
+      foot.y+=dot(flex,vec3(-.09,.106,-.215)+lower*vec3(-.16,.295,-.19));
+      height-=lower*dot(flex,vec3(.085,.14,.17));
+      return site.xyz+skierFrame(vec3(foot.x,height,foot.y));
+    }else foot.y=dot(pitch.wx,position.yz);
+  }
+  return site.xyz+vec3(dot(axes.xz,foot),dot(pitch.xy,vec2(height,position.z)),dot(axes.yw,foot));
  }
 `;
 const vert =
@@ -190,14 +216,17 @@ const vert =
  void main(){
   vec3 p=place();
   siteWorld=p-cameraPosition;
-  rgb=paint.rgb*site.w;
+  rgb=paint.rgb*(site.w<0.?1.:site.w);
   float kind=floor(.5*paint.a+.001);
   coating=vec3(kind,snow*clamp(paint.a-kind*2.,0.,1.),pitch.z);
   vec3 x=vec3(axes.x,0.,axes.y),y=vec3(0.,pitch.x,0.),z=vec3(axes.z,pitch.y,axes.w);
-  if(pitch.w!=0.){
-    y.xz=axes.zw*pitch.w;z.xz*=pitch.x;
+  if(site.w<0.){
+    smoothN=skierFrame(normal);
+    coating.z=length(site.xyz-cameraPosition)*.000173;
+  }else{
+    if(pitch.w!=0.){y.xz=axes.zw*pitch.w;z.xz*=pitch.x;}
+    smoothN=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
   }
-  smoothN=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
   faceUV=position.xz;
   if(kind==12.){
     faceUV=vec2(position.z*length(z),position.x*axes.x+position.y*axes.y);
@@ -234,9 +263,11 @@ const anchor = new Vector3(),
 export function intersectsInstance(a, i, bounds, planes) {
   const { x, y, z } = bounds;
   const depth = a[i + 11] ? Math.abs(a[i + 11]) * y + Math.abs(a[i + 8]) * z : z;
-  const dx = Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
-  const dy = Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
-  const dz = Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
+  // El mismo radio que Skiers.move cubre cualquier giro de las tablas.
+  const rider = a[i + 3] < 0;
+  const dx = rider ? 2.4 : Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
+  const dy = rider ? 2.4 : Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
+  const dz = rider ? 2.4 : Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
   for (let j = 0; j < 6; j++) {
     const plane = planes[j],
       n = plane.normal;
@@ -344,6 +375,29 @@ class Group {
     this.arr[i + 8] = Math.cos(angle);
     this.arr[i + 9] = -sn * depth;
     this.arr[i + 11] = sn / depth;
+  }
+  // Los doce valores de una instancia bastan para girar ambos esquís en
+  // el plano inclinado y conservar la posición de cada bota durante el freno.
+  skier(x, y, z, yaw, size, slope, d, turn, lower, pose = null, cross = 0, motion = 0) {
+    // Los intervalos de dos unidades dejan espacio para la flexión [0,1.22].
+    // Treinta y dos pasos sitúan la punta del bastón a menos de 4 mm en altura.
+    const state = -1 - lower - 2 * Math.round(32 * motion);
+    this.add(x, y, z, 0, 1, 1, 1, 0, state, d);
+    const angles = (this.angles ??= new Euler());
+    const frame = (this.rotation ??= new Quaternion());
+    const skid = (this.skid ??= new Quaternion());
+    const pitch = Math.atan(slope),
+      roll = Math.atan(cross * Math.cos(pitch));
+    const angle = pose?.skiAngle ?? 0;
+    frame.setFromEuler(angles.set(pitch, angle - yaw, roll, 'YXZ'));
+    frame.multiply(skid.set(0, -Math.sin(angle / 2), 0, Math.cos(angle / 2)));
+    const i = 12 * (this.used - 1);
+    frame.toArray(this.arr, i + 4);
+    if (size !== 1) for (let j = 4; j < 8; j++) this.arr[i + j] *= Math.sqrt(size);
+    this.arr[i + 8] = pose?.stance ?? 0.144;
+    this.arr[i + 9] = pose?.wedge ?? 0;
+    this.arr[i + 10] = pose?.lead ?? 0;
+    this.arr[i + 11] = 2 + turn;
   }
   finish() {
     if (!this.mesh) return;
@@ -501,7 +555,8 @@ export class Batches {
       this.shadowStats = null;
       if (this.target && this.render.race && this.render.quality === 'baja') {
         this.target.dispose();
-        this.target = u.sceneryDepth.value = null;
+        this.target = null;
+        u.sceneryDepth.value = this.render.blankShadow ?? null;
       }
       return;
     }
@@ -624,7 +679,7 @@ export class Batches {
 // lote evita volver a enviar decenas de miles de árboles si la selección no
 // cambia. El recorte fino y la orientación siguen la cámara en cada imagen.
 export class DistantTrees {
-  constructor(batches, total) {
+  constructor(batches, total, split) {
     const g = new InstancedBufferGeometry();
     const v = new Float32Array([
       -1, 1, 0, 1, 1, 0, 1, 0, 0, -1, 0, 0, -1, 1, 1, 1, 1, 1, 1, 0, 1, -1, 0, 1,
@@ -683,6 +738,20 @@ export class DistantTrees {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     batches.scene.add(this.mesh);
+    if (split) {
+      // Los dos dibujos leen la misma memoria, sin duplicar la posición
+      // ni enviar una segunda copia. Al principio se agrupan las celdas
+      // que pueden mostrar la lámina perpendicular, incluso al girar.
+      g.setDrawRange(0, 6);
+      const cross = new InstancedBufferGeometry();
+      cross.setIndex(g.index);
+      cross.setDrawRange(6, 6);
+      for (const [k, attr] of Object.entries(g.attributes)) cross.setAttribute(k, attr);
+      this.cross = new Mesh(cross, this.mesh.material);
+      this.cross.frustumCulled = this.cross.visible = false;
+      batches.scene.add(this.cross);
+      this.single = [];
+    }
   }
   start(normal, mid, far, revision) {
     this.range.set(normal, mid, far);
@@ -695,7 +764,11 @@ export class DistantTrees {
     if (this.revision !== revision) this.buffers.length = 0;
     this.revision = revision;
   }
-  add(array) {
+  add(array, single = false) {
+    if (single && this.cross) {
+      this.single.push(array);
+      return;
+    }
     const i = this.blocks++,
       offset = this.used * 8;
     if (this.buffers[i] !== array || this.starts[i] !== offset) {
@@ -708,6 +781,12 @@ export class DistantTrees {
     this.used += array.length / 8;
   }
   finish() {
+    if (this.cross) {
+      this.cross.visible = !!this.used;
+      this.cross.geometry.instanceCount = this.used;
+      for (const buffer of this.single) this.add(buffer);
+      this.single.length = 0;
+    }
     this.buffers.length = this.starts.length = this.blocks;
     this.mesh.visible = !!this.used;
     if (!this.used) return;

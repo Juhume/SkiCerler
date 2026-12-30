@@ -1,0 +1,89 @@
+{
+  "chrome": "158.0.8127.107",
+  "hardware": false,
+  "scene": {
+    "circuit": "Labert",
+    "meters": 968,
+    "width": 960,
+    "height": 540,
+    "radius": 565,
+    "camera": [
+      -2495.672592428973,
+      2042.5295339807442,
+      -405.4664382823146
+    ],
+    "fov": 86.47353778971035,
+    "matrix": [
+      0.5532344579696655,
+      0.15769816935062408,
+      0.3504165709018707,
+      0.3504144251346588,
+      -0.0008700296166352928,
+      0.9809011220932007,
+      -0.3864438831806183,
+      -0.38644149899482727,
+      0.22762294113636017,
+      -0.3795340359210968,
+      -0.8531597852706909,
+      -0.8531545400619507,
+      0,
+      0,
+      -0.3200009763240814,
+      0
+    ],
+    "blocks": 456,
+    "terrainPages": 3,
+    "treePages": 1,
+    "trees": 3779,
+    "triangles": 241030,
+    "vertices": 146900,
+    "draws": 4,
+    "bytes": {
+      "vertices": 4113200,
+      "indices": 1446180,
+      "texture": 4194304,
+      "uniform": 80,
+      "total": 9753764,
+      "readback": 2073600
+    }
+  },
+  "webgl2": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "timer": false
+  },
+  "webgpu": {
+    "vendor": "google",
+    "architecture": "swiftshader",
+    "description": "",
+    "isFallbackAdapter": true,
+    "timer": false
+  },
+  "compare": {
+    "pixels": 518400,
+    "meanAbs": 0.00034593621399176954,
+    "max": 142,
+    "different": 86,
+    "over3": 4,
+    "coverage": 1,
+    "classes": [
+      "sky",
+      "trees",
+      "terrain"
+    ],
+    "webgl2": [
+      99425,
+      40813,
+      378162
+    ],
+    "webgpu": [
+      99425,
+      40812,
+      378163
+    ],
+    "valid": true
+  },
+  "pngSha256": {
+    "webgl2": "54095651292ca836f4f123e03e8f7c3e31b2f70e198d65bc7fecc302e32c0416",
+    "webgpu": "391bf782c399c873cda614c12476daf8e92b577a12ca0e0761c612328f03dc13"
+  }
+}

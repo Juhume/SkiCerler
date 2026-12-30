@@ -44,6 +44,7 @@ const fields = [
   'wedge',
 ];
 const footFields = ['x', 'z', 'rise', 'bump', 'slip', 'edge', 'force', 'weight', 'bend', 'yaw'];
+export { fields as poseFields, footFields };
 const pose = () => ({ left: { side: -1 }, right: { side: 1 } });
 const angle = (a, b, t) => a + wrap(b - a) * t;
 

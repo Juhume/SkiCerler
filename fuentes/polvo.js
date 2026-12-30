@@ -6,13 +6,19 @@ import { seeded } from './mallas.js';
 // bajada interactiva y para recomponer los últimos instantes de una visita.
 export class SnowSpray {
   constructor(snow, gpu, seed) {
-    this.snow = snow;
     this.capacity = gpu ? 216 : 74;
-    this.random = seeded(seed);
     this.flakes = [];
+    this.free = [];
     this.debt = [0, 0];
     this.prevTails = [new Vector3(), new Vector3()];
     this.prevTips = [new Vector3(), new Vector3()];
+    this.reset(snow, seed);
+  }
+  reset(snow, seed) {
+    this.snow = snow;
+    this.random = seeded(seed);
+    this.debt.fill(0);
+    while (this.flakes.length) this.free.push(this.flakes.pop());
     this.hasTips = false;
     this.wasGrounded = false;
   }
@@ -37,13 +43,13 @@ export class SnowSpray {
       if (a.age < a.duration && a.y > this.snow.height(a.x, a.z)) {
         flakes[count++] = a;
         if (a.tip) this.hasTips = true;
-      }
+      } else this.free.push(a);
     }
     flakes.length = count;
     // Trabajar en metros. Se reparten las partículas a lo largo de los dos
     // tramos que realmente han barrido las colas desde el último fotograma.
-    for (const k of [s.left, s.right]) {
-      const j = k.side < 0 ? 0 : 1,
+    for (let j = 0; j < 2; j++) {
+      const k = j ? s.right : s.left,
         prev = this.prevTails[j],
         now = tails[j],
         nose = tips?.[j],
@@ -82,19 +88,21 @@ export class SnowSpray {
           : tip
             ? (0.075 + roll() * 0.12) * (0.62 + 0.38 * smooth(4 * volume))
             : (0.094 + roll() * 0.164) * (0.63 + 0.54 * smooth(3 * volume));
-        flakes.push({
-          x: mix(from.x, to.x, t) + cs * lat,
-          y: mix(from.y, to.y, t) + (tip ? -0.035 : 0.028),
-          z: mix(from.z, to.z, t) + sn * lat,
-          vx: cs * vx + sn * vf,
-          vz: sn * vx - cs * vf,
-          vy: 0.61 + roll() * (0.81 + 2.17 * volume) + vf * s.grade + vx * s.cross,
-          age: 0,
-          duration: 0.19 + roll() * 0.32,
-          radius: tip ? radius * 0.48 : radius,
-          cloud,
-          tip,
-        });
+        // Al morir se conserva el objeto, nunca su posición en la lista
+        // de dibujo. Mantener el orden de mezcla y las tiradas de la semilla.
+        const a = this.free.pop() || {};
+        a.x = mix(from.x, to.x, t) + cs * lat;
+        a.y = mix(from.y, to.y, t) + (tip ? -0.035 : 0.028);
+        a.z = mix(from.z, to.z, t) + sn * lat;
+        a.vx = cs * vx + sn * vf;
+        a.vz = sn * vx - cs * vf;
+        a.vy = 0.61 + roll() * (0.81 + 2.17 * volume) + vf * s.grade + vx * s.cross;
+        a.age = 0;
+        a.duration = 0.19 + roll() * 0.32;
+        a.radius = tip ? radius * 0.48 : radius;
+        a.cloud = cloud;
+        a.tip = tip;
+        flakes.push(a);
       }
       prev.copy(now);
       if (nose) lastNose.copy(nose);

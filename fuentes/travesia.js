@@ -173,6 +173,7 @@ export class Journey {
     this.ui.loading(this.leg);
     a.dem.pauseDetail();
     a.input.reset();
+    a.resort.skiers.traffic.reset();
     a.audio.update(null);
     a.sports.clear();
     this.time = this.hold = this.until = 0;
@@ -381,7 +382,7 @@ export class Journey {
       this.hold = hand ? 1.32 : Math.max(0, this.hold - dt);
       s.mode = this.locked || hand ? 'libre' : 'guia';
       input.advance(s, dt, now);
-      a.audio.update(s.completed ? null : s, a.resort.trails);
+      a.audio.update(s.completed ? null : s, a.resort.trails, this.party ? a.resort.skiers.traffic : null);
     }
     if (prior !== this.hold > 0) this.ui.transport();
     const pose = s.visiblePose();

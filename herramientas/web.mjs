@@ -1,6 +1,66 @@
 import fs from 'node:fs';
 import { transform } from 'esbuild';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { makePreviews, makeValleyLight } from './mipmaps.mjs';
+import { packSnow } from './nieve.mjs';
+import { DEFAULT } from '../fuentes/circuitos.js';
+import { touchControls } from '../fuentes/tactil.js';
+
+// Se ejecuta al leer la cabecera. La primera pista viaja junto a la estación
+// y el programa consume ambas respuestas, también con la caché desactivada.
+// Las preferencias de Alta y Ultra evitan pedir los cuatro mapas reducidos.
+function preloadStation(id, images, touch) {
+  const tag = document.currentScript;
+  const request = (url) => fetch(url).catch(() => null);
+  tag.pending = request(tag.dataset.src);
+  const params = new URLSearchParams(location.search);
+  const trial = params.get('medir');
+  const guided = ['ampriu', 'bosque', 'cogulla', 'sesion'].includes(trial);
+  let quality = params.get('calidad');
+  if (!guided) {
+    let options;
+    try {
+      options = JSON.parse(localStorage.getItem('cerler.v1.options'));
+    } catch {
+      // El almacenamiento puede estar desactivado o contener preferencias antiguas.
+    }
+    quality = options?.quality;
+    const pistes = JSON.parse(tag.dataset.snow);
+    tag.first = Number.isInteger(options?.track) && pistes[options.track] ? options.track : id;
+    tag.pendingSnow = request(pistes[tag.first]);
+  }
+  const mobile = touch && params.get('detalle') !== 'total' && quality !== 'alta' && quality !== 'ultra';
+  for (const pair of images) {
+    const hint = document.createElement('link');
+    hint.rel = 'preload';
+    hint.as = 'image';
+    hint.href = pair[mobile ? 0 : 1];
+    document.head.appendChild(hint);
+  }
+}
+
+// Las coordenadas de Blender ya están cuantizadas a milímetros. Guardar
+// diferencias enteras exactas antes de DEFLATE, como se hace con las cotas.
+function meshDeltas(part) {
+  const { n, j } = part;
+  const data = inflateSync(Buffer.from(part.mesh, 'base64'));
+  for (const [offset, count] of [
+    [0, 3 * n],
+    [14 * n, j],
+  ]) {
+    const raw = new Uint16Array(data.buffer, data.byteOffset + offset, count).slice();
+    let last = 0;
+    for (let i = 0; i < count; i++) {
+      const diff = ((raw[i] - last) << 16) >> 16;
+      const code = (diff << 1) ^ (diff >> 15);
+      data[offset + i] = code;
+      data[offset + count + i] = code >>> 8;
+      last = raw[i];
+    }
+  }
+  return { ...part, delta: true, mesh: deflateSync(data, { level: 9 }).toString('base64') };
+}
 
 // El ejecutable local se sigue pudiendo abrir con doble clic. Al servirlo
 // por HTTP, el navegador puede guardar en caché y descodificar cada imagen por separado.
@@ -8,41 +68,64 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const dist = 'dist/';
   for (const dir of ['recursos', 'terreno']) fs.mkdirSync(dist + dir, { recursive: true });
   const put = (name, value) => {
-    fs.writeFileSync(dist + name, value);
-    return name;
+    // Los bancos de comparación pueden guardar enlaces duros a la entrega anterior.
+    const temp = dist + name + '.' + process.pid;
+    fs.writeFileSync(temp, value);
+    fs.renameSync(temp, dist + name);
+    if (name.endsWith('.html') || name.endsWith('.js') || name.endsWith('.mp3')) return name;
+    return name + '?v=' + createHash('sha256').update(value).digest('hex').slice(0, 16);
   };
   const pack = (name, value) => put(name + '.bin', deflateSync(JSON.stringify(value)));
   const image = (name, uri) => {
     if (!uri.startsWith('data:image/webp;base64,')) throw Error('Se esperaba una imagen WebP.');
     return put('recursos/' + name + '.webp', Buffer.from(uri.split(',')[1], 'base64'));
   };
+  const { models: parts, passengers, ski, ...essential } = startup;
+  // El navegador ya conoce la salida elegida antes de abrir la estación.
+  // Cada pista conserva exactamente las cotas usadas por el juego local.
+  const pistes = Object.fromEntries(
+    Object.entries(ski).map(([id, snow]) => [id, pack('recursos/pista-' + id, snow)])
+  );
+  const models = Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, meshDeltas(part)]));
   const initial = {
-    ...startup,
+    ...essential,
+    modelUrl: pack('recursos/modelos', { models, passengers }),
+    preview: await makePreviews(startup, put),
     materials: Object.fromEntries(
       Object.entries(startup.materials).map(([name, src]) => [name, image(name, src)])
     ),
     terrain: {
-      url: pack('terreno/base', terrain.layers),
+      url: pack('terreno/base', terrain.layers.slice(0, 1)),
+      valley: pack('terreno/valle', terrain.layers.slice(1)),
       light: image('luz', terrain.light),
+      mobileLight: put('recursos/m_luz.webp', await makeValleyLight(terrain.light)),
       map: image('mapa', terrain.map),
     },
-    dayUrl: pack('terreno/jornada', daySnow),
+    dayUrl: put('terreno/jornada.bin', packSnow(daySnow)),
   };
   for (const name of ['light', 'map', 'cover', 'pines', 'horizon'])
     initial[name] = image(name, startup[name]);
-  if (startup.music) fs.copyFileSync(startup.music, dist + startup.music);
+  if (startup.music) put(startup.music, fs.readFileSync(startup.music));
   const url = pack('recursos/estacion', initial);
-  // Iniciar una sola petición al leer la cabecera. WebKit podía volver a
-  // descargar la estación al pasar de preload a fetch sin caché HTTP.
-  const preloads = [
-    '<script id="dataset" data-src="' +
-      url +
-      '">' +
-      'document.currentScript.pending=fetch(document.currentScript.dataset.src).catch(()=>null)</script>',
-    ...[initial.horizon, initial.cover, initial.light, initial.materials.sol_lejano].map(
-      (src) => '<link rel="preload" as="image" fetchpriority="low" href="' + src + '">'
-    ),
-  ].join('\n');
+  const maps = ['horizon', 'cover', 'light', 'sol_lejano'].map((key) => [
+    initial.preview[key],
+    initial[key] ?? initial.materials[key],
+  ]);
+  const preload = await transform(
+    `(${preloadStation})(${DEFAULT.id},${JSON.stringify(maps)},(${touchControls})())`,
+    {
+      minify: true,
+      target: 'es2020',
+    }
+  );
+  const preloads =
+    '<script id="dataset" data-snow=\'' +
+    JSON.stringify(pistes) +
+    '\' data-src="' +
+    url +
+    '">' +
+    preload.code +
+    '</script>';
   const css = styleTemplate.replace(/@(inter|barlow|mono)\b/g, (_, name) =>
     put('recursos/' + name + '.woff2', fs.readFileSync('node_modules/' + fonts[name]))
   );
@@ -55,7 +138,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   for (let j = -7; j < 7; j++)
     for (let i = -8; i < 8; i++) {
       const tile = 'terreno/' + i + '_' + j + '.js';
-      fs.copyFileSync(tile, dist + tile);
+      put(tile, fs.readFileSync(tile));
     }
   console.log('Web en dist/. El detalle del terreno se descarga al entrar en la estación.');
 }

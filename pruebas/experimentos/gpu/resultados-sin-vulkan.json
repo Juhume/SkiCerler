@@ -1,0 +1,535 @@
+{
+  "utc": "2026-12-29T17:50:07+00:00",
+  "runs": 4,
+  "flags": [
+    "--enable-gpu",
+    "--use-gl=angle",
+    "--use-angle=gl"
+  ],
+  "env": {
+    "__NV_PRIME_RENDER_OFFLOAD": "1",
+    "__GLX_VENDOR_LIBRARY_NAME": "nvidia"
+  },
+  "tile": "terreno/-1_1.js",
+  "timesMs": [
+    "min",
+    "p50",
+    "max"
+  ],
+  "chrome": "158.0.8127.107",
+  "isolated": true,
+  "secure": true,
+  "webgl2": {
+    "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+    "maxTexture": 32768,
+    "maxComponents": 128,
+    "timer": true
+  },
+  "webgpu": null,
+  "reason": "No hay adaptador WebGPU",
+  "selected": "webgl2",
+  "webgl2InitMs": [
+    111.485,
+    116.6275,
+    221.175
+  ],
+  "webgpuInitMs": null,
+  "count": 128,
+  "fields": [
+    "x",
+    "y",
+    "z",
+    "dx",
+    "dz",
+    "delta",
+    "paso"
+  ],
+  "checks": {
+    "missing": {
+      "api": "webgl2",
+      "reason": "Falta navigator.gpu",
+      "checked": 2023
+    },
+    "noAdapter": {
+      "api": "webgl2",
+      "reason": "No hay adaptador WebGPU",
+      "checked": 2023
+    },
+    "software": {
+      "api": "webgl2",
+      "reason": "WebGPU solo ofrece un adaptador de respaldo",
+      "checked": 2023
+    },
+    "rejected": {
+      "api": "webgl2",
+      "reason": "Fallo de dispositivo inyectado",
+      "checked": 2023
+    }
+  },
+  "results": {
+    "64x1": {
+      "cells": 64,
+      "blocks": 1,
+      "vertices": 4225,
+      "bytesIn": 18224,
+      "bytesOut": 118300,
+      "packMs": [
+        0.035938,
+        0.055156,
+        0.429375
+      ],
+      "webgl2": {
+        "pipeline": [
+          2.37,
+          4.755,
+          15.99
+        ],
+        "firstUpload": [
+          0.92,
+          1.4,
+          5.3
+        ],
+        "firstDispatch": [
+          1.165,
+          1.605,
+          22.975
+        ],
+        "barrier": [
+          1.06,
+          2.015,
+          3.72
+        ],
+        "upload": {
+          "submit": [
+            0.045,
+            0.06,
+            0.24
+          ],
+          "total": [
+            0.785,
+            1.505,
+            3.535
+          ]
+        },
+        "one": {
+          "submit": [
+            0.02,
+            0.03,
+            0.19
+          ],
+          "total": [
+            0.675,
+            1.2875,
+            2.49
+          ]
+        },
+        "resident": {
+          "submit": [
+            0.000391,
+            0.000508,
+            0.003477
+          ],
+          "total": [
+            0.037969,
+            0.049434,
+            0.076719
+          ]
+        },
+        "read": [
+          0.42,
+          0.5525,
+          2.065
+        ],
+        "maxAbs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpuResident": [
+          0.02756,
+          0.03122,
+          0.036376
+        ],
+        "toWebGL2": [
+          0.935,
+          1.3025,
+          3.325
+        ]
+      },
+      "cpuBuildMs": [
+        0.111563,
+        0.234375,
+        1.249687
+      ],
+      "stream": {
+        "submit": [
+          0.07,
+          0.1275,
+          0.595
+        ],
+        "total": [
+          1.21,
+          1.9225,
+          4.21
+        ]
+      },
+      "cpuToWebGL2": [
+        1.14,
+        2.4725,
+        4.045
+      ]
+    },
+    "64x15": {
+      "cells": 64,
+      "blocks": 15,
+      "vertices": 63375,
+      "bytesIn": 273360,
+      "bytesOut": 1774500,
+      "packMs": [
+        0.195312,
+        0.290156,
+        1.941875
+      ],
+      "webgl2": {
+        "pipeline": [
+          0.965,
+          1.315,
+          4.34
+        ],
+        "firstUpload": [
+          1.225,
+          2.3975,
+          5.805
+        ],
+        "firstDispatch": [
+          1.365,
+          2.46,
+          4.44
+        ],
+        "barrier": [
+          0.27,
+          2.635,
+          4.46
+        ],
+        "upload": {
+          "submit": [
+            0.065,
+            0.0725,
+            0.275
+          ],
+          "total": [
+            1.005,
+            2.3725,
+            3.55
+          ]
+        },
+        "one": {
+          "submit": [
+            0.01,
+            0.0125,
+            0.055
+          ],
+          "total": [
+            2.02,
+            2.78,
+            3.615
+          ]
+        },
+        "resident": {
+          "submit": [
+            0.000391,
+            0.000586,
+            0.003008
+          ],
+          "total": [
+            0.294961,
+            0.351289,
+            0.402305
+          ]
+        },
+        "read": [
+          1.92,
+          2.305,
+          11.315
+        ],
+        "maxAbs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpuResident": [
+          0.076504,
+          0.119208,
+          0.173064
+        ],
+        "toWebGL2": [
+          8.115,
+          11.6625,
+          31.795
+        ]
+      },
+      "cpuBuildMs": [
+        1.438437,
+        1.850469,
+        11.26
+      ],
+      "stream": {
+        "submit": [
+          0.635,
+          1.15,
+          6.36
+        ],
+        "total": [
+          3.465,
+          10.12,
+          17.33
+        ]
+      },
+      "cpuToWebGL2": [
+        2.93,
+        14.6575,
+        27.085
+      ]
+    },
+    "32x60": {
+      "cells": 32,
+      "blocks": 60,
+      "vertices": 65340,
+      "bytesIn": 302400,
+      "bytesOut": 1829520,
+      "packMs": [
+        0.290938,
+        0.329062,
+        2.484063
+      ],
+      "webgl2": {
+        "pipeline": [
+          1.99,
+          4.525,
+          22.48
+        ],
+        "firstUpload": [
+          1.11,
+          1.6725,
+          74.015
+        ],
+        "firstDispatch": [
+          1.385,
+          1.62,
+          8.39
+        ],
+        "barrier": [
+          0.26,
+          1.1175,
+          3.455
+        ],
+        "upload": {
+          "submit": [
+            0.035,
+            0.06,
+            0.235
+          ],
+          "total": [
+            0.735,
+            1.62,
+            4.14
+          ]
+        },
+        "one": {
+          "submit": [
+            0.005,
+            0.015,
+            0.045
+          ],
+          "total": [
+            1.685,
+            3.5775,
+            12.59
+          ]
+        },
+        "resident": {
+          "submit": [
+            7.8e-05,
+            0.000586,
+            0.002422
+          ],
+          "total": [
+            0.344141,
+            0.869121,
+            7.862852
+          ]
+        },
+        "read": [
+          1.565,
+          2.475,
+          12.115
+        ],
+        "maxAbs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpuResident": [
+          0.066896,
+          0.127648,
+          1.656584
+        ],
+        "toWebGL2": [
+          1.66,
+          2.65,
+          34.24
+        ]
+      },
+      "cpuBuildMs": [
+        1.695938,
+        2.145156,
+        13.620625
+      ],
+      "stream": {
+        "submit": [
+          0.225,
+          0.2675,
+          1.225
+        ],
+        "total": [
+          1.64,
+          3.41,
+          9.08
+        ]
+      },
+      "cpuToWebGL2": [
+        3.04,
+        3.84,
+        45.205
+      ]
+    },
+    "16x226": {
+      "cells": 16,
+      "blocks": 226,
+      "vertices": 65314,
+      "bytesIn": 343520,
+      "bytesOut": 1828792,
+      "packMs": [
+        0.315937,
+        0.42875,
+        3.003125
+      ],
+      "webgl2": {
+        "pipeline": [
+          2.16,
+          2.4475,
+          12.48
+        ],
+        "firstUpload": [
+          1.295,
+          1.93,
+          15.065
+        ],
+        "firstDispatch": [
+          0.75,
+          0.9925,
+          3.95
+        ],
+        "barrier": [
+          0.83,
+          1.885,
+          7.86
+        ],
+        "upload": {
+          "submit": [
+            0.05,
+            0.055,
+            0.215
+          ],
+          "total": [
+            0.915,
+            1.1775,
+            3.85
+          ]
+        },
+        "one": {
+          "submit": [
+            0.005,
+            0.015,
+            0.055
+          ],
+          "total": [
+            0.81,
+            1.395,
+            3.68
+          ]
+        },
+        "resident": {
+          "submit": [
+            0.000195,
+            0.000313,
+            0.001914
+          ],
+          "total": [
+            0.207227,
+            0.384922,
+            4.318711
+          ]
+        },
+        "read": [
+          1.075,
+          2.3625,
+          12.405
+        ],
+        "maxAbs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpuResident": [
+          0.06628,
+          0.103072,
+          1.424736
+        ],
+        "toWebGL2": [
+          1.38,
+          2.5675,
+          8.855
+        ]
+      },
+      "cpuBuildMs": [
+        1.419687,
+        2.259844,
+        13.181563
+      ],
+      "stream": {
+        "submit": [
+          0.145,
+          0.4275,
+          0.945
+        ],
+        "total": [
+          1.775,
+          2.485,
+          11.96
+        ]
+      },
+      "cpuToWebGL2": [
+        3.225,
+        3.785,
+        20.24
+      ]
+    }
+  }
+}

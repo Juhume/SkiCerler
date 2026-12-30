@@ -333,11 +333,18 @@ def profiles():
         button.focus()
         page.keyboard.press("Enter")
         assert state("document.activeElement.id==='nextCourse'")
+        # La distribución HTTP trae por separado las cotas del siguiente
+        # descenso. El foco debe seguir en la flecha al terminar la petición.
+        wait("!a.selection")
+        assert state("document.activeElement.id==='nextCourse'")
+        assert state("a.course.def.slug") != slug
     assert seen_tracks == {"cogulla", "marmotas", "ampriu", "labert"}
     assert state("a.course.def.slug") == first
     click("#prevCourse")
+    wait("!a.selection")
     assert state("a.course.def.slug") != first
     click("#nextCourse")
+    wait("!a.selection")
     assert state("a.course.def.slug") == first
     click("#coursesBtn")
     assert page.locator("#dialog .courseProfile polyline").count() == 4

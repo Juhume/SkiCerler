@@ -60,7 +60,8 @@ export class Contact {
       state.style < 2 &&
       (high ||
         (!r.compact && r.quality !== 'baja' && (!r.race || !r.slow || (state.cinema && r.slow === 1)))) &&
-      w * h <= (r.compact ? 1340000 : high ? 4096000 : 2500000) &&
+      w * h <=
+        (r.ultra ? (r.compact ? 2280000 : 6220800) : r.compact ? 1340000 : high ? 4096000 : 2500000) &&
       w > 0 &&
       h > 0;
     // El lienzo de presentación sólo recibe un rectángulo. Reservar

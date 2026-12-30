@@ -86,7 +86,7 @@ export function accessGuest(w, id, detail, seated) {
   return ready ? Object.assign(new Model(), ready) : visitor(id, detail, seated);
 }
 
-function reader() {
+function reader(folding = false) {
   const m = new Model();
   m.box(0, 0.353, 0, 0.198, 1.11, 0.705, steel);
   m.box(0, 0.966, 0, 0.229, 0.291, 0.721, iron);
@@ -96,11 +96,81 @@ function reader() {
   m.box(0, 1.435, 0.202, 0.152, 0.04, 0.021, 0x45e495);
   m.box(0, 1.666, 0.126, 0.382, 0.128, 0.139, red, 1, 0.77);
   m.bar([-0.012, 0.764, 0], [0.143, 0.764, 0], 0.118, iron, 10);
+  if (folding) return m;
   for (let i = 0; i < 3; i++) {
     const a = (i * 2 * Math.PI) / 3;
     m.bar([0.126, 0.764, 0], [0.652, 0.764 + 0.386 * Math.cos(a), 0.386 * Math.sin(a)], 0.027, steel);
   }
   return m;
+}
+
+// Los tres tubos y sus topes son las únicas piezas del torno de Blender
+// que sobresalen más de 20 cm. Separar componentes enteras por sus caras
+// al crear el lote, sin depender de la numeración ni modificar el catálogo.
+function foldingReader(source) {
+  const { data, normals, index, n } = source;
+  const part = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (data[7 * i] > 0.2) part[i] = data[7 * i + 1] > 0.79 ? 2 : 1;
+  let changed;
+  do {
+    changed = false;
+    for (let j = 0; j < index.length; j += 3) {
+      const a = index[j],
+        b = index[j + 1],
+        c = index[j + 2];
+      if (part[a] === part[b] && part[a] === part[c]) continue;
+      part[a] = part[b] = part[c] = part[a] || part[b] || part[c];
+      changed = true;
+    }
+  } while (changed);
+  // Reutilizar la varilla superior con su remate de goma para las tres
+  // bisagras. El eje del tubo queda en -Z local y mide 45 cm entre postes.
+  const shell = new Model(),
+    arm = new Model(),
+    ids = new Uint16Array(n);
+  const length = Math.hypot(0.506, 0.308),
+    c = 0.506 / length,
+    s = 0.308 / length;
+  const scale = 0.45 / length;
+  const fixed = [],
+    rotating = [];
+  for (let i = 0; i < n; i++) {
+    if (part[i] === 1) continue;
+    const k = 7 * i,
+      j = 3 * i;
+    if (!part[i]) {
+      ids[i] = shell.v.length / 7;
+      shell.v.push(...data.subarray(k, k + 7));
+      fixed.push(...normals.subarray(j, j + 3));
+    } else {
+      ids[i] = arm.v.length / 7;
+      const x = data[k] - 0.15,
+        y = data[k + 1] - 0.812;
+      arm.v.push(
+        scale * data[k + 2],
+        scale * (c * y - s * x),
+        -scale * (c * x + s * y),
+        ...data.subarray(k + 3, k + 7)
+      );
+      const a = normals[j],
+        b = normals[j + 1];
+      rotating.push(normals[j + 2], c * b - s * a, -c * a - s * b);
+    }
+  }
+  for (const i of index) {
+    if (part[i] === 0) shell.i.push(ids[i]);
+    else if (part[i] === 2) arm.i.push(ids[i]);
+  }
+  shell.normals = new Float32Array(fixed);
+  arm.normals = new Float32Array(rotating);
+  shell.arm = arm;
+  return shell;
+}
+
+function simpleArm() {
+  const arm = new Model();
+  arm.bar([0, 0, 0], [0, 0, -0.45], 0.02, steel);
+  return arm;
 }
 function rail() {
   const m = new Model();
@@ -456,13 +526,31 @@ export function boarding(w, l, a, yaw, d, moving = false) {
   const level = (x, z) => platformSurface(a, plan, x, z, w.dem.get(x, z));
   if (a.apron) g.use('explanada', apron, 1).add(x, flatY(a), z, yaw, 1, 1, 1, 0, 1, d);
   if (top || d > (w.cpu ? 85 : 218)) return;
-  const gate =
-    w.models && d < (w.cpu ? 17 : 59)
-      ? g.use('torno', () => w.models.get('torno'), 12)
-      : g.use('lector', reader, 32);
+  const detailed = w.models && d < (w.cpu ? 17 : 59);
+  const gate = detailed
+    ? moving
+      ? g.use('tornoAbatible', () => foldingReader(w.models.get('torno')), 12)
+      : g.use('torno', () => w.models.get('torno'), 12)
+    : g.use(moving ? 'lectorAbatible' : 'lector', () => reader(moving), 32);
+  // El lector es fijo. Sólo las varillas vuelven a enviarse al cambiar
+  // el reloj con la cámara quieta. Hay un lector más que carriles.
+  const pass = moving && l.lower;
+  if (pass) {
+    pass.arms = detailed
+      ? g.use('varillaTorno', () => gate.model.arm, 36, true, true)
+      : g.use('varillaLector', simpleArm, 36, true, true);
+    pass.gates = l.gates ??= new Float64Array(4 * n);
+    pass.range = d;
+  }
   for (let j = 0; j <= n; j++) {
     const [x, z] = local((j - 0.5 * n) * 0.625, 8.85);
-    gate.add(x, level(x, z), z, yaw, 1, 1, 1, 0, 1, d);
+    const y = level(x, z);
+    gate.add(x, y, z, yaw, pass ? 0.68 : 1, 1, 1, 0, 1, d);
+    if (pass && j < n) {
+      pass.gates[j * 4] = x + 0.046 * plan.c;
+      pass.gates[j * 4 + 1] = y + 0.759;
+      pass.gates[j * 4 + 2] = z + 0.046 * plan.s;
+    }
   }
   const edge = n * 0.32 + 0.38;
   for (const side of [-1, 1]) {

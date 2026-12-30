@@ -142,8 +142,55 @@ export class Dialogs {
             '</option>'
         ).join('') +
         '</select></label>' +
-        setting('telemetry', 'FPS, velocidad y pendiente · I', a.showMeter) +
+        (a.render.gpu
+          ? '<label class="lightRow">Cadencia<select data-fps>' +
+            [
+              ['auto', 'Automática'],
+              ['30', '30 FPS · Ahorro'],
+              ['60', 'Hasta 60 FPS'],
+              ['nativa', 'Nativa · 90 Hz o más'],
+            ]
+              .map(
+                ([v, text]) =>
+                  '<option value="' +
+                  v +
+                  '"' +
+                  (a.pacer.mode === v ? ' selected' : '') +
+                  '>' +
+                  text +
+                  '</option>'
+              )
+              .join('') +
+            '</select></label>'
+          : '') +
+        (a.touch
+          ? '<label class="lightRow">Giro al deslizar<select data-response>' +
+            [
+              ['suave', 'Suave'],
+              ['normal', 'Normal'],
+              ['rapida', 'Rápido'],
+            ]
+              .map(
+                ([v, text]) =>
+                  '<option value="' +
+                  v +
+                  '"' +
+                  (a.response === v ? ' selected' : '') +
+                  '>' +
+                  text +
+                  '</option>'
+              )
+              .join('') +
+            '</select></label>' +
+            setting('steerRight', 'Flechas a la derecha', a.steerRight)
+          : '') +
+        setting(
+          'telemetry',
+          a.touch ? 'FPS, velocidad y pendiente' : 'FPS, velocidad y pendiente · I',
+          a.showMeter
+        ) +
         setting('stable', 'Cámara estable', a.stable) +
+        (a.render.gpu ? setting('wind', 'Nieve en el aire', a.render.windEnabled) : '') +
         (a.freeSki
           ? setting('company', 'Otros esquiadores en la pista', a.company)
           : setting('technique', 'Mostrar apoyo de cada esquí', a.technique)) +
@@ -156,7 +203,8 @@ export class Dialogs {
               a.run?.drill && name === 'pause' ? 'Ver mi intento original' : 'Ver mi mejor bajada',
               a.ghostEnabled
             ) + setting('line', 'Línea de referencia visual', a.guide)) +
-        (vibration ? setting('vibration', 'Vibración del mando', a.vibration) : '')
+        (vibration ? setting('vibration', 'Vibración del mando', a.vibration) : '') +
+        (a.touch && navigator.vibrate ? setting('haptic', 'Vibrar en puertas e impactos', a.haptic) : '')
       );
     };
     const iconButton = (text, action) =>
@@ -169,6 +217,8 @@ export class Dialogs {
           row('Inclinar poco a poco', 'Desliza a los lados') +
           row('Agacharse o frenar', 'Impulso o Freno') +
           row('Saltar', 'Mantén Salto y suelta') +
+          row('Mirar al esquiar', 'Gira y desliza otro dedo en la nieve') +
+          '<h3>Explorar</h3>' +
           row('Mover la cámara', 'Arrastra con un dedo') +
           row('Acercar y desplazar', 'Dos dedos') +
           row('Caminar o volar', 'Palanca izquierda') +
@@ -223,7 +273,21 @@ export class Dialogs {
     if (name === 'mountain') {
       eyebrow = 'Cerler · Sin ayudas';
       title = 'Montaña libre';
+      if (a.mountain.card) headerAction = btn('mountainCard', 'Postal', 'Image', 'cardButton');
       content = a.mountain.panel();
+    }
+    if (name === 'valleyCard') {
+      const card = a.mountain.card;
+      title = 'Mi bajada al valle';
+      eyebrow = 'Gallinero · El Molino';
+      content =
+        '<canvas id="valleyCard" width="1080" height="1350" role="img" aria-label="Cinco pasos. ' +
+        Math.round(card.meters) +
+        ' metros esquiados en ' +
+        raceTime(card.passages.at(-1).clock) +
+        '"></canvas>' +
+        (a.data.frame ? '' : btn('mountainSave', 'Descargar PNG', 'Download', 'primary')) +
+        btn('dismiss', 'Volver al mapa', 'ArrowLeft');
     }
     if (name === 'daySettings') {
       title = 'En pista';
@@ -441,7 +505,7 @@ export class Dialogs {
         '<p>' +
         (a.data.mini
           ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los cuatro circuitos a 1 m.'
-          : a.full
+          : a.dem?.detailed
             ? 'Vista general a 4 m y detalle local hasta 0,50 m, según distancia y disponibilidad de las teselas.'
             : a.loadingTerrain
               ? 'Cargando el relieve detallado. Las bases y terminales ya se ven a 1 m.'
@@ -478,6 +542,7 @@ export class Dialogs {
         (a.mountain?.active ? 'Sin ayudas' : a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
       close = 'resume';
       content =
+        '<div class="pauseBody"><div class="quickOptions"><div class="pauseActions">' +
         btn('resume', 'Continuar', 'Play', 'primary') +
         (a.mountain?.active ? btn('mountain', 'Mapa de la estación', 'MountainSnow') : '') +
         btn('photo', 'Modo foto', 'Camera') +
@@ -493,8 +558,9 @@ export class Dialogs {
                   : 'Volver a pista · +3 s',
               'Navigation2'
             )) +
-        '<h3>Cámara</h3>' +
+        '</div><h3>Cámara</h3>' +
         camera +
+        '</div><div class="rideOptions">' +
         preferences() +
         '<p>' +
         (a.touch
@@ -505,7 +571,8 @@ export class Dialogs {
         (a.day.active
           ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>' +
             btn('dayReturn', 'Volver a la salida', 'MapPin')
-          : btn('home', 'Salir al inicio', 'Home'));
+          : btn('home', 'Salir al inicio', 'Home')) +
+        '</div></div>';
     }
     if (name === 'practiceEnd') {
       const res = a.practiceResult,
@@ -557,7 +624,7 @@ export class Dialogs {
       title = course.title + ' completada';
       close = 'home';
       content =
-        '<p>Has descendido ' +
+        '<div class="freeFinish"><div><p>Has descendido ' +
         drop +
         ' m de desnivel. Tu velocidad máxima ha sido de ' +
         speedText(a.last.maxSpeed) +
@@ -571,9 +638,12 @@ export class Dialogs {
             turnGoal(a.bestSeries) +
             ' seguidos.</p>'
           : '') +
+        '</div><div class="freeOptions">' +
         btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
+        (a.run.take ? btn('review', 'Ver mi bajada', 'Play') : '') +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
-        btn('home', 'Volver al inicio', 'Home');
+        btn('home', 'Volver al inicio', 'Home') +
+        '</div></div>';
     } else if (name === 'finish') {
       const res = a.last,
         prev = a.previous,
@@ -611,6 +681,12 @@ export class Dialogs {
         '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
         i.RotateCcw +
         'Repetir bajada</button>' +
+        (a.run.take
+          ? '<div class="reviewChoices">' +
+            btn('review', 'Ver bajada', 'Play') +
+            btn('reviewGate', 'Ver puerta', 'FlagTriangleRight') +
+            '</div>'
+          : '') +
         this.training(report?.goal.gate) +
         this.splits(res, report) +
         this.stats(res) +
@@ -638,6 +714,20 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
+    const gate = name === 'finish' && a.run.take && this.panel.querySelector('#practiceGate');
+    const review = gate && this.panel.querySelector('[data-action="reviewGate"]');
+    if (review) {
+      gate.onchange = () => {
+        const index = Number(gate.value);
+        const time = a.run.take.gates[index];
+        review.disabled = !(time >= a.run.take.start && time <= a.run.take.end);
+        review.title = review.disabled
+          ? 'Fuera de los tres últimos minutos'
+          : 'Ver el paso por la puerta ' + (index + 1);
+        review.setAttribute('aria-label', review.title);
+      };
+      gate.onchange();
+    }
     this.panel.scrollTop = scroll;
     this.app.input.reset();
     // Pausar por pérdida de foco debe dejar el teclado en la página activa.
@@ -756,7 +846,7 @@ export class Dialogs {
   hide() {
     if (!this.opened) return;
     this.modal.hidden = true;
-    if (this.opened === 'mountain') this.panel.replaceChildren();
+    if (this.opened === 'mountain' || this.opened === 'valleyCard') this.panel.replaceChildren();
     this.opened = null;
     if (document.hasFocus()) this.app.stage.focus({ preventScroll: true });
   }

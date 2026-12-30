@@ -1,0 +1,111 @@
+// Servidor de prueba de dist/. Por defecto sólo escucha en este equipo.
+// Ejemplo desde la misma wifi: node herramientas/servir.mjs --lan
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
+import { createReadStream } from 'node:fs';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+
+const { values } = parseArgs({
+  options: {
+    lan: { type: 'boolean' },
+    host: { type: 'string' },
+    port: { type: 'string', default: '4173' },
+    dir: { type: 'string', default: 'dist' },
+  },
+});
+const root = await realpath(values.dir);
+const host = values.host || (values.lan ? '0.0.0.0' : '127.0.0.1');
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.bin': 'application/octet-stream',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.wasm': 'application/wasm',
+};
+// Comprimir antes de empezar a medir. Evita cobrarle al primer visitante el
+// coste de Brotli y permite comparar caché fría y caliente en el mismo origen.
+const index = await readFile(resolve(root, 'index.html'));
+// Etiqueta débil común a las tres codificaciones del mismo HTML. Validar
+// en cada visita permite actualizar de inmediato sin volver a enviar el juego.
+const version = 'W/"' + createHash('sha256').update(index).digest('hex') + '"';
+const variants = {
+  br: brotliCompressSync(index, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }),
+  gzip: gzipSync(index, { level: 6 }),
+  identity: index,
+};
+const server = createServer(async (req, res) => {
+  const fail = (status) => res.writeHead(status).end();
+  if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405);
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    if (!/^(?:index\.html|(?:recursos|terreno)\/[\w.-]+)$/.test(name)) return fail(404);
+    const type = types[extname(name)];
+    const file = await realpath(resolve(root, name));
+    if (!type || !file.startsWith(root + sep)) return fail(404);
+    const info = await stat(file);
+    if (!info.isFile()) return fail(404);
+    const page = name === 'index.html';
+    const headers = {
+      'Content-Type': type,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': page
+        ? 'no-cache'
+        : url.searchParams.has('v')
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=3600',
+    };
+    let data;
+    if (page) {
+      const accepted = req.headers['accept-encoding'] || '';
+      const coding = ['br', 'gzip'].find((s) => accepted.split(',').some((item) => item.trim() === s));
+      headers.Vary = 'Accept-Encoding';
+      headers.ETag = version;
+      const tags = (req.headers['if-none-match'] || '').split(',');
+      if (tags.some((tag) => tag.trim() === '*' || tag.trim().replace(/^W\//, '') === version.slice(2)))
+        return res.writeHead(304, headers).end();
+      if (coding) headers['Content-Encoding'] = coding;
+      data = variants[coding || 'identity'];
+    }
+    let status = 200,
+      start = 0,
+      end = (data?.length ?? info.size) - 1;
+    if (!page && name.endsWith('.mp3')) {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if (range) {
+        start = +range[1];
+        if (range[2]) end = Math.min(end, +range[2]);
+        if (start > end) return fail(416);
+        status = 206;
+        headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
+      }
+    }
+    headers['Content-Length'] = end - start + 1;
+    res.writeHead(status, headers);
+    if (req.method === 'HEAD') return res.end();
+    if (data) return res.end(data);
+    const stream = createReadStream(file, { start, end });
+    stream.on('error', () => res.destroy());
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  } catch {
+    fail(404);
+  }
+});
+server.listen(Number(values.port), host, () => {
+  const addresses =
+    host === '0.0.0.0'
+      ? Object.values(networkInterfaces())
+          .flat()
+          .filter((ip) => ip.family === 'IPv4')
+          .map((ip) => ip.address)
+      : [host];
+  for (const address of addresses) console.log(`http://${address}:${server.address().port}/`);
+});

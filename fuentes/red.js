@@ -3,7 +3,7 @@ import { PreparedSnow, Course } from './pista.js';
 import { smooth, wrap } from './dem.js';
 import { gridFor, openGrid } from './nieve.js';
 import { localWorker } from './codec.js';
-import { readPack } from './descarga.js';
+import { readSnow } from './teselas_nieve.js';
 
 const LEVELS = ['novice', 'easy', 'intermediate', 'advanced'];
 export const COLORS = ['#54d596', '#439dfb', '#fc5847', '#182639'];
@@ -53,7 +53,11 @@ export class SnowDepot {
     return this.loading;
   }
   download() {
-    if (this.url) return readPack(this.url);
+    if (this.url)
+      return fetch(this.url).then(async (response) => {
+        if (!response.ok) throw Error('No se pudo cargar la nieve (' + response.status + ')');
+        return readSnow(new Uint8Array(await response.arrayBuffer()));
+      });
     return new Promise((ok, no) => {
       const tag = document.createElement('script');
       let blocks;

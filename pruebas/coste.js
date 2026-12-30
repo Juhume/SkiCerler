@@ -32,6 +32,9 @@ async ({ warmup, count }) => {
         pose: [x, y, z, clock],
         trees: app.resort.stats.trees,
         blocks: renderer.stats.blocks,
+        hidden: renderer.stats.hidden || 0,
+        calls: renderer.gpu.info.render.calls,
+        tris: renderer.gpu.info.render.triangles,
         tickMs: +elapsed.toFixed(3),
       });
     }

@@ -137,6 +137,7 @@ export class SkiRun {
     while (this.acc + 1e-10 >= STEP && !this.completed) {
       if (this.acc + 1e-10 < STEP * 2) this.motion.remember(this);
       this.step(input);
+      this.take?.record(this);
       this.acc -= STEP;
     }
   }
@@ -181,6 +182,7 @@ export class SkiRun {
       const gap = mix(before.offset, this.p.offset, fraction) - g.offset;
       const ok = Math.abs(gap) <= g.r;
       const speed = crossingSpeed(this, previousSpeed, fraction);
+      if (this.take) this.take.gates[g.i] = this.clock - (1 - fraction) * STEP;
       this.outcomes.push({ ok, gap, time: this.time, speed });
       if (ok) this.pass++;
       else if (!this.drill) this.penalty += PENALTY;

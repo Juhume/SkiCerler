@@ -34,8 +34,21 @@ export function controls(a) {
     a.input.capture(e, cancelJump);
     a.dirty = true;
   }
-  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+  stage.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('#vista, [data-key], #stick')) e.preventDefault();
+  });
+  // El navegador puede enviar el clic sintetizado al diálogo que acaba de
+  // aparecer bajo el dedo al cruzar la meta. Los botones de presión ya se
+  // gestionan por Pointer Events. Conservar los toques normales del menú.
+  stage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.cancelable && e.target.closest('button[data-key]')) e.preventDefault();
+    },
+    { passive: false }
+  );
   stage.addEventListener('pointerdown', (e) => {
+    if (a.audio?.enabled && a.audio.ctx?.state !== 'running') a.audio.init();
     if (e.pointerType === 'touch' && !a.touch) {
       a.touch = true;
       stage.classList.add('touch');
@@ -85,7 +98,7 @@ export function controls(a) {
       return a.journey.move(e, local(e));
     }
     if (a.view === 'race') {
-      if (steering) a.input.move(e, local(e));
+      if (steering || a.input.look?.id === e.pointerId) a.input.move(e, local(e));
       return;
     }
     const d = drag.get(e.pointerId);
@@ -252,12 +265,31 @@ export function controls(a) {
     }
     if (k === 'technique') a.technique = v;
     if (k === 'company') a.company = v;
+    if (k === 'wind') a.options.wind = a.render.windEnabled = v;
     if (k === 'turns') a.showTurns = v;
     if (k === 'telemetry') a.telemetry(v);
     if (k === 'vibration') a.vibration = v;
+    if (k === 'steerRight') {
+      a.steerRight = v;
+      stage.classList.toggle('steer-right', v);
+    }
+    if (k === 'haptic') {
+      a.haptic = v;
+      if (v) a.input.pulse(16);
+    }
     if (k) a.saveOptions();
     if (e.target.matches('[data-quality]')) {
+      a.preferredQuality = null;
       a.setQuality(e.target.value);
+      a.saveOptions();
+    }
+    if (e.target.matches('[data-fps]')) {
+      a.pacer.set(e.target.value);
+      a.options.fps = a.pacer.mode;
+      a.saveOptions();
+    }
+    if (e.target.matches('[data-response]')) {
+      a.response = e.target.value;
       a.saveOptions();
     }
     a.syncLayer();
@@ -297,6 +329,7 @@ export function controls(a) {
     const code = e.code;
     if (a.data.frame && document.activeElement !== stage && !stage.contains(document.activeElement)) return;
     if (a.journey.active) return a.journey.key(e);
+    if (a.replay?.active) return a.replay.key(e);
     if (code === 'KeyG' && a.view === 'home' && !a.dialog.opened) {
       e.preventDefault();
       if (!e.repeat) a.action('cine');
@@ -413,15 +446,33 @@ export function controls(a) {
     if (special.has(e.code)) a.input.capture(e);
     a.dirty = true;
   });
-  const stop = () => {
+  const releaseAll = (a.releaseAll = () => {
     drag.clear();
-    if (a.day.ride) a.day.pause(true);
-    if (a.journey.active) a.journey.pause(true);
+    previousTap = null;
+    canvas.style.cursor = '';
     a.input.reset();
     a.joy.x = a.joy.z = 0;
+    if (stick.firstElementChild) stick.firstElementChild.style.transform = '';
+  });
+  const stop = () => {
+    releaseAll();
+    if (a.selection) a.selection.play = false;
+    if (a.day.ride) a.day.pause(true);
+    if (a.journey.active) a.journey.pause(true);
+    a.audio?.update(null);
+    if (a.replay?.active) return a.replay.pause();
     if (a.view === 'race' && !a.dialog.opened && !a.photo.active) a.action('pause');
   };
   window.addEventListener('blur', stop);
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('orientationchange', releaseAll);
+  function returned() {
+    a.lastFrame = performance.now();
+    a.render.budget?.reset();
+    a.dirty = true;
+    a.resize();
+  }
+  window.addEventListener('pageshow', returned);
   if (a.render.gpu) {
     // Algunos móviles desalojan WebGL al cambiar de aplicación. Detener
     // la partida igual que al perder el foco y dejar la reanudación al jugador.
@@ -442,7 +493,10 @@ export function controls(a) {
     });
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
+    if (document.hidden) {
+      stop();
+      a.audio?.ctx?.suspend().catch(() => {});
+    } else returned();
   });
   document.addEventListener('fullscreenchange', () => {
     a.syncFull();

@@ -205,6 +205,8 @@ function stakes(course, place) {
 // Se precalcula al elegir una pista. El esquiador utiliza una sombra móvil.
 export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
   b.reset();
+  b.panels = [];
+  b.sun = light.sun;
   b.effect = 3;
   if (course.route) {
     b.done();
@@ -259,7 +261,10 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
         c = point(p, 2.1);
       const x = 0.5 * side * Math.cos(p.yaw),
         z = 0.5 * side * Math.sin(p.yaw);
+      const start = b.n,
+        first = b.j;
       strip({ x: a.x + x, z: a.z + z }, { x: c.x + x, z: c.z + z }, x, z, 0.288);
+      b.panels.push({ start, first, rows: (b.n - start) / 2 });
     }
   b.done();
   return b;
@@ -267,7 +272,7 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
 
 // Las dos cumbres de la chaqueta, estampadas sobre la lona. Recortar el
 // dibujo por pliegue mantiene la tinta sobre el tejido al mirarlo de canto.
-function gateFabric(b, side, shade, phase) {
+function gateFabric(b, p, side, shade, phase) {
   const clip = (poly, x, dir) => {
     const out = [];
     for (let i = 0; i < poly.length; i++) {
@@ -301,11 +306,16 @@ function gateFabric(b, side, shade, phase) {
   const fold = (u) => Math.sin(Math.PI * u) * (-0.068 + 0.029 * Math.sin(13 * u + phase));
   const origin = side < 0 ? -0.99 : 0;
   const m = 7;
+  const edges = [],
+    ink = [],
+    folds = [];
   for (let j = 0; j < m; j++) {
     const l = j / m,
       r = (j + 1) / m,
       z = fold(l),
       zz = fold(r);
+    edges.push(b.n);
+    folds.push(z);
     const light = 1 + 0.39 * (zz - z) * m;
     for (const [lo, hi, k] of [
       [1.21, 1.243, 0.72],
@@ -325,15 +335,22 @@ function gateFabric(b, side, shade, phase) {
       const polygon = clip(clip(peak, l, 1), r, -1);
       const start = b.n;
       if (polygon.length < 3) continue;
-      for (const [x, y] of polygon)
-        b.pt(origin + x * 0.99, y, mix(z, zz, (x - l) * m) + 0.006, white, light);
+      for (const [x, y] of polygon) {
+        const w = (x - l) * m;
+        ink.push(w);
+        b.pt(origin + x * 0.99, y, mix(z, zz, w) + 0.006, white, light);
+      }
       for (let t = 2; t < polygon.length; t++) b.tri(start, start + t - 1, start + t);
     }
   }
+  edges.push(b.n);
+  folds.push(0);
+  b.panels.push({ p, side, edges, ink, folds });
 }
 
 export function markers(course) {
   const b = new Batch(14200);
+  b.panels = [];
   b.effect = 4;
   if (course.route) {
     b.done();
@@ -382,7 +399,7 @@ export function markers(course) {
       if (!finish) {
         const w = 0.99 * side;
         b.limb(vec(w, -0.52, 0), vec(w, h - 0.14, 0), 0.035, 0.035, shade, 6);
-        gateFabric(b, side, shade, gate.i * 2.39 + side);
+        gateFabric(b, p, side, shade, gate.i * 2.39 + side);
       } else {
         b.loft(
           vec(0, -0.45, 0),
@@ -833,17 +850,20 @@ export class Athlete extends Batch {
       0,
       1.22
     );
-    const lean = clamp(0.593 * Math.sin(bank) + 0.21 * pressure, -0.56, 0.56);
+    // Sólo los visitantes añaden gestos a la pose. El jugador y su
+    // fantasma conservan el encuadre y los apoyos del descenso grabado.
+    const gesture = this.gesture;
+    const lean = clamp(0.593 * Math.sin(bank) + 0.21 * pressure + (gesture?.shift ?? 0), -0.56, 0.56);
     const hip = vec(
       lean,
-      0.962 - 0.22 * flex - 0.125 * Math.abs(bank),
+      0.962 - 0.22 * flex - 0.125 * Math.abs(bank) + (gesture?.rise ?? 0),
       0.044 + 0.143 * flex + 0.058 * s.brake - 0.26 * (s.fore - 0.5)
     );
     const lowerTwist = 0.37 * angle - 0.16 * turn;
     const pelvis = vec(Math.cos(lowerTwist), -0.19 * bank, Math.sin(lowerTwist)).normalize();
     const incline = 0.355 + 0.61 * flex + 0.09 * s.brake + 0.08 * Math.abs(bank) + 0.31 * swing * push;
     const along = vec(0.093 * bank - 0.29 * angle, Math.cos(incline), -Math.sin(incline)).normalize();
-    const twist = -0.362 * turn + 0.206 * angle;
+    const twist = -0.362 * turn + 0.206 * angle + (gesture?.twist ?? 0);
     const cross = vec(Math.cos(twist), -0.19 * bank, Math.sin(twist)).normalize();
     for (const i of [-1, 1]) {
       const ankle = key[i === -1 ? 3 : 10];
@@ -893,16 +913,22 @@ export class Athlete extends Batch {
       );
       hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hand.z = mix(hand.z, hip.z - 0.54 + 0.76 * push, swing);
+      if (gesture) {
+        hand.x += side * (0.035 * gesture.plant - 0.04 * gesture.twist);
+        hand.y += side * 0.45 * gesture.reach;
+        hand.z += side * gesture.reach + 0.11 * gesture.plant;
+      }
       const reach = hand.clone().sub(root).clampLength(0, 0.596);
       hand.copy(root).add(reach);
       const elbow = joint(root, hand, vec(side * 0.8, -0.52, 0.9), 0.306, 0.3);
       if (fullBody) this.outfit.sleeve(this, side, root, elbow);
       const width = side * (0.179 + 0.098 * Math.abs(bank) + 0.075 * plant);
-      const clearance = mix(
+      let clearance = mix(
         0.161 + 0.19 * flex + 0.045 * Math.abs(bank),
         -0.006,
         Math.max(plant, swing * (1 - smooth((phase - 0.5) / 0.2)))
       );
+      if (gesture) clearance = mix(clearance, 0.008, gesture.plant);
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
       const tip = hand
         .clone()
@@ -957,6 +983,12 @@ export class Athlete extends Batch {
   }
 }
 
+// Los granos usan los vértices pares del mismo anillo que las nubes.
+const powderRing = Array.from({ length: 10 }, (_, i) => {
+  const angle = (2 * Math.PI * i) / 10;
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+});
+
 // La nieve pulverizada se dibuja en el mismo espacio que el piloto. Una
 // partícula tras las piernas queda oculta también al rodearlo en modo foto.
 export class Powder extends Batch {
@@ -994,9 +1026,9 @@ export class Powder extends Batch {
       const count = a.cloud ? 10 : 5;
       const center = this.pt(a.x, a.y, a.z, 0xffffff, 1, alpha);
       for (let j = 0; j < count; j++) {
-        const k = (2 * Math.PI * j) / count;
-        const x = radius * Math.cos(k) * stretch,
-          y = radius * Math.sin(k);
+        const ring = powderRing[a.cloud ? j : 2 * j];
+        const x = radius * ring.x * stretch,
+          y = radius * ring.y;
         const du = cs * x - sn * y,
           dv = sn * x + cs * y;
         const p = this.pt(

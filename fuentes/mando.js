@@ -26,6 +26,8 @@ export class RideInput {
   reset() {
     cancelCharge(this.app.run);
     this.drag = null;
+    this.look = null;
+    this.pan = this.tilt = 0;
     this.chairKeys = null;
     this.leftBumper = this.rightBumper = false;
     this.events = [];
@@ -60,7 +62,21 @@ export class RideInput {
     this.events.push({ time: at > 0 && at <= now + 3 ? at : now, state, cancelJump });
   }
   begin(canvas, event, p) {
-    if (this.drag || event.button !== 0 || this.app.dialog.opened) return;
+    if (event.button !== 0 || this.app.dialog.opened) return;
+    // El primer dedo conserva siempre su función hasta soltarlo. Un segundo
+    // sobre la nieve mira alrededor sin añadir eventos a la simulación.
+    const a = this.app;
+    if (
+      event.pointerType === 'touch' &&
+      a.view === 'race' &&
+      (this.drag || a.keys.has('ArrowLeft') || a.keys.has('ArrowRight'))
+    ) {
+      if (this.look) return;
+      canvas.setPointerCapture(event.pointerId);
+      this.look = { id: event.pointerId, x: p.x, y: p.y, pan: this.pan, tilt: this.tilt };
+      return;
+    }
+    if (this.drag) return;
     canvas.setPointerCapture(event.pointerId);
     this.drag = {
       id: event.pointerId,
@@ -69,19 +85,53 @@ export class RideInput {
       angle: 0,
       power: 0,
       r: clamp(this.app.w * 0.14, 62, 132),
+      response: event.pointerType === 'touch' ? a.response : 'normal',
     };
   }
   move(event, p) {
+    if (this.look?.id === event.pointerId) {
+      const { x, y, pan, tilt } = this.look;
+      const scale = 2.4 / Math.max(320, Math.min(this.app.w, this.app.h));
+      this.pan = clamp(pan + (p.x - x) * scale, -1.32, 1.32);
+      this.tilt = clamp(tilt + (p.y - y) * scale, -0.61, 0.83);
+      return;
+    }
     const d = this.drag;
     if (!d || event.pointerId !== d.id) return;
-    d.angle = axis((p.x - d.x) / d.r, 0.04);
+    // Variar la curva sin cambiar la zona muerta ni el desplazamiento
+    // máximo. El eje vertical conserva el freno y el impulso habituales.
+    const turn = axis((p.x - d.x) / d.r, 0.04);
+    const extra = d.response === 'suave' ? -0.5 : d.response === 'rapida' ? 0.6 : 0;
+    d.angle = turn * (1 + extra * (1 - Math.abs(turn)));
     d.power = axis((d.y - p.y) / d.r, 0.23);
     this.capture(event);
   }
   end(event) {
+    if (this.look?.id === event.pointerId) {
+      this.look = null;
+      if (event.type !== 'pointerup') this.pan = this.tilt = 0;
+      return;
+    }
     if (this.drag?.id !== event.pointerId) return;
     this.drag = null;
     this.capture(event);
+  }
+  glance(camera, dt) {
+    if (!this.pan && !this.tilt) return;
+    if (!this.look) {
+      const decay = Math.exp(-13 * dt);
+      this.pan *= decay;
+      this.tilt *= decay;
+      if (Math.abs(this.pan) + Math.abs(this.tilt) < 0.0002) {
+        this.pan = this.tilt = 0;
+        return;
+      }
+    }
+    // Aplicar al final de la pose para conservar la amortiguación original
+    // de la cabeza y la dirección de los esquís en la siguiente actualización.
+    camera.rotation.y += this.pan;
+    camera.rotation.x = clamp(camera.rotation.x + this.tilt, -1.48, 1.45);
+    camera.updateMatrixWorld(true);
   }
   poll() {
     const a = this.app;
@@ -187,6 +237,7 @@ export class RideInput {
     this.camera = camera;
   }
   buzz(amount, impact = false, brief = false) {
+    if (impact && amount >= 0.2) this.pulse(12 + Math.round(23 * clamp(amount, 0, 1)));
     if (!this.active || !this.app.vibration || !this.actuator?.playEffect || amount < 0.2) return;
     const now = performance.now();
     if (!impact && now < this.nextBuzz) return;
@@ -201,6 +252,20 @@ export class RideInput {
       pending?.catch(() => {});
     } catch {
       this.actuator = null;
+    }
+  }
+  // El teléfono sólo avisa de acontecimientos puntuales. Los dos motores
+  // de un mando sí pueden reproducir el derrape sostenido de los cantos.
+  pulse(ms) {
+    if (!this.app.haptic || !this.app.touch || this.active || document.hidden) return;
+    const now = performance.now();
+    if (now < this.nextPulse) return;
+    this.nextPulse = now + 220;
+    try {
+      navigator.vibrate?.(ms);
+    } catch {
+      // Puede estar bloqueado en una vista embebida.
+      this.nextPulse = Infinity;
     }
   }
   current() {

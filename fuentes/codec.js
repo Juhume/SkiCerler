@@ -15,7 +15,7 @@ export function localWorker(code) {
   }
 }
 
-export function bytes(text) {
+export function unpack(text) {
   let packed;
   if (Uint8Array.fromBase64) packed = Uint8Array.fromBase64(text);
   else {
@@ -23,11 +23,16 @@ export function bytes(text) {
     packed = new Uint8Array(str.length);
     for (let i = 0; i < str.length; i++) packed[i] = str.charCodeAt(i);
   }
-  return unzlibSync(packed);
+  return packed;
+}
+export function bytes(text) {
+  return unzlibSync(unpack(text));
 }
 export function inflate(text, n, base, scale, rows = n, out) {
-  const len = n * rows,
-    raw = bytes(text);
+  return heights(bytes(text), n, base, scale, rows, out);
+}
+export function heights(raw, n, base, scale, rows = n, out) {
+  const len = n * rows;
   if (raw.length !== 2 * len) throw Error('Longitud de rejilla incorrecta');
   const h = out ?? new Float32Array(len),
     last = new Uint16Array(n);

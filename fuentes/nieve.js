@@ -1,4 +1,5 @@
 import { inflate } from './codec.js';
+import { snowHeights } from './teselas_nieve.js';
 
 // El paso sigue siendo de 1 m incluso si el renderizador cambia de calidad.
 // Cada bloque contiene también su última fila y columna, comunes al vecino.
@@ -6,10 +7,14 @@ export function gridFor([x, z, x1, z1], size, blocks) {
   const w = x1 - x + 1,
     l = z1 - z + 1;
   const values = new Float32Array(w * l);
+  const tile = new Float32Array((size + 1) ** 2);
   for (let j = z; j < z1; j += size)
     for (let i = x; i < x1; i += size) {
-      const [base, text] = blocks[i + ',' + j];
-      const tile = inflate(text, size + 1, base, 64);
+      const [base, text, table] = blocks[i + ',' + j];
+      if (table) {
+        snowHeights(text, table, tile);
+        for (let k = 0; k < tile.length; k++) tile[k] = base + tile[k] / 64;
+      } else inflate(text, size + 1, base, 64, size + 1, tile);
       for (let k = 0; k <= size; k++)
         values.set(tile.subarray(k * (size + 1), (k + 1) * (size + 1)), (j - z + k) * w + i - x);
     }
@@ -27,12 +32,14 @@ export async function openGrid(blocks, cooperative = false) {
   const values = new Uint16Array(keys.length * size);
   for (let i = 0; i < keys.length; i++) {
     const [x, z] = keys[i].split(',').map(Number);
-    const [base, text] = blocks[keys[i]];
+    const [base, text, table] = blocks[keys[i]];
     if (x % 128 || z % 128 || Math.max(Math.abs(x), Math.abs(z)) >= 4096)
       throw Error('Tesela fuera del dominio de Cerler');
     index[32 + (x >> 7) + (32 + (z >> 7)) * 64] = i + 1;
     bases[i] = base;
-    inflate(text, 129, 0, 1, 129, values.subarray(i * size, (i + 1) * size));
+    const out = values.subarray(i * size, (i + 1) * size);
+    if (table) snowHeights(text, table, out);
+    else inflate(text, 129, 0, 1, 129, out);
     if (cooperative && i % 24 === 23) await new Promise((ok) => setTimeout(ok, 0));
   }
   return { values, bases, index };

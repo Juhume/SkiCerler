@@ -151,7 +151,7 @@ export class Survey {
     this.active = false;
   }
   async upgrade(layers, code) {
-    const reader = (this.reader = new Decoder(code));
+    const reader = (this.reader ??= new Decoder(code));
     await Promise.all(
       layers.map(async (a) => {
         const n = (a.extent * 2) / a.step + 1;
@@ -159,11 +159,19 @@ export class Survey {
         a.h = '';
       })
     );
-    const grids = layers.map((a) => new Grid(a));
+    // HTTP puede sustituir primero el núcleo de 4 m y más tarde los dos
+    // anillos del valle. No volver a descodificar el núcleo ni perder teselas.
+    const grids = this.grids.slice();
+    for (const a of layers) {
+      const i = grids.findIndex((g) => g.extent === a.extent);
+      if (i < 0) throw Error('Extensión de relieve desconocida');
+      grids[i] = new Grid(a);
+    }
     grids[1].patch(grids[0]);
     grids[2].patch(grids[1]);
     this.grids = grids;
     this.detailed = true;
+    this.revision++;
     window.cerlerTile = (i, j, text) => {
       const key = j * 32 + i;
       if (!this.pending.has(key)) return;
@@ -212,10 +220,19 @@ export class Survey {
   // clásicos se cargan también desde file://, sin servidor ni excepciones CORS.
   request(x, z, clearance, quality, force = false) {
     if (!this.detailed) return;
-    if (!force && clearance > 1300) return this.pauseDetail();
-    const radius = quality === 'alta' ? 1078 : clearance < 390 ? 446 : 850;
-    this.limit = quality === 'alta' ? 39 : 26;
-    if (!force && this.active && Math.hypot(this.lastX - x, this.lastZ - z) < 68 && this.radius === radius)
+    // En un remonte se ve el relieve de 4 m de toda la estación. En móvil,
+    // acercar el medio metro a la silla y una franja antes de cada borde.
+    // Una estación vista desde arriba no necesita ninguna tesela adicional.
+    const local = this.localDetail && !force;
+    if (!force && clearance > (local ? 78 : 1300)) return this.pauseDetail();
+    const radius = local ? 64 : quality === 'alta' ? 1078 : clearance < 390 ? 446 : 850;
+    this.limit = local ? 5 : quality === 'alta' ? 39 : 26;
+    if (
+      !force &&
+      this.active &&
+      Math.hypot(this.lastX - x, this.lastZ - z) < (local ? 28 : 68) &&
+      this.radius === radius
+    )
       return;
     this.active = true;
     this.radius = radius;

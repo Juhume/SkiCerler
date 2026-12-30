@@ -115,3 +115,156 @@
     margin-top: 8px;
   }
 }
+
+/* La barra del navegador puede dejar sólo 250 px de altura. Mantener el
+   tiempo y el siguiente objetivo a la vista junto a las acciones de meta. */
+#stage.touch #dialog:has(.pauseBody, .raceFinish, .freeFinish) {
+  --side-clear: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --end-clear: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  max-height: calc(100% - 2 * var(--end-clear));
+  max-width: calc(100% - 2 * var(--side-clear));
+}
+#stage.touch #dialog:has(.pauseBody, .freeFinish) .close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+#stage.touch #dialog :is(.pauseBody, .freeFinish) .primary {
+  background: #ff642f;
+  color: #071823;
+}
+#stage.touch #dialog .pauseBody :is(.choice button, .lightRow select, label) {
+  min-height: 44px;
+}
+@container (width <= 460px) {
+  #stage.touch #dialog:has(.pauseBody, .freeFinish) {
+    padding: 18px;
+    width: calc(100% - 20px);
+  }
+  #stage.touch #dialog:has(.pauseBody, .freeFinish) header {
+    margin-bottom: 12px;
+  }
+  #stage.touch #dialog .rideOptions .lightRow {
+    margin: 0;
+  }
+}
+@container (width >= 550px) and (height <= 500px) {
+  #stage.touch #dialog:has(.pauseBody, .raceFinish, .freeFinish) {
+    width: min(764px, calc(100% - 20px));
+    padding: 10px clamp(14px, 2.4cqw, 22px);
+    scroll-padding: 8px;
+  }
+  #stage.touch #dialog:has(.pauseBody, .raceFinish, .freeFinish) header {
+    margin-bottom: 9px;
+  }
+  #stage.touch #dialog:has(.pauseBody, .raceFinish, .freeFinish) .eyebrow {
+    margin-bottom: 2px;
+  }
+  #stage.touch #dialog:has(.pauseBody) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #stage.touch #dialog :is(.pauseBody, .freeFinish, .raceFinish) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(14px, 2.6cqw, 22px);
+    align-items: start;
+  }
+  /* Los ajustes se pueden desplazar sin desplazar también Continuar. */
+  #stage.touch #dialog .pauseBody {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  #stage.touch #dialog :is(.quickOptions, .rideOptions) {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    margin: -5px -4px 0;
+    padding: 6px;
+  }
+  #stage.touch #dialog .pauseActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #stage.touch #dialog .pauseActions:has(:nth-child(5)) .primary {
+    grid-column: 1 / -1;
+  }
+  #stage.touch #dialog :is(.pauseActions, .reviewChoices) button {
+    height: auto;
+    min-height: 44px;
+    font-size: 14px;
+    gap: 6px;
+    margin: 0;
+    padding: 4px 6px;
+    line-height: 1.12;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #stage.touch #dialog :is(.pauseActions, .reviewChoices) button svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  #stage.touch #dialog .pauseBody h3 {
+    margin: 10px 0 0;
+  }
+  #stage.touch #dialog .pauseBody .choice button {
+    padding-inline: 5px;
+  }
+  #stage.touch #dialog .rideOptions label {
+    margin: 0;
+    padding-block: 6px;
+  }
+  #stage.touch #dialog .rideOptions label:first-child {
+    padding-top: 0;
+    border: 0;
+  }
+  #stage.touch #dialog .raceFinish > * {
+    grid-column: 1 / -1;
+  }
+  #stage.touch #dialog .raceFinish #finishTime {
+    grid-area: 1 / 1;
+  }
+  #stage.touch #dialog .raceFinish .nextGoal {
+    grid-area: 2 / 1;
+    align-self: stretch;
+  }
+  #stage.touch #dialog .raceFinish .primary {
+    grid-area: 1 / 2;
+    margin: 0;
+    align-self: center;
+  }
+  #stage.touch #dialog .raceFinish .reviewChoices {
+    grid-area: 2 / 2;
+    margin-top: 6px;
+    align-self: center;
+  }
+  #stage.touch #dialog .raceFinish .bigTime {
+    font-size: clamp(36px, 5cqw, 45px);
+    gap: 2px 8px;
+  }
+  #stage.touch #dialog .raceFinish .bigTime small span {
+    display: block;
+    margin: 0;
+  }
+  #stage.touch #dialog .freeFinish p,
+  #stage.touch #dialog .freeOptions .primary {
+    margin-top: 0;
+  }
+}
+@container (width >= 550px) and (height < 310px) {
+  #stage.touch #dialog .quickOptions h3 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #stage.touch #dialog .quickOptions .choice {
+    margin: 6px 0 0;
+  }
+  #stage.touch #dialog .raceFinish :is(.nextGoal, p) {
+    font-size: 13px;
+    line-height: 1.32;
+  }
+}

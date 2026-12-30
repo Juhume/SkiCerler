@@ -94,6 +94,7 @@ function stem() {
 }
 export class Forest {
   constructor(data) {
+    this.split = new URLSearchParams(globalThis.location?.search).get('pinos') !== 'original';
     this.frustum = new Frustum();
     this.vp = new Matrix4();
     const packed = Uint8Array.fromBase64
@@ -187,7 +188,8 @@ export class Forest {
     // variación, color y orientación al pasar de un anillo a otro.
     const raw = this.points,
       n = this.count;
-    const far = cpu ? null : (this.far ??= new DistantTrees(batches, n));
+    const far = cpu ? null : (this.far ??= new DistantTrees(batches, n, this.split));
+    const travel = w.envelope?.travel || 0;
     far?.start(normal, mid, cap, revision);
     if (far)
       this.frustum.setFromProjectionMatrix(
@@ -218,8 +220,9 @@ export class Forest {
         candidates += cell.end - cell.start;
         // Solo se descartan las siluetas de la vista. Las sombras del
         // bosque y los árboles cercanos también necesitan la parte trasera.
-        if (cell.bounds.distanceToPoint(pos) < cap && this.frustum.intersectsBox(cell.bounds))
-          far.add(instances);
+        const minimum = cell.bounds.distanceToPoint(pos);
+        if (minimum < cap && this.frustum.intersectsBox(cell.bounds))
+          far.add(instances, minimum > mid * cell.maxFactor + travel + 0.05);
         if (d > normal * 1.58 + 146) continue;
         const ax = Math.max(0, Math.abs(dx) - 64),
           az = Math.max(0, Math.abs(dz) - 64);
@@ -292,5 +295,7 @@ export class Forest {
     w.stats.closeTrees = close;
     w.stats.canopies = volumetric;
     w.stats.forestBatch = far?.used || 0;
+    w.stats.forestCross = far?.cross?.geometry.instanceCount ?? w.stats.forestBatch;
+    w.stats.forestGroups = far?.cross?.visible ? 2 : 1;
   }
 }

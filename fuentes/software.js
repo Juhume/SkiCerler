@@ -5,6 +5,8 @@ import { snowMarks } from './huellas.js';
 import { clamp } from './dem.js';
 import { palette } from './webgl.js';
 
+const tiles = ['nieve', 'roca', 'madera', 'muro', 'corteza'];
+
 function texels(map, w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -17,18 +19,21 @@ function texels(map, w, h) {
 // Alternativa local para entornos que no pueden abrir un contexto WebGL 2.
 // Se conservan el búfer de profundidad, el movimiento 3D y la simulación.
 export class Software {
-  static create(canvas, dem, light, data) {
+  static async compile(data) {
     const bytes = Uint8Array.fromBase64
       ? Uint8Array.fromBase64(data.raster)
       : Uint8Array.from(atob(data.raster), (v) => v.charCodeAt(0));
-    const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+    // Chrome 113 para Android rechaza un módulo de este tamaño si se
+    // compila de forma síncrona. Hacerlo mientras se decodifican los mapas.
+    const { instance } = await WebAssembly.instantiate(bytes);
     data.raster = null;
-    return new Software(canvas, dem, light, data, instance.exports);
+    return instance.exports;
   }
-  constructor(canvas, dem, light, data, api) {
+  constructor(canvas, dem, light, data, api, compact) {
     this.canvas = canvas;
     this.dem = dem;
     this.api = api;
+    this.compact = compact;
     this.context = canvas.getContext('2d', { alpha: false });
     this.ground = new Ground(dem, 16, 92, 36);
     this.close = new Ground(dem, 8, 42, 12);
@@ -53,23 +58,60 @@ export class Software {
   }
   materialMaps(maps) {
     const api = this.api;
-    for (const [k, name] of ['nieve', 'roca', 'madera', 'muro', 'corteza'].entries())
-      new Uint8Array(api.memory.buffer, api.material(k), 256 * 256 * 4).set(texels(maps[name], 256, 256));
+    for (const [k, name] of tiles.entries()) this.tile(k, maps[name]);
     new Uint8Array(api.memory.buffer, api.material(5), 256 * 256 * 4).set(snowMarks());
     api.mipmaps();
     // Los tres atlas ya tienen un canal alfa libre en WebAssembly. Guardar
     // ahí la visibilidad de la hora elegida evita otros 18 MB de memoria lineal.
-    const forest = texels(maps.arboleda, 1024, 2048);
-    const split = 1024 * 1024 * 4;
-    new Uint8Array(api.memory.buffer, api.land(), split).set(forest.subarray(split));
     this.masks = [
       [api.atlas(), texels(maps.sol, this.size, this.size)],
       [api.horizon(), texels(maps.sol_lejano, 1025, 1025)],
-      [api.forest(), forest.slice(0, split)],
+      [api.forest(), this.forestMap(maps.arboleda)],
     ];
     this.skies = Object.fromEntries(
       ['manana', 'dia', 'tarde', 'nublado'].map((name) => [name, maps[name]])
     );
+  }
+  tile(index, map) {
+    const api = this.api;
+    new Uint8Array(api.memory.buffer, api.material(index), 256 * 256 * 4).set(texels(map, 256, 256));
+  }
+  forestMap(map) {
+    const forest = texels(map, 1024, 2048);
+    const split = 1024 * 1024 * 4;
+    const api = this.api;
+    new Uint8Array(api.memory.buffer, api.land(), split).set(forest.subarray(split));
+    return forest.slice(0, split);
+  }
+  upgradeMap(name, image) {
+    const api = this.api;
+    this.revision++;
+    // Los RGB y la máscara solar llegan de forma independiente. Al cambiar
+    // uno, restaurar el alfa de la hora elegida, sea cual sea el orden.
+    const mask = name === 'sol' ? 0 : name === 'sol_lejano' || name === 'horizon' ? 1 : 2;
+    if (name === 'light') return this.lightMap(image);
+    if (name === 'cover') this.coverMap(image);
+    else if (name === 'horizon') this.contextMap(image);
+    else if (name === 'arboleda') this.masks[2][1] = this.forestMap(image);
+    else if (name === 'sol' || name === 'sol_lejano') {
+      const side = mask ? 1025 : this.size;
+      this.masks[mask][1] = texels(image, side, side);
+    } else if (name === 'pines') {
+      const half = 2048 * 1024 * 4;
+      new Uint8Array(api.memory.buffer, api.letters() + half, half).set(texels(image, 2048, 1024));
+      return;
+    } else if (name in this.skies) {
+      this.skies[name] = image;
+      if (this.lighting.map === name) this.setLighting(this.lighting);
+      return;
+    } else {
+      const index = tiles.indexOf(name);
+      if (index < 0) throw new Error('Material desconocido: ' + name);
+      this.tile(index, image);
+      this.updateMips = true;
+      return;
+    }
+    this.solarChannel(this.masks[mask], this.lighting.channel);
   }
   solarChannel(mask, channel) {
     const [ptr, source] = mask;
@@ -101,10 +143,17 @@ export class Software {
   }
   lightMap(light) {
     this.revision++;
-    const n = (this.size = Math.min(1537, light.width));
+    // La máscara solar comparte dimensiones y canal alfa con la luz. El
+    // atlas móvil de 1025 se amplía una vez para usar el mismo paso que el valle.
+    const n = (this.size = this.compact ? 1537 : Math.min(1537, light.width));
     const api = this.api;
     new Uint8Array(api.memory.buffer, api.atlas(), n * n * 4).set(texels(light, n, n));
     if (this.lighting) this.solarChannel(this.masks[0], this.lighting.channel);
+    this.reflectionMaps();
+  }
+  reflectionMaps() {
+    this.background = null;
+    const api = this.api;
     // Mismo relieve que la imagen WebGL, diezmado para la reflexión.
     for (const id of [0, 1]) {
       const grid = this.dem.grids[id * 2];
@@ -269,6 +318,10 @@ export class Software {
     if (prev !== this.slow) this.resize(this.width, this.height);
   }
   render(cam, state) {
+    if (this.updateMips) {
+      this.api.mipmaps();
+      this.updateMips = false;
+    }
     const live = state.skiing && !state.photo;
     if (this.live !== live) {
       this.live = live;

@@ -1,4 +1,5 @@
 import { smooth, slide, fall, platform, passengerPose } from './salida_remonte.js';
+import { touchControls } from './tactil.js';
 
 const get = (id) => document.getElementById(id);
 const root = get('splash'),
@@ -268,6 +269,7 @@ function shortcut(e) {
   e.stopImmediatePropagation();
   if (e.repeat) return;
   const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (e.target === get('bootPlay') && (enter || e.code === 'Space')) return end('quickSki');
   end(e.code === 'KeyJ' ? 'day' : enter && e.target !== get('bootSkip') ? 'play' : null);
 }
 function skip() {
@@ -305,6 +307,23 @@ if (demo) {
   };
 } else {
   root.lift = { advance, arrive, stop };
+  const quick =
+    !location.hash &&
+    get('dataset')?.dataset.src &&
+    touchControls() &&
+    !new URLSearchParams(location.search).has('medir');
+  if (quick || location.hash === '#libre') {
+    const play = get('bootPlay');
+    if (quick) play.textContent = 'Salida rápida · Esquí libre';
+    play.hidden = false;
+    play.addEventListener('click', (e) => {
+      e.stopPropagation();
+      play.disabled = true;
+      play.textContent = 'Salida preparada';
+      root.dataset.play = 'free';
+      if (landing) end('quickSki');
+    });
+  }
   document.addEventListener('visibilitychange', repaint);
   preference.addEventListener('change', repaint);
   repaint();

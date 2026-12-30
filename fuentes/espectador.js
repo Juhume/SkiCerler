@@ -86,7 +86,7 @@ export class Spectator {
     } else this.select(CIRCUITS.findIndex((c) => c.slug === 'labert'));
     if (!still) a.stage.focus({ preventScroll: true });
   }
-  leave() {
+  leave(explore = false) {
     if (!this.active) return;
     const a = this.app,
       r = a.rig,
@@ -105,6 +105,7 @@ export class Spectator {
     r.motion = s.motion;
     a.input.reset();
     a.dirty = true;
+    if (explore) a.requestTerrain();
     a.stage.focus({ preventScroll: true });
   }
   select(i) {
@@ -161,7 +162,7 @@ export class Spectator {
     this.app.dirty = true;
   }
   action(name) {
-    if (name === 'watchBack' || name === 'dismiss') this.leave();
+    if (name === 'watchBack' || name === 'dismiss') this.leave(true);
     if (name === 'watchPrev' || name === 'watchNext')
       this.select(this.index + (name === 'watchPrev' ? -1 : 1));
     if (name === 'watchToggle') {
@@ -170,7 +171,7 @@ export class Spectator {
     }
     if (name === 'arrival' && this.ride) {
       const tour = this.ride;
-      this.leave();
+      this.leave(true);
       tour.arrival(this.app);
       return;
     }
@@ -178,14 +179,13 @@ export class Spectator {
       if (this.ride) return this.seat(!this.ride.onboard);
       const a = this.app;
       this.leave();
-      a.selectCourse(this.course.id);
-      a.play(false);
+      a.selectCourse(this.course.id, true);
     }
   }
   key(e) {
     if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
     const r = this.app.rig;
-    if (e.code === 'Escape') this.leave();
+    if (e.code === 'Escape') this.leave(true);
     else if (e.code === 'KeyC' && this.ride) {
       if (!e.repeat) this.seat(!this.ride.onboard);
     } else if (e.code === 'KeyP' || e.code === 'Space') {

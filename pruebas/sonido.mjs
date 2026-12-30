@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mock } from 'node:test';
 import { HaulRope } from '../fuentes/remontes.js';
+import { TrailSigns } from '../fuentes/balizas.js';
+import { clamp, smooth } from '../fuentes/dem.js';
 import { MountainAudio, rollerContacts } from '../fuentes/sonido.js';
 import { snowMarks, snowTextureSampler } from '../fuentes/huellas.js';
 import { SNOWS } from '../fuentes/dinamica.js';
@@ -26,9 +29,12 @@ assert.ok(
 // Doble ligero del grafo. En el navegador se comprueban los nodos reales.
 const param = () => ({
   value: 0,
+  changes: 0,
   setTargetAtTime(v, t, decay) {
     assert.ok(Number.isFinite(v) && v >= 0 && t >= 0 && decay > 0);
     this.value = v;
+    this.decay = decay;
+    this.changes++;
   },
 });
 const node = () => ({
@@ -36,23 +42,36 @@ const node = () => ({
   pan: param(),
   frequency: param(),
   Q: param(),
-  connect() {},
+  connect(next) {
+    this.next = next;
+  },
   start() {},
 });
 class Context {
   currentTime = 1;
   sampleRate = 48000;
+  state = 'running';
+  loops = 0;
   createBuffer(channels, length) {
     return { getChannelData: () => new Float32Array(length) };
   }
   createGain = node;
-  createBufferSource = node;
+  createBufferSource() {
+    this.loops++;
+    return node();
+  }
   createBiquadFilter = node;
   createStereoPanner = node;
   resume() {
+    this.state = 'running';
+    return Promise.resolve();
+  }
+  suspend() {
+    this.state = 'suspended';
     return Promise.resolve();
   }
 }
+mock.timers.enable({ apis: ['setTimeout'] });
 globalThis.window = { AudioContext: Context };
 const audio = new MountainAudio();
 assert.equal(audio.enabled, false);
@@ -141,19 +160,145 @@ assert.equal(gain(audio.passL), 0, 'Sin puertas durante el esquí libre');
 const signs = { poles: [{ x: -3.5, z: -20 }], badges: [], boards: [], guns: [], nets: [] };
 audio.update(free, signs);
 assert.ok(gain(audio.passL) > 0);
+
+// Dos fuentes de ruido independientes. La energía se reparte sin un salto
+// al cruzar el centro, sin apagar las balizas ni alterar los propios cantos.
+const { skiersL, skiersR } = audio;
+const own = () => audio.layers.filter((l) => l !== skiersL && l !== skiersR).map(gain);
+const original = own();
+const loops = audio.ctx.loops;
+assert.ok(skiersL.v.next.pan.value < 0 && skiersR.v.next.pan.value > 0);
+let power;
+for (let i = 0; i <= 20; i++) {
+  const u = i / 20;
+  audio.update(free, signs, { left: 1 - u, right: u, rate: 1100 + 2000 * u });
+  const a = gain(skiersL),
+    b = gain(skiersR);
+  assert.equal(Math.sign(b - a), Math.sign(u - 0.5));
+  power ??= a * a;
+  assert.ok(power > 0 && Math.abs(a * a + b * b - power) < 1e-12);
+  assert.equal(skiersL.f.frequency.value, 1100 + 2000 * u);
+  assert.deepEqual(own(), original);
+}
+assert.equal(audio.ctx.loops, loops);
+const attack = skiersR.v.gain.decay;
+assert.ok(attack >= 0.02 && skiersR.f.frequency.decay > attack);
+const near = gain(skiersR);
+free.speed = 0;
+const distant = { left: 0, right: 0.09, rate: 3100 };
+audio.update(free, signs, distant);
+assert.ok(own().every((v) => v === 0));
+assert.ok(gain(skiersR) > 0 && gain(skiersR) < near && skiersR.f.frequency.value < 3100);
+const pisteHz = skiersR.f.frequency.value;
+free.condition = SNOWS.suelta;
+audio.update(free, signs, distant);
+assert.ok(skiersR.f.frequency.value < pisteHz);
+free.condition = SNOWS.dura;
+audio.update(free, signs, distant);
+assert.ok(skiersR.f.frequency.value > pisteHz);
+const lastHz = skiersR.f.frequency.value;
+audio.update(free, signs);
+assert.ok(silent() && skiersR.v.gain.decay > attack);
+assert.equal(skiersR.f.frequency.value, lastHz);
+const changes = skiersR.v.gain.changes;
+audio.update(free, signs, { left: 0, right: 0, rate: 0 });
+assert.equal(skiersR.v.gain.changes, changes, 'No reprogramar el silencio sin tráfico');
+audio.update(free, signs, distant);
 audio.update(null);
 assert.ok(silent());
 audio.update(s);
 assert.ok(!silent());
 audio.set(false);
 assert.ok(silent());
-audio.update(s);
+audio.update(s, signs, {
+  get left() {
+    assert.fail('El sonido apagado no consulta el tráfico');
+  },
+});
 assert.ok(silent());
-console.log('Nieve, mezcla estéreo, contacto, paso de balizas y puertas, vuelo y silencio verificados');
+mock.timers.tick(100);
+assert.equal(audio.ctx.state, 'running', 'Los roces se apagan antes de suspender el contexto');
+audio.set(true);
+mock.timers.tick(500);
+assert.equal(audio.ctx.state, 'running', 'La reactivación cancela la suspensión pendiente');
+audio.set(false);
+mock.timers.tick(500);
+assert.equal(audio.ctx.state, 'suspended');
+audio.set(true);
+assert.equal(audio.ctx.state, 'running');
+assert.equal(audio.ctx.loops, loops);
+console.log('Nieve, mezcla estéreo, contacto, cruces, vuelo y silencio verificados');
+
+// Comparar con el barrido completo anterior a la cuadrícula, también para
+// solapes de red, cambios de celda, esquí libre y pasos por encima de un poste.
+const station = JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url)));
+const { paths } = JSON.parse(readFileSync(new URL('../datos/referencias.json', import.meta.url)));
+const trails = new TrailSigns({ paths, resort: station });
+const posts = [];
+for (const [list, radius, level] of [
+  [trails.poles, 2.9, 0.45],
+  [trails.badges, 4.2, 0.65],
+  [trails.boards, 6.7, 0.96],
+  [trails.guns, 4.6, 0.68],
+  [trails.nets.flat(), 5.6, 0.54],
+])
+  for (const p of list) posts.push({ ...p, radius, level });
+const run = { ...s, course: trails.routes[0], speed: 21 };
+const gates = run.course.gates.flatMap((g) =>
+  [-1, 1].map((side) => ({
+    ...run.course.at(g.d, g.offset + side * (g.r + 0.5)),
+    radius: 5.2,
+    level: 1,
+  }))
+);
+const samples = posts.concat(gates);
+let probes = 0,
+  busiest = 0;
+for (const freeSki of [false, true]) {
+  run.freeSki = freeSki;
+  const reference = freeSki ? posts : samples;
+  for (const [i, p] of samples.entries()) {
+    run.yaw = 0.13 * i;
+    run.height = i % 11 ? 0 : 4;
+    run.x = p.x + 0.67 * p.radius * Math.cos(i);
+    run.z = p.z + 0.67 * p.radius * Math.sin(i);
+    let left = 0,
+      right = 0;
+    for (const q of reference) {
+      const dx = q.x - run.x,
+        dz = q.z - run.z,
+        dy = Math.max(0, run.height - 0.65);
+      const distance = Math.sqrt(dx * dx + dz * dz + dy * dy);
+      if (distance >= q.radius) continue;
+      const volume = q.level * smooth(1 - distance / q.radius);
+      const pan = clamp(0.5 + 0.47 * (Math.cos(run.yaw) * dx + Math.sin(run.yaw) * dz), 0, 1);
+      left = Math.max(left, volume * (1 - pan));
+      right = Math.max(right, volume * pan);
+    }
+    audio.update(run, trails);
+    const pass = 0.26 * smooth((run.speed - 4) / 23);
+    assert.equal(gain(audio.passL), pass * left);
+    assert.equal(gain(audio.passR), pass * right);
+    assert.equal(audio.passL.f.frequency.value, 510 + 540 * (run.speed / 31) + 792 * left);
+    assert.equal(audio.passR.f.frequency.value, 510 + 540 * (run.speed / 31) + 792 * right);
+    probes++;
+  }
+  for (const list of audio.sources.values()) busiest = Math.max(busiest, list.length);
+}
+assert.ok(busiest < posts.length / 10);
+const grid = audio.sources;
+audio.update(null);
+audio.update(run, trails, distant);
+assert.equal(audio.sources, grid, 'Pausar no reconstruye las señales');
+console.log(
+  probes,
+  'posiciones con volumen y tono idénticos al barrido completo · máximo de',
+  busiest,
+  'fuentes por celda'
+);
 
 // La pinza pasa sobre tres pares de rodillos por pilona. Los ejes están a
 // 222 mm de la línea del cable, también en las pilonas de compresión.
-const station = JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url)));
 let count = 0;
 for (const def of station.lifts.filter((l) => l.seats)) {
   const line = new HaulRope(def);
@@ -171,6 +316,7 @@ for (const def of station.lifts.filter((l) => l.seats)) {
   }
   audio.set(true);
   audio.chair(ride, 0);
+  assert.equal(gain(skiersL) + gain(skiersR), 0);
   const stationGain = gain(audio.powder);
   const t = (events[6] - ride.start) / line.speed;
   audio.chair(ride, t);
@@ -187,4 +333,5 @@ for (const def of station.lifts.filter((l) => l.seats)) {
   audio.chair(ride, t);
   assert.ok(silent());
 }
+mock.timers.reset();
 console.log('Nueve remontes ·', count, 'rodillos del ramal de subida · avance rápido, pausa y silencio');

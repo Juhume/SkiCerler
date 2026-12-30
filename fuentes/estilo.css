@@ -47,7 +47,6 @@ body {
     Arial,
     sans-serif;
   user-select: none;
-  touch-action: none;
   outline: 0;
   --top: max(22px, env(safe-area-inset-top));
   --bottom: max(24px, env(safe-area-inset-bottom));
@@ -1097,6 +1096,30 @@ body {
   right: var(--space);
   top: var(--top);
 }
+#stage.touch #raceActions .round {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* En vertical estrecho cabe el coste de la puerta bajo el crono.
+   Reservar la misma altura desde la salida evita desplazar los controles. */
+@container (max-width: 388px) {
+  #stage.touch #ride:not(.freeSki) #score {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    min-height: 44px;
+    padding: 6px 7px;
+    gap: 0 6px;
+  }
+  #stage.touch #gateScore {
+    grid-row: 1 / 3;
+    padding-right: 6px;
+  }
+  #stage.touch #score #splitTag {
+    display: block;
+    grid-column: 2;
+    letter-spacing: 0.03em;
+  }
+}
 #stage #raceInfo {
   top: calc(var(--top) + 59px);
   left: var(--space);
@@ -1322,6 +1345,9 @@ body {
   right: var(--space);
   justify-content: space-between;
 }
+#stage.steer-right #rideKeys {
+  flex-direction: row-reverse;
+}
 #stage #rideKeys > div {
   display: flex;
   gap: 9px;
@@ -1336,6 +1362,16 @@ body {
   touch-action: none;
   font-size: 13px;
   font-weight: 630;
+}
+@container (max-width: 356px) {
+  #stage.touch #rideKeys button {
+    width: clamp(44px, 15cqw, 52px);
+    height: clamp(44px, 15cqw, 52px);
+    font-size: 11px;
+  }
+  #stage.touch #rideKeys > div {
+    gap: 5px;
+  }
 }
 #stage #rideKeys button svg {
   height: 31px;
@@ -2010,9 +2046,6 @@ body {
     width: auto;
     min-width: 252px;
   }
-  #stage.touch #feedback {
-    top: calc(var(--top) + 124px);
-  }
 }
 @container (max-height:515px) and (min-width:516px) {
   #stage #profPanel {
@@ -2097,6 +2130,47 @@ body {
 }
 #stage #comparison.loss {
   background: #be451ee8;
+}
+/* Con las barras del navegador, un móvil apaisado puede dejar sólo
+   250 px de altura. Poner el parcial al lado del tramo libera el velocímetro. */
+@container (height < 310px) and (width >= 516px) {
+  #stage.touch #raceInfo {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 9px;
+    align-items: center;
+  }
+  #stage.touch #nextText {
+    grid-column: 1;
+    font-size: 13px;
+  }
+  #stage.touch #comparison {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 10px;
+    padding: 6px;
+  }
+}
+/* El aviso de puerta ocupa el hueco bajo la barra de progreso. */
+@container (width <= 655px) or (height < 310px) {
+  #stage.touch #feedback {
+    top: calc(var(--top) + 67px);
+    left: auto;
+    right: var(--space);
+    transform: none;
+    padding: 6px 10px;
+    max-width: min(226px, 100cqw - 2 * var(--space) - 164px);
+    text-align: center;
+    font: 650 12px/1.2 Inter, sans-serif;
+    white-space: normal;
+    border-radius: 12px;
+  }
+}
+@container (height < 310px) and (width >= 516px) {
+  #stage.touch #feedback {
+    max-width: min(226px, 100cqw - 2 * var(--space) - 322px);
+  }
 }
 #stage .nextGoal {
   display: flex;

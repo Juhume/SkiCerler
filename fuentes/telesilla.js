@@ -89,8 +89,7 @@ export class ChairTour {
   arrival(a) {
     // Solo se cambia de modo al pedirlo explícitamente.
     if (this.course) {
-      a.selectCourse(this.course.id);
-      a.play(false);
+      a.selectCourse(this.course.id, true);
       return;
     }
     const p = this.line.supports.at(-1);

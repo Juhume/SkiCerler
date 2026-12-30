@@ -8,14 +8,28 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 
+def read(path):
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
 def cpu_samples(folder, stop):
     sensors = list(
         Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/scaling_cur_freq")
     )
     pressure = Path("/proc/pressure/cpu")
+    supplies = Path("/sys/class/power_supply")
+    ac = [p for p in supplies.glob("*/online") if read(p.parent / "type") == "Mains"]
+    batteries = [
+        p for p in supplies.glob("*/capacity") if read(p.parent / "type") == "Battery"
+    ]
     with (folder / "cpu.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["time", "mhz_max", "cpu_pressure10"])
+        writer.writerow(
+            ["time", "mhz_max", "cpu_pressure10", "ac", "battery_pct", "status"]
+        )
         while not stop.is_set():
             clocks = []
             for path in sensors:
@@ -30,8 +44,18 @@ def cpu_samples(folder, stop):
             except (OSError, ValueError, IndexError):
                 waiting = ""
             if clocks:
+                connected = [read(p) for p in ac]
+                charge = read(batteries[0]) if batteries else ""
+                status = read(batteries[0].parent / "status") if batteries else ""
                 writer.writerow(
-                    [round(time.time(), 3), round(max(clocks) / 1000), waiting]
+                    [
+                        round(time.time(), 3),
+                        round(max(clocks) / 1000),
+                        waiting,
+                        max(connected, default=""),
+                        charge,
+                        status,
+                    ]
                 )
                 stream.flush()
             stop.wait(1.05)

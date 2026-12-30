@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+  <title>Cerler · Rendimiento en pista</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --paper: #f1f5f6;
+      --ink: #122e40;
+      --quiet: #496270;
+      --edge: #d7e2e6;
+      --ice: #e6eff2;
+      --pine: #006f66;
+      --blue: #345b9e;
+      --orange: #e7743d;
+      --top: #0c2e41;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      font-variant-numeric: tabular-nums;
+    }
+    * { box-sizing: border-box }
+    body, p, h1, h2, h3, figure, ul, dl, dd { margin: 0 }
+    body { min-width: 290px }
+    [hidden] { display: none !important }
+    .wrap { max-width: 1184px; padding-inline: clamp(16px,4vw,48px); margin-inline: auto }
+    header { background: var(--top); color: white; position: relative; overflow: hidden }
+    header .wrap { position: relative; padding-top: 21px; padding-bottom: 66px }
+    .ridge { position: absolute; right: 0; bottom: 0; width: min(57vw, 950px); height: 100%; pointer-events: none }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; justify-content: space-between }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-transform: uppercase; font-weight: 780; letter-spacing: .15em; font-size: 15px }
+    nav { display: flex; flex-wrap: wrap; gap: 4px 24px }
+    nav a { padding-block: 10px; color: #e6f4f8; font-size: .88rem; font-weight: 550; text-decoration-line: underline; text-decoration-color: transparent; text-underline-offset: .32em }
+    nav a:hover { text-decoration-color: currentColor }
+    .skip { background: white; color: var(--ink); padding: 12px; position: absolute; top: -90px; z-index: 3 }
+    .skip:focus { top: 10px }
+    h1 { margin: 32px 0 10px; font-size: clamp(2rem,4.2vw,3.55rem); font-weight: 680; letter-spacing: -.047em; line-height: 1.06 }
+    header p { color: #c5e0e9; font-size: .95rem }
+    main.wrap { position: relative; margin-top: -32px }
+    .panel, details { background: white; border: 1px solid var(--edge); border-radius: 16px }
+    .panel { padding: clamp(16px,2.1vw,26px) }
+    .filters { display: grid; grid-template-columns: 1.32fr .73fr .6fr 1.25fr; gap: 16px; box-shadow: 0 6px 26px #0e30400c }
+    .filters label, .select { min-width: 0; display: block }
+    label span, .eyebrow {
+      display: block; font-size: .72rem; color: var(--quiet); font-weight: 720; text-transform: uppercase; letter-spacing: .09em;
+    }
+    select, input { font: inherit; color: inherit; accent-color: var(--pine) }
+    select { background: #f8fafb; width: 100%; min-height: 45px; font-weight: 560; font-size: .89rem; border: 1px solid #b5c7ce; border-radius: 8px; padding: 8px; margin-top: 6px; cursor: pointer; text-overflow: ellipsis }
+    select:disabled { opacity: 1; background: var(--paper); color: var(--quiet); cursor: default }
+    a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid #bf4a1f; outline-offset: 3px }
+    header a:focus-visible { outline-color: #ffba86 }
+    h2 { font-size: clamp(1.65rem,2.65vw,2.2rem); font-weight: 690; letter-spacing: -.038em; line-height: 1.18 }
+    h3 { font-size: 1.12rem; font-weight: 670; line-height: 1.25; letter-spacing: -.018em }
+    .heading { margin-top: 32px; margin-bottom: 18px; align-items: end }
+    .heading .eyebrow { color: var(--pine); margin-bottom: 6px }
+    .sub, .note, .caption { color: var(--quiet); font-size: .875rem }
+    .sub { margin-top: 7px }
+    .note { line-height: 1.55; margin: 12px 0 0 }
+    .legend { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: .85rem; font-weight: 580 }
+    .legend span, .key { display: inline-flex; align-items: center; gap: 6px }
+    .ink0 { --series: var(--pine) }
+    .ink1 { --series: var(--blue) }
+    .legend span::before, .key::before { content: ''; width: 10px; height: 10px; background: var(--series); border-radius: 2px; flex: none }
+    .ink1::before { border-radius: 50% !important }
+    .graphs { display: grid; gap: 16px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+    .metric { padding: clamp(16px,1.9vw,23px); min-width: 0; display: flex; flex-direction: column }
+    .metric .row { gap: 6px }
+    .metric h3 { font-size: .97rem; font-weight: 650 }
+    .metric .unit { font-size: .78rem; color: var(--quiet); font-weight: 560 }
+    .score { margin: 10px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-weight: 690; letter-spacing: -.05em; font-size: clamp(1.6rem,2.65vw,2.25rem); line-height: 1.22 }
+    .score span { color: var(--series) }
+    .score small { font-size: .87rem; font-weight: 500; letter-spacing: 0; color: var(--quiet) }
+    .score b { font-size: 1.1rem; color: #718692; font-weight: 400 }
+    .caption { margin-top: 6px; font-size: .79rem }
+    .bars { border-top: 1px solid var(--edge); margin: 17px 0 0; padding: 12px 0 0 }
+    .metric-label { font-size: .8rem; color: var(--quiet); font-weight: 590; margin: 10px 0 3px }
+    .metric-label:first-child { margin-top: 0 }
+    .bar { display: grid; grid-template-columns: minmax(0,1fr) 5.2em; gap: 9px; align-items: center; font-size: .84rem; line-height: 1.6; font-weight: 610; text-align: right }
+    .bar i { height: 9px; border-radius: 2px; display: block; background: var(--ice); overflow: hidden }
+    .bar i::before { content: ''; width: var(--size); height: 100%; display: block; background: var(--series) }
+    .bar.ink1 i::before { border-radius: 20px }
+    .bar em { font-style: normal }
+    .bar.empty i { background: transparent }
+    .compact { margin-top: auto; padding-top: 14px; font-size: .78rem; line-height: 1.5; color: var(--quiet) }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+    .facts { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 15px; background: #e3edef; padding: 18px 22px; border-radius: 12px }
+    .facts dt { font-size: .8rem; color: var(--quiet); font-weight: 550 }
+    .facts dd { display: flex; gap: 4px 14px; flex-wrap: wrap; font-weight: 660; font-size: 1.1rem; letter-spacing: -.015em }
+    .facts dd span { color: var(--series) }
+    .disclosures { margin-block: 16px; display: grid; gap: 10px }
+    details { border-radius: 12px; padding-inline: clamp(14px,2vw,23px); min-width: 0 }
+    summary { font-size: .94rem; font-weight: 620; cursor: pointer; padding: 15px 0 }
+    summary::marker { color: var(--pine) }
+    details[open] { padding-bottom: 15px }
+    .table { max-width: 100%; overflow-x: auto; scrollbar-color: #7799a6 var(--paper) }
+    .wide table { min-width: 640px }
+    .wide tr > :first-child { position: sticky; left: 0; background: white; box-shadow: 1px 0 var(--edge) }
+    table { text-align: right; width: 100%; border-collapse: collapse; line-height: 1.4; font-size: .85rem }
+    td, th { padding: 10px; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere }
+    th { font-weight: 560; color: var(--quiet) }
+    td:first-child, th:first-child { padding-left: 0; text-align: left }
+    td:last-child, th:last-child { padding-right: 0 }
+    th[scope="row"] { color: var(--ink) }
+    thead th { font-size: .76rem }
+    tbody tr:last-child > * { border-bottom: 0 }
+    .shot-grid { display: flex; gap: 18px; flex-wrap: wrap }
+    .shot-grid figure { flex: 1 1 260px; margin-top: 6px }
+    .shot-grid img { display: block; max-width: 100%; max-height: 460px; margin: auto; border-radius: 8px }
+    .shot-grid figcaption { margin-top: 8px; text-align: center; font-size: .84rem; color: var(--quiet) }
+    .session, #metodo { margin-top: 44px; border-top: 1px solid #beced4; scroll-margin-top: 12px }
+    .session .heading label { min-width: min(300px,100%) }
+    .session-grid { display: grid; grid-template-columns: minmax(0,1.24fr) minmax(0,1fr); gap: 16px }
+    .session-grid > * { min-width: 0 }
+    .timeline { margin-top: 20px }
+    .timeline b { font-size: .78rem; font-weight: 630 }
+    .spark { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); align-items: end; gap: 3px; height: 95px; margin: 5px 0; border-top: 1px solid var(--edge); border-bottom: 1px solid #aebec4; background: linear-gradient(transparent 49%,var(--ice) 49%,var(--ice) 50%,transparent 50%) }
+    .spark i { background: var(--series); border-radius: 2px 2px 0 0 }
+    .spark i.active { background: #b94b1b; box-shadow: 0 0 0 2px white, 0 0 0 3px var(--ink) }
+    .scale { color: var(--quiet); font-size: .74rem }
+    .minute { margin-top: 15px; font-weight: 600; font-size: .86rem }
+    .minute input { width: 100%; display: block; margin-inline: 0; cursor: pointer; min-height: 36px }
+    output { font-size: .87rem; font-weight: 590; display: block; min-height: 2.8em }
+    .sessions-note { margin-top: 14px; padding-left: 15px; border-left: 3px solid var(--orange); font-size: .87rem; color: var(--quiet) }
+    #metodo { padding: 28px 0 40px }
+    #metodo h2 { font-size: 1.35rem }
+    #metodo dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 36px; margin-top: 18px; font-size: .85rem }
+    #metodo dt { font-weight: 690; margin-bottom: 3px }
+    #metodo dd { color: var(--quiet) }
+    @media (max-width: 960px) {
+      .filters { grid-template-columns: 1fr .75fr; gap: 15px }
+      .filters label:last-child { grid-column: 1; grid-row: 2 }
+      .session-grid { grid-template-columns: minmax(0,1fr) }
+      .graphs { gap: 10px }
+      .ridge { width: 52vw; opacity: .8 }
+    }
+    @media (max-width: 760px) {
+      .graphs { grid-template-columns: minmax(0,1fr) }
+      .metric { padding: 20px }
+      .metric .score { font-size: 2rem }
+      .facts { grid-template-columns: 1fr 1fr; padding: 16px }
+      .ridge { width: 84vw; opacity: .42; height: 76% }
+      .heading { margin-top: 24px }
+      nav { gap: 12px }
+      nav a { font-size: .82rem }
+      #metodo dl { grid-template-columns: 1fr }
+      .session, #metodo { margin-top: 30px }
+      td,th { padding: 9px 5px }
+      .session-grid table { font-size: .8rem }
+      .spark { gap: 2px }
+    }
+    @media (max-width: 550px) {
+      .brand { font-size: .85rem; gap: 7px }
+      .brand svg { width: 30px }
+      nav a { padding-block: 12px }
+      nav a:first-child { display: none }
+      header .wrap { padding-block: 13px 53px }
+      header p { font-size: .82rem }
+      h1 { margin-top: 16px }
+      .filters { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 12px }
+      .filters label:first-child, .filters label:last-child { grid-column: 1 / -1; grid-row: auto }
+      .facts dd { font-size: 1rem }
+      .heading .legend { width: 100% }
+      .session .heading label { width: 100% }
+      .facts { gap: 12px }
+      .session-grid table { font-size: .76rem }
+    }
+    @media print {
+      body { background: white }
+      .wrap { max-width: none; padding: 0 }
+      header { background: white; color: var(--ink) }
+      header p { color: var(--quiet) }
+      nav, .ridge, input, details:not([open]) { display: none }
+      .panel,.session-grid,details { break-inside: avoid; box-shadow: none }
+      .graphs { grid-template-columns: repeat(3,minmax(0,1fr)) }
+      .bar i, .spark i { print-color-adjust: exact }
+      .score { font-size: 1.2rem }
+    }
+  </style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar a los resultados</a>
+<header>
+  <svg class="ridge" aria-hidden="true" focusable="false" viewBox="0 0 800 260" preserveAspectRatio="xMaxYMax slice">
+    <path fill="#12394e" d="M0 260 195 181 278 144 313 155 450 90 533 119 641 100 732 49 800 83V260Z"/>
+    <path fill="#1e4d61" d="M30 260 216 181 285 187 363 124 395 112 444 68 471 89 485 86 520 126 561 145 639 139 729 166 800 152V260Z"/>
+    <path fill="#508094" d="m275 198 88-74 32-12 49-44 27 21 14-3 35 40 41 19-44-11-40-30-10 5-30-20-20 32-22 4-28 31-12-5Z"/>
+    <path fill="#8bb4c2" d="m325 158 38-34 32-12 49-44 27 21 14-3 14 16-18-6-9 7-26-21-19 20 1-10-28 26-15 2-23 23 1-8Z"/>
+    <path fill="#153e50" d="M131 260 295 208 470 163 585 114 676 119 734 102 800 104V260Z"/>
+    <g fill="none" stroke="#77afbf" stroke-width="1" opacity=".38">
+      <path d="M186 263Q345 224 385 206C424 190 420 184 474 174S566 121 601 124 659 136 703 124 786 112 823 128"/>
+      <path d="M221 269Q380 225 403 212C441 189 452 195 484 182S564 135 597 136 651 155 710 138 779 124 841 144"/>
+      <path d="M255 276Q402 234 426 219C452 202 475 210 506 189S567 148 591 148 650 174 712 154 786 140 840 164"/>
+      <path d="M325 270Q433 239 456 226C472 215 492 222 527 195S571 158 587 160 654 192 721 169 780 162 831 181"/>
+      <path d="M375 274Q474 240 499 231C540 211 559 171 587 175S637 216 724 185 771 179 818 198"/>
+      <path d="M399 290Q505 249 533 225C560 204 569 183 584 189S630 240 730 204 790 201 815 217"/>
+    </g>
+    <path d="M440 89c13 22-43 19-30 37 10 14 104 3 92 20-8 12-84 19-62 32 22 12 141-5 125 15-12 16-59 13-65 30" fill="none" stroke="#ffb988" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="2.5 6"/>
+    <circle cx="440" cy="89" r="5" fill="#ffb988" stroke="#134054" stroke-width="2"/>
+  </svg>
+  <div class="wrap">
+    <div class="row">
+      <div class="brand"><svg aria-hidden="true" width="38" height="28" viewBox="0 0 38 28" fill="none"><path d="M2 23 13 7l5 8L25 4l11 19H2Z" stroke="#ecf8f9" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 23 18 15" stroke="#83d8c8" stroke-width="2.4"/><circle cx="5" cy="6" r="2.7" fill="#ffb988"/></svg>Cerler</div>
+      <nav aria-label="Secciones"><a href="#pruebas">Pruebas</a><a href="#sesion">Sesión larga</a><a href="#metodo">Método</a></nav>
+    </div>
+    <h1>Rendimiento en pista</h1>
+    <p id="recuento"></p>
+  </div>
+</header>
+<main id="contenido" class="wrap">
+  <noscript><p class="panel">Activa JavaScript para consultar las mediciones de este informe local.</p></noscript>
+  <section id="pruebas" aria-label="Pruebas por escena" hidden>
+    <div class="panel filters">
+      <label><span>Equipo y pantalla</span><select id="equipo"></select></label>
+      <label><span>Escena</span><select id="escena"></select></label>
+      <label><span>Caché</span><select id="cache"></select></label>
+      <label><span>Perfil y comparación</span><select id="vista"></select></label>
+    </div>
+    <div id="resultados"></div>
+  </section>
+  <section id="sesion" class="session" aria-label="Sesión larga" hidden>
+    <div class="row heading">
+      <div><p class="eyebrow">Prueba sostenida</p><h2>Sesión larga</h2></div>
+      <label><span>Registro</span><select id="registro"></select></label>
+    </div>
+    <div id="sostenida"></div>
+  </section>
+  <section id="metodo">
+    <h2>Cómo leer los resultados</h2>
+    <dl>
+      <div><dt>Medianas por serie</dt><dd>Cada valor procede de las pasadas con dato. P50, P95 y P99 muestran el tiempo por debajo o al nivel del cual se situó el 50 %, el 95 % y el 99 % de los casos. Se toma la mediana de cada percentil por pasada. Un guion indica que falta la medición.</dd></div>
+      <div><dt>Equipo y calidad</dt><dd>La pantalla táctil se emula en un ordenador. La comparación entre versiones mantiene la calidad solicitada. Auto puede modificar el nivel, el objetivo y la resolución al jugar. Las comparaciones de Auto con un ajuste fijo pertenecen a la misma versión.</dd></div>
+      <div><dt>Inicio y control</dt><dd>El tiempo parte de la navegación. «Listo» marca que el juego responde. El control efectivo es el primer envío al renderizador después de que una acción haya tenido efecto en la física. Puede incluir la cuenta atrás. La pantalla tarda algo más en presentar la imagen.</dd></div>
+      <div><dt>Red y caché</dt><dd>Una caché fría parte de un contexto nuevo. Una caliente reutiliza la caché HTTP tras la primera carga. Resource Timing cuenta transferencias completadas del mismo origen. Los hitos CDP incluyen fragmentos recibidos. Los MB son decimales.</dd></div>
+      <div><dt>Cadencia en pista</dt><dd>Se miden intervalos consecutivos durante la bajada. Un cuadro se considera tardío si supera el objetivo vigente en más de 0,5 ms. Los Hz estimados con las llamadas de animación del navegador pueden diferir del refresco físico de la pantalla.</dd></div>
+      <div><dt>Sesión y memoria</dt><dd>Los FPS de la sesión ponderan cada minuto por los segundos medidos en todas las fases. La memoria y las frecuencias son medianas de muestras del tramo. La frecuencia usa el máximo entre núcleos en cada lectura.</dd></div>
+    </dl>
+  </section>
+</main>
+<script type="application/json" id="datos">__CERLER_DATOS__</script>
+<script>
+'use strict';
+const el = (id) => document.getElementById(id);
+const { series, vistas, sesiones } = JSON.parse(el('datos').textContent);
+const valid = Number.isFinite;
+const num = (n, dec = 2) => (valid(n) ? n.toLocaleString('es-ES', { maximumFractionDigits: dec }) : '—');
+const mb = (n) => (valid(n) ? n / 1e6 : null);
+const sec = (n) => (valid(n) ? n / 1000 : null);
+const withUnit = (n, u) => (valid(n) ? num(n) + ' ' + u : '—');
+const triple = (d) => (d ? [d.p50, d.p95, d.p99].map((n) => num(n)).join(' / ') : '—');
+const text = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+const unique = (a) => [...new Set(a)];
+const joined = (a) => (a?.length ? a.map(text).join(', ') : '—');
+const stage = (s) => (s.etapa === 'antes' ? 'Antes' : 'Después');
+const quality = (s) =>
+  ({ auto: 'Auto', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra' })[s.calidad] ||
+  'Sin calidad registrada';
+const scenes = {
+  arranque: 'Arranque en Cogulla',
+  ampriu: 'Ampriu',
+  bosque: 'Bosque de Labert',
+  cogulla: 'Descenso de Cogulla',
+};
+const mode = (s) => (s.movil ? 'Táctil emulado' : 'Escritorio');
+const device = (s) => `${s.dispositivo} · ${s.movil ? 'Táctil ' : ''}${s.pantalla.join('×')}`;
+const environment = (s) => JSON.stringify([device(s), s.dpr, s.entorno]);
+const cacheName = (s) => (s === 'fria' ? 'Fría' : 'Caliente');
+const net = (s) =>
+  s.mbps === 0
+    ? 'Sin límite de red simulado'
+    : [withUnit(s.mbps, 'Mbps'), withUnit(s.rtt, 'ms de latencia')].filter((s) => s !== '—').join(' · ');
+const cases = (n, one, many) => num(n) + ' ' + (n === 1 ? one : many);
+const section = (name, html, open = false) =>
+  `<details${open ? ' open' : ''}><summary>${text(name)}</summary>${html}</details>`;
+const table = (
+  name,
+  cols,
+  rows
+) => `<div class="table${cols.length > 4 ? ' wide' : ''}" tabindex="0" role="region" aria-label="${text(name)}">
+  <table><caption class="visually-hidden">${text(name)}</caption>
+  <thead><tr>${cols.map((c) => `<th scope="col">${text(c)}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(([label, ...cells]) => `<tr><th scope="row">${text(label)}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function options(id, items, preferred) {
+  const node = el(id),
+    last = preferred ?? node.value;
+  node.replaceChildren(...items.map(([value, label]) => new Option(label, value)));
+  if (items.some(([v]) => String(v) === last)) node.value = last;
+  node.disabled = items.length < 2;
+  return node.value;
+}
+function legend(labels) {
+  return (
+    '<div class="legend">' +
+    labels.map((label, i) => `<span class="ink${i}">${text(label)}</span>`).join('') +
+    '</div>'
+  );
+}
+function facts(rows, labels) {
+  return (
+    '<dl class="facts">' +
+    rows
+      .map(
+        ([label, values]) =>
+          `<div><dt>${text(label)}</dt><dd>${values.map((v, i) => `<span class="ink${i}"><span class="visually-hidden">${text(labels[i])} </span>${v}</span>`).join('')}</dd></div>`
+      )
+      .join('') +
+    '</dl>'
+  );
+}
+
+// Cada gráfico comparte una escala desde cero entre sus medidas y sus series.
+function metric(labels, title, score, unit, values, barUnit, note) {
+  const max = Math.max(0, ...values.flatMap(([, a]) => a).filter(valid));
+  const top = score
+    .map(
+      (v, i) =>
+        `<span class="ink${i}"><span class="visually-hidden">${text(labels[i])} </span>${num(v)}</span>`
+    )
+    .join('<b aria-hidden="true">/</b>');
+  let delta = '';
+  if (score.length === 2 && score.every(valid)) {
+    const difference = score[1] - score[0];
+    const absolute = Math.abs(difference);
+    const amount = num(absolute, 5);
+    delta = `<p class="caption">${text(labels[1])} − ${text(labels[0])} &nbsp; ${difference < 0 ? '−' : difference > 0 ? '+' : ''}${amount} ${unit}</p>`;
+  }
+  const bars = values
+    .map(([label, nums]) => {
+      const lines = nums.map(
+        (n, i) => `<div class="bar ink${i}${valid(n) ? '' : ' empty'}">
+      <i aria-hidden="true" style="--size:${max && valid(n) ? (n / max) * 100 : 0}%"></i>
+      <span><span class="visually-hidden">${text(labels[i])} </span><em>${num(n)}</em> ${valid(n) ? barUnit : ''}</span></div>`
+      );
+      return `<p class="metric-label">${text(label)}</p>${lines.join('')}`;
+    })
+    .join('');
+  return `<figure class="panel metric"><figcaption><h3>${text(title)}</h3></figcaption>
+    <p class="score">${top}<small>${unit}</small></p>${delta}<div class="bars">${bars}</div><p class="compact">${text(note)}</p></figure>`;
+}
+
+function viewName(view) {
+  const [a, b] = view.ids.map((i) => series[i]);
+  const suffix = a.traza
+    ? ' · Con traza'
+    : a.rapida
+      ? ' · Rápida'
+      : a.libre
+        ? ' · Libre'
+        : a.valle === false && a.escena === 'bosque'
+          ? ' · Móvil'
+          : '';
+  if (view.tipo === 'etapas') return `${quality(a)} · Antes y después${suffix}`;
+  if (view.tipo === 'calidades') return `${stage(a)} · Auto y ${quality(b)}${suffix}`;
+  return `${stage(a)} · ${quality(a)}${suffix}`;
+}
+
+function chooseCase() {
+  const equipment = el('equipo').value;
+  const matching = series.filter((s) => environment(s) === equipment);
+  const scene = options(
+    'escena',
+    Object.keys(scenes)
+      .filter((k) => matching.some((s) => s.escena === k))
+      .map((k) => [k, k[0].toUpperCase() + k.slice(1)])
+  );
+  const cache = options(
+    'cache',
+    ['fria', 'caliente']
+      .filter((k) => matching.some((s) => s.escena === scene && s.cache === k))
+      .map((k) => [k, cacheName(k)])
+  );
+  const views = vistas
+    .map((v, i) => [i, v])
+    .filter(([, v]) => {
+      const s = series[v.ids[0]];
+      return environment(s) === equipment && s.escena === scene && s.cache === cache;
+    });
+  const order = { etapas: 0, calidades: 1, serie: 2 };
+  views.sort(
+    ([, a], [, b]) =>
+      order[a.tipo] - order[b.tipo] ||
+      Number(series[a.ids[0]].traza) - Number(series[b.ids[0]].traza) ||
+      Number(series[a.ids[0]].libre) - Number(series[b.ids[0]].libre)
+  );
+  const previous =
+    el('vista').dataset.scope === equipment + scene ? el('vista').selectedOptions[0]?.text : null;
+  el('vista').dataset.scope = equipment + scene;
+  const preferred = views.find(([, v]) => viewName(v) === previous)?.[0];
+  const choices = views.map(([i, v]) => [i, viewName(v)]);
+  // Desambiguar distintas redes o variantes de una misma serie.
+  const offered = choices.map(([i, title]) => {
+    if (choices.filter(([, t]) => t === title).length === 1) return [i, title];
+    const g = series[vistas[i].ids[0]];
+    return [i, `${title} · ${net(g)} · ${i + 1}`];
+  });
+  options('vista', offered, preferred == null ? '' : String(preferred));
+  showCase();
+}
+
+function technical(labels, rows) {
+  const grid = (title, lines) => {
+    const entries = lines
+      .map(([label, read]) => [label, ...rows.map(read)])
+      .filter(([, ...values]) => values.some((v) => v !== '—'));
+    return entries.length ? section(title, table(title, ['Medida', ...labels], entries)) : '';
+  };
+  return (
+    grid('Cadencia y trabajo por cuadro', [
+      ['Tiempo medido en pista', (r) => withUnit(r.pista.measuredSeconds, 's')],
+      ['FPS en pista', (r) => num(r.pista.fps)],
+      ['Intervalo P50 / P95 / P99 en ms', (r) => triple(r.pista.interval)],
+      ['Entre envíos en ms', (r) => triple(r.pista.submission)],
+      ['CPU en ms', (r) => triple(r.pista.cpu)],
+      ['Simulación en ms', (r) => triple(r.pista.simulation)],
+      ['Preparación en ms', (r) => triple(r.pista.preparation)],
+      ['Renderizado en ms', (r) => triple(r.pista.render)],
+      ['GPU en ms', (r) => triple(r.pista.gpu)],
+      ['Muestras GPU', (r) => num(r.pista.gpu?.n)],
+      ['Llamadas P50', (r) => num(r.pista.calls?.p50)],
+      ['Triángulos P50', (r) => num(r.pista.triangles?.p50)],
+      ['Intervalos de más de 50,5 ms', (r) => num(r.pista.over50)],
+      ['Cuadros tardíos', (r) => withUnit(r.pista.latePct, '%')],
+      ['Calidad observada', (r) => joined(r.pantalla.calidades)],
+      ['Resoluciones del lienzo', (r) => joined(r.pantalla.resoluciones)],
+      ['Objetivos de FPS', (r) => joined(r.pantalla.objetivos)],
+      ['Cambios de resolución', (r) => num(r.pantalla.cambiosResolucion)],
+      ['Cambios de calidad', (r) => num(r.pantalla.cambiosCalidad)],
+      ['Cambios de nivel', (r) => num(r.pantalla.cambiosNivel)],
+      ['Cambios de objetivo', (r) => num(r.pantalla.cambiosObjetivo)],
+      ['rAF en ms', (r) => triple(r.raf)],
+      ['Cadencia estimada de rAF', (r) => withUnit(r.rafHz, 'Hz')],
+    ]) +
+    grid('Entrada y control', [
+      ['Primera entrada a paso de física', (r) => withUnit(r.marks.stepDesdeEntrada, 'ms')],
+      ['Primera entrada a envío', (r) => withUnit(r.marks.controlDesdeEntrada, 'ms')],
+      ['Acciones registradas', (r) => num(r.inputs.received)],
+      ['Medidas sin cuenta atrás', (r) => num(r.inputs.sent?.n)],
+      ['Hasta el paso P50 / P95 / P99 en ms', (r) => triple(r.inputs.step)],
+      ['Hasta el envío P50 / P95 / P99 en ms', (r) => triple(r.inputs.sent)],
+    ]) +
+    grid('Transferencias y duración', [
+      ['Duración de la pasada', (r) => withUnit(sec(r.elapsed), 's')],
+      ...[
+        ['ready', 'Listo'],
+        ['control', 'Control'],
+        ['minute', 'Minuto'],
+        ['total', 'Fin'],
+      ].flatMap(([k, name]) => [
+        [name + ' · Resource Timing', (r) => withUnit(r.bytes[k], 'B')],
+        [name + ' · CDP', (r) => withUnit(r.bytesCDP[k], 'B')],
+      ]),
+      ['Solicitudes completadas · CDP', (r) => withUnit(r.completedBytesCDP, 'B')],
+    ]) +
+    grid('Memoria, tareas y equipo', [
+      ['Compilaciones de shaders', (r) => num(r.shaders.compile)],
+      ['Enlaces', (r) => num(r.shaders.link)],
+      ['CPU de los shaders', (r) => withUnit(r.shaders.cpuMs, 'ms')],
+      ['Geometrías', (r) => num(r.memory.geometries)],
+      ['Texturas', (r) => num(r.memory.textures)],
+      ['Heap de JavaScript', (r) => withUnit(mb(r.heap.usedSize), 'MB')],
+      ['Almacenamiento auxiliar', (r) => withUnit(mb(r.heap.backingStorageSize), 'MB')],
+      ['Tareas largas', (r) => num(r.tareas?.n)],
+      ['Tiempo en tareas largas', (r) => withUnit(r.tareas?.totalMs, 'ms')],
+      ['Mayor tarea larga', (r) => withUnit(r.tareas?.maxMs, 'ms')],
+      ['Recolecciones de memoria', (r) => num(r.trace?.gcCount)],
+      ['Tiempo de recolección', (r) => withUnit(r.trace?.gcMs, 'ms')],
+      ['Mayor recolección', (r) => withUnit(r.trace?.longestGcMs, 'ms')],
+      ['Asignaciones muestreadas', (r) => num(r.trace?.allocationSamples)],
+      ['Memoria muestreada', (r) => withUnit(mb(r.trace?.sampledBytes), 'MB')],
+      ['Frecuencia de CPU', (r) => withUnit(r.reloj?.mhz_max, 'MHz')],
+      ['Muestras con alimentación externa', (r) => withUnit(r.reloj?.acPct, '%')],
+      ['Carga de batería', (r) => withUnit(r.reloj?.battery_pct, '%')],
+    ])
+  );
+}
+
+function showCase() {
+  const view = vistas[Number(el('vista').value)];
+  const groups = view.ids.map((id) => series[id]),
+    first = groups[0];
+  const rows = groups.map((s) => s.mediana);
+  const labels = groups.map(view.tipo === 'calidades' ? quality : stage);
+  const info = [
+    mode(first),
+    'DPR ' + num(first.dpr),
+    first.cache === 'fria' ? 'Caché fría' : 'Caché caliente',
+    net(first),
+  ];
+  if (first.libre) info.push(first.rapida ? 'Salida rápida' : 'Esquí libre');
+  if (first.escena === 'bosque')
+    info.push(
+      first.valle === false
+        ? 'Relieve móvil'
+        : rows.every((r) => valid(r.marks.full))
+          ? 'Valle completo'
+          : ''
+    );
+  if (first.traza) info.push('Con traza de memoria');
+  const label =
+    view.tipo === 'etapas'
+      ? 'Antes y después · ' + quality(first)
+      : view.tipo === 'calidades'
+        ? stage(first) + ' · Auto y ' + quality(groups[1])
+        : stage(first) + ' · ' + quality(first);
+  const heading = `<div class="row heading" aria-live="polite"><div><p class="eyebrow">${text(label)}</p><h2>${scenes[first.escena]}</h2><p class="sub">${text(info.filter(Boolean).join(' · '))}</p></div>
+    ${legend(groups.map((s, i) => labels[i] + ' · ' + cases(s.n, 'pasada', 'pasadas')))}</div>`;
+  const controls = rows.every((r) => valid(r.marks.control));
+  const load = metric(
+    labels,
+    controls ? 'Control efectivo' : 'Juego listo',
+    rows.map((r) => sec(controls ? r.marks.control : r.marks.ready)),
+    's',
+    [
+      ['Juego listo', rows.map((r) => sec(r.marks.ready))],
+      ['Entrada en carrera', rows.map((r) => sec(r.marks.race))],
+      ['Control efectivo', rows.map((r) => sec(r.marks.control))],
+    ],
+    's',
+    controls
+      ? 'Desde la navegación hasta la primera acción aplicada y enviada a dibujo.'
+      : 'La sonda no registró un control efectivo en todas las series seleccionadas.'
+  );
+  const transferred = metric(
+    labels,
+    'Datos al estar listo',
+    rows.map((r) => mb(r.bytes.ready)),
+    'MB',
+    [
+      ['Juego listo', rows.map((r) => mb(r.bytes.ready))],
+      ['Control efectivo', rows.map((r) => mb(r.bytes.control))],
+      ['Fin de la pasada', rows.map((r) => mb(r.bytes.total))],
+    ],
+    'MB',
+    'Transferencias acumuladas de Resource Timing. La tabla de detalle incluye CDP cuando está disponible.'
+  );
+  const pacing = metric(
+    labels,
+    'Cadencia en pista',
+    rows.map((r) => r.pista.fps),
+    'FPS',
+    ['p50', 'p95', 'p99'].map((p) => [
+      'Intervalo ' + p.toUpperCase(),
+      rows.map((r) => r.pista.interval?.[p]),
+    ]),
+    'ms',
+    'Los intervalos más largos indican mayor separación entre cuadros consecutivos de la bajada.'
+  );
+  const focus = facts(
+    [
+      ['Tardíos', rows.map((r) => withUnit(r.pista.latePct, '%'))],
+      ['CPU P95', rows.map((r) => withUnit(r.pista.cpu?.p95, 'ms'))],
+      ['GPU P95', rows.map((r) => withUnit(r.pista.gpu?.p95, 'ms'))],
+      ['Objetivo en FPS', rows.map((r) => joined(r.pantalla.objetivos))],
+    ],
+    labels
+  );
+  const runs = groups.flatMap((s, i) =>
+    s.pasadas.map((p) => [
+      labels[i] + ' · ' + p.numero,
+      num(sec(p.ready)),
+      num(sec(p.control)),
+      num(mb(p.total)),
+      num(p.fps),
+      num(p.latePct),
+      num(p.cpu),
+      num(p.gpu),
+    ])
+  );
+  const passes = section(
+    'Valores de cada pasada',
+    table(
+      'Pasadas individuales',
+      ['Pasada', 'Listo s', 'Control s', 'Total MB', 'FPS', 'Tarde %', 'CPU P95 ms', 'GPU P95 ms'],
+      runs
+    )
+  );
+  const images = groups
+    .map((s, i) => {
+      if (!s.captura) return '';
+      const caption = labels[i] + ' · ' + scenes[s.escena] + ' · Pasada ' + s.captura.numero;
+      return `<figure><img src="${text(s.captura.src)}" alt="Captura del juego en ${text(caption)}" loading="lazy"><figcaption>${text(caption)}</figcaption></figure>`;
+    })
+    .join('');
+  const shots = images
+    ? section('Capturas del juego', '<div class="shot-grid">' + images + '</div>', true)
+    : '';
+  const notice =
+    view.tipo === 'etapas' && first.calidad === 'auto'
+      ? 'Las dos versiones usan Auto. La calidad y la resolución efectivas pueden variar.'
+      : view.tipo === 'etapas'
+        ? 'La comparación mantiene el mismo ajuste de calidad solicitado.'
+        : view.tipo === 'calidades'
+          ? 'Las dos series usan la misma versión. Auto puede modificar el nivel de detalle durante la bajada.'
+          : 'Se muestra una serie individual. Los gráficos resumen sus pasadas disponibles.';
+  const groupNote = groups.map((s, i) => labels[i] + ' · ' + s.perfil).join('  /  ');
+  el('resultados').innerHTML =
+    heading +
+    `<div class="graphs">${load}${transferred}${pacing}</div>${focus}
+    <p class="note">${text(groupNote)}. ${notice}</p><div class="disclosures">${shots}${passes}${technical(labels, rows)}</div>`;
+  el('resultados')
+    .querySelectorAll('img')
+    .forEach(
+      (img) =>
+        (img.onerror = () => {
+          const details = img.closest('details');
+          img.closest('figure').remove();
+          if (!details.querySelector('img')) details.remove();
+        })
+    );
+}
+
+function showSession() {
+  const session = sesiones[Number(el('registro').value)],
+    global = session.global;
+  const windows = [
+    ['Primeros 5 min', session.primeros5],
+    ['Últimos 5 min', session.ultimos5],
+  ].filter(([, v]) => v);
+  const title = stage(session) + ' · ' + session.dispositivo;
+  const summary = facts(
+    [
+      ['Tiempo transcurrido', [withUnit(global.elapsed / 60000, 'min')]],
+      ['FPS ponderados', [num(global.fps)]],
+      ['Llegadas', [num(global.llegadas)]],
+      [
+        'Visibles a los 200 ms',
+        [valid(global.visibles) ? num(global.visibles) + ' de ' + num(global.verificadas) : '—'],
+      ],
+    ],
+    [title]
+  );
+  const complete = session.minutos.filter((m) => (m.key + 1) * 60000 <= global.elapsed);
+  const minutes = complete.length ? complete : session.minutos;
+  function timeline(field, unit, label, index) {
+    const values = minutes.map((m) => m[field]),
+      max = Math.max(0, ...values.filter(valid));
+    if (!max) return '';
+    const top = Math.ceil(max / (index ? 500 : 10)) * (index ? 500 : 10);
+    return `<div class="timeline ink${index}"><div class="row"><b>${label}</b><span class="scale">0 – ${num(top)} ${unit}</span></div>
+      <div class="spark" aria-hidden="true">${values.map((n) => `<i style="height:${valid(n) ? (100 * n) / top : 0}%"></i>`).join('')}</div>
+      <div class="scale row"><span>Min ${minutes[0].key + 1}</span><span>Min ${minutes.at(-1).key + 1}</span></div></div>`;
+  }
+  const lines = timeline('fps', 'FPS', 'Cadencia', 0) + timeline('mhz', 'MHz', 'Frecuencia de CPU', 1);
+  const graph = lines
+    ? `<div class="panel"><h3>Evolución por minuto</h3>${lines}
+    <div class="minute"><label for="minuto">Consultar minuto</label>
+    <input type="range" min="0" max="${minutes.length - 1}" step="1" value="0" id="minuto">
+    <output for="minuto" id="lectura"></output></div></div>`
+    : '';
+  const distinct = windows.length === 2 && windows[0][1].hasta <= windows[1][1].desde;
+  const entries = distinct ? windows : [['Sesión', global]];
+  const end = entries.map(([, w]) => w);
+  const rows = [
+    ['Tiempo medido', (w) => withUnit(w.measuredSeconds, 's')],
+    ['FPS ponderados', (w) => num(w.fps)],
+    ['Cuadros tardíos', (w) => withUnit(w.latePct, '%')],
+    ['CPU', (w) => withUnit(w.reloj?.mhz_max, 'MHz')],
+    ['Con corriente', (w) => withUnit(w.reloj?.acPct, '%')],
+    ['Batería', (w) => withUnit(w.reloj?.battery_pct, '%')],
+    ['Heap', (w) => withUnit(mb(w.memoria.usedSize), 'MB')],
+    ['Almac. auxiliar', (w) => withUnit(mb(w.memoria.backingStorageSize), 'MB')],
+    ['Geometrías', (w) => num(w.memoria.geometries)],
+    ['Texturas', (w) => num(w.memoria.textures)],
+    ['Llegadas visibles', (w) => (valid(w.visibles) ? num(w.visibles) + ' de ' + num(w.verificadas) : '—')],
+  ]
+    .map(([label, read]) => [label, ...end.map(read)])
+    .filter(([, ...values]) => values.some((v) => v !== '—'));
+  const spanLabel = distinct ? 'Inicio y final' : 'Mediciones de la sesión';
+  const compare = `<div class="panel"><h3>${spanLabel}</h3>
+    ${table(spanLabel, ['Tramo', ...entries.map(([key]) => key)], rows)}
+    <p class="note">${distinct ? 'El último tramo termina en el último minuto completo. ' : ''}Memoria y frecuencia expresadas como medianas de cada tramo.</p></div>`;
+  const notes = [];
+  if (session.relojAproximado)
+    notes.push('El registro de CPU comenzó antes del navegador. La alineación por minuto es aproximada.');
+  if (global.reloj && !valid(global.reloj.acPct)) notes.push('No se registró la alimentación externa.');
+  if (global.reloj)
+    notes.push(
+      'La frecuencia puede variar durante la prueba. Estos datos por sí solos no explican los cambios de cadencia.'
+    );
+  const raw = section(
+    'Valores por minuto',
+    table(
+      'Datos por minuto',
+      ['Minuto', 'Medido s', 'FPS', 'Tarde %', 'MHz', 'Heap MB', 'Auxiliar MB'],
+      session.minutos.map((m) => [
+        String(m.key + 1),
+        num(m.seconds),
+        num(m.fps),
+        num(m.latePct),
+        num(m.mhz),
+        num(mb(m.heap)),
+        num(mb(m.backing)),
+      ])
+    )
+  );
+  const controls = global.inputs.sent
+    ? `<p class="note">Se midieron ${num(global.inputs.sent.n)} acciones fuera de la cuenta atrás.
+    Hasta el envío transcurrieron ${num(global.inputs.sent.p50)} ms en la mediana y ${num(global.inputs.sent.p95)} ms en el P95.</p>`
+    : '';
+  el('sostenida').innerHTML =
+    `<p class="sub">${text(title)} · ${session.pantalla.join('×')} · DPR ${num(session.dpr)} · ${quality(session)} · ${cases(session.errores, 'error registrado', 'errores registrados')}</p>
+    ${summary}<div class="${graph ? 'session-grid' : ''}" style="margin-top:16px">${graph}${compare}</div>
+    ${notes.length ? `<p class="sessions-note">${notes.join(' ')}</p>` : ''}${controls}
+    <div class="disclosures">${raw}${technical([stage(session)], [global])}</div>`;
+  if (!lines) return;
+  const slider = el('minuto');
+  function selectMinute() {
+    const index = Number(slider.value),
+      m = minutes[index];
+    el('sostenida')
+      .querySelectorAll('.spark')
+      .forEach((chart) => {
+        Array.from(chart.children).forEach((b, j) => b.classList.toggle('active', index === j));
+      });
+    slider.setAttribute('aria-valuetext', 'Minuto ' + (m.key + 1));
+    el('lectura').textContent = [
+      'Minuto ' + (m.key + 1),
+      withUnit(m.fps, 'FPS'),
+      withUnit(m.mhz, 'MHz'),
+      withUnit(m.latePct, '% de tardíos'),
+    ]
+      .filter((s) => s !== '—')
+      .join(' · ');
+  }
+  slider.oninput = selectMinute;
+  selectMinute();
+}
+
+function start() {
+  const total = series.reduce((n, g) => n + g.n, 0);
+  el('recuento').textContent = [
+    total ? cases(total, 'pasada', 'pasadas') : '',
+    series.length ? cases(series.length, 'serie', 'series') : '',
+    sesiones.length ? cases(sesiones.length, 'sesión larga', 'sesiones largas') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (series.length) {
+    el('pruebas').hidden = false;
+    const equipment = unique(
+      series
+        .slice()
+        .sort((a, b) => Number(b.movil) - Number(a.movil))
+        .map(environment)
+    );
+    options(
+      'equipo',
+      equipment.map((id) => {
+        const current = series.find((s) => environment(s) === id);
+        const duplicate = series.some((s) => device(s) === device(current) && environment(s) !== id);
+        return [
+          id,
+          device(current) + (duplicate ? ' · DPR ' + num(current.dpr) + ' · ' + current.entorno : ''),
+        ];
+      })
+    );
+    for (const id of ['equipo', 'escena', 'cache']) el(id).onchange = chooseCase;
+    el('vista').onchange = showCase;
+    chooseCase();
+  } else document.querySelector('[href="#pruebas"]').hidden = true;
+  if (sesiones.length) {
+    el('sesion').hidden = false;
+    options(
+      'registro',
+      sesiones.map((s, i) => [i, stage(s) + ' · ' + s.dispositivo + ' · ' + quality(s)])
+    );
+    el('registro').onchange = showSession;
+    showSession();
+  } else document.querySelector('[href="#sesion"]').hidden = true;
+}
+start();
+</script>
+</body>
+</html>

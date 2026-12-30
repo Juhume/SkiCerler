@@ -8,12 +8,14 @@
     "build": "node herramientas/compilar.mjs",
     "build:web": "node herramientas/compilar.mjs --web",
     "historial": "node herramientas/historial.mjs",
-    "test": "node pruebas/remonte.mjs && node pruebas/dinamica.mjs && node pruebas/pendiente.mjs && node pruebas/portada.mjs && node pruebas/velocimetro.mjs && node pruebas/integracion.mjs && node pruebas/velocidad_visual.mjs && node pruebas/sonido.mjs && node pruebas/rendimiento.mjs && node pruebas/postura.mjs && node pruebas/articulacion.mjs && node pruebas/modelos.mjs && node pruebas/suspension.mjs && node pruebas/balancines.mjs && node pruebas/lotes.mjs && node pruebas/cubiertas.mjs && node pruebas/bases.mjs && node pruebas/sombras.mjs && node pruebas/estacion.mjs && node pruebas/fisica.mjs && node pruebas/validar_modelo.mjs && node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs && node pruebas/visibilidad.mjs && node pruebas/travesia.mjs && node pruebas/parciales.mjs && node pruebas/autonomia.mjs && node pruebas/mandos.mjs && node pruebas/montana.mjs && node pruebas/inventario.mjs",
+    "test": "node pruebas/remonte.mjs && node pruebas/dinamica.mjs && node pruebas/pendiente.mjs && node pruebas/portada.mjs && node pruebas/velocimetro.mjs && node pruebas/integracion.mjs && node pruebas/velocidad_visual.mjs && node pruebas/sonido.mjs && node pruebas/rendimiento.mjs && node pruebas/postura.mjs && node pruebas/articulacion.mjs && node pruebas/modelos.mjs && node pruebas/suspension.mjs && node pruebas/balancines.mjs && node pruebas/lotes.mjs && node pruebas/cubiertas.mjs && node pruebas/bases.mjs && node pruebas/sombras.mjs && node pruebas/estacion.mjs && node pruebas/fisica.mjs && node pruebas/validar_modelo.mjs && node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs && node pruebas/visibilidad.mjs && node pruebas/travesia.mjs && node pruebas/parciales.mjs && node pruebas/autonomia.mjs && node pruebas/mandos.mjs && node pruebas/montana.mjs && node pruebas/inventario.mjs && npm run test:movil",
     "test:jornada": "node pruebas/nieve.mjs && node pruebas/virajes.mjs && node pruebas/jornada.mjs && node pruebas/jornada.mjs dura && node pruebas/jornada.mjs suelta",
     "test:travesia": "node pruebas/travesia.mjs --completa && node pruebas/travesia.mjs --completa --vertical",
     "test:valle": "node pruebas/montana.mjs --valle",
     "pendientes": "node herramientas/pendientes.mjs --guardar",
-    "web": "python pruebas/navegador.py"
+    "web": "python pruebas/navegador.py",
+    "serve:web": "node herramientas/servir.mjs",
+    "test:movil": "node pruebas/cadencia.mjs && node pruebas/cruces.mjs && node pruebas/espera.mjs && node pruebas/torno.mjs && node pruebas/ventisca.mjs && node pruebas/nubes.mjs && node pruebas/repeticion.mjs && node pruebas/crestas.mjs && node pruebas/vecinos.mjs && node pruebas/muestras.mjs && node pruebas/polvo.mjs && node pruebas/lonas.mjs && node pruebas/actualizacion.mjs && node pruebas/servidor_web.mjs && node pruebas/encuadre.mjs && node pruebas/teselas_nieve.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "6.0.1",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "gltf-validator": "2.0.0-dev.3.10",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "sharp": "0.35.6"
   }
 }

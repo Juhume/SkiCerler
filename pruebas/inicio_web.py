@@ -133,7 +133,7 @@ def mountain_incidents(page):
         const get = window.fetch;
         window.attempts = 0;
         window.fetch = async (...args) => {
-            if (String(args[0]).endsWith('jornada.bin') && ++window.attempts === 1) {
+            if (new URL(args[0], location.href).pathname.endsWith('jornada.bin') && ++window.attempts === 1) {
                 await new Promise(resolve => window.resumeRequest = resolve);
                 return new Response('', {status:503});
             }
@@ -352,9 +352,9 @@ def mountain(page):
 def free_run(page):
     # La bajada usa la pista, física y detección de obstáculos reales.
     # Un reloj controlado permite repetir las mismas pulsaciones en móvil.
-    status = page.evaluate("""() => {
+    status = page.evaluate("""async () => {
         const a = cerler;
-        a.selectCourse(1290234898);
+        await a.selectCourse(1290234898);
         a.mode = 'guia';
         a.company = false;
         a.freeSki = true;
@@ -504,9 +504,10 @@ with sync_playwright() as pw:
             assert not any(key.startswith("terreno/") for key in requested), requested
             if case != "clasica":
                 assert requested.count("recursos/estacion.bin") == 1, requested
-                assert len([k for k in requested if k.endswith(".webp")]) == 17, (
-                    requested
-                )
+                # Cada motor consume una sola copia de cada mapa.
+                textures = [k for k in requested if k.endswith(".webp")]
+                assert len({k.replace("/m_", "/") for k in textures}) == 17, textures
+                assert len(textures) == len(set(textures)), textures
             if case == "montana":
                 mountain(page)
             elif case == "montana-incidencias":
@@ -538,7 +539,23 @@ with sync_playwright() as pw:
         assert requested.count("terreno/jornada.bin") == 1, requested
     elif case == "visita":
         page.wait_for_function("cerler.view==='explore'&&cerler.watch.active")
-    page.wait_for_function("cerler.full&&cerler.dem.detailed")
+    page.wait_for_function("cerler.dem.detailed")
+    if page.evaluate("!!cerler.details") and case not in {"explora", "anterior", "clasica"}:
+        assert "terreno/valle.bin" not in requested, requested
+        assert page.evaluate("cerler.dem.grids[0].step===4")
+        if case == "visita":
+            page.evaluate("cerler.watch.action('watchBack')")
+            page.wait_for_function("!cerler.watch.active && cerler.full")
+        await_valley = """async () => {
+            const a = cerler, grid = a.dem.grids[0];
+            await Promise.all([a.requestTerrain(), a.requestTerrain()]);
+            return grid === a.dem.grids[0] && !!a.resort.models &&
+                a.dem.grids.map(g=>g.step).join('/') === '4/8/32';
+        }"""
+        assert page.evaluate(await_valley)
+        assert requested.count("terreno/valle.bin") == 1
+        assert requested.count("recursos/mapa.webp") == 1
+    page.wait_for_function("cerler.full")
     file = "terreno/base.js" if case in {"anterior", "clasica"} else "terreno/base.bin"
     assert requested.count(file) == 1, requested
     assert page.evaluate("cerler.dem.grids[0].step===4")
