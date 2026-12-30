@@ -6,6 +6,8 @@ import { makePreviews, makeValleyLight } from './mipmaps.mjs';
 import { packSnow } from './nieve.mjs';
 import { CIRCUITS, DEFAULT } from '../fuentes/circuitos.js';
 import { touchControls } from '../fuentes/tactil.js';
+import sharp from 'sharp';
+import { SITE, cardTags } from './sitio.mjs';
 
 // Se ejecuta al leer la cabecera. La primera pista viaja junto a la estación
 // y el programa consume ambas respuestas, también con la caché desactivada.
@@ -77,6 +79,15 @@ function preloadStation(id, images, touch, challenges) {
     hint.href = pair[mobile ? 0 : 1];
     document.head.appendChild(hint);
   }
+}
+
+// iOS usa este PNG al añadir el juego a la pantalla de inicio y redondea
+// él mismo las esquinas. Se dibuja el favicon de la plantilla sin las suyas.
+async function touchIcon(template) {
+  const svg = template.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,([^"]+)">/);
+  if (!svg) throw Error('Falta el favicon SVG de la plantilla.');
+  const square = decodeURIComponent(svg[1]).replace(/ rx='[\d.]+'/, '');
+  return sharp(Buffer.from(square), { density: 270 }).resize(180, 180).png({ compressionLevel: 9 }).toBuffer();
 }
 
 // Las coordenadas de Blender ya están cuantizadas a milímetros. Guardar
@@ -178,14 +189,28 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     put('recursos/' + name + '.woff2', fs.readFileSync('node_modules/' + fonts[name]))
   );
   const compact = await transform(css, { loader: 'css', minify: true, target: 'es2020' });
-  const html = template
+  // La tarjeta va justo detrás del título, antes de los estilos: algunos
+  // lectores de enlaces sólo miran el principio del documento.
+  const card = put('recursos/tarjeta.jpg', fs.readFileSync('datos/tarjeta.jpg'));
+  const icon = put('recursos/icono-180.png', await touchIcon(template));
+  const withCard = (page, title, description) =>
+    page.replace('</title>', () => '</title>\n  ' + cardTags({ title, description, image: card, icon }));
+  const html = withCard(template, SITE.title)
     .replace('/*STYLE*/', () => compact.code)
     .replace('</head>', preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', html);
   // El informe tiene el juego a su lado tanto en disco como en la web.
   const report = fs.readFileSync('Pendientes-Cerler.html', 'utf8');
-  put('Pendientes-Cerler.html', report.replace('<html lang="es">', '<html lang="es" class="local">'));
+  const reportTitle = report.match(/<title>([^<]*)<\/title>/)[1];
+  put(
+    'Pendientes-Cerler.html',
+    withCard(
+      report.replace('<html lang="es">', '<html lang="es" class="local">'),
+      reportTitle,
+      'Pendiente de cada pista de Cerler, metro a metro, en el terreno medido y en la nieve del juego.'
+    )
+  );
   for (let j = -7; j < 7; j++)
     for (let i = -8; i < 8; i++) {
       const tile = 'terreno/' + i + '_' + j + '.js';

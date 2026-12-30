@@ -24,6 +24,8 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.bin': 'application/octet-stream',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.wasm': 'application/wasm',
