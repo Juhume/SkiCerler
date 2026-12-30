@@ -31,7 +31,7 @@ const junctions = [
   'Diagonal del Royero',
 ];
 
-const sectores = {
+export const sectores = {
   ampriu: {
     boards: [14, -136],
     nets: [
@@ -160,6 +160,7 @@ export function colocarMobiliario(routes, paths, medir, { libre, reservar }, fic
   for (const route of routes) {
     const { id, slug } = route.def;
     const source = sectores[slug];
+    if (!source) throw Error('Falta el mobiliario de ' + slug + ' en herramientas/mobiliario.mjs');
     for (const d of source.boards) {
       const path = paths.find((p) => p.id === id);
       if (!cartel(route, { ...path, name: route.def.name }, d, slug))

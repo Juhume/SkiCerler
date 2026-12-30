@@ -93,6 +93,24 @@ export const SPOTS = [
 ];
 
 const lerp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
+// Lleva un punto pensado para Cogulla a otra ladera: se traslada al punto
+// medio entre salida y meta, se gira con el rumbo del descenso y se escala
+// con la distancia en planta. Lo usan la portada y el vuelo de entrada.
+export function alongSlope(c, [x, y, z]) {
+  const a = c.nodes[0],
+    b = c.finish;
+  const bearing = Math.atan2(b.x - a.x, a.z - b.z) - 0.13007;
+  const scale = Math.hypot(b.x - a.x, b.z - a.z) / 1156;
+  const dx = (x + 2165.58) * scale,
+    dz = (z - 278.79) * scale;
+  const cs = Math.cos(bearing),
+    sn = Math.sin(bearing);
+  return [
+    (a.x + b.x) * 0.5 + cs * dx - sn * dz,
+    (a.y + b.y) * 0.5 + (y - 2181.65) * scale,
+    (a.z + b.z) * 0.5 + sn * dx + cs * dz,
+  ];
+}
 export class Rig {
   constructor(survey) {
     this.survey = survey;
@@ -195,20 +213,8 @@ export class Rig {
       const c = this.course;
       if (!c || c.def.slug === 'cogulla') return new Vector3(...v);
       // Enmarca cada ladera respecto de la dirección real de su descenso.
-      const a = c.nodes[0],
-        b = c.finish;
-      const bearing = Math.atan2(b.x - a.x, a.z - b.z) - 0.13007;
-      const scale = Math.hypot(b.x - a.x, b.z - a.z) / 1156;
-      const dx = (v[0] + 2165.58) * scale,
-        dz = (v[2] - 278.79) * scale;
-      const cs = Math.cos(bearing),
-        sn = Math.sin(bearing);
-      const extra = c.def.slug === 'ampriu' ? 18 : 0;
-      return new Vector3(
-        (a.x + b.x) * 0.5 + cs * dx - sn * dz,
-        (a.y + b.y) * 0.5 + (v[1] - 2181.65) * scale + extra,
-        (a.z + b.z) * 0.5 + sn * dx + cs * dz
-      );
+      const [x, y, z] = alongSlope(c, v);
+      return new Vector3(x, y + (c.def.slug === 'ampriu' ? 18 : 0), z);
     };
     this.look(scene(eye), scene(look));
     this.homeFov = narrow

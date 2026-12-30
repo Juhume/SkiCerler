@@ -6,6 +6,8 @@ import plan from '../datos/balizas.json' with { type: 'json' };
 const white = '#fbfdfe',
   navy = '#102c43';
 export const levels = { novice: '#087c4e', easy: '#075aa6', intermediate: '#c32826', advanced: '#131b24', itinerary: '#ffb918' };
+// Zona que firma el cartel de salida de cada contrarreloj. Sin entrada
+// propia, el cartel lleva el nombre de la estación.
 export const sectors = {
   ampriu: 'Debutantes',
   labert: 'Rincón del Cielo',
@@ -129,7 +131,7 @@ export function paintLabels(c, data) {
     if (printed.has(key)) continue;
     printed.add(key);
     tiles.push([key, 390, 51, board(name, level, turn)]);
-    if (sector) tiles.push([key + '-sector', 390, 51, board(sectors[sector], null, turn)]);
+    if (sector) tiles.push([key + '-sector', 390, 51, board(sectors[sector] ?? 'Cerler', null, turn)]);
   }
   // Sólo la tinta de los hitos. Un mismo número sirve en toda la estación
   // y el nombre se repite sin volver a reservar una cara completa.

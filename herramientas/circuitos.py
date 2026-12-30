@@ -1,22 +1,24 @@
-"""Superficies de las cuatro contrarrelojes. Solo alteran el contacto dentro del juego."""
+"""Superficies de las contrarrelojes. Solo alteran el contacto dentro del juego."""
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import rasterio
-from comun import CORE, DATA, E, N, dumps
+from comun import CORE, DATA, E, N, ROOT, dumps
 from depurar_nieve import limpiar, preparar_nieve
 from preparar import compress
 from scipy.ndimage import map_coordinates
 
-COURSES = {
-    1290234898: "Ampriu",
-    27153891: "Labert",
-    27160513: "Cogulla",
-    27161171: "Marmotas",
-}
+
+def courses():
+    """Ejes y títulos en el orden de fuentes/circuitos.js, la única lista de pistas."""
+    script = "import { CIRCUITS } from './fuentes/circuitos.js';"
+    script += "console.log(JSON.stringify(CIRCUITS.map((c) => [c.id, c.title])));"
+    out = subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=ROOT, encoding="utf-8")
+    return dict(json.loads(out))
 
 
 def prepare(terrain, line, name, remontes):
@@ -67,11 +69,12 @@ def prepare(terrain, line, name, remontes):
 def main(mdt):
     referencias = json.loads((DATA / "referencias.json").read_text())["paths"]
     remontes = json.loads((DATA / "estacion.json").read_text())["lifts"]
-    paths = {p["id"]: np.array(p["line"]) for p in referencias if p["id"] in COURSES}
+    titles = courses()
+    paths = {p["id"]: np.array(p["line"]) for p in referencias if p["id"] in titles}
     with rasterio.open(mdt) as terrain:
         assert terrain.shape == (13000, 16000) and terrain.crs.to_epsg() == 25831
         assert terrain.res == (0.5, 0.5) and terrain.bounds.left == 296500 and terrain.bounds.top == 4718500
-        tracks = {k: prepare(terrain, paths[k], name, remontes) for k, name in COURSES.items()}
+        tracks = {k: prepare(terrain, paths[k], name, remontes) for k, name in titles.items()}
     (DATA / "circuitos.json").write_text(dumps(tracks))
 
 

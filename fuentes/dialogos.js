@@ -1,7 +1,7 @@
 import { Probador } from './probador.js';
 import { previewProfile } from './perfil_pista.js';
 import { sectionPanel } from './perfil_tramo.js';
-import { CIRCUITS } from './circuitos.js';
+import { CIRCUITS, circuitCount } from './circuitos.js';
 import { raceTime, deltaTime, speedText, hundredths, timeGap } from './esqui.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
@@ -705,7 +705,9 @@ export class Dialogs {
         '<p>Modelo a escala 1:1 de 8 × 6,5 km. Vuelo LiDAR de 2023. El paso horizontal del MDT original es de 0,50 m. Las alturas están en metros, sin exageración.</p>' +
         '<p>' +
         (a.data.mini
-          ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los cuatro circuitos a 1 m.'
+          ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los ' +
+            circuitCount() +
+            ' circuitos a 1 m.'
           : a.dem?.detailed
             ? 'Vista general a 4 m y detalle local hasta 0,50 m, según distancia y disponibilidad de las teselas.'
             : a.loadingTerrain

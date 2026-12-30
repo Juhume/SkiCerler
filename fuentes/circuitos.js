@@ -2,6 +2,12 @@
 // son propuestas de juego sobre el MDT, sin correspondencia con balizas reales.
 // Cada puerta indica distancia en planta desde la salida, desplazamiento lateral
 // respecto al eje y medio ancho libre en metros (a derecha, signo positivo).
+// El orden es el de las flechas de la portada: por color, con la verde en
+// primer lugar porque «¿Primera vez?» abre CIRCUITS[0]. Las marcas, los
+// parciales y los fantasmas se guardan por `slug`, nunca por posición.
+// `chair` es la telesilla cuyo paseo termina en la salida de la pista. Se
+// escribe a mano: una pista nueva junto a otra llegada no debe cambiar
+// en silencio el final de ese paseo.
 export const CIRCUITS = [
   {
     id: 1290234898,
@@ -32,6 +38,7 @@ export const CIRCUITS = [
     level: 'Azul',
     color: '#2599f5',
     skill: 'Conservar velocidad',
+    chair: 'Rincón del Cielo',
     target: 98,
     sections: ['Tramo alto', 'Diagonal', 'Recta final'],
     splits: [547, 1125],
@@ -61,6 +68,7 @@ export const CIRCUITS = [
     level: 'Roja',
     color: '#ff5338',
     skill: 'Cambios de canto',
+    chair: 'Cogulla',
     target: 75,
     sections: ['Salida', 'Viraje central', 'Pala final'],
     splits: [445, 865],
@@ -91,6 +99,7 @@ export const CIRCUITS = [
     level: 'Negra',
     color: '#162028',
     skill: 'Frenar antes de girar',
+    chair: 'Gallinero',
     target: 74,
     sections: ['Cresta', 'Cambio de rasante', 'Pala fuerte'],
     splits: [410, 727],
@@ -119,6 +128,9 @@ export const CIRCUITS = [
 ];
 export const DEFAULT = CIRCUITS.find((c) => c.slug === 'cogulla');
 export const circuitById = (id) => CIRCUITS.find((c) => c.id === id);
+// Los textos cuentan las pistas con letra, como «seis contrarrelojes».
+const WORDS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
+export const circuitCount = (n = CIRCUITS.length) => WORDS[n] ?? String(n);
 // Un enlace con ?reto=ampriu abre esa contrarreloj Sin ayudas y en nieve
 // pisada, sin vuelo ni portada. Lo ignoran las vistas con #, que ya tienen
 // su propia entrada, y las mediciones, que aíslan las preferencias.

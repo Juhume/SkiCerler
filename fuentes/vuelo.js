@@ -1,15 +1,19 @@
 import { clamp, smooth } from './dem.js';
 import { palette } from './webgl.js';
 import { pointOnAxis } from './perfil_pista.js';
+import { alongSlope } from './camara.js';
 
 // Posiciones locales (este, cota, sur) y óptica de cada ladera. La toma de
 // Ampriu mira valle abajo, desde el otro lado de la pista de debutantes.
+// Una pista sin toma propia hereda la de Cogulla llevada a su ladera.
 const shots = {
   cogulla: [-3305, 2503, -1369, 46],
   labert: [-3550, 2600, -2900, 46],
   marmotas: [-2060, 2775, 7, 46],
   ampriu: [-226, 1990, 809, 75],
 };
+const shotFor = (course) =>
+  shots[course.def.slug] ?? [...alongSlope(course, shots.cogulla), shots.cogulla[3]];
 const seconds = 4.6;
 const levels = { novice: 'Verde', easy: 'Azul', intermediate: 'Roja', advanced: 'Negra' };
 const landmarks = [
@@ -140,7 +144,7 @@ export class Flight {
     const a = this.a,
       { w, h, course, rig } = a;
     const slug = course.def.slug;
-    const [ex, ey, ez, lens] = shots[slug];
+    const [ex, ey, ez, lens] = shotFor(course);
     const short = slug === 'ampriu',
       steep = slug === 'marmotas';
     const aspect = w / h,

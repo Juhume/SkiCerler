@@ -272,6 +272,8 @@ class App {
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
     $('#courseIndex').textContent = String(CIRCUITS.indexOf(def) + 1).padStart(2, '0');
+    const count = $('#courseCount');
+    if (count) count.textContent = ' / ' + String(CIRCUITS.length).padStart(2, '0');
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
     this.homeProfile.select(this.course, prof);

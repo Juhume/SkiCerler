@@ -20,12 +20,9 @@ export class ChairTour {
     this.start = line.mount;
     this.stop = line.release;
     this.duration = (this.stop - this.start) / line.speed;
-    const end = line.supports.at(-1);
-    // El juego sólo enlaza con una pista si su salida está realmente cerca.
-    this.course = CIRCUITS.find((c) => {
-      const [x, z] = this.app.data.paths.find((p) => p.id === c.id).line[0];
-      return Math.hypot(end.x - x, end.z - z) < 70;
-    });
+    // Cada contrarreloj nombra la silla que lleva a su salida. Las demás
+    // terminan en exploración libre, aunque una salida quede cerca.
+    this.course = CIRCUITS.find((c) => c.chair === line.data.name);
   }
   place(elapsed) {
     const l = this.line;
