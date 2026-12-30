@@ -20,7 +20,8 @@ KEY = "cerler.v1.equipo"
 PIECES = ("all", "jacket", "pants", "helmet", "glasses", "gloves", "poles", "skis", "boots")
 MODELS = {"arista", "bruma", "umbra", "ritmo", "duna", "orbita"}
 FRAMES = {"yellow", "white", "silver", "gold", "black", "white-rave"}
-SIZES = [(320, 568), (390, 844), (844, 390), (568, 320), (1920, 1080), (1280, 800)]
+SIZES = [(320, 568), (375, 553), (360, 640), (393, 698), (390, 844), (430, 932), (768, 1024),
+         (844, 390), (568, 320), (1920, 1080), (1280, 800)]
 LATCH = '[data-ward="latch"]'
 SAVE = '[data-ward="save"]'
 
@@ -105,6 +106,17 @@ LAYOUT = """() => {
             problems.push([id,'fuera del panel o invisible']);
         else if (!(e.closest('button')??e).contains(target)) problems.push([id,'tapado por',target?.outerHTML.slice(0,90)]);
         if (e.matches('button') && (!id?.trim() || e.disabled)) problems.push([id,'inactivo o sin nombre']);
+    }
+    // Un rótulo puede quedar cortado o montado sobre el vecino aunque su botón
+    // siga dentro del panel. Medir el texto dibujado, no la caja.
+    for (const e of panel.querySelectorAll('button,.wState')) {
+        const box=e.getBoundingClientRect(), text=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+        while (box.width && text.nextNode()) {
+            const range=document.createRange();
+            range.selectNodeContents(text.currentNode);
+            for (const r of range.getClientRects())
+                if (r.width>1 && (r.left<box.left-1 || r.right>box.right+1)) problems.push([text.currentNode.data,'texto cortado']);
+        }
     }
     return problems;
 }"""

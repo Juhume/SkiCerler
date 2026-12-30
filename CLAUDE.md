@@ -19,3 +19,4 @@
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
 - La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
 - `selectCourse` espera el id numérico. Con un nombre o una cadena abre Cogulla sin avisar.
+- En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.

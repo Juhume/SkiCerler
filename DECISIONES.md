@@ -547,3 +547,12 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Mostrar la cifra y km/h en una línea sobre los mandos de la izquierda | Deja a la vista las puntas de los esquís. Al girar la pantalla vuelve la placa con la escala y el apoyo de cada esquí si está activado en carrera. | Encoger la placa o quitarla en ambas orientaciones. |
 | Usar azul oscuro con una sombra blanca fina y reservar espacio para tres cifras | La lectura destaca sobre la nieve y la unidad se queda quieta al pasar de 99 a 100 km/h. | Cifras blancas con contorno oscuro, unidad debajo del número o ancho variable. |
 | Llevar el aviso temporal de virajes al borde derecho del móvil en vertical | Cuando se encadenan curvas, la reducción de la placa de velocidad dejaba el aviso sobre los dos esquís. | Mantenerlo junto a la cifra, colocarlo encima u ocultar el reto. |
+
+## Vestuario en vertical
+
+| Elección | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Escribir las condiciones de `@container` con `or` | Un Safari que no admite listas con comas descarta el bloque completo sin avisar. El diseño vertical existía y no llegaba a aplicarse. | Duplicar las reglas en dos bloques o detectar el navegador. |
+| Dar al armario el 57 % del alto y ocultar los rótulos de época por debajo de 860 píxeles | Con las barras de Safari a la vista, las fotos medían 35 píxeles de alto. El año ya distingue la ropa retro. | Una fila deslizante con tres modelos fuera de la vista o quitar la marca de cada prenda. |
+| Mantener las nueve pestañas a la vista en dos filas | Se sabe qué hay sin deslizar y cada una se alcanza con el pulgar. | Una tira deslizante o solo iconos. |
+| Medir el texto dibujado en las pruebas | Cada botón seguía dentro del panel aunque su nombre pisara al vecino. | Comparar capturas píxel a píxel. |

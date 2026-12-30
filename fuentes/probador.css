@@ -388,11 +388,13 @@
   #stage #dialog.wardrobe .wManage [data-ward]{padding:0;gap:4px}
   #stage #dialog.wardrobe .wManage i{width:26px;height:16px;padding:2px}
 }
-@container (width < 740px) and (aspect-ratio < 1.15), (aspect-ratio < .91) {
+/* Vertical: el modelo arriba y el armario debajo. La condición se escribe con
+   «or». Un Safari sin listas de condiciones descarta el bloque por una coma. */
+@container ((width < 740px) and (aspect-ratio < 1.15)) or (aspect-ratio < .91) {
   #stage #dialog.wardrobe{
     --gutter:clamp(12px,3.8cqw,24px);
     grid-template-columns:minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr) clamp(375px,51cqh,540px);
+    grid-template-rows:minmax(0,1fr) clamp(375px,57%,560px);
     height:100cqh;width:100cqw;
     border-radius:0;
     padding-top:env(safe-area-inset-top);
@@ -412,11 +414,16 @@
   #stage #kitPreview{inset:0 0 11%;height:89%}
   #stage .wControls{bottom:8px;gap:5px}
   #stage #wHelp{clip-path:inset(100%);height:1px;overflow:hidden}
-  #stage #dialog.wardrobe .wStudio button{height:36px;width:36px}
-  #stage #dialog.wardrobe .wStudio .wPose button{height:29px;width:auto;padding-inline:12px}
+  #stage #dialog.wardrobe .wStudio button{height:40px;width:40px}
+  #stage #dialog.wardrobe .wStudio .wPose button{height:32px;width:auto;padding-inline:13px}
   #stage .wAngles{top:43%}
+  /* La X queda sobre el modelo. La tabla de comparación empieza por debajo. */
+  #stage .wStudio{--alto-cierre:44px}
   #stage .wEdit{padding:10px var(--gutter);gap:7px}
-  #stage #dialog.wardrobe .wTabs button{height:clamp(33px,4.55cqh,50px)}
+  #stage .wTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #stage #dialog.wardrobe .wTabs button{height:clamp(33px,5.6cqh,48px)}
+  #stage #dialog.wardrobe .wTabs button[data-piece=all]{height:auto}
+  #stage #dialog.wardrobe .wTabs button[data-piece=all] span{display:inline}
   #stage .wCatalog{gap:7px}
   #stage .wEra{font-size:10px;margin-bottom:3px}
   #stage #dialog.wardrobe .wRack button{padding-bottom:5px;border-radius:10px}
@@ -424,14 +431,26 @@
   #stage .wRack small{font-size:11px;padding:2px 8px 0}
   #stage .wSample .wTick{top:4px;right:4px}
   #stage .wBottom{padding-top:7px}
-  #stage #dialog.wardrobe .wManage button{height:31px}
-  #stage #dialog.wardrobe [data-ward=save]{height:clamp(44px,5.6cqh,56px);font-size:23px}
+  #stage .wManage{gap:14px}
+  #stage #dialog.wardrobe .wManage button{height:34px}
+  #stage #dialog.wardrobe .wManage button:first-child{padding-inline:13px;background:#ffffff0b}
+  #stage #dialog.wardrobe .wManage button:first-child[aria-pressed=true]{color:#102a40;background:#f8fbff}
+  #stage #dialog.wardrobe [data-ward=save]{height:clamp(44px,6.2cqh,56px);font-size:23px}
+}
+/* Con las barras del navegador a la vista, las fotos valen más que los dos
+   rótulos. El año ya distingue la ropa retro. */
+@container (width < 740px) and (height < 860px) and (aspect-ratio < 1.15) {
+  #stage .wEra{position:absolute;clip-path:inset(100%);height:1px;}
+}
+/* Cinco columnas iguales no dejan sitio al nombre de los conjuntos. */
+@container (width < 350px) and (aspect-ratio < 1.15) {
+  #stage .wTabs{grid-template-columns:.56fr 1.2fr 1.13fr 1fr 1.11fr}
+  #stage #dialog.wardrobe .wTabs button[data-piece=all] span{display:none}
 }
 @container (width <= 740px) and (height < 690px) and (aspect-ratio < 1.15) {
-  #stage #dialog.wardrobe{grid-template-rows:minmax(0,1fr) clamp(292px,53cqh,355px)}
+  #stage #dialog.wardrobe{grid-template-rows:minmax(0,1fr) clamp(292px,55%,375px)}
   #stage .wEdit{gap:4px;padding-block:6px}
   #stage .wCatalog{gap:5px}
-  #stage .wEra{position:absolute;clip-path:inset(100%);height:1px;}
   #stage .wRack button small{font-size:10.3px}
   #stage .wRack button b{font-size:13px}
   #stage .wState{font-size:12px;}
@@ -505,9 +524,9 @@
 #stage .wStudio [data-ward=latch] svg{width:16px;height:16px;margin-right:3px}
 #stage #dialog[data-wear=glasses] .wSample canvas{object-fit:cover}
 #stage #dialog[data-wear=glasses] .wSample{background:radial-gradient(ellipse at 42% 70%,#dfe8ed,#a9bdcd)}
-@container (width < 740px) and (aspect-ratio < 1.15), (aspect-ratio < .91){
+@container ((width < 740px) and (aspect-ratio < 1.15)) or (aspect-ratio < .91){
   #stage #dialog.wardrobe .wStudio button[data-ward=latch]{
-    right:calc(var(--gutter) + 46px);top:var(--gutter);
+    right:calc(var(--gutter) + 52px);top:calc(var(--gutter) + 3px);
   }
   #stage #dialog.wardrobe[data-study=closure] .wMark .wBrand{display:none}
 }
@@ -578,6 +597,7 @@
   display:flex;
   align-self:start;
   flex-shrink:0;
+  min-height:var(--alto-cierre,0);
   background:#b9cddd70;
   padding:3px;
   border-radius:24px;
@@ -645,8 +665,8 @@
   #stage .wTitle{display:none}
 }
 @container (height < 500px) or (width < 360px) {
-  #stage #dialog.wardrobe .wTest {padding:10px 12px;gap:7px;}
-  #stage .wTest table :is(th,td) {padding:clamp(4px,1.12cqh,8px) 2%}
+  #stage #dialog.wardrobe .wTest {padding:10px 12px 5px;gap:5px;}
+  #stage .wTest table :is(th,td) {padding:clamp(3px,1.12cqh,8px) 2%}
   #stage .wRead {font-size:.95em}
   #stage .wRead b {font-size:1em;display:inline}
   #stage .wRead b::after{content:" ·"}

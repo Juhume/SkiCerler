@@ -2,6 +2,14 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## Próxima versión
+
+**Vestuario en vertical.** En Safari de iPhone se abría con el reparto de escritorio, con los nombres montados y el botón de equipar cortado. Ahora el modelo ocupa la parte de arriba y el armario la de abajo, con fotos más grandes, botones más altos y la pestaña de conjuntos con su nombre. La tabla para comparar esquís ya no queda bajo el botón de cerrar.
+
+`node pruebas/estilos.mjs` revisa la sintaxis que provocó el fallo. `python pruebas/vestuario.py --movil --dist` detecta textos cortados en once tamaños de pantalla.
+
+[Decisiones y alternativas](DECISIONES.md#vestuario-en-vertical)
+
 ## v1.8.2
 
 30 de diciembre de 2026
