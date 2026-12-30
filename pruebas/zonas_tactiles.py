@@ -31,6 +31,8 @@ SCREENS = [
 AUDIT = """([lefty,penalty,top,side,bottom])=>{
     const a=window.cerler, $=s=>document.querySelector(s), box=el=>el.getBoundingClientRect();
     a.resize();
+    // El apoyo de cada esquí es opcional. Medirlo encendido, el caso más lleno.
+    a.technique=true;
     a.stage.classList.toggle('steer-right',lefty);
     a.updateRide(0);
     $('#passed').textContent='12';

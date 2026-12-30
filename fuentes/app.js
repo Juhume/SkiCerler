@@ -1,4 +1,4 @@
-import { CIRCUITS, DEFAULT, circuitById } from './circuitos.js';
+import { CIRCUITS, DEFAULT, challengeFrom, circuitById } from './circuitos.js';
 import { Survey, clamp, DEG } from './dem.js';
 import { Rig, SPOTS } from './camara.js';
 import { Flight } from './vuelo.js';
@@ -102,7 +102,9 @@ class App {
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
     this.chase = !!this.options.chase;
     this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.technique = this.options.technique !== false;
+    // La etiqueta de apoyo cambia cada segundo y habla en jerga: es una
+    // opción para quien la busca. Quien ya la tenía guardada la conserva.
+    this.technique = this.options.technique === true;
     this.showTurns = this.options.showTurns !== false;
     this.vibration = this.options.vibration === true;
     this.haptic = this.options.haptic === true;
@@ -252,6 +254,16 @@ class App {
     }
     this.home();
     if (play && !document.hidden) this.play(false);
+  }
+  // Con la pestaña oculta, la salida espera a que se vuelva a ella.
+  startChallenge() {
+    if (!document.hidden) return this.play(false);
+    const back = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', back);
+      if (this.view === 'home' && !this.dialog.opened) this.play(false);
+    };
+    document.addEventListener('visibilitychange', back);
   }
   setupCourse() {
     const { def, gates, length } = this.course;
@@ -487,6 +499,10 @@ class App {
     this.home();
     const direct = !this.data.frame && (location.hash === '#libre' || !!$('#splash').dataset.play);
     const mapEntry = !this.data.frame && ['#montana', '#sandbox'].includes(location.hash);
+    // Quien llega con un reto va a la salida sin portada ni vuelo, como
+    // en la Travesía: la calidad se mide en la propia bajada.
+    const challenge = !this.data.frame && !!challengeFrom(location);
+    if (challenge) this.render.budget?.direct(canvas.width * canvas.height);
     if (direct) {
       this.freeSki = true;
       this.refreshHome();
@@ -510,14 +526,17 @@ class App {
     // Un enlace al plano necesita la portada encuadrada por si se vuelve
     // a ella, pero no su vuelo. La pista se confirma una vez en el mapa.
     if (mapEntry || (this.boot.safe && this.view === 'home')) this.flight.frame();
-    else if (!direct) this.flight.start();
+    else if (!direct && !challenge) this.flight.start();
     this.lastFrame = performance.now();
     // La primera escena está lista bajo la maqueta, que vuela hasta esta misma
     // cámara. El vuelo del juego empieza al fundirse, para que se vea entero.
     this.tick(this.lastFrame, false);
+    // Sin portada, el reto prepara la salida bajo la maqueta, como haría
+    // ella. Así los programas y el suelo no caen en la cuenta atrás.
+    if (challenge) await Promise.race([this.warming?.done, new Promise((go) => setTimeout(go, 6000))]);
     const { action, gone } = await playable(
       this.stage,
-      direct || mapEntry || this.data.frame || this.view !== 'home',
+      direct || mapEntry || challenge || this.data.frame || this.view !== 'home',
       this.rig
     );
     this.lastFrame = performance.now();
@@ -530,7 +549,7 @@ class App {
     } else if (action) this.action(action);
     else if (mapEntry) {
       this.mountain.show(undefined, location.search);
-    }
+    } else if (challenge) this.startChallenge();
     requestAnimationFrame(this.nextFrame);
     window.cerler = this;
     window.cerlerProbe?.attach(this);
@@ -735,6 +754,8 @@ class App {
     )
       return;
     this.quality = q;
+    // Más de 60 imágenes en Automática sólo en un ordenador con GPU.
+    this.pacer.wide = !!this.render.gpu && !this.render.compact && q !== 'baja';
     this.pacer.set(this.pacer.mode);
     if (high(q)) this.requestTerrain();
     for (const select of $$('[data-quality]')) select.value = q;
@@ -868,11 +889,13 @@ class App {
           ? this.day.network.courses?.get(this.day.selected?.key)
           : null;
     if (!course) return;
-    const token = (this.warming = {});
+    // done se cumple al terminar o al abandonar la preparación.
+    let finish;
+    const token = (this.warming = { done: new Promise((resolve) => (finish = resolve)) });
     const idle = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(fn, 16));
     let work;
     const prepare = (deadline) => {
-      if (this.warming !== token || this.view !== view || document.hidden || this.contextLost) return;
+      if (this.warming !== token || this.view !== view || document.hidden || this.contextLost) return finish();
       if (!work) {
         const rig = new Rig(this.dem);
         const ride = map
@@ -880,7 +903,7 @@ class App {
           : new SkiRun(course, this.mode, undefined, this.surface, this.freeSki);
         if (!ride) {
           this.warming = null;
-          return;
+          return finish();
         }
         rig.resize(this.w, this.h);
         rig.ski(ride, 0, this.chase, true, this.stable);
@@ -896,12 +919,13 @@ class App {
       do {
         if (work.next().done) {
           this.warming = null;
-          return;
+          return finish();
         }
       } while (performance.now() < end);
       idle(prepare);
     };
     idle(prepare);
+    return token.done;
   }
   explore(reset = true) {
     this.mountain.leave();
@@ -1330,6 +1354,7 @@ class App {
     this.prior = this.freeSki ? null : this.best;
     this.count = this.freeSki ? 0.58 : restart ? 1.15 : 3;
     this.stoppedAt = null;
+    this.steered = false;
     this.sectionReference=null;
     if (entry) {
       this.run.startDrill(entry);
@@ -1592,7 +1617,13 @@ class App {
     if (blocked || s.speed > 0.38 || s.airborne || s.brake > 0.18 || s.tuck > 0.1) this.stoppedAt = null;
     else this.stoppedAt ??= s.clock;
     const stopped = this.stoppedAt !== null && s.clock - this.stoppedAt >= 1.8;
-    const first = s.clock <= (s.drill ? 1.3 : 5.4) && !(s.freeSki && this.showTurns && s.turns.total > 0);
+    // En la contrarreloj, la indicación se va en cuanto el jugador gira.
+    const race = !s.freeSki;
+    if (race && Math.abs(this.input.current().steer) > 0.3) this.steered = true;
+    const first =
+      s.clock <= (s.drill ? 1.3 : 5.4) &&
+      !(s.freeSki && this.showTurns && s.turns.total > 0) &&
+      !(race && !s.drill && this.steered);
     const hide = blocked || !(stopped || first) || this.feedbackTime > 0 || !$('#notice').hidden;
     if (hint.hidden !== hide) hint.hidden = hide;
     if (hide) return;
@@ -1614,11 +1645,15 @@ class App {
     else if (!s.freeSki && s.mode === 'guia' && s.clock < 1.6)
       text = 'La guía sigue la pista · Tú buscas las puertas';
     else if (this.input.active)
-      text = 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar';
+      text = race
+        ? 'Palanca para girar · LT Frena'
+        : 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar';
     else
       text = this.touch
         ? 'Desliza sobre la nieve o mantén una flecha'
-        : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar';
+        : race
+          ? '← → Gira · ↓ Frena'
+          : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar';
     showText(hint.firstElementChild, text);
   }
   read(p, force = false) {
@@ -1806,6 +1841,10 @@ async function start() {
   const options = { ...readData('options', {}) };
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
+  // El reto sólo cambia la salida de esta visita. Se guarda como cualquier
+  // elección si después se toca una preferencia.
+  const challenge = challengeFrom(location);
+  if (challenge) Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false });
   const first = (circuitById(options.track) || DEFAULT).id;
   const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
   const pending = script.dataset.src

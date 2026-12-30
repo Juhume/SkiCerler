@@ -119,3 +119,11 @@ export const CIRCUITS = [
 ];
 export const DEFAULT = CIRCUITS.find((c) => c.slug === 'cogulla');
 export const circuitById = (id) => CIRCUITS.find((c) => c.id === id);
+// Un enlace con ?reto=ampriu abre esa contrarreloj Sin ayudas y en nieve
+// pisada, sin vuelo ni portada. Lo ignoran las vistas con #, que ya tienen
+// su propia entrada, y las mediciones, que aíslan las preferencias.
+export function challengeFrom({ search, hash }) {
+  const params = new URLSearchParams(search);
+  if (hash || params.has('medir')) return null;
+  return CIRCUITS.find((c) => c.slug === params.get('reto')) ?? null;
+}

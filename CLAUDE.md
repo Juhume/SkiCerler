@@ -20,3 +20,6 @@
 - La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
 - `selectCourse` espera el id numérico. Con un nombre o una cadena abre Cogulla sin avisar.
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
+- `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
+- Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
+- El aviso del ordenador (`#bootDesk`) sale una vez por navegador (`cerler.v1.ordenador`). Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.

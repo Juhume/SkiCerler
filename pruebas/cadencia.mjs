@@ -75,6 +75,85 @@ assert.equal(p.target, 30);
 assert.equal(p.elapsed, 0);
 console.log('Cadencia · 12 combinaciones de pantalla y tope, pausas, carga sostenida y recuperación.');
 
+// En un ordenador con GPU, Automática toma la cadencia entera más baja que
+// no baja de 60. Sin GPU dedicada (wide falso) se queda como arriba.
+const wide = (mode = 'auto') => {
+  const pacer = new FramePacer(mode);
+  pacer.wide = true;
+  pacer.set(mode);
+  return pacer;
+};
+for (const [hz, fps] of [
+  [48, 48],
+  [60, 60],
+  [75, 75],
+  [90, 90],
+  [100, 100],
+  [120, 60],
+  [144, 72],
+  [165, 82.5],
+  [240, 60],
+]) {
+  const pacer = wide();
+  const budget = new FrameBudget(false);
+  feed(pacer, budget, hz, 2, false);
+  const { frames, max, min } = feed(pacer, budget, hz, 5);
+  assert.equal(pacer.target, fps, hz + ' Hz');
+  assert.equal(budget.target, fps);
+  assert.ok(Math.abs(frames - fps * 5) <= 1, hz + ' Hz: ' + frames);
+  assert.ok(max - min < 0.1);
+}
+// Si el presupuesto tiene que dejar Alta, más imágenes no compensan.
+{
+  const pacer = wide();
+  const budget = new FrameBudget(false);
+  feed(pacer, budget, 90, 1, false);
+  feed(pacer, budget, 90, 2);
+  assert.equal(pacer.target, 90);
+  budget.level = 3;
+  feed(pacer, budget, 90, 1.5);
+  assert.equal(pacer.target, 45);
+  // Con Alta recuperada, se vuelve a probar 90 tras la espera habitual.
+  budget.level = 0;
+  feed(pacer, budget, 90, 12);
+  assert.equal(pacer.target, 45);
+  feed(pacer, budget, 90, 8);
+  assert.equal(pacer.target, 90);
+  assert.ok(pacer.test);
+}
+// Nativa y Automática bajan un divisor cada vez: 144, 72 y después 48.
+for (const mode of ['nativa', 'auto']) {
+  const pacer = mode === 'auto' ? wide() : new FramePacer('nativa');
+  const budget = new FrameBudget(false);
+  feed(pacer, budget, 144, 1, false);
+  feed(pacer, budget, 144, 2);
+  assert.equal(pacer.target, mode === 'auto' ? 72 : 144);
+  if (mode === 'nativa') {
+    feed(pacer, budget, 40, 3);
+    assert.equal(pacer.refresh, 144);
+    assert.equal(pacer.target, 72);
+  }
+  feed(pacer, budget, 40, 3);
+  assert.equal(pacer.target, 48);
+  // Sin el último nivel del presupuesto, 48 se mantiene.
+  feed(pacer, budget, 40, 4);
+  assert.equal(pacer.target, 48);
+  // Y se recupera paso a paso.
+  feed(pacer, budget, 144, 20);
+  assert.equal(pacer.target, 72);
+  if (mode === 'nativa') {
+    feed(pacer, budget, 144, 40);
+    assert.equal(pacer.target, 144);
+  }
+}
+// La calidad Baja y el teléfono no pasan de 60.
+{
+  const pacer = new FramePacer('auto');
+  feed(pacer, new FrameBudget(true), 90, 2, false);
+  assert.equal(pacer.target, 45);
+}
+console.log('Cadencia de escritorio · 9 pantallas, retirada sin Alta y descenso de un divisor.');
+
 // El cambio de malla táctil se reserva para una nueva salida. El ajuste
 // no puede activarse por pausar, hacer una foto o iniciar en 30 FPS.
 for (const kind of ['short', 'steady', 'saving', '30', 'pause', 'slow', 'countdown']) {

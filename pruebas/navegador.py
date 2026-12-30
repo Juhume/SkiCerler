@@ -986,7 +986,8 @@ def sensation():
     click('[data-action="resume"]')
     wait(f"cerler.run.clock>{t + 0.1}")
     assert state("!a.run.airborne && !a.run.wasHeld && a.run.charge===0")
-    wait('document.querySelector("#balance").hidden')
+    # El apoyo de cada esquí viene apagado de serie: el interruptor lo muestra.
+    wait('!document.querySelector("#balance").hidden')
     page.evaluate("""() => {
         testPad.axes[0]=-.81;
         testPad.buttons[6].value=.52;
@@ -1023,7 +1024,7 @@ def sensation():
     page.reload()
     startup()
     assert state(
-        "a.surface==='dura' && a.technique===false && a.mode==='libre' && !a.audio.enabled && !a.best"
+        "a.surface==='dura' && a.technique===true && a.mode==='libre' && !a.audio.enabled && !a.best"
     )
     assert state("a.legacy") == 122.37
     assert state("a.rollingStart===91.2 && a.showMeter && !a.best")

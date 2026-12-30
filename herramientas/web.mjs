@@ -4,13 +4,13 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { makePreviews, makeValleyLight } from './mipmaps.mjs';
 import { packSnow } from './nieve.mjs';
-import { DEFAULT } from '../fuentes/circuitos.js';
+import { CIRCUITS, DEFAULT } from '../fuentes/circuitos.js';
 import { touchControls } from '../fuentes/tactil.js';
 
 // Se ejecuta al leer la cabecera. La primera pista viaja junto a la estación
 // y el programa consume ambas respuestas, también con la caché desactivada.
 // Las preferencias de Alta y Ultra evitan pedir los cuatro mapas reducidos.
-function preloadStation(id, images, touch) {
+function preloadStation(id, images, touch, challenges) {
   const tag = document.currentScript;
   const request = (url) => fetch(url).catch(() => null);
   const params = new URLSearchParams(location.search);
@@ -53,7 +53,16 @@ function preloadStation(id, images, touch) {
     }
     quality = options?.quality;
     const pistes = JSON.parse(tag.dataset.snow);
-    tag.first = Number.isInteger(options?.track) && pistes[options.track] ? options.track : id;
+    // Un enlace de reto (?reto=ampriu) sale en su pista. Mismas condiciones
+    // que challengeFrom: sin # en la dirección y fuera de las mediciones.
+    const slug = params.get('reto');
+    const challenge =
+      !location.hash && !params.has('medir') && Object.prototype.hasOwnProperty.call(challenges, slug);
+    tag.first = challenge
+      ? challenges[slug]
+      : Number.isInteger(options?.track) && pistes[options.track]
+        ? options.track
+        : id;
     tag.pendingSnow = request(pistes[tag.first]);
   }
   // Una preferencia de Ultra guardada en otro arranque no debe provocar que
@@ -146,7 +155,9 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     initial[key] ?? initial.materials[key],
   ]);
   const preload = await transform(
-    `(${preloadStation})(${DEFAULT.id},${JSON.stringify(maps)},(${touchControls})())`,
+    `(${preloadStation})(${DEFAULT.id},${JSON.stringify(maps)},(${touchControls})(),${JSON.stringify(
+      Object.fromEntries(CIRCUITS.map((c) => [c.slug, c.id]))
+    )})`,
     {
       minify: true,
       target: 'es2020',

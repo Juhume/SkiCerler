@@ -161,7 +161,7 @@ Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas
 
 **Marcas.** Los cambios de apoyo y de impulso afectan a los tiempos. En **Mis marcas** puedes consultar el crono anterior en la misma pista, ayuda, nieve y navegador. Al competir, el fantasma y los parciales usan la física actual.
 
-Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. En una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo. Las barras **I** y **D** indican el reparto de apoyo y se vacían al despegar. Puedes ocultarlas en **Sonido y preferencias**.
+Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. Para ver el reparto de apoyo, activa **Mostrar apoyo de cada esquí** en las preferencias: en una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo, y las dos se vacían al despegar.
 
 **Corregir la trazada.** Si vas rápido, da un toque corto a la flecha o al botón de giro. Mantén la dirección para llevar el esquí al canto. Con **Mayús**, la palanca o el arrastre eliges la intensidad directamente. Para detenerte en paralelo, combina un giro firme y freno cuando ya lleves velocidad. En contrarreloj, **Conducido** indica que el canto se ha asentado con poco deslizamiento lateral.
 

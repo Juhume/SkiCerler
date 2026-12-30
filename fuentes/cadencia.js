@@ -11,17 +11,31 @@ function identify(hz) {
 export class FramePacer {
   constructor(mode) {
     this.refresh = 60;
+    this.wide = false;
     this.previous = this.count = this.window = 0;
     this.set(mode);
   }
   set(mode) {
     this.mode = ['30', '60', 'nativa'].includes(String(mode)) ? String(mode) : 'auto';
-    this.cap = this.mode === 'nativa' ? Infinity : this.mode === '30' ? 30 : 60;
-    this.ceiling = this.cap;
+    // Límite por carga, aparte del tope del modo. Sin límite al empezar.
+    this.ceiling = Infinity;
     this.retry = 16;
     this.test = this.active = false;
     this.clear();
     this.choose();
+  }
+  // En un ordenador con GPU (wide), Automática busca la cadencia entera más
+  // baja que no baje de 60: 90 FPS a 90 Hz y 72 a 144 Hz, no 45 ni 48.
+  // El teléfono y la calidad Baja se quedan en 60.
+  get cap() {
+    if (this.mode === 'nativa') return Infinity;
+    if (this.mode === '30') return 30;
+    if (this.mode === 'auto' && this.wide)
+      return this.refresh / Math.max(1, Math.floor(this.refresh / 60 + 0.016));
+    return 60;
+  }
+  rate(ceiling) {
+    return this.refresh / Math.max(1, Math.ceil(this.refresh / ceiling - 0.015));
   }
   clear() {
     this.last = this.low = this.steady = 0;
@@ -46,8 +60,9 @@ export class FramePacer {
     }
   }
   choose() {
-    const divisor = Math.max(1, Math.ceil(this.refresh / this.ceiling - 0.015));
+    const divisor = Math.max(1, Math.ceil(this.refresh / Math.min(this.cap, this.ceiling) - 0.015));
     const rate = this.refresh / divisor;
+    this.divisor = divisor;
     this.limited = divisor > 1;
     if (rate === this.target) return;
     this.target = rate;
@@ -66,14 +81,19 @@ export class FramePacer {
     this.steady = ratio > 0.971 && misses < 0.035 ? this.steady + 1 : 0;
     // Antes de renunciar a 60, dejar ajustar escala, sombras y mallas.
     // Una solicitud de frecuencia nativa también debe superar la prueba.
+    // En Automática, pasar de 60 sólo compensa con los materiales de Alta:
+    // si el presupuesto tiene que dejarlos, se vuelve a la cadencia menor.
     const high = this.target > 60;
-    if (this.low >= 2 && (high || (this.target > 30 && budget?.level >= 6))) {
+    const strained = high && this.mode === 'auto' && budget?.level >= 3;
+    if ((this.low >= 2 || strained) && (high || (this.target > 30 && budget?.level >= 6))) {
       if (this.test) this.retry = Math.min(120, 2 * this.retry);
       this.test = false;
-      this.ceiling = high ? 60 : 30;
+      // Un divisor cada vez: a 144 Hz, 144, 72 y después 48.
+      this.ceiling = high ? Math.max(60, this.refresh / (this.divisor + 1)) : 30;
       this.choose();
-    } else if (this.ceiling < this.cap && this.steady >= this.retry) {
-      this.ceiling = this.ceiling === 30 ? 60 : this.cap;
+    } else if (this.target < this.rate(this.cap) && this.steady >= this.retry) {
+      const up = this.ceiling <= 30 ? 60 : this.refresh / Math.max(1, this.divisor - 1);
+      this.ceiling = up >= this.cap ? Infinity : up;
       this.test = true;
       this.choose();
     } else if (this.steady >= 7) {

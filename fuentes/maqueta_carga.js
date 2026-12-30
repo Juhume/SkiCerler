@@ -521,6 +521,46 @@ async function melt(rig) {
   live = false;
 }
 
+// En el teléfono se recomienda una vez el ordenador, con el enlace a mano
+// para abrirlo luego. Sin almacenamiento no sale: se repetiría cada visita.
+function suggestDesktop() {
+  try {
+    if (localStorage.getItem('cerler.v1.ordenador')) return;
+    localStorage.setItem('cerler.v1.ordenador', 'true');
+  } catch {
+    return;
+  }
+  const card = get('bootDesk'),
+    send = get('bootDeskSend'),
+    note = get('bootDeskText');
+  const url = location.origin + location.pathname + location.search;
+  const share = typeof navigator.share === 'function';
+  if (share) send.textContent = 'Enviármelo';
+  else if (!navigator.clipboard?.writeText) send.hidden = true;
+  const close = () => (card.hidden = true);
+  card.addEventListener('click', (e) => e.stopPropagation());
+  get('bootDeskStay').addEventListener('click', close);
+  send.addEventListener('click', async () => {
+    try {
+      if (share) await navigator.share({ title: document.title, url });
+      else await navigator.clipboard.writeText(url);
+    } catch (e) {
+      // Cerrar el menú de compartir no es un fallo. Si el sistema lo rechaza,
+      // queda la dirección a la vista para copiarla a mano.
+      if (e?.name !== 'AbortError') {
+        note.textContent = url;
+        send.hidden = true;
+      }
+      return;
+    }
+    if (share) return close();
+    note.textContent = 'Enlace copiado.';
+    send.hidden = true;
+    setTimeout(close, 1600);
+  });
+  card.hidden = false;
+}
+
 // Ocultar un canvas o retirarlo del DOM no libera necesariamente su búfer.
 function dispose() {
   roll?.effect.cancel();
@@ -552,12 +592,12 @@ if (demo) {
 } else {
   root.model = { advance, arrive, melt, stop, dispose };
   // En el móvil se puede pedir la bajada mientras se levanta la maqueta. El
-  // juego arranca ya esquiando, sin pasar por la portada.
-  const quick =
-    !location.hash &&
-    get('dataset')?.dataset.src &&
-    touchControls() &&
-    !new URLSearchParams(location.search).has('medir');
+  // juego arranca ya esquiando, sin pasar por la portada. Con un reto no
+  // hace falta: el juego sale directamente en esa pista.
+  const search = new URLSearchParams(location.search);
+  const web = !!get('dataset')?.dataset.src && touchControls() && !search.has('medir');
+  const quick = web && !location.hash && !search.has('reto');
+  if (web) suggestDesktop();
   if (quick || location.hash === '#libre') {
     const play = get('bootPlay');
     if (quick) play.textContent = 'Salida rápida · Esquí libre';
