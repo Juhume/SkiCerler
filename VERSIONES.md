@@ -4,6 +4,15 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 
 ## Sin publicar
 
+**Elige un tramo de Cerler.** Pulsa **B**, elige **Tempestades** y abre **Perfil**. Selecciona 10 m, mueve el inicio al metro 155 y confirma la salida en el plano. Empiezas 25 m antes del cambio de rasante.
+
+- **Pendientes.** Se ha revisado el contacto de los esquís en las 74 pistas y el itinerario Cibollés con el modelo del terreno de 50 cm y los retornos de suelo del vuelo de 2023. La escala se mantiene en los tres ejes.
+- **Trazados.** Abedules, Camino del Sarrau, Barranco y Epic Trail siguen mejor las plataformas. Se conservan el cruce del Sarrau y la llegada del ramal de Epic Trail junto al arroyo.
+- **Balizas.** Los postes llevan un disco del color de la pista. Los hitos numerados cuentan hacia abajo y el itinerario usa amarillo. La colocación y los números son una recreación para el juego.
+- **En la bajada.** Activa **I** para comparar la pendiente según la dirección de los esquís con la de la ladera. La cámara habitual se acerca en las palas fuertes. La vista estable conserva el encuadre anterior.
+
+[Mediciones, fuentes y límites](PISTAS.md) · [Decisiones y alternativas](DECISIONES.md#pendientes-y-balizamiento-de-cerler)
+
 **La nieve vuela.** Prueba **Marmotas** por la mañana y carga un giro largo.
 
 - **Carga.** Cerler se levanta en papel, lámina a lámina, mientras se prepara el juego. Después la cámara vuela hasta tu pista. Un clic o **Intro** saltan el vuelo.
