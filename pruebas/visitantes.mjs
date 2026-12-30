@@ -13,7 +13,7 @@ export function checkVisitors(world, paths, snow, courses) {
   const props = [
     ...trails.guns,
     ...trails.boards,
-    ...trails.badges,
+    ...trails.poles,
     ...trails.nets.flat(),
     ...lifts.lines.flatMap((l) => l.supports),
   ];

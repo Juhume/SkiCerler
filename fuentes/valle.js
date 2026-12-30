@@ -1,5 +1,5 @@
 // Propuesta de juego desde la salida alta hasta la base. El orden sigue
-// el plano de Cerler. Las coordenadas pertenecen a los ejes OSM incluidos.
+// el plano de Cerler. Los ejes de OSM incluyen el ajuste del Camino del Sarrau.
 // Los dos enlaces en la explanada de Colladeta parten de la confluencia
 // de Perdiz Blanca y Barranco, sin atravesar el desembarque de Batisielles.
 const sections = [

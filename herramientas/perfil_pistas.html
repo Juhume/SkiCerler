@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pendientes de Cerler · Terreno y esquís</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper:var(--background,Canvas);
+      --ink:var(--foreground,CanvasText);
+      --quiet:color-mix(in srgb,var(--ink) 70%,var(--paper));
+      --hair:color-mix(in srgb,var(--ink) 16%,var(--paper));
+      --water:var(--chart-1,light-dark(#0668be,#6cc2ff));
+      --slope:var(--chart-2,light-dark(#b04000,#ffae73));
+      --ghost:color-mix(in srgb,var(--ink) 60%,var(--paper));
+      --wash:color-mix(in srgb,var(--water) 10%,transparent);
+      --small:var(--radius,8px);
+    }
+    * {box-sizing:border-box}
+    body {margin:0;color:var(--ink);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}
+    #cerler-perfiles {max-width:970px;margin:12px auto;font-variant-numeric:tabular-nums}
+    html.local {padding:8px 14px}
+    h1 {margin:0 0 15px;font-size:1.28rem;line-height:1.2;font-weight:650;letter-spacing:-.02em}
+    .row {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+    label,select,button,output {font:inherit;color:inherit}
+    select,button {border:1px solid var(--hair);border-radius:var(--small);padding:7px 10px;background:var(--paper);min-height:37px}
+    select {max-width:100%;font-weight:600}
+    button:hover,button[aria-pressed=true] {background:var(--wash);border-color:var(--water)}
+    .segment {display:flex;gap:3px}
+    .row>label {max-width:100%;min-width:0}
+    .top {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .top .row {gap:6px}
+    #detalle {margin:7px 0 0;color:var(--quiet);font-size:13px;min-height:2.5em}
+    #sonda {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    #sonda span {display:block;font-size:12px;line-height:1.25;color:var(--quiet)}
+    #sonda b {display:block;font-size:1.55rem;font-weight:600;line-height:1.45;letter-spacing:-.025em}
+    #sonda small {font-size:12px;color:var(--quiet)}
+    .mdt{color:var(--water)}
+    .juego{color:var(--slope)}
+    .muestra {display:inline-block;width:17px;border-top:solid 3px;vertical-align:middle;margin-right:5px}
+    .muestra.juego {border-top-style:dashed}
+    svg {display:block;cursor:crosshair;touch-action:pan-y;width:100%;height:278px;margin:8px 0 2px;overflow:visible}
+    svg text {font:12px var(--font-sans,system-ui,sans-serif);fill:var(--quiet)}
+    .prev {color:var(--ghost)}
+    .lectura {margin-top:5px;font-weight:600}
+    #tramo {font-weight:500;margin-inline-end:auto}
+    .lectura button {font-size:13px}
+    .lectura .row {gap:6px}
+    #esquiar {display:none;color:var(--water);font-weight:550;margin-bottom:8px;align-items:center;min-height:44px}
+    html.local #esquiar {display:inline-flex}
+    #mover {width:100%;margin:2px 0;accent-color:var(--water);display:block;height:26px}
+    #pie {font-size:12px;min-height:2.9em;color:var(--quiet);margin:7px 0}
+    details {font-size:12px;color:var(--quiet);border-top:1px solid var(--hair);padding-top:9px}
+    summary {font-weight:550;color:var(--ink)}
+    p {margin:7px 0}
+    a {color:inherit;text-underline-offset:2px}
+    @media(max-width:470px){
+      #cerler-perfiles {margin:8px auto}
+      .row {gap:6px}
+      .top label,.top select {flex:1}
+      select {width:100%;padding-inline:6px}
+      #detalle {min-height:3em}
+      #sonda small {display:block;line-height:1.3}
+      #sonda span {min-height:1.55em}
+      #sonda {gap:4px} #sonda b {font-size:1.14rem}
+      .muestra {width:12px}
+      #tramo {font-size:13px;flex-basis:100%}
+      .lectura button {padding-inline:7px}
+    }
+    @media(pointer:coarse){button,select{min-height:44px;font-size:16px} #mover{height:44px}}
+  </style>
+</head>
+<body>
+<main id="cerler-perfiles">
+  <h1>Pendiente a lo largo de la pista</h1>
+  <div class="top">
+    <label><select id="pista" aria-label="Pista de Cerler"></select></label>
+    <div class="segment" role="group" aria-label="Longitud de cada tramo en planta">
+      <button value="50" aria-pressed="true" type="button">50 m</button>
+      <button value="10" aria-pressed="false" type="button">10 m</button>
+    </div>
+  </div>
+  <p id="detalle"></p>
+  <div id="sonda" aria-live="polite" aria-atomic="true">
+    <div><span><i class="muestra mdt"></i>Terreno</span><b class="mdt" id="mdt"></b><small id="caida"></small></div>
+    <div><span><i class="muestra juego"></i>Esquís</span><b class="juego" id="actual"></b><small id="ratio"></small></div>
+    <div><span>Diferencia</span><b id="dif"></b><small id="antes"></small></div>
+  </div>
+  <svg id="cotas" role="img" aria-label="Pendiente y diferencia entre esquís y terreno, por distancia desde la salida"></svg>
+  <div class="row lectura">
+    <label for="mover" id="tramo"></label>
+    <div class="row">
+      <button id="cambio" type="button" hidden>Mayor ajuste</button>
+      <button id="fuerte" type="button">Tramo más inclinado</button>
+    </div>
+  </div>
+  <input id="mover" type="range" min="0" max="1" value="0" step="1">
+  <p id="pie"></p>
+  <a id="esquiar" target="_blank" rel="noopener">Probar este tramo en el juego ↗</a>
+  <details>
+    <summary>Cómo se ha medido y fuentes</summary>
+    <p>La distancia recorre el eje de cada pista visto desde arriba. El gráfico sitúa cada tramo en su metro de inicio. Se comparan las mismas coordenadas en el modelo digital del terreno (MDT de 50 cm) y en la nieve que tocan los esquís. Un valor positivo en el segundo gráfico indica que el juego baja más. Una pendiente del 100 % equivale a 45°.</p>
+    <p>Las mediciones pasan de un metro al siguiente e incluyen el último tramo completo. La referencia conserva las cotas del terreno salvo en anomalías aisladas junto a instalaciones. Los datos se redondean al milímetro para esta vista. El CSV calcula las pendientes antes de ese redondeo.</p>
+    <p id="explicaCambio" hidden>«Mayor ajuste» sitúa la mayor diferencia en grados entre las dos versiones de la nieve. Para aislar el cambio de superficie, ambas se evalúan en las mismas coordenadas, incluidas las correcciones de trazado de Abedules, Camino del Sarrau y Barranco.</p>
+    <p>El control LiDAR estima la altura con un plano ajustado a los puntos de suelo en 2 m de radio. Exige al menos 12 puntos repartidos alrededor de cada extremo. El MDT y el LiDAR proceden del mismo vuelo de 2023. El espesor de nieve, la huella de las máquinas y la trayectoria elegida pueden cambiar la pendiente al esquiar.</p>
+    <p>Obra derivada de <a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm">MDT50cm</a> y <a href="https://pnoa.ign.es/pnoa-lidar/tercera-cobertura">LiDAR-PNOA-cob3</a> 2022–2025 CC-BY 4.0 scne.es. Ejes de <a href="https://www.openstreetmap.org/copyright/es">© colaboradores de OpenStreetMap · ODbL 1.0</a> y enlaces del juego. Las posiciones son aproximadas.</p>
+  </details>
+</main>
+<script>
+(() => {
+  const box=document.getElementById('cerler-perfiles');
+  if(location.protocol==='file:')document.documentElement.classList.add('local');
+  const get=id=>box.querySelector('#'+id);
+  const dataset=/*FICHAS*/null;
+  if (!dataset) return;
+  const {pistas,anterior}=dataset;
+  get('cambio').hidden=get('explicaCambio').hidden=!anterior;
+  const svg=get('cotas'), select=get('pista'), range=get('mover');
+  const nombres={novice:'Verde',easy:'Azul',intermediate:'Roja',advanced:'Negra',itinerary:'Itinerario'};
+  const estados={cubierta:'',parcial:'Eje parcial',ausente:'Eje estimado',ambigua:'Nombre orientativo'};
+  const f=(v,d=0)=>v.toFixed(d).replace('.',',').replace('-','−');
+  const deg=v=>f(v,2)+'°';
+  const signed=v=>(v>=.005?'+':'')+deg(Math.abs(v)<.005?0:v);
+  const round=d=>f(d,Number.isInteger(d)?0:1);
+  const clamp=(v,n)=>Math.max(0,Math.min(v,n));
+  for (const sector of ['Cerler','Ampriu','Castanesa']) {
+    const g=document.createElement('optgroup');g.label=sector;
+    const ordenar=(a,b)=>a.nombre.localeCompare(b.nombre,'es');
+    for (const p of pistas.filter(p=>p.sector===sector).sort(ordenar))
+      g.appendChild(new Option(p.nombre,p.clave));
+    select.appendChild(g);
+  }
+  let pista, n=50, h, lista=[], maximo=0, pos=0, left, width, x,y,bias;
+  const meters=(i)=>Math.min(i,pista.l-n);
+  function leer(p) {
+    const s=atob(p.h[1]);
+    const cols=anterior?4:3;
+    const len=s.length/2/cols;
+    const code=new DataView(Uint8Array.from(s,k=>k.charCodeAt(0)).buffer);
+    const series=Array.from({length:cols},()=>new Float64Array(len));
+    let m=p.h[0];
+    for(let i=0;i<len;i++){
+      m+=code.getInt16(i*2,true);
+      series[0][i]=m/1000;
+      for(let j=1;j<cols;j++)
+        series[j][i]=(m+code.getInt16(2*(j*len+i),true))/1000;
+    }
+    if (p.lz) {
+      const datos=new DataView(Uint8Array.from(atob(p.lz),k=>k.charCodeAt(0)).buffer);
+      series[4]=series[0].map((val,i)=>{
+        const delta=datos.getInt16(i*2,true);
+        return delta===-32768?NaN:val+delta/1000;
+      });
+    }
+    return series;
+  }
+  function altitudes(a,d) {
+    if(d>=pista.l)return a.at(-1);
+    const i=Math.floor(d);
+    if (d===i) return a[i];
+    const t=(d-i)/(Math.min(pista.l,i+1)-i);
+    return a[i]*(1-t)+a[i+1]*t;
+  }
+  function preparar(at) {
+    pista=pistas.find(r=>r.clave===select.value);
+    h=leer(pista);
+    maximo=0;
+    lista=[];
+    for (let i=0;i<=Math.ceil(pista.l-n);i++) {
+      const d=meters(i);
+      const drops=h.map(a=>altitudes(a,d)-altitudes(a,d+n));
+      const [m,v,j,b,lidar]=drops.map(y=>Math.atan2(y,n)*180/Math.PI);
+      lista.push({d,m,v,j,lidar,caida:drops[0],ratio:drops[2]*100/n,delta:j-m,base:anterior?b-m:0});
+
+    }
+    maximo=pista.p[n];
+    get('detalle').textContent=[pista.sector,nombres[pista.nivel],f(pista.l)+' m en planta',
+      f(h[0][0]-h[0].at(-1))+' m de desnivel',estados[pista.estado]].filter(Boolean).join(' · ');
+    range.max=lista.length-1;
+    pos=Number.isFinite(at)?cercano(at):maximo;
+    for(const b of box.querySelectorAll('.segment button')) b.setAttribute('aria-pressed',String(+b.value===n));
+    dibujar();
+  }
+
+  // Cada punto representa el intervalo que empieza en él. El último
+  // puede distar menos de un metro del anterior y también se puede elegir.
+  function cercano(d) {
+    const fin=lista.length-1;
+    return d >= (lista[fin].d + fin-1)/2 ? fin : clamp(Math.round(d),fin-1);
+  }
+  function dibujar(){
+    const w=svg.getBoundingClientRect().width;
+    if (w<1) return;
+    left=w<470?49:54;
+    width=w-left-14;
+    const top=12, bottom=132;
+    const all=lista.flatMap(r=>[r.m,r.j]);
+    const lo=Math.min(0,...all), hi=Math.max(...all);
+    const step=[1,2,4,5,10,15,20,30].find(t=>Math.ceil(hi/t)-Math.floor(lo/t)<=5)||40;
+    const min=Math.floor(lo/step)*step, max=Math.max(step,Math.ceil(hi/step)*step);
+    const len=lista.at(-1).d;
+    const delta=Math.max(...lista.map(r=>Math.max(Math.abs(r.delta),Math.abs(r.base))));
+    const lim=[.1,.2,.3,.5,.75,1,1.5,2,3,4,5,6,8,10].find(v=>v>=delta)||Math.ceil(delta);
+    x=d=>left+d/len*width;
+    y=a=>bottom-(a-min)/(max-min)*(bottom-top);
+    bias=v=>211-31*v/lim;
+    const line=(field,sy)=>lista.map((r,i)=>(i?'L':'M')+x(r.d).toFixed(2)+' '+sy(r[field]).toFixed(2)).join('');
+    const level=(val,py)=>'<text x="'+(left-7)+'" y="'+(py+4)+'" text-anchor="end">'+val+
+      '</text><path d="M'+left+' '+py+'h'+width+'" stroke="var(--hair)"/>';
+    const path=(d,c,thick,dash='none')=>'<path d="'+d+'" stroke="'+c+'" stroke-dasharray="'+dash+
+      '" stroke-width="'+thick+'" fill="none" stroke-linejoin="round"/>';
+    let plot='';
+    for(let i=min;i<=max;i+=step) plot+=level(f(i)+'°',y(i));
+    const suelo=line('m',y);
+    plot+='<path d="'+suelo+'L'+x(len)+' '+y(0)+'H'+left+'Z" fill="var(--wash)"/>';
+    plot+=path(suelo,'var(--water)',2.6);
+    plot+=path(line('j',y),'var(--slope)',1.9,'6 4');
+    plot+='<text x="'+left+'" y="161">Esquís − terreno</text>';
+    if (anterior) {
+      plot+=path('M'+(w-105)+' 157h20','var(--ghost)',1.4,'4 3');
+      plot+='<text x="'+(w-78)+'" y="161">Anterior</text>';
+    }
+    for (const val of [lim,0,-lim])
+      plot+=level((val>0?'+':'')+String(val).replace('-','−').replace('.',',')+'°',bias(val));
+    if(anterior)plot+=path(line('base',bias),'var(--ghost)',1.4,'4 3');
+    plot+=path(line('delta',bias),'var(--slope)',1.5);
+    const count=Math.max(1,Math.floor(width/80));
+    const unit=len<60?1:10;
+    const mark=Math.max(1,Math.round(len/count/unit)*unit);
+    for(let d=0;d<len && x(len)-x(d)>64;d+=mark) {
+      const px=x(d);
+      plot+='<text x="'+px+'" y="267" text-anchor="middle">'+f(d)+' m</text>';
+    }
+    plot+='<text x="'+(w-2)+'" y="267" text-anchor="end">'+f(len)+' m</text>';
+    plot+='<g id="cursor"><path d="M0 5V136M0 175V247" stroke="var(--ink)" stroke-opacity=".62"/>'+
+      '<circle id="a" r="5" fill="var(--water)" stroke="var(--paper)" stroke-width="1.5"/>'+
+      '<circle id="b" r="2.75" fill="var(--slope)"/>'+
+      '<circle id="c" r="4" fill="var(--slope)" stroke="var(--paper)" stroke-width="1.5"/></g>';
+    svg.setAttribute('viewBox','0 0 '+w+' 278');
+    svg.innerHTML=plot;
+    poner(pos);
+  }
+  function poner(i) {
+    pos=i;
+    const r=lista[i];
+    range.value=pos;
+    get('cursor').setAttribute('transform','translate('+x(r.d)+',0)');
+    get('a').setAttribute('cy',y(r.m));
+    get('b').setAttribute('cy',y(r.j));
+    get('c').setAttribute('cy',bias(r.delta));
+    const tramo=round(r.d)+'–'+round(r.d+n)+' m';
+    get('tramo').textContent=tramo+(i===maximo?' · máxima':'');
+    const parametros=new URLSearchParams({pista:pista.clave,desde:String(+r.d.toFixed(3)),tramo:String(n)});
+    get('esquiar').href='index.html?'+parametros.toString()+'#montana';
+    range.setAttribute('aria-valuetext',tramo+' desde la salida');
+    get('mdt').textContent=deg(r.m);
+    get('caida').textContent=(r.caida<0?'↑ ':'↓ ')+f(Math.abs(r.caida),2)+' m';
+    get('actual').textContent=deg(r.j);
+    get('ratio').textContent=f(r.ratio,1)+' %';
+    get('dif').textContent=signed(r.delta);
+    get('antes').textContent=anterior?'Antes '+signed(r.base):'Esquís − terreno';
+    const partes=[];
+    if(n===50 && i===maximo && Number.isFinite(pista.lidar)){
+      partes.push('LiDAR '+deg(pista.lidar)+' ('+pista.puntos.join(' y ')+' puntos de suelo)');
+    }else if(pista.lz){
+      partes.push(Number.isFinite(r.lidar)?'LiDAR '+deg(r.lidar):'LiDAR sin suficientes puntos de suelo');
+    }
+    partes.push('Malla visible '+deg(r.v));
+    if(anterior)partes.push('Esquís antes '+deg(r.m+r.base));
+    if(pista.n) partes.push(pista.n+(pista.n===1?' muestra ajustada':' muestras ajustadas')+' en esta pista');
+    get('pie').textContent=partes.join(' · ');
+    svg.setAttribute('aria-label',pista.nombre+', '+tramo+'. Terreno '+deg(r.m)+', esquís '+deg(r.j)+'.');
+  }
+  function elegir(e) {
+    const d=(e.clientX-svg.getBoundingClientRect().left-left)/width*lista.at(-1).d;
+    poner(cercano(d));
+  }
+  select.onchange=()=>preparar();
+  range.oninput=()=>poner(range.valueAsNumber);
+  get('fuerte').onclick=()=>poner(maximo);
+  get('cambio').onclick=()=>{
+    const distancia=r=>Math.abs(r.base-r.delta);
+    poner(lista.reduce((best,r,i)=>distancia(r)>distancia(lista[best])?i:best,0));
+  };
+  for(const b of box.querySelectorAll('.segment button')) b.onclick=()=>{
+    if(+b.value===n)return;
+    n=+b.value;
+    preparar(pos===maximo?undefined:lista[pos].d);
+  };
+  svg.onpointerdown=e=>{
+    svg.setPointerCapture(e.pointerId);
+    elegir(e);
+  };
+  svg.onpointermove=e=>{ if(svg.hasPointerCapture(e.pointerId)) elegir(e); };
+  select.value='quebrantahuesos';
+  preparar();
+  new ResizeObserver(dibujar).observe(svg);
+})();
+</script>
+</body>
+</html>

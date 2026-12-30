@@ -1,45 +1,17 @@
 import { CanvasTexture } from 'three';
+import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { Model } from './mallas.js';
-import { CIRCUITS } from './circuitos.js';
+import plan from '../datos/balizas.json' with { type: 'json' };
 
 const white = '#fbfdfe',
   navy = '#102c43';
-export const levels = { novice: '#087c4e', easy: '#075aa6', intermediate: '#c32826', advanced: '#1a252f' };
-export const colors = {
-  ampriu: levels.novice,
-  labert: levels.easy,
-  cogulla: levels.intermediate,
-  marmotas: levels.advanced,
-};
+export const levels = { novice: '#087c4e', easy: '#075aa6', intermediate: '#c32826', advanced: '#131b24', itinerary: '#ffb918' };
 export const sectors = {
   ampriu: 'Debutantes',
   labert: 'Rincón del Cielo',
   cogulla: 'Cota 2000',
   marmotas: 'Gallinero',
 };
-export const junctions = [
-  'Rincón del Cielo',
-  'Ampriu',
-  'Basibé',
-  'Cresta',
-  'Pinar',
-  'Abedules',
-  'Barranco',
-  'Sarrau',
-  'Robellons',
-  'Farnuserals',
-  'Fontanals',
-  'Els Salineras',
-  'El Royero',
-  'Urogallo',
-  'La Rabosa',
-  'Nou Fonts',
-  'Perdiz Blanca',
-  'Canal del Gallinero',
-  'Les Pllanes',
-  'Las Codornices',
-];
-export const turns = { ampriu: -Math.PI * 0.375, marmotas: Math.PI * 0.25 };
 export const places = {
   30820634: 'Colladeta Burger',
   98601333: 'Ampriu · 1900',
@@ -59,7 +31,7 @@ function text(c, name, x, y, h, color, maxW, heavy = false) {
   c.fillStyle = color;
   c.fillText(name, x, y + h * 0.016, maxW);
 }
-function arrow(c, x, y, size, angle) {
+function arrow(c, x, y, size, angle, color = white) {
   c.save();
   c.translate(x, y);
   c.rotate(angle);
@@ -69,30 +41,49 @@ function arrow(c, x, y, size, angle) {
   c.lineTo(0.51 * size, -size * 0.08);
   c.moveTo(0, -0.61 * size);
   c.lineTo(0, size * 0.58);
-  c.strokeStyle = white;
-  c.lineWidth = 0.195 * size;
+  c.strokeStyle = color;
+  c.lineWidth = 0.225 * size;
   c.lineCap = 'square';
   c.lineJoin = 'miter';
   c.stroke();
   c.restore();
 }
-function board(name, color, w, h, angle = 0) {
+// Placa apaisada de cruce. Las dos casillas son independientes del texto
+// para mantener su proporción incluso en «Diagonal del Royero».
+function board(name, level, turn) {
   return (c) => {
-    c.fillStyle = color;
+    const ink = levels[level] ?? navy;
+    c.scale(390 / 450, 51 / 60);
+    const h = 60, w = 450;
+    c.fillStyle = ink;
     c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#e8f4fc';
-    c.lineWidth = 2.3;
-    c.beginPath();
-    c.roundRect(5, 5, w - 10, h - 10, 6);
-    c.stroke();
-    text(c, name, (w - h * 0.75) / 2, h * 0.505, h * 0.615, white, w - h * 1.35);
-    arrow(c, w - h * 0.55, h * 0.5, h * 0.465, angle);
-    for (const x of [12, w - 12]) {
-      c.fillStyle = '#b9ccdb';
+    c.fillStyle = white;
+    c.fillRect(3,3,54,54);
+    if(level) c.fillRect(61,3,54,54);
+    arrow(c, 30, 30, 30, turn * Math.PI / 4, '#091628');
+    if(level) {
+      c.fillStyle = ink;
       c.beginPath();
-      c.arc(x, h * 0.5, 2.1, 0, 6.29);
+      if(level === 'novice') c.arc(88,30,17,0,Math.PI*2);
+      else if(level === 'easy') c.rect(71,13,34,34);
+      else {
+        c.moveTo(88,9);
+        c.lineTo(109,30);
+        c.lineTo(88,51);
+        c.lineTo(67,30);
+      }
       c.fill();
     }
+    const start = level ? 129 : 73;
+    c.save();
+    c.translate(start, 31);
+    c.scale(0.65,1);
+    c.font = '765 46px Inter, sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillStyle = white;
+    c.fillText(name.toUpperCase(),0,0,(w-start-11)/0.65);
+    c.restore();
   };
 }
 function emblems(c, x, y, s) {
@@ -114,17 +105,6 @@ function emblems(c, x, y, s) {
   c.lineTo(x + 0.094 * s, y + 0.39 * s);
   c.fill();
 }
-function badge(c, name, n, color) {
-  c.beginPath();
-  c.arc(40, 40, 37.5, 0, 6.29);
-  c.fillStyle = color;
-  c.fill();
-  c.strokeStyle = white;
-  c.lineWidth = 2.4;
-  c.stroke();
-  text(c, String(n), 40, 36, 43, white, 56);
-  text(c, name.toUpperCase(), 40, 59, 9, white, 55);
-}
 function finish(c) {
   c.fillStyle = navy;
   c.fillRect(0, 0, 1008, 136);
@@ -139,22 +119,32 @@ function finish(c) {
   }
 }
 
+export const panelKey = (name, turn) => 'cruce-' + name + '-' + turn;
+
 export function paintLabels(c, data) {
   const tiles = [];
-  for (const a of CIRCUITS) {
-    tiles.push([a.slug, 496, 96, board(a.title, colors[a.slug], 496, 96)]);
-    tiles.push([a.slug + '-sector', 496, 96, board(sectors[a.slug], navy, 496, 96)]);
-    if (turns[a.slug]) {
-      tiles.push([a.slug + '-turn', 496, 96, board(a.title, colors[a.slug], 496, 96, turns[a.slug])]);
-      tiles.push([a.slug + '-turn-sector', 496, 96, board(sectors[a.slug], navy, 496, 96, turns[a.slug])]);
+  const printed = new Set();
+  for (const [, , , sector, name, level, turn] of plan.boards) {
+    const key = panelKey(name, turn);
+    if (printed.has(key)) continue;
+    printed.add(key);
+    tiles.push([key, 390, 51, board(name, level, turn)]);
+    if (sector) tiles.push([key + '-sector', 390, 51, board(sectors[sector], null, turn)]);
+  }
+  // Sólo la tinta de los hitos. Un mismo número sirve en toda la estación
+  // y el nombre se repite sin volver a reservar una cara completa.
+  const dark = new Set(fichas.filter(p=>p.level==='itinerary').map(p=>p.key));
+  for (const prefix of ['numero-', 'natural-']) {
+    let count = 0;
+    for(const [,key,values] of plan.poles) {
+      if(dark.has(key) !== (prefix === 'natural-')) continue;
+      for(let i=5;i<values.length;i+=6) count=Math.max(count,values[i]);
     }
-    for (let n = 1; n <= (a.slug === 'ampriu' ? 2 : 12); n++)
-      tiles.push([a.slug + n, 80, 80, (c) => badge(c, a.title, n, colors[a.slug])]);
+    for (let n = 1; n <= count; n++)
+      tiles.push([prefix + n, 54, 42, (c) => text(c, String(n), 27, 21, 43, prefix==='natural-' ? navy : white, 47)]);
   }
-  for (const name of junctions) {
-    const path = data.paths.find((p) => p.name === name && !p.lift && p.level);
-    if (path) tiles.push(['run' + name, 320, 64, board(name, levels[path.level], 320, 64)]);
-  }
+  for (const {key,name} of fichas)
+    tiles.push(['nombre-' + key, 100, 19, (c) => text(c, name.toUpperCase(), 50, 9.5, 16, dark.has(key)?navy:white, 94)]);
   for (const line of data.resort.lifts) {
     if (!line.seats) {
       const carpet = line.kind === 'magic_carpet';

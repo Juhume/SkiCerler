@@ -32,7 +32,7 @@ async () => {
     left: foot(-1),
     right: foot(1),
   };
-  const markings = { poles: [], badges: [], nets: [], guns: [], boards: [{ x: 1.55, z: 0 }] };
+  const markings = { poles: [], nets: [], guns: [], boards: [{ x: 1.55, z: 0 }] };
   const empty = { ...markings, boards: [] };
   for (let i = 0; i < sequence.length; i++) {
     t = i;

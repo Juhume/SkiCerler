@@ -55,6 +55,27 @@ function progress(person, seconds) {
   return (lo + f) * course.interval;
 }
 
+// Al iniciar un adelantamiento, reservar el lado del ramal de salida.
+// Dos itinerarios pueden volver a juntarse por el mismo eje con distinto
+// kilometraje. Comparar sus posiciones, sin equiparar distancias de viaje.
+function ladoDeSalida(s, course, d) {
+  if (s.course.open || s.course === course) return 0;
+  const delta = course.locate(s.x, s.z, d).d - s.d;
+  for (const fork of s.course.forks ?? []) {
+    if (fork.d < s.d - 15) continue;
+    const side = fork.choices.indexOf(course);
+    if (side >= 0) return side ? 1 : -1;
+    const here = s.course.at(fork.d - 18);
+    const near = course.locate(here.x, here.z, here.d + delta);
+    if (near.error > 2 || Math.cos(here.yaw - near.yaw) < 0.9) continue;
+    const next = s.course.at(fork.d + 22);
+    const exit = course.at(near.d + next.d - here.d);
+    const off = (exit.x - next.x) * Math.cos(here.yaw) + (exit.z - next.z) * Math.sin(here.yaw);
+    if (Math.abs(off) > 4) return Math.sign(off);
+  }
+  return 0;
+}
+
 // Cada acompañante elige un recorrido al salir. En la bifurcación sigue
 // el suyo, aunque el jugador cambie de plan. La cámara no decide su rumbo.
 export class DayParty {
@@ -139,7 +160,7 @@ export class DayParty {
       }
       if (!p.avoid) {
         const off = dx * Math.cos(pos.q.yaw) + dz * Math.sin(pos.q.yaw);
-        p.avoid = Math.abs(off) > 1.65 ? -Math.sign(off) : p.side;
+        p.avoid = ladoDeSalida(s, p.line.course, pos.d) || (Math.abs(off) > 1.65 ? -Math.sign(off) : p.side);
       }
       if (r2 > 13 * 13 || s.height > 1.91) continue;
       const other = this.sample(s.clock, i, pos);
@@ -174,6 +195,15 @@ export class DayParty {
     // Mantener el lado elegido en el mismo tramo, incluso en curva. En
     // ramales de vuelta se desvanece la maniobra al invertir el rumbo.
     let shared = course.def.id === s.course.def.id && Math.abs(d - s.d) <= 26 ? 1 : 0;
+    if (avoid && !s.course.open) {
+      const along = Math.cos(s.p.yaw - q.yaw);
+      // Dos itinerarios con distinta meta pueden compartir pista antes de
+      // bifurcarse. Seguir dejando hueco mientras los ejes coinciden.
+      const offset = (s.p.x - q.x) * cos + (s.p.z - q.z) * sin;
+      const same = smooth((3.5 - Math.abs(offset)) / 3) * smooth((along - 0.5) / 0.42);
+      const parallel = course.route?.sections[0][0] === s.course.route?.sections[0][0];
+      shared = Math.max(parallel ? same : 0, shared * smooth((along + 0.2) / 0.8));
+    }
     if (
       s.course.open &&
       avoid &&
@@ -198,7 +228,11 @@ export class DayParty {
     }
     const pass = flank * clamp(flank * relative + 3.68, 5.3, room) + 0.4 * curve;
     offset = mix(offset, pass, change);
-    offset = mix(offset, (avoid || side) * (8.1 + 0.55 * Math.cos(seed)), park);
+    // Reservar el paso de la llegada si el final discurre por un lateral
+    // de la pista. Los que descansan dejan margen para el siguiente esquiador.
+    const arrival = park ? course.aimAt(course.length - this.people[i].tail) : 0;
+    const rest = 8.1 + 0.55 * Math.cos(seed) + 2.15 * smooth((flank * arrival - 2) / 2);
+    offset = mix(offset, flank * rest, park);
     offset = mix(offset, centre + curve * width * 0.4, separate * smooth((26 - distance) / 13));
     // Las protecciones de pista y las pilonas son las mismas que en el
     // paseo. Preferir un paso por el mismo lado si el hueco queda estrecho.

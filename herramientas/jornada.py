@@ -6,8 +6,9 @@ from collections import defaultdict
 import numpy as np
 import rasterio
 from comun import CORE, DATA, E, N, dumps
+from depurar_nieve import limpiar, preparar_nieve
 from preparar import compress
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import map_coordinates
 
 # Cada línea asciende del primer punto al segundo. Los enlaces entre una llegada
 # y otro embarque dentro de la misma zona se indican por separado en la interfaz.
@@ -393,19 +394,20 @@ def snow_blocks(bounds, terrain):
                     top - 16 : top + SIDE * 2 + 17, left - 16 : left + SIDE * 2 + 17
                 ]
                 assert native.shape == (SIDE * 2 + 33, SIDE * 2 + 33)
-                snow = gaussian_filter(native, 2.4)[16:-16:2, 16:-16:2]
+                snow = preparar_nieve(native)[16:-16:2, 16:-16:2]
                 base = int(snow.min() // 128) * 128
                 blocks[key] = [base, compress(snow, base, 64)]
     return blocks
 
 
-def main():
+def main(mdt=CORE):
     paths = {
         p["id"]: p for p in json.loads((DATA / "referencias.json").read_text())["paths"]
     }
-    with rasterio.open(CORE) as d:
+    with rasterio.open(mdt) as d:
         assert d.transform.c == E - 4000 and d.transform.f == N + 3250
         dem = d.read(1)
+    limpiar(dem, json.loads((DATA / "estacion.json").read_text())["lifts"])
     routes = []
     patches = defaultdict(list)
     for origin, target, key, name, ids in ROUTES:
@@ -457,4 +459,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mdt", type=Path, default=CORE)
+    main(parser.parse_args().mdt)

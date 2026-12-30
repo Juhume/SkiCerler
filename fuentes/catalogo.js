@@ -89,17 +89,35 @@ export function catalogo(paths) {
   return rutas;
 }
 
-export function salida({line}) {
-  const [x,z] = line[0];
-  // Varios nodos al inicio pueden distar solo unos centímetros.
-  let rest = 8;
+// Las distancias de los perfiles son metros en planta, acumulados a lo
+// largo del eje, incluidos los cambios de dirección dentro del intervalo.
+export function puntoEnPista({line}, distancia) {
+  let rest = Math.max(0, distancia);
   for (let i = 1; i < line.length; i++) {
     const [u,v] = line[i-1], [a,b] = line[i];
     const d = Math.hypot(a-u,b-v);
+    if (!d) continue;
     if (d >= rest || i === line.length-1) {
       const f = Math.min(1,rest/d);
-      return { x, z, yaw: Math.atan2(u + (a-u)*f - x, z - v - (b-v)*f) };
+      return [u + (a-u)*f, v + (b-v)*f];
     }
     rest -= d;
   }
+  return line.at(-1);
+}
+
+export function salida(trail, distance = 0) {
+  const [x,z] = puntoEnPista(trail, distance);
+  // La cuerda de 8 m evita que un primer nodo casi coincidente decida la
+  // dirección. En una horquilla, dejar también a la vista los siguientes
+  // diez metros en formato vertical. Sólo se aplica al colocar al jugador.
+  const rumbo = (d) => {
+    const [a,b] = puntoEnPista(trail, distance+d);
+    return Math.atan2(a-x,z-b);
+  };
+  const initial = rumbo(8);
+  const delta = rumbo(18) - initial;
+  const turn = Math.atan2(Math.sin(delta),Math.cos(delta));
+  const extra = Math.min(0.23, Math.max(0, Math.abs(turn)-0.30));
+  return { x, z, yaw: initial + Math.sign(turn) * extra };
 }

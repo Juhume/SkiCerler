@@ -1,0 +1,138 @@
+"""Comprobar el informe local a partir de las dos tablas de control."""
+import argparse
+import csv
+import shutil
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("informe", nargs="?", type=Path, default=ROOT / "Pendientes-Cerler.html")
+parser.add_argument("--control-lidar", action="store_true")
+parser.add_argument("--juego", action="store_true", help="Abrir el tramo en el juego local ya compilado")
+args = parser.parse_args()
+
+
+def filas(archivo):
+    with (ROOT / "datos" / archivo).open(encoding="utf-8-sig") as src:
+        return {r["clave"]: r for r in csv.DictReader(src)}
+
+
+def grados(s):
+    return float(s.rstrip("°").replace("−", "-").replace(",", "."))
+
+
+pistas = filas("Pendientes_pistas.csv")
+lidar = filas("Control_lidar_pistas.csv") if args.control_lidar else {}
+jugadas = 0
+
+with sync_playwright() as pw:
+    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    browser = pw.chromium.launch(executable_path=chrome)
+    page = browser.new_page(offline=True)
+    fallos = []
+    page.on("pageerror", lambda e: fallos.append(str(e)))
+    page.goto(args.informe.resolve().as_uri())
+    assert set(page.locator("option").evaluate_all("a=>a.map(e=>e.value)")) == pistas.keys()
+    for width in [728, 320]:
+        page.set_viewport_size({"width": width, "height": 840})
+        # Recorrer las 75 pistas sin la espera de la navegación web. Cada cambio
+        # lanza el mismo evento que el selector de pista y las teclas de posición.
+        page.wait_for_function("() => Math.abs(cotas.viewBox.baseVal.width - cotas.clientWidth) <= 1")
+        entradas = page.evaluate("""
+          () => {
+            const get=id=>document.getElementById(id);
+            const selector=get('pista'), range=get('mover'), svg=get('cotas');
+            const change=(e,t)=>e.dispatchEvent(new Event(t,{bubbles:true}));
+            const checks=[];
+            for(const opt of selector.options){
+              selector.value=opt.value;
+              change(selector,'change');
+              for(const m of [50,10]){
+                document.querySelector('.segment [value="'+m+'"]').click();
+                get('fuerte').click();
+                const peak=range.value;
+                const view=['mdt','actual','dif','pie'].map(id=>get(id).textContent);
+                const labels=[...svg.querySelectorAll('text')].map(e=>e.getBoundingClientRect());
+                const overlaps=labels.some((r,i)=>labels.slice(i+1).some(q=>
+                  r.top<q.bottom && q.top<r.bottom && r.left<q.right && q.left<r.right));
+                const overflow=document.documentElement.scrollWidth>innerWidth;
+                for(const v of [0,+range.max]){
+                  range.value=v;
+                  change(range,'input');
+                  const link=new URL(get('esquiar').href);
+                  if(!link.pathname.endsWith('/index.html') || link.hash!=='#montana' ||
+                     link.searchParams.get('pista')!==opt.value || +link.searchParams.get('tramo')!==m ||
+                     Math.abs(+link.searchParams.get('desde')-v)>1)
+                    throw Error('Enlace incorrecto en '+opt.label);
+                  if(!get('tramo').textContent || /NaN|undefined|Infinity/.test(svg.innerHTML+get('sonda').innerText))
+                    throw Error('Lectura inválida en '+opt.label);
+                }
+                get('fuerte').click();
+                checks.push([opt.value,m,peak,+range.max,...view,overlaps,overflow,range.value===peak]);
+              }
+            }
+            return checks;
+          }
+        """)
+        for key, metros, pico, fin, terreno, juego, sesgo, pie, solapa, sale, vuelve in entradas:
+            pista = pistas[key]
+            assert not solapa and not sale and vuelve, (width, key, metros, solapa, sale, vuelve)
+            assert fin + 1 == int(pista[f"ventanas_{metros}m"]), key
+            if metros == 50:
+                assert abs(min(float(pico), float(pista["planta_m"]) - 50) - float(pista["pala_inicio_m"])) < .002
+                for valor, campo in ((terreno, "mdt_50m_grados"), (juego, "contacto_50m_grados"),
+                                     (sesgo, "dif_pala_grados")):
+                    assert abs(grados(valor) - float(pista[campo])) <= .008, (key, valor, campo)
+                if lidar and lidar[key]["lidar_grados"]:
+                    assert abs(grados(pie.split()[1]) - float(lidar[key]["lidar_grados"])) <= .006
+            jugadas += 1
+        page.locator("#pista").select_option("quebrantahuesos")
+        page.locator("button[value='50']").click()
+        page.locator("#mover").press("End")
+        assert page.evaluate("mover.value===mover.max")
+        page.locator("#mover").press("Home")
+        assert page.evaluate("mover.value==='0'")
+        page.locator("#cotas").click()
+        assert page.evaluate("+mover.value>0 && +mover.value<+mover.max")
+        page.locator("#fuerte").click()
+        assert page.evaluate("mover.value==='234'")
+        if args.control_lidar and (ROOT / "datos/perfiles_lidar.npz").is_file():
+            page.locator("#pista").select_option("el-tubo")
+            page.locator("button[value='10']").click()
+            page.locator("#mover").fill("706")
+            assert "LiDAR 24,57°" in page.locator("#pie").inner_text()
+            page.locator("#pista").select_option("abedules")
+            page.locator("#mover").fill("1303")
+            assert "sin suficientes" in page.locator("#pie").inner_text()
+            page.locator("#pista").select_option("tempestades")
+            page.locator("#mover").fill("155")
+            assert "desde=155&tramo=10#montana" in page.locator("#esquiar").get_attribute("href")
+            if page.locator("#cambio").is_visible():
+                assert "Esquís antes 15,76°" in page.locator("#pie").inner_text()
+                page.locator("#cambio").click()
+                assert abs(float(page.locator("#mover").input_value())-160) <= 6
+    if args.juego:
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.locator("#pista").select_option("tempestades")
+        page.locator("button[value='10']").click()
+        page.locator("#mover").fill("155")
+        with page.expect_popup(timeout=60000) as opened:
+            page.locator("#esquiar").click()
+        game = opened.value
+        game.on("pageerror", lambda e: fallos.append(str(e)))
+        game.set_default_timeout(120000)
+        game.wait_for_function("window.cerler?.dialog?.opened==='mountain' && !!cerler.mountain.course")
+        assert game.locator("#openStop").input_value() == "pista-tempestades"
+        assert "155–165 m" in game.locator("#atlasHint").inner_text()
+        assert game.evaluate("cerler.mountain.point.from===130")
+        game.locator("#openGo").click()
+        game.wait_for_function("cerler.view==='race' && cerler.mountain.active && !cerler.dialog.opened")
+        assert game.evaluate("cerler.mountain.startTrail.key==='tempestades'")
+        game.close()
+        print("Del informe al mapa y a la nieve de Tempestades, metros 155 a 165")
+    assert not fallos, fallos
+    browser.close()
+print(jugadas, "combinaciones de pista, longitud y pantalla verificadas sin conexión")

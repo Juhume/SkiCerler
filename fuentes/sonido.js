@@ -1,18 +1,18 @@
 import { clamp, smooth } from './dem.js';
 import { snowTextureSampler } from './huellas.js';
+import { Nearby } from './cercania.js';
 
 // Las lonas de las puertas sólo existen en contrarreloj. En las dos
 // modalidades cuentan las balizas y los carteles situados junto a la nieve.
 function passSources(s, trails) {
-  const points = [];
-  const add = (p, r, gain) => points.push({ x: p.x, z: p.z, r, gain });
+  const points = new Nearby();
+  const add = (p, r, gain) => points.add({ x: p.x, z: p.z, r, gain }, r);
   if (!s.freeSki)
     for (const g of s.course.gates) {
       for (const side of [-1, 1]) add(s.course.at(g.d, g.offset + side * (g.r + 0.5)), 5.2, 1);
     }
   if (trails) {
     for (const p of trails.poles) add(p, 2.9, 0.45);
-    for (const p of trails.badges) add(p, 4.2, 0.65);
     for (const p of trails.boards) add(p, 6.7, 0.96);
     for (const p of trails.guns) add(p, 4.6, 0.68);
     for (const net of trails.nets) for (const p of net) add(p, 5.6, 0.54);
@@ -264,7 +264,7 @@ export class MountainAudio {
       sn = Math.sin(s.yaw);
     const lift = Math.max(0, s.height - 0.65);
     if (s.speed > 4)
-      for (const p of this.sources) {
+      for (const p of this.sources.at(s.x, s.z)) {
         const dx = p.x - s.x,
           dz = p.z - s.z;
         if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;

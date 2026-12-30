@@ -53,6 +53,8 @@ def assets():
         "modelos/Cerler-pinar.blend",
         "datos/Alturas_copas_CHMv2.tif",
     ]
+    if (ROOT / "Pendientes-Cerler.html").is_file():
+        fixed.append("Pendientes-Cerler.html")
     sources = [
         f.relative_to(ROOT).as_posix()
         for folder in ("fuentes", "pruebas", "herramientas")

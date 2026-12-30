@@ -56,10 +56,10 @@ export class Walkways {
         }
       }
     }
-    for (const p of resort.trails.boards) box(p.x, p.z, p.yaw, 2.2, 0.19);
-    for (const p of resort.trails.badges) solid(p.x, p.z, 0.47);
+    for (const p of resort.trails.boards) box(p.x, p.z, p.yaw, 1.71, 0.26);
     for (const p of resort.trails.guns) solid(p.x, p.z, p.lance ? 0.5 : 1.08);
-    for (const p of resort.trails.poles) solid(p.x, p.z, 0.08, undefined, 1.63);
+    // Las balizas de fibra ceden al rozarlas. Las redes y las bases de los
+    // carteles de cruce siguen siendo obstáculos fijos.
     for (const line of resort.trails.nets) {
       for (let i = 1; i < line.length; i++) {
         const a = line[i - 1],

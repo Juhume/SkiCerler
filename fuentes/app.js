@@ -393,7 +393,9 @@ class App {
     const action = await playable(this.stage, this.data.frame || this.view !== 'home');
     this.lastFrame = performance.now();
     if (action) this.action(action);
-    else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) this.mountain.show();
+    else if (!this.data.frame && ['#montana', '#sandbox'].includes(location.hash)) {
+      this.mountain.show(undefined, location.search);
+    }
     requestAnimationFrame((t) => this.tick(t));
     window.cerler = this;
     // Preparar las mallas en otro núcleo una vez visible la portada. La

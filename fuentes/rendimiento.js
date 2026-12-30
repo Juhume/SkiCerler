@@ -320,7 +320,7 @@ export class FrameMeter {
     this.panel = panel;
     this.renderer = renderer;
     const info = panel.querySelectorAll('span');
-    [this.rate, this.size, this.sensor] = info;
+    [this.rate, this.size, this.sensor, this.hill] = info;
     this.source = renderer.gpu
       ? (gpuName.match(/(?:RTX|GTX)\s+\d{3,4}(?:\s*Ti)?/i)?.[0] ??
         (/Intel/i.test(gpuName) ? 'Intel' : /AMD|Radeon/i.test(gpuName) ? 'AMD' : 'WebGL 2'))
@@ -363,6 +363,7 @@ export class RideMeter extends FrameMeter {
   reset() {
     super.reset();
     this.sensor.textContent = '';
+    this.hill.textContent = '';
   }
   update(time, s, standing) {
     if (this.panel.hidden) return;
@@ -371,7 +372,14 @@ export class RideMeter extends FrameMeter {
       // Es distinto de la máxima pendiente de la ladera, sobre todo al cruzar.
       const slope = -s.snow.grade(s.x, s.z, s.yaw, 5);
       const degrees = (Math.atan(Math.abs(slope)) * 180) / Math.PI;
-      this.label = degrees < 0.5 ? 'Llano' : (slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+      this.label = (degrees < 0.5 ? '→ ' : slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+      // Gradiente en ejes fijos. Girar sobre el mismo punto sólo cambia la
+      // lectura de marcha. 100 % equivale a 45°, no a una pared vertical.
+      const north = s.snow.grade(s.x, s.z, 0, 5);
+      const east = s.snow.grade(s.x, s.z, Math.PI / 2, 5);
+      const grade = Math.hypot(north, east);
+      const label = 'Ladera ' + decimal(Math.atan(grade) * 180 / Math.PI) + '° · ' + Math.round(100 * grade) + ' %';
+      if (this.hill.textContent !== label) this.hill.textContent = label;
     }
     const reading =
       decimal(standing ? 0 : kmh(s.speed)) + ' km/h · ' + (s.airborne ? 'En vuelo' : this.label);

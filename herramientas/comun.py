@@ -31,10 +31,8 @@ def dumps(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def read_lines():
-    with ZipFile(ROOT.parent / "Cerler-cartografia.zip") as archive:
-        original = archive.read("Cerler/Trazados_OSM.geojson")
-    (DATA / "Trazados_OSM.geojson").write_bytes(original)
+def proyectar(original):
+    """Conservar el orden de los nodos y el GeoJSON de OpenStreetMap."""
     convert = Transformer.from_crs(4326, 25831, always_xy=True).transform
     paths = []
     for feat in json.loads(original)["features"]:
@@ -52,4 +50,23 @@ def read_lines():
             }
         )
     assert sum(p["lift"] for p in paths) == 19 and len(paths) == 150
+    return paths
+
+
+def read_lines():
+    from plataformas import ajustar
+
+    fuente = DATA / "Trazados_OSM.geojson"
+    local = ROOT.parent / "Cerler-cartografia.zip"
+    if local.is_file():
+        with ZipFile(local) as archive:
+            fuente.write_bytes(archive.read("Cerler/Trazados_OSM.geojson"))
+    return ajustar(proyectar(fuente.read_bytes()))
+
+
+def guardar_referencias():
+    paths = read_lines()
+    (DATA / "referencias.json").write_text(
+        dumps({"paths": paths, "credit": CREDIT, "cop": COP, "osm": OSM})
+    )
     return paths

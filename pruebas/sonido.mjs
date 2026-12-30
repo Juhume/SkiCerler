@@ -138,9 +138,16 @@ s.height = 0;
 const free = { ...s, freeSki: true };
 audio.update(free);
 assert.equal(gain(audio.passL), 0, 'Sin puertas durante el esquí libre');
-const signs = { poles: [{ x: -3.5, z: -20 }], badges: [], boards: [], guns: [], nets: [] };
+const signs = { poles: [{ x: -3.5, z: -20 }], boards: [], guns: [], nets: [] };
 audio.update(free, signs);
 assert.ok(gain(audio.passL) > 0);
+for (const x of [-128, 0, 64]) {
+  const border = { ...signs, poles: [{ x: x - 0.6, z: x + 0.1 }] };
+  audio.update({ ...free, x: x + 0.5, z: x - 0.1 }, border);
+  assert.ok(gain(audio.passL) > 0, 'Se oye al cruzar dos bordes de celda');
+  audio.update({ ...free, x: x + 3, z: x - 0.1 }, border);
+  assert.equal(gain(audio.passL), 0);
+}
 audio.update(null);
 assert.ok(silent());
 audio.update(s);

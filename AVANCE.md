@@ -24,11 +24,13 @@ Las fases se solapan. Una pista clasificada en el mapa puede carecer de un itine
 
 ## 1 · Qué precisión tiene el relieve
 
+El [contraste de las 75 pistas](PISTAS.md) compara las cotas del terreno con la malla de nieve y los esquís. Usa también dos hojas adicionales de retornos de suelo. En los 59.374 tramos de 50 m el error absoluto de inclinación es inferior a 0,15° en el 95 % de los casos frente al MDT tratado. Los cruces y el relieve del invierno requieren comprobación sobre el terreno.
+
 El recorte procede de 15 hojas del [MDT de la tercera cobertura PNOA](https://pnoa.ign.es/pnoa-lidar/productos-a-descarga) de 2023, en ETRS89 / UTM 31N, EPSG:25831. Mide 8 × 6,5 km y tiene 16.000 × 13.000 celdas. La [comprobación de alturas](pruebas/comprobar_alturas.py) de los 208 millones de valores del recorte obtuvo 418 bordes coincidentes entre teselas, una diferencia media absoluta de 7,8 mm y un máximo de 15,625 mm respecto al GeoTIFF. Es el error de codificar las alturas para el juego. La exactitud del levantamiento sobre el terreno es una cuestión distinta.
 
 El [contraste de los cuatro perfiles](pruebas/contraste_mdt.py) volvió a leer el GeoTIFF en los 4.468 puntos de los archivos CSV. La diferencia máxima de 0,785 mm mide la consistencia del muestreo y del redondeo de coordenadas. Las dos pruebas usan la misma fuente geográfica. Siguen haciendo falta referencias independientes para saber cuánto se desvía el modelo de la estación real.
 
-La [nube de puntos](datos/vuelo.json) suma 200.471.116 puntos en 20 hojas LAZ de 1 km². Cubre los cuatro circuitos y los ejes de los nueve telesillas. La [ortofoto y las coberturas](datos/origen_coberturas.json) ayudan a reconocer arbolado, agua y roca. El horizonte combina [16 recortes de MDT05](datos/origen_sierra.json) y Copernicus GLO-30.
+La [nube de puntos inicial](datos/vuelo.json) suma 200.471.116 puntos en 20 hojas LAZ de 1 km². Cubre los cuatro circuitos y los ejes de los nueve telesillas. La [ortofoto y las coberturas](datos/origen_coberturas.json) ayudan a reconocer arbolado, agua y roca. El horizonte combina [16 recortes de MDT05](datos/origen_sierra.json) y Copernicus GLO-30.
 
 En **Explorar** se carga localmente el detalle de 50 cm. En **Montaña libre** la capa de nieve preparada tiene paso de 1 m en 960 teselas. En los bordes se mezcla gradualmente con la malla base de 4 m. La edición autónoma ligera usa una base general de 16 m con recortes locales más finos. La escala vertical se mantiene. El relieve, el espesor de la nieve y el ancho esquiable requieren comprobaciones independientes.
 
@@ -41,15 +43,15 @@ El requisito de abrir un enlace llevó a elegir **Three.js y WebGL 2** con una a
 En Chrome con una RTX 4060 Laptop GPU, las pruebas de la versión anterior dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
 
 - **Medido o derivado del vuelo.** Se han estimado 89.064 copas con LiDAR y otras 42.844 con el modelo complementario. Hay 55 contornos de edificios, 36 con alturas derivadas. Se conservan 79 observaciones de apoyos y 676 muestras de cable en 72 vanos de ocho telesillas. [Datos del ajuste](datos/estructuras.json).
-- **Interpretado para el juego.** Los 64 carteles, 242 balizas y 22 equipos de nieve usan posiciones propuestas. Las anchuras parten de un valor de diseño que se estrecha junto a determinadas copas. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).
+- **Interpretado para el juego.** Los 38 carteles, 3.132 balizas y 127 equipos de nieve usan posiciones propuestas. Hay 138 ejes con [márgenes variables](PISTAS.md) en función de las áreas cartografiadas, el arbolado y los taludes identificados. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).
 
 ## 4 · Cuánto mide la ruta al valle
 
 Aramón presenta su recorrido de [9 km y 1.130 m de desnivel](https://www.aramon.com/cerler/pistas-especiales.html) entre las cotas 2.630 y 1.500. En la copia local se reconocen la salida alta, el paso por Colladeta, el Camino del Sarrau, Cota 2000, Robellons y el acceso a Les Pllanes.
 
-El [recorrido reconstruido](fuentes/valle.js) une 15 ejes de OpenStreetMap con 290 vértices. Mide **7.433 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Incluye los dos ramales de Colladeta [1255309881](https://www.openstreetmap.org/way/1255309881) y [488043631](https://www.openstreetmap.org/way/488043631). Quedan por cotejar los extremos exactos y el criterio de medición del recorrido promocionado.
+El [recorrido reconstruido](fuentes/valle.js) une 15 ejes de OpenStreetMap con 290 vértices. Mide **7.432 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Incluye los dos ramales de Colladeta [1255309881](https://www.openstreetmap.org/way/1255309881) y [488043631](https://www.openstreetmap.org/way/488043631). Quedan por cotejar los extremos exactos y el criterio de medición del recorrido promocionado.
 
-El [piloto de prueba](pruebas/valle.mjs) completó los cinco pasos en cada nieve con tráfico y colisiones, sin rescates. La distancia realmente esquiada estuvo entre 7,25 y 7,29 km, al recortar curvas dentro del margen admitido para cada paso. Es una prueba de continuidad en el juego. Para verificar fidelidad hace falta una traza independiente de la misma bajada.
+El [piloto de prueba](pruebas/valle.mjs) completó los cinco pasos en cada nieve con tráfico y colisiones, sin rescates. La distancia realmente esquiada estuvo entre 7,26 y 7,28 km, al recortar curvas dentro del margen admitido para cada paso. Es una prueba de continuidad en el juego. Para verificar fidelidad hace falta una traza independiente de la misma bajada.
 
 ## 5 · Qué cubre cada sector
 

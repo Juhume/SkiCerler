@@ -95,7 +95,8 @@ export class Mountain {
       '<optgroup label="Estaciones y remontes">'+options+'</optgroup>'+pistes+
       '<option hidden value="pin">Punto del mapa</option></select>' +
       '<div id="atlasInfo" aria-live="polite"></div></div>' +
-      '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button></div>' +
+      '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button>' +
+      '<button type="button" id="slopeToggle" data-action="mountainSlope" aria-controls="atlas" hidden></button></div>' +
       '<div class="atlasPass"><div>Remontes usados <b>' +
       this.stamps.size +
       ' / ' +
@@ -110,7 +111,7 @@ export class Mountain {
       '</div></section></div>'
     );
   }
-  show(trail) {
+  show(trail, query) {
     const a = this.app;
     if (a.day.ride || (!this.active && !a.modeBarAvailable && !['modes','season'].includes(a.dialog.opened))) return;
     if (!this.active) {
@@ -131,6 +132,7 @@ export class Mountain {
       a.audio.update(null);
     }
     if (trail) this.point=this.fromTrail(trail);
+    else if (query) this.point = this.fromProfile(query) ?? this.point;
     a.hidePop();
     a.dialog.showChild('mountain');
     const select = $('#openStop');
@@ -170,9 +172,21 @@ export class Mountain {
     if (a.dialog.opened === 'mountain' && document.hasFocus() && document.activeElement === document.body)
       $('#openGo').focus({ preventScroll: true });
   }
-  fromTrail(trail) {
+  // El informe comparte una distancia en planta, nunca coordenadas de
+  // aparición ni cotas. La salida se confirma en el mapa igual que las demás.
+  fromProfile(query) {
+    const params = new URLSearchParams(query);
+    const trail = this.byKey.get(params.get('pista'));
+    const start = params.get('desde');
+    const span = Number(params.get('tramo'));
+    if (!trail || !/^\d{1,5}(\.\d{1,3})?$/.test(start) || ![10, 50].includes(span)) return;
+    if (Number(start) + span > trail.length + 0.001) return;
+    return this.fromTrail(trail, true, { where: Math.min(Number(start), trail.length - span), span });
+  }
+  fromTrail(trail, slope = false, segment) {
     this.overview=false;
-    return {...salida(trail), trail, name:trail.name };
+    const from = slope ? Math.max(0, (segment ?? trail.profile).where - 25) : 0;
+    return { ...salida(trail, from), trail, name: trail.name, from, segment };
   }
   select(id) {
     if (id === 'here' && this.active) this.selectCurrent();
@@ -216,10 +230,24 @@ export class Mountain {
       p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length + ' km'
     );
     let hint = 'Toca una línea para elegir pista o un punto libre para salir desde allí.';
+    const shortcut = $('#slopeToggle');
+    shortcut.hidden = !p.segment && !(p.trail?.profile.where > 35);
     if(p.trail) {
       const {distancia,desnivel}=medidas(p.trail);
       const note=precision(p.trail);
-      hint=distance(distancia)+' · '+Math.round(desnivel)+' m de desnivel'+(note?' · '+note:'');
+      const { peak, where } = p.trail.profile;
+      const angle = peak.toFixed(1).replace('.', ',') + '°';
+      hint = (p.from ? 'Salida 25 m antes del tramo' : distance(distancia)+' · '+Math.round(desnivel)+' m de desnivel')+
+        (note?' · '+note:'')+' · Máx. '+angle+' en 50 m';
+      put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Probar el tramo más inclinado');
+      shortcut.title = 'El tramo de 50 m empieza a ' + Math.round(where) + ' m del inicio, medidos en planta.';
+      if (p.segment) {
+        const m = Math.round(p.segment.where);
+        hint = 'Tramo ' + m + '–' + (m + p.segment.span) + ' m · ' +
+          (p.from ? 'Salida 25 m antes' : 'Salida al inicio') + (note ? ' · ' + note : '');
+        put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Ver la pista completa');
+        shortcut.removeAttribute('title');
+      }
     }
     put(
       $('#atlasHint span'),
@@ -243,6 +271,8 @@ export class Mountain {
             ? 'Seguir esquiando'
             : p.valley
               ? 'Bajar al valle'
+              : p.from || p.segment
+                ? 'Esquiar el tramo'
               : this.active
                 ? 'Salir desde aquí'
                 : 'Esquiar aquí'
@@ -519,6 +549,13 @@ export class Mountain {
     if (name==='mountainZoom') {
       this.overview=!this.overview;
       return this.refresh();
+    }
+    if (name === 'mountainSlope' && (this.point.segment || this.point.trail?.profile.where > 35)) {
+      this.point = this.fromTrail(this.point.trail, !this.point.from && !this.point.segment);
+      this.refresh();
+      if ($('#slopeToggle').hidden) $('#openStop').focus({ preventScroll: true });
+      if (!this.active) this.app.preloadStart();
+      return;
     }
     if (name === 'mountainValley') {
       this.point = { ...this.point, valley: !this.point.valley };

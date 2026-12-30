@@ -23,7 +23,13 @@ function testInput(course, s, pos) {
     -1,
     1
   );
-  const brake = clamp((Math.abs(arc) * v - 5.8) * 0.16 + (v - 16.5) * 0.24, 0, 0.94);
+  // En las horquillas, preparar la entrada antes del ápice. Al abrir la
+  // trazada sobre nieve dura queda menos margen entre el borde y el bosque.
+  const bend = Math.abs(wrap(course.at(pos.d + 26).yaw - pos.yaw));
+  const brake = clamp(Math.max(
+    (Math.abs(arc) * v - 5.8) * 0.16 + (v - 16.5) * 0.24,
+    smooth((bend - 1.15) / 0.7) * (v - 7.5) * 0.33
+  ), 0, 0.94);
   return { steer, brake, tuck: v < 4 ? 1 : 0 };
 }
 
@@ -58,7 +64,9 @@ export function checkValley({ data, snow, stops, start, traffic, space, full }) 
   assert.deepEqual(line[cut], [-1395.24,985.05]);
   assert.ok(line.slice(cut,cut+24).some(([x,z])=>x===-1399.5 && z===959.08));
   const distance = snowDistance(line, snow);
-  assert.ok(distance > 7432 && distance < 7435, String(distance));
+  // El paso por el firme del Camino del Sarrau conserva los nodos de
+  // conexión y acorta 1,66 m el recorrido frente al que pisaba el talud.
+  assert.equal(Math.round(distance * 10), 74318);
   assert.equal(Math.round(route.meters / 100), Math.round(distance / 100));
   const trial = new ValleyRun(route);
   const probe = { ...route.stops[4], event: () => assert.fail('Fuera de orden') };

@@ -11,11 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import rasterio as rio
 from comun import (
-    COP,
     CORE,
-    CREDIT,
     DATA,
-    OSM,
     OUT,
     ROOT,
     SHA_COP,
@@ -25,7 +22,7 @@ from comun import (
     E,
     N,
     dumps,
-    read_lines,
+    guardar_referencias,
 )
 from cordillera import blend
 from rasterio.transform import from_origin
@@ -204,10 +201,7 @@ def main(with_tiles):
     mini[0]["bases"] = bases()
     (DATA / "niveles.json").write_text(dumps(full))
     (DATA / "ligero.json").write_text(dumps(mini))
-    paths = read_lines()
-    (DATA / "referencias.json").write_text(
-        dumps({"paths": paths, "credit": CREDIT, "cop": COP, "osm": OSM})
-    )
+    guardar_referencias()
     np.save(DATA / "aux_2m.npy", a[::4, ::4])
     print(
         "Pirámide completa",
