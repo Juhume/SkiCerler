@@ -230,6 +230,18 @@ Antes, los pasajeros se deslizaban 25 m con una pose fija y desaparecían. En Co
 | Formación | Salen codo con codo y se abren hasta tener cada uno su carril, con un arranque y una velocidad algo distintos. | Mantener la fila de la silla durante toda la bajada. |
 | Contacto | Quien baja rodea al jugador. Si aun así se le echa encima, es un choque, igual que con las colas y con quien charla en la terraza. En contrarreloj no hay choques con personas y la pista queda vacía. | Atravesar figuras sin cuerpo o derribar al jugador parado cuando la cola avanza. |
 
+## La gente de la terraza
+
+En Cota 2000 había catorce figuras quietas. Las de pie llevaban los esquís puestos y miraban a la fachada.
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Qué hacen | Siete corrillos. Una persona tiene la palabra y mueve las manos; las demás la miran, asienten, se ríen o beben. Nadie habla más de dos turnos seguidos ni con la taza en la boca. | Un balanceo igual para todos, o un repertorio de gestos al azar sin relación con quien está al lado. |
+| Reloj | Todo es función del reloj de la escena, con una semilla por persona. La pausa y la repetición muestran el mismo instante. La única excepción es la mirada a quien pasa esquiando cerca, que depende de dónde esté. | Guardar el estado de cada conversación. |
+| Equipo | Van en botas, con los esquís en los soportes que ya había, la cara descubierta, gafas de sol y gorro o casco. Nadie bebe a través del cubrecuellos. | Mantener los esquís puestos. Además de raro, eran la mayor parte del coste: 0,5 ms por postura frente a menos de 0,1. |
+| Distancia | Cerca, el esqueleto y la ropa de quien esquía. Lejos, la figura sencilla girando con el mismo gesto. En el móvil, los que están a más de nueve metros actualizan la postura por turnos. | Animar solo a los tres más próximos, como en la cola, y dejar quietos a los demás. |
+| Aparición | Se viste a una persona por imagen al acercarse. | Prepararlas todas a la vez, que en el primer paso sumaba unos 20 ms. |
+
 ## Rendimiento sin perder detalle
 
 | Decisión | Opción elegida y motivo | Otras opciones consideradas |

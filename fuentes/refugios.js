@@ -1,6 +1,7 @@
 import { Model, carbon, seeded, wood, glaze, ice, steel, SURFACE } from './mallas.js';
 import { places } from './rotulos.js';
 import { amenity } from './accesos.js';
+import { assemble, Gatherings } from './tertulia.js';
 
 const slate = 0x46525b,
   sill = 0x57392a,
@@ -545,19 +546,16 @@ export function terracePlan(w, item) {
   }
   return { u, v, y: item.top, place, yaw };
 }
-// Quien charla de pie sobre la nieve, delante de la terraza.
-export const terraceGuests = ({ place, yaw }) =>
-  [-1, 1].flatMap((side) =>
-    [
-      [4.29, 1, 0],
-      [6.032, 0.94, 0.87],
-      [10.45, 0.76, 0.17],
-    ].map(([t, h, turn]) => {
-      const [x, z] = place((t + 0.43 * side) * side, 15.423 + h * 0.46);
-      return { x, z, h, yaw: yaw + side * turn, id: Math.floor(t + 2 * side) % 8 };
-    })
-  );
-function terrace(w, item, d) {
+// Los corrillos se colocan una vez por cada versión del relieve.
+export function terraceGroups(w, item) {
+  const plan = terracePlan(w, item);
+  if (item.gathered !== item.version) {
+    item.gathered = item.version;
+    item.groups = assemble(plan, w.dem);
+  }
+  return item.groups;
+}
+function terrace(w, item, d, gatherings) {
   const plan = terracePlan(w, item);
   const { u, v, y, place, yaw } = plan;
   const g = w.batches;
@@ -573,28 +571,14 @@ function terrace(w, item, d) {
       g.use('sombrilla', parasol, 4).add(a, y, b, yaw, 1, 1, 1, 0, 1, d);
     }
   }
-  if (d < (w.cpu ? 86 : 150)) {
-    for (const [u, v, side, id] of [
-      [-7.44, 6.41, 1, 1],
-      [-6.814, 6.41, -1, 6],
-      [-10.86, 10.18, -1, 2],
-      [-10.27, 10.18, -1, 3],
-      [3.46, 10.18, 1, 5],
-      [3.17, 10.18, -1, 0],
-      [7.35, 6.41, -1, 4],
-      [6.83, 6.41, 1, 1],
-    ]) {
-      const [a, b] = place(u, v + 0.707 * side);
-      amenity(w, 'sentado', a, b, yaw + (side === 1 ? 0 : Math.PI), d, id, 0.99, y);
-    }
-  }
   for (const side of [-1, 1]) {
     for (const t of [5.1, 9.24]) {
       const [a, b] = place(t * side, 13.7);
       amenity(w, 'tabla', a, b, yaw, d, Math.floor(10 + t * side));
     }
   }
-  for (const p of terraceGuests(plan)) amenity(w, 'persona', p.x, p.z, p.yaw, d, p.id, p.h);
+  gatherings.show(terraceGroups(w, item), w.cpu ? 142 : 239);
+  for (const { members } of item.groups) w.stats.visitors += members.length;
   w.stats.terraces++;
 }
 
@@ -605,11 +589,13 @@ export class Lodges {
       r: Math.max(...h.base.map((v) => Math.hypot(...v))) + 10,
       front: places[h.id] ? facade(h) : null,
     }));
+    this.gatherings = new Gatherings();
   }
   place(w) {
     const far = w.cpu && w.near ? 595 : 2450;
     let count = 0;
     w.stats.terraces = 0;
+    this.gatherings.groups = [];
     for (const item of this.items) {
       const [x, z] = item.center;
       const d = w.distanceAtGround(x, z, 4, item.r, far);
@@ -652,7 +638,7 @@ export class Lodges {
             width,
             width * 0.161
           );
-        if (item.id === 574819600) terrace(w, item, d);
+        if (item.id === 574819600) terrace(w, item, d, this.gatherings);
       }
       if (item.id === 1526529666 && lod < 2) {
         const a = x - 0.37,
@@ -664,5 +650,10 @@ export class Lodges {
       count++;
     }
     w.stats.houses = count;
+    this.move(w);
+  }
+  // La casa no se mueve. La gente de la terraza, sí.
+  move(w) {
+    this.gatherings.move(w);
   }
 }

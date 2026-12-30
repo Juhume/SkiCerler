@@ -17,4 +17,5 @@
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
 - En recogido, manos y bastones se colocan en el marco del tronco. `pruebas/gesto.mjs` comprueba que el bastón no corta los triángulos del cuerpo: aplicar `transform` antes de medir.
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
+- La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
 - `selectCourse` espera el id numérico. Con un nombre o una cadena abre Cogulla sin avisar.

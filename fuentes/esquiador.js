@@ -455,7 +455,7 @@ export function markers(course) {
 
 // Cinemática inversa de una cadena con dos articulaciones. La rodilla se flexiona
 // hacia la espátula. El codo queda al exterior de la línea hombro-mano.
-function joint(a, b, bend, l1, l2) {
+export function joint(a, b, bend, l1, l2) {
   const line = b.clone().sub(a),
     distance = Math.max(0.001, line.length());
   line.multiplyScalar(1 / distance);
@@ -852,10 +852,10 @@ export class Athlete extends Batch {
     this.geo.setAttribute('finish', new InterleavedBufferAttribute(stream, 4, 0));
     this.geo.setAttribute('seam', new InterleavedBufferAttribute(stream, 3, 4));
   }
-  constructor(ghost = false, detail = false, studio = false) {
+  constructor(ghost = false, detail = false, studio = false, capacity = 16384) {
     // Uint16 comparte las piezas rígidas en ambas cámaras. El rasterizador
     // de terreno WebAssembly conserva sus búferes originales de 16k.
-    super(ghost ? 15400 : detail ? studio ? 156000 : 64000 : 16384, ghost);
+    super(ghost ? 15400 : detail ? studio ? 156000 : 64000 : capacity, ghost);
     this.outfit = new Equipment(!ghost && detail, studio);
     this.eye = vec(0, 0.2, 1);
     this.joints = Array.from({ length: 17 }, () => vec());

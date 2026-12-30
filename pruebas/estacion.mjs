@@ -56,9 +56,12 @@ function check(model) {
   meshes++;
 }
 for (let id = 0; id < 8; id++) {
-  for (const pose of ['cola', 'mesa', 'pista', 'silla']) check(guest(pose, id));
+  for (const pose of ['cola', 'pista', 'silla']) check(guest(pose, id));
   for (const seated of [true, false])
-    for (const detail of [true, false]) check(visitor(id, detail, seated));
+    for (const detail of [true, false]) {
+      check(visitor(id, detail, seated));
+      if (!seated) check(visitor(id, detail, false, false, false, true));
+    }
   for (const level of [0, 1, 2, 3]) check(pine(level, level < 2 ? id % 4 : id));
 }
 for (const level of [0, 1, 2]) {

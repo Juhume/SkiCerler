@@ -12,7 +12,7 @@ import { Arrivals, NEARBY } from '../fuentes/llegadas.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { TrailNetwork } from '../fuentes/red.js';
-import { Lodges, terraceGuests, terracePlan } from '../fuentes/refugios.js';
+import { Lodges, terraceGroups } from '../fuentes/refugios.js';
 import { SkiLifts } from '../fuentes/remontes.js';
 
 const data = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
@@ -185,7 +185,7 @@ for (const course of courses) {
   assert.ok(arrivals.touch(run));
   assert.ok(!arrivals.touch({ ...run, speed: 0.5 }));
   const item = resort.lodges.items.find((h) => h.front);
-  const [guest] = terraceGuests(terracePlan(resort, item));
+  const guest = terraceGroups(resort, item).at(-1).members[0];
   assert.ok(arrivals.touch({ ...run, x: guest.x, z: guest.z }));
   assert.ok(!arrivals.touch({ ...run, x: guest.x + 3, z: guest.z + 3 }));
 }

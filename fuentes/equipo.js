@@ -9,6 +9,7 @@ import { montarPeto } from './peto.js';
 import { letter } from './tablas.js';
 import { emblema, modelo, pantalla } from './coleccion.js';
 import { montarGafas, tinteGafas } from './gafas.js';
+import { restingHead } from './semblantes.js';
 import { clamp, mix, smooth } from './dem.js';
 
 function insignia(a, style, point, color) {
@@ -2571,34 +2572,21 @@ function tailoredHelmet(style, glasses) {
   return a.done();
 }
 
-function helmet(style, glasses, original) {
-  if (style?.design) return tailoredHelmet(style, glasses);
-  const a = new Garment(
-    style
-      ? (c, x, y, z) =>
-          c === ivory
-            ? style.helmet
-            : c === 0xe6eced
-              ? shade(style.helmet, 0.84)
-              : c === ember || c === vivid
-                ? style.trim
-                : c === ink && Math.abs(y) < 0.018 && z > 0
-                  ? style.shoulder
-                  : c
-      : null
-  );
-  // Pasamontañas y orejeras bajo la calota.
-  if (!original?.display) a.rings(
-    [
-      [-0.148, 0.067, 0.077, ink, -0.02],
-      [-0.103, 0.087, 0.108, navy, -0.019],
-      [-0.073, 0.099, 0.12, ink, -0.023],
-      [-0.061, 0.102, 0.127, carbon, -0.021],
-      [-0.035, 0.112, 0.127, deep, -0.012],
-      [0.051, 0.109, 0.114, ink],
-    ],
-    20
-  );
+// Tonos del casco de cada percha y calota sin máscara.
+const helmetPaint = (style) =>
+  style
+    ? (c, x, y, z) =>
+        c === ivory
+          ? style.helmet
+          : c === 0xe6eced
+            ? shade(style.helmet, 0.84)
+            : c === ember || c === vivid
+              ? style.trim
+              : c === ink && Math.abs(y) < 0.018 && z > 0
+                ? style.shoulder
+                : c
+    : null;
+function crown(a) {
   for (const side of [-1, 1]) {
     a.rings(
       [
@@ -2632,6 +2620,23 @@ function helmet(style, glasses, original) {
       if (x * x < 0.18 && z > 0.25 && i > 4 && i < 8) return 0xe6eced;
     }
   );
+}
+function helmet(style, glasses, original) {
+  if (style?.design) return tailoredHelmet(style, glasses);
+  const a = new Garment(helmetPaint(style));
+  // Pasamontañas bajo las orejeras y la calota.
+  if (!original?.display) a.rings(
+    [
+      [-0.148, 0.067, 0.077, ink, -0.02],
+      [-0.103, 0.087, 0.108, navy, -0.019],
+      [-0.073, 0.099, 0.12, ink, -0.023],
+      [-0.061, 0.102, 0.127, carbon, -0.021],
+      [-0.035, 0.112, 0.127, deep, -0.012],
+      [0.051, 0.109, 0.114, ink],
+    ],
+    20
+  );
+  crown(a);
   if (glasses) montarGafas(a,original,glasses);
   else {
   // Cinta elástica detrás del casco, con ribetes y cierre.
@@ -4881,7 +4886,8 @@ function poleStrap(a, style) {
 }
 
 let kit, binding;
-const sets = new Map();
+const sets = new Map(),
+  heads = new Map();
 // Una percha por diseño y prenda. Nunca se almacenan las combinaciones
 // completas de siete piezas, que crecen exponencialmente.
 const perchas = new Map();
@@ -5035,6 +5041,7 @@ export class Equipment {
     const style = clothes(id);
     let set = sets.get(style);
     if (!set) {
+      let shoe;
       set = {
         ...kit,
         shell: shell(style, false),
@@ -5044,6 +5051,10 @@ export class Equipment {
         arm: sleeve(false, style),
         helmet: helmet(style),
         boot: boot(style),
+        // Para andar, sin la puntera ni la talonera. Se cose al hacer falta.
+        get shoe() {
+          return (shoe ??= boot(style, false));
+        },
       };
       sets.set(style, set);
     }
@@ -5064,11 +5075,22 @@ export class Equipment {
     mesh.apply(b, hip, ...basis(spine, side), 1, 1 / Math.hypot(1, bow), { pivot, x: 0, z: -round });
   }
   head(b, head, s, flex) {
-    if (b.localViewer) b.eye.copy(b.localViewer).sub(head).normalize();
-    b.profile = skyline(b, head);
     const turn = (s.gaze ?? 0.15 * s.skiAngle + 0.075 * s.bank) + (b.gesture?.turn ?? 0);
     const gaze = V(0.067 * s.bank, 1, 0.154 * flex - 0.13 + (b.gesture?.nod ?? 0)).normalize();
-    this.kit.helmet.apply(b, head, ...basis(gaze, V(Math.cos(turn), -0.086 * s.bank, Math.sin(turn))));
+    this.face(b, head, gaze, V(Math.cos(turn), -0.086 * s.bank, Math.sin(turn)));
+  }
+  face(b, head, up, right, part = this.kit.helmet) {
+    if (b.localViewer) b.eye.copy(b.localViewer).sub(head).normalize();
+    b.profile = skyline(b, head);
+    part.apply(b, head, ...basis(up, right));
+  }
+  // Una cara por persona. Se modela la primera vez que descansa cerca.
+  rested(n, id) {
+    if (!heads.has(n)) {
+      const style = clothes(id);
+      heads.set(n, restingHead(new Garment(helmetPaint(style)), n, style, crown));
+    }
+    return heads.get(n);
   }
   trousers(b, side, ankle, knee, upper, pelvis) {
     const scale = this.rackLegs ? 1 : ankle.distanceTo(knee) / .447;
@@ -5091,6 +5113,23 @@ export class Equipment {
     this.kit.cuff.apply(b, hand, ...wrist, side);
     if (tip) this.kit.pole.apply(b, hand, ...pole, side);
     this.kit.glove.apply(b, hand, ...pole, side);
+  }
+  // El puño cerrado en torno a un eje cualquiera, con el dorso hacia fuera.
+  // Devuelve hacia dónde queda la palma, por si sujeta algo.
+  grasp(b, side, elbow, hand, up) {
+    const arm = axis(hand, elbow);
+    this.kit.arm.apply(b, hand, ...arm, side);
+    this.kit.cuff.apply(b, hand, ...arm, side);
+    const fist = basis(up, V().crossVectors(up, arm[1]));
+    this.kit.glove.apply(b, hand, ...fist, side);
+    return fist[0].clone().multiplyScalar(-side);
+  }
+  // Un pie en el suelo, con la suela de la bota a ras.
+  walk(b, side, foot, toes) {
+    const right = V(Math.cos(toes), 0, Math.sin(toes)),
+      back = V(-Math.sin(toes), 0, Math.cos(toes));
+    this.kit.shoe.apply(b, foot.clone().add(V(0, -0.032, 0)), right, V(0, 1, 0), back, side);
+    return foot.clone().add(V(0, 0.138, 0)).addScaledVector(back, 0.02);
   }
   carry(b, side, hand, lean) {
     // Los dos bastones pasan bajo el antebrazo por el lado exterior de

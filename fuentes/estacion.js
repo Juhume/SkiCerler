@@ -160,6 +160,7 @@ export class Resort {
   move() {
     this.batches.clear(true);
     this.lifts.move(this);
+    this.lodges.move(this);
     this.skiers.move(this);
     this.finish(true);
   }

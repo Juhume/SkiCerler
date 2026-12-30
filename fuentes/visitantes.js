@@ -23,12 +23,11 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   const waiting = b.gesture;
   const breath = live ? Math.sin(clock * 1.69 + 2.9 * id) : 0;
   const glance = live ? chairGlance(clock, id, settled, bar) : 0;
-  const seated = role === 'silla' || role === 'mesa',
-    wedge = role === 'pista',
+  const wedge = role === 'pista',
     chair = role === 'silla';
   // Al tomar o dejar la silla la bota es el punto de apoyo. La cadera
   // desciende y retrocede mientras la rodilla avanza sobre la puntera.
-  const sit = chair ? settled : Number(seated);
+  const sit = chair ? settled : 0;
   const flex = 4 * sit * (1 - sit);
   const shift = Math.sin(id * 2.7) + 0.095 * breath,
     twist = shift * mix(0.14, 0.25, sit) + 0.19 * glance + (waiting?.twist ?? 0);
@@ -63,23 +62,13 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       knee.z += waiting.rise * 0.63;
     }
     const foot = v(
-      sign * (chair ? mix(0.137, 0.12, sit) : seated ? 0.12 : 0.165),
+      sign * (chair ? mix(0.137, 0.12, sit) : 0.165),
       chair ? mix(0.021, 0.005, sit) : 0.021,
-      delta - (chair ? mix(0.011, 0.569 + rest, sit) : seated ? 0.47 : 0.011)
+      delta - (chair ? mix(0.011, 0.569 + rest, sit) : 0.011)
     );
     const angle = wedge ? -sign * 0.098 : rest * 0.95;
     let ankle;
-    if (role === 'mesa') {
-      b.limb(
-        foot.clone().add(v(0, 0.103, -0.168)),
-        foot.clone().add(v(0, 0.103, 0.08)),
-        0.085,
-        0.087,
-        0x202c3b
-      );
-      ankle = foot.clone().add(v(0, 0.184, 0));
-      b.limb(foot.clone().add(v(0, 0.07, 0)), ankle.clone().add(v(0, 0.114, 0)), 0.092, 0.078, 0x293d54);
-    } else if(kit){
+    if(kit){
       const {ankle:footJoint,transform}=ski(b,foot,0,angle,0,0,0,sign,true,false);
       ankle=b.outfit.boot(b,sign,transform,footJoint,knee);
     } else {
@@ -92,14 +81,14 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
     const carry = chair && sign === (id % 2 ? 1 : -1);
     const hold = chair && live && !carry && id % 4 !== 3 ? 1 - smooth((bar - 0.021) / 0.278) : 0;
     const elbow = v(
-      sign * (seated ? 0.205 + 0.012 * shift : 0.274),
+      sign * (chair ? 0.205 + 0.012 * shift : 0.274),
       root.y - 0.278,
-      root.z + (seated ? -0.068 : 0.083)
+      root.z + (chair ? -0.068 : 0.083)
     );
     const hand = v(
-      sign * (seated ? 0.132 + 0.016 * shift : 0.302),
-      hip.y + (seated ? 0.158 : 0.118) + sign * shift * 0.027,
-      seated ? -0.363 + 0.03 * sign * shift : -0.248
+      sign * (chair ? 0.132 + 0.016 * shift : 0.302),
+      hip.y + (chair ? 0.158 : 0.118) + sign * shift * 0.027,
+      chair ? -0.363 + 0.03 * sign * shift : -0.248
     );
     if (carry) {
       hand.x = sign * 0.219;
@@ -118,7 +107,7 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       elbow.y += hold * (0.043 + 0.123 * bar);
       elbow.z -= hold * 0.052;
     }
-    const tip = seated
+    const tip = chair
       ? null
       : hand
           .clone()

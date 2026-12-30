@@ -8,7 +8,7 @@ const yellow = 0xf5c12b,
   red = 0xc3332c,
   navy = 0x143550;
 
-export function visitor(id, detail = true, seated = false, wedge = false, pack = false) {
+export function visitor(id, detail = true, seated = false, wedge = false, pack = false, afoot = false) {
   const m = new Model(),
     { coat, pants, helmet, shoulder, ski } = clothes(id);
   const face = ((id % 3) - 1) * 0.063;
@@ -24,8 +24,8 @@ export function visitor(id, detail = true, seated = false, wedge = false, pack =
       post([x * 0.86, 0.547, -0.417], [x * 0.69, 0.583, 0.069], 0.109, 0.122, pants);
     } else {
       const boot = m.v.length;
-      m.box(x, 0.027, z - 0.071, 0.098, 0.044, 1.53, side > 0 ? carbon : iron);
-      if (detail) {
+      if (!afoot) m.box(x, 0.027, z - 0.071, 0.098, 0.044, 1.53, side > 0 ? carbon : iron);
+      if (detail && !afoot) {
         m.box(x, 0.056, z - 0.573, 0.088, 0.015, 0.431, ski);
         post([x, 0.061, z - 0.829], [x, 0.112, z - 0.953], 0.05, 0.037, carbon);
         for (const k of [-0.22, 0.155]) m.box(x, 0.088, z + k, 0.133, 0.079, 0.094, steel);
@@ -52,7 +52,7 @@ export function visitor(id, detail = true, seated = false, wedge = false, pack =
     post([a, 1.359, -0.03], [a * 1.41, 1.105, 0.019], 0.091, 0.081, shoulder);
     post([a * 1.41, 1.105, 0.019], [hand, 1.066, -0.226], 0.082, 0.071, coat);
     m.box(hand, 1.061, -0.249, 0.108, 0.124, 0.129, carbon);
-    if (detail && !seated) {
+    if (detail && !seated && !afoot) {
       post([hand, 1.159, -0.254], [hand * 1.25, 0, 0.197], 0.012, 0.011, steel);
       post([hand, 1.155, -0.257], [hand, 1.005, -0.223], 0.029, 0.025, carbon);
       post([hand * 1.23, 0.078, 0.167], [hand * 1.23, 0.059, 0.17], 0.064, 0.061, carbon);
@@ -421,21 +421,20 @@ export function clearOfBuildings(houses, x, z, radius) {
 }
 
 export function amenity(w, kind, x, z, yaw, d, id = 0, h = 1, platform) {
-  const visitorHere = kind === 'persona' || kind === 'sentado';
+  const visitorHere = kind === 'persona';
   const close = visitorHere && inReach(w, x, z);
   const detail = !w.cpu || d < 33;
-  const role = kind === 'sentado' ? 'mesa' : 'cola';
-  const key = close ? 'ropa' + role + id : visitorHere ? kind + id + detail : kind + id;
+  const key = close ? 'ropa' + id : visitorHere ? kind + id + detail : kind + id;
   const make = close
-    ? () => guest(role, id)
+    ? () => guest('cola', id)
     : visitorHere
-      ? () => accessGuest(w, id, detail, kind === 'sentado')
+      ? () => accessGuest(w, id, detail)
       : kind === 'mesa'
         ? bench
         : () => skiStand(id);
   const y = platform ?? w.dem.get(x, z);
   const pitch =
-    kind === 'persona'
+    visitorHere
       ? (w.dem.get(x + Math.sin(yaw) * 0.74, z - Math.cos(yaw) * 0.74) -
           w.dem.get(x - Math.sin(yaw) * 0.74, z + Math.cos(yaw) * 0.74)) /
         1.48

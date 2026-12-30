@@ -16,7 +16,7 @@ import {
   place,
 } from './embarque.js';
 import { carving, schedule, travelled } from './grupo.js';
-import { terraceGuests, terracePlan } from './refugios.js';
+import { terraceGroups } from './refugios.js';
 import { jackets } from './vestuario.js';
 
 // Metros de rampa en los que manda el andén. Después empieza el camino.
@@ -614,7 +614,8 @@ export class Arrivals {
     }
     for (const item of lodges.items) {
       if (!item.front || (run.x - item.front.x) ** 2 + (run.z - item.front.z) ** 2 > 1600) continue;
-      if (terraceGuests(terracePlan(this.resort, item)).some(hit)) return true;
+      for (const { members } of terraceGroups(this.resort, item))
+        if (members.some((p) => !p.seated && hit(p))) return true;
     }
     return false;
   }
