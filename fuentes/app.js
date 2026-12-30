@@ -278,6 +278,8 @@ class App {
     $('#snowName').textContent = this.freeSki
       ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
       : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
+    // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
+    $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
     const b = $('#homeBest');
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
     b.hidden=false;
@@ -789,6 +791,13 @@ class App {
       this.selectCourse(CIRCUITS[(current + delta + CIRCUITS.length) % CIRCUITS.length].id);
       if (focused) button.focus({ preventScroll: true });
       return;
+    }
+    if (name === 'firstRun' && this.view === 'home') {
+      this.mode = 'guia';
+      this.surface = 'pista';
+      this.freeSki = false;
+      this.selectCourse(CIRCUITS[0].id);
+      return this.play(false);
     }
     if (name === 'homeProfile' && this.view === 'home') {
       const button = $('#profileBtn');

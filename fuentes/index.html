@@ -92,7 +92,10 @@
         <button data-action="play" class="primary" id="playBtn" aria-label="Esquiar" aria-keyshortcuts="Enter" aria-describedby="courseTitle modeName snowName"><span>Esquiar</span><kbd aria-hidden="true">Intro</kbd>{{ArrowRight}}</button>
         <button data-action="settings" id="tune" title="Configurar bajada · L para alternar entre contrarreloj y esquí libre" aria-label="Configurar bajada" aria-describedby="modeName snowName" aria-haspopup="dialog">{{Settings2}}<span><span id="modeName">Con guía</span><small id="snowName">Nieve pisada</small></span>{{ChevronDown}}</button>
       </div>
-      <button id="homeBest" class="smallLink" data-action="records" hidden>{{Trophy}}<span></span>{{ChevronRight}}</button>
+      <div id="homeLinks">
+        <button id="firstRun" class="smallLink" data-action="firstRun" hidden><i></i><span>¿Primera vez? Empieza en la pista verde</span>{{ChevronRight}}</button>
+        <button id="homeBest" class="smallLink" data-action="records" hidden>{{Trophy}}<span></span>{{ChevronRight}}</button>
+      </div>
     </div>
     <span id="courseSkill">Cambios de canto</span>
   </section>

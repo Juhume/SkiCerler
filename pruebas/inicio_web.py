@@ -156,7 +156,7 @@ def mountain_incidents(page):
     page.evaluate("resumeRequest()")
     page.wait_for_function("cerler.mountain.failed")
     assert page.evaluate("attempts===1 && !cerler.run && !cerler.mountain.course")
-    assert "Reintentar" in page.locator("#openGo").inner_text()
+    assert "Reintentar" in page.locator("#openGo").text_content()
     page.locator("#openGo").click()
     page.wait_for_function("!!cerler.mountain.course")
     assert page.evaluate(
