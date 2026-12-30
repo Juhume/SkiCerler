@@ -1207,7 +1207,7 @@ class App {
     this.sports.render(pose, ghost, this.chase, dt);
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
-    this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 200, 0, 1) + ')';
+    this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / 140, 0, 1) + ')';
     if (this.mountain.active) {
       this.mountain.hud();
       this.challenge.update(s, !this.mountain.lifts.hidden);

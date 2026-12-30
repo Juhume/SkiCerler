@@ -662,3 +662,7 @@
     top: calc(var(--top) + 131px);
   }
 }
+/* El número de la siguiente puerta sobra junto a la pausa y la meta. */
+#stage:has(#modal:not([hidden])) #gateSign {
+  visibility: hidden;
+}
