@@ -21,6 +21,8 @@ def filas(archivo):
 
 
 def grados(s):
+    if s == "< 0,01°":
+        return 0.0
     return float(s.rstrip("°").replace("−", "-").replace(",", "."))
 
 
@@ -142,6 +144,7 @@ with sync_playwright() as pw:
             assert "sin suficientes" in page.locator("#pie").inner_text()
             page.locator("#pista").select_option("tempestades")
             page.locator("#mover").fill("155")
+            assert page.locator("#dif").inner_text() == "< 0,01°"
             assert "desde=155&tramo=10#montana" in page.locator("#esquiar").get_attribute("href")
             if page.locator("#cambio").is_visible():
                 assert "Esquís antes 15,76°" in page.locator("#pie").inner_text()
