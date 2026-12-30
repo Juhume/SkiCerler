@@ -545,8 +545,21 @@ export function terracePlan(w, item) {
   }
   return { u, v, y: item.top, place, yaw };
 }
+// Quien charla de pie sobre la nieve, delante de la terraza.
+export const terraceGuests = ({ place, yaw }) =>
+  [-1, 1].flatMap((side) =>
+    [
+      [4.29, 1, 0],
+      [6.032, 0.94, 0.87],
+      [10.45, 0.76, 0.17],
+    ].map(([t, h, turn]) => {
+      const [x, z] = place((t + 0.43 * side) * side, 15.423 + h * 0.46);
+      return { x, z, h, yaw: yaw + side * turn, id: Math.floor(t + 2 * side) % 8 };
+    })
+  );
 function terrace(w, item, d) {
-  const { u, v, y, place, yaw } = terracePlan(w, item);
+  const plan = terracePlan(w, item);
+  const { u, v, y, place, yaw } = plan;
   const g = w.batches;
   g.use('terraza', terraceModel, 1).add(u, y, v, yaw, 1, 1, 1, 0, 1, d);
   if (d > (w.cpu ? 142 : 239)) return;
@@ -580,15 +593,8 @@ function terrace(w, item, d) {
       const [a, b] = place(t * side, 13.7);
       amenity(w, 'tabla', a, b, yaw, d, Math.floor(10 + t * side));
     }
-    for (const [t, h, turn] of [
-      [4.29, 1, 0],
-      [6.032, 0.94, 0.87],
-      [10.45, 0.76, 0.17],
-    ]) {
-      const [a, b] = place((t + 0.43 * side) * side, 15.423 + h * 0.46);
-      amenity(w, 'persona', a, b, yaw + side * turn, d, Math.floor(t + 2 * side) % 8, h);
-    }
   }
+  for (const p of terraceGuests(plan)) amenity(w, 'persona', p.x, p.z, p.yaw, d, p.id, p.h);
   w.stats.terraces++;
 }
 

@@ -9,7 +9,8 @@ La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La e
 - **Carga.** Cerler se levanta en papel, lámina a lámina, mientras se prepara el juego. Después la cámara vuela hasta tu pista. Un clic o **Intro** saltan el vuelo.
 - **Luz.** La nieve al sol, el hielo y el cielo ya no se funden en el mismo blanco. El sol deslumbra al asomar por una cresta.
 - **Nieve del giro.** El canto levanta una cortina con crestas, grano suelto y base en sombra. Detrás queda un velo que se lleva el aire.
-- **Postura.** Piernas flexionadas, espalda curvada y brazos abiertos por delante. En recogido los bastones van bajo los brazos.
+- **Postura.** Cadera baja, espalda curvada y brazos abiertos por delante. En recogido la espalda queda tendida, las manos se juntan bajo la barbilla y los bastones van bajo las axilas sin atravesar el cuerpo.
+- **Los demás.** Quien baja del telesilla se marcha esquiando por otra pista, y tu salida queda libre. Te rodean si estás parado, y ni ellos ni las colas se pueden atravesar. En Montaña libre nadie aparece ni se esfuma a tu lado.
 - **Pista.** El cordón de la pisadora se distingue desde más lejos.
 - **Cubierto.** Con este cielo nieva.
 - **Cámara.** El campo se abre a gran velocidad y la recepción de un salto se nota. La vista estable queda igual.

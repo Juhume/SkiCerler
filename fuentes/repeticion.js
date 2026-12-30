@@ -102,6 +102,7 @@ export class Replay {
     this.panel.hidden = true;
     a.stage.classList.remove('reviewing');
     a.sports.reset();
+    a.resort.skiers.arrivals.follow(a.run);
     a.resetCamera = true;
     a.dialog.show('finish');
     if (this.index !== undefined && $('practiceGate')) {
@@ -378,6 +379,8 @@ export class Replay {
     const state = this.state;
     state.company = s.company ? this.take.cast : null;
     state.seconds = this.time;
+    // Los del telesilla se apartan de quien baja en la repetición.
+    a.resort.skiers.arrivals.follow(s);
     state.cut = cut || (this.view === 4 && this.director.cut);
     const external = this.view === 4 ? this.director.key !== 'ojos' : this.view !== 2;
     a.sports.render(s, null, external, dt);

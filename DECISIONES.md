@@ -80,7 +80,7 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | Movimiento en los tornos | Formar la fila según el número de plazas ocupadas de las próximas sillas. La reserva de tiempo de los desembragables incluye el giro lento del asiento. La animación se repite al volver al mismo punto del viaje. | Cola inmóvil con viajeros que aparecen en la bancada, forzar todas las sillas llenas, mover un grupo con un cronómetro independiente del cable. |
 | Sentarse y levantarse | Hacer que las botas sigan la plataforma, flexionar las rodillas y llevar la cadera al asiento. Cada viajero mantiene ropa, plaza y bastones en las dos cabeceras. Al alejar la cámara se usan posturas compartidas más sencillas. | Pasar de pie a sentado en un fotograma, fundir dos figuras superpuestas, animar todos los miembros de toda la línea a cualquier distancia. |
 | Salida de Robellons | Girar al bajar de la silla para pasar por el espacio libre entre la escuela y la cafetería. Es una ruta de animación comprobada con las dos plantas de edificio. | Seguir de frente y atravesar Cota 2000, eliminar la cafetería, ocultar al viajero nada más levantarse o mover la cabecera. |
-| Relieve de los andenes | En la entrada de Gallinero, prolongar el apoyo hasta los tornos y ajustar la pendiente en el resalte que revela la malla de medio metro. En Cogulla y Gallinero, dirigir a los esquiadores hacia la pista antes de que alcancen el talud. | Usar una única rampa recta en todas las líneas, rebajar el terreno original o elevar las botas al detectar el borde del resalte. |
+| Relieve de los andenes | En la entrada de Gallinero, prolongar el apoyo hasta los tornos y ajustar la pendiente en el resalte que revela la malla de medio metro. A la bajada, los cantos naranjas acompañan los dos primeros metros y el resto de la rampa se abre a la nieve, porque cada grupo gira hacia una pista distinta. | Usar una única rampa recta en todas las líneas, rebajar el terreno original, elevar las botas al detectar el borde del resalte o cruzar esquiando por encima de los cantos. |
 
 ## Trabajo con los modelos de Blender
 
@@ -208,15 +208,27 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 
 ## Postura al esquiar
 
-Revisión hecha fotograma a fotograma sobre [una bajada de eslalon](https://commons.wikimedia.org/wiki/File:Erika_Terai_als_voorloper_bij_de_slalom_wedstrijd,_-8_feb_2013_a.webm) y el vídeo de Engelberg citado arriba.
+Revisión hecha fotograma a fotograma sobre [una bajada de eslalon](https://commons.wikimedia.org/wiki/File:Erika_Terai_als_voorloper_bij_de_slalom_wedstrijd,_-8_feb_2013_a.webm) y el vídeo de Engelberg citado arriba. El recogido se comparó además con fotos de descenso de [Andrej Šporn](https://commons.wikimedia.org/wiki/File:Andrej_%C5%A0porn_at_the_2010_Winter_Olympic_downhill.jpg), [Bode Miller](https://commons.wikimedia.org/wiki/File:Bode_Miller_at_the_2010_Winter_Olympic_downhill.jpg), [Aksel Lund Svindal](https://commons.wikimedia.org/wiki/File:2010_Winter_Olympics_Aksel_Lund_Svindal_in_downhill.jpg) y [Hans Olsson](https://commons.wikimedia.org/wiki/File:Hans_Olsson_(SWE).jpg).
 
 | Decisión | Opción elegida y motivo | Otras opciones consideradas |
 | --- | --- | --- |
-| Piernas | Rodilla cerca de 60° en marcha y algo más al cargar el canto. La pierna exterior se alarga sin llegar a estirarse. | Mantener las piernas casi rectas, que daban aspecto de ir de pie sobre una plataforma. |
+| Piernas | Rodilla flexionada unos 70° despacio y unos 80° en marcha, con la cadera baja y detrás de los pies. Es solo dibujo: la física, las marcas y los fantasmas no cambian. | Los 60° anteriores, que a distancia de juego seguían pareciendo una persona de pie. |
 | Tronco | Espalda curvada por encima de la cintura. El tronco acompaña un tercio de la inclinación de las piernas y la cadera hace el resto. | Un tronco recto o inclinado lo mismo que las piernas. |
 | Brazos | Manos abiertas y por delante, a una altura estable mientras las piernas absorben el terreno. Las puntas de los bastones quedan atrás, hacia fuera y lejos de la nieve. Cada mano corrige el equilibrio con su propio ritmo, unos milímetros. | Manos pegadas al cuerpo que subían y bajaban con la cadera, o un balanceo visible. |
-| Recogido | Pecho bajo, manos juntas y bastones casi horizontales bajo los brazos. Los codos quedan a los lados. | Codos delante de las rodillas, como en descenso. La muñeca obligaría a los bastones a cruzarse o a saltar de lado al entrar en un giro. |
+| Recogido | Muslos casi horizontales, espalda tendida, manos juntas bajo la barbilla y bastones bajo las axilas, a los lados del cuerpo. Manos y bastones se colocan respecto al tronco, así que lo siguen al inclinarse. | Orientar los bastones respecto a la nieve. Con la espalda tan baja entraban por el pecho y salían por la espalda. |
 | Pantalón | La tela cuelga entre las dos perneras por detrás. | Marcar el tiro, que lo convertía en una malla ceñida. |
+
+## Quien baja del telesilla
+
+Antes, los pasajeros se deslizaban 25 m con una pose fija y desaparecían. En Cogulla ese tramo pasaba por encima de la salida y se empezaba la pista atravesándolos.
+
+| Decisión | Opción elegida y motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Adónde van | Cada grupo sigue esquiando por una de las pistas que nacen en la cima. Se descartan las que comparten nieve con la bajada del jugador, contando también el tramo desde la rampa. Si no hay otra, se comparte. | Quitarlos de las cimas, dejarlos en grupos parados o mandarlos a todos por la misma pista. |
+| Cómo dejan la rampa | Se simulan cientos de maneras de girar hacia el eje de la pista y se queda la que no sube, no choca y no pasa por delante de una salida. Se calcula una vez, en los ratos libres de la portada. | Curvas dibujadas a mano para cada estación, como las cuatro que había, o una curva suave que cruzaba a tres metros de quien iba a salir por Marmotas. |
+| Reloj | La posición depende del reloj del cable. Pausar, repetir o cambiar de cámara no mueve a nadie. | Integrar a cada persona paso a paso, que obliga a guardar su estado en la repetición. |
+| Formación | Salen codo con codo y se abren hasta tener cada uno su carril, con un arranque y una velocidad algo distintos. | Mantener la fila de la silla durante toda la bajada. |
+| Contacto | Quien baja rodea al jugador. Si aun así se le echa encima, es un choque, igual que con las colas y con quien charla en la terraza. En contrarreloj no hay choques con personas y la pista queda vacía. | Atravesar figuras sin cuerpo o derribar al jugador parado cuando la cola avanza. |
 
 ## Rendimiento sin perder detalle
 
@@ -382,7 +394,7 @@ Revisión local posterior a la [1.5.0](VERSIONES.md#v150). [Pruebas de la experi
 | Decisión | Elección y motivo | Otras opciones consideradas |
 |---|---|---|
 | Alturas | Cargar la nieve de la estación al abrir el mapa, compartir la descarga, preparar las 960 teselas en otro hilo cuando sea posible y liberar la matriz al salir. El contacto usa nodos de un metro. | Descargar todo el MDT de 50 cm en portada, detenerse al cambiar de tramo o usar las alturas generales bajo los esquís. |
-| Tráfico | Distribuir 219 esquiadores virtuales en 25 recorridos y consultar solo las trayectorias que pueden acercarse. Mantener el ajuste para esquiar sin acompañantes. | Mover el mismo grupo junto al jugador, dibujar los 219 a la vez o vaciar los tramos entre pistas. |
+| Tráfico | Distribuir 219 esquiadores virtuales en 25 recorridos y consultar solo las trayectorias que pueden acercarse. El que llega abajo espera aparcado mientras el jugador esté cerca y el que vuelve a salir no se deja ver a menos de 170 m. Mantener el ajuste para esquiar sin acompañantes. | Mover el mismo grupo junto al jugador, dibujar los 219 a la vez, vaciar los tramos entre pistas o devolverlos a la cabecera delante de quien está saliendo. |
 | Preparar la salida | Calcular el terreno del punto elegido mientras se consulta el mapa. En escritorio, si llegan 16 cuadros regulares y hay margen, adelantar un paso de calidad antes de moverse. | Preparar siempre Cogulla, forzar la resolución nativa o alargar el tiempo de espera fijo en todas las salidas. |
 | Dibujo por CPU | Rasterizar la malla de sombra con el módulo de WebAssembly ya incluido. Mantener una implementación equivalente en JavaScript para la comprobación y el respaldo. | Seguir con una silueta esquemática, duplicar el motor gráfico o desactivar las sombras al bajar la calidad. |
 | Colores de pista | Ajustar las cinco discrepancias de clasificación al compilar y conservar los ejes y los atributos de origen. Separar coincidencias de nombre, variantes y pendientes. | Editar la copia original, asignar las pistas por proximidad sin comprobarlas o dar por equivalente cada tramo y cada pista. |

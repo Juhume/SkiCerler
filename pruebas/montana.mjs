@@ -284,7 +284,9 @@ for (let i = 0; i < visitors.count; i++) {
     assert.ok(Math.hypot(repeat.x - v.x, repeat.z - v.z) < 1e-6);
     samples++;
   }
-  assert.equal(visitors.sample((p.cycle - 1 - p.lead) / p.pace, i), null);
+  // Al llegar se espera aparcado hasta el siguiente relevo.
+  const resting = visitors.sample((p.cycle - 1 - p.lead) / p.pace, i);
+  assert.ok(!resting || resting.speed === 0);
 }
 assert.ok(samples > traffic.length / 2);
 console.log(
