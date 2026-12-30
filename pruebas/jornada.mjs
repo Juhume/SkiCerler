@@ -101,6 +101,72 @@ assert.deepEqual(
 );
 assert.equal(Math.max(...network.backToBase('cota', 'molino').map((r) => r.level)), 1);
 const snow = process.argv[2] || 'pista';
+// Las dos horquillas del Sarrau acercan el ramal de vuelta al de entrada.
+// Con Órbita se producía un choque en el metro 687. Con Arista y Duna el
+// acompañante saltaba hacia un lado al cambiar la proyección del jugador.
+function checkHairpins(course) {
+  const skis = { pista: 'duna', dura: 'arista', suelta: 'orbita' }[snow];
+  const s = new DayRun(course, 'guia', undefined, snow);
+  s.setSkis(skis);
+  const group = new DayParty(s, space);
+  const previous = [];
+  let gap = Infinity,
+    motion = 0,
+    samples = 0;
+  s.collision = () => {
+    if (!space.free(s.x, s.z, s.height)) return 'fixed';
+    if (group.nearPlayer()) return 'person';
+  };
+  while (s.d < 805 && s.clock < 180 && !s.completed) {
+    s.step();
+    assert.equal(s.recovered, 0, 'Sarrau ' + skis + ' ' + s.d + ' ' + s.obstacle);
+    if (s.d < 605) continue;
+    for (let i = 0; i < group.count; i++) {
+      const p = group.sample(s.clock, i);
+      if (!p) continue;
+      const distance = Math.hypot(s.x - p.x, s.z - p.z);
+      if (distance < 22) {
+        gap = Math.min(gap, distance);
+        const last = previous[i];
+        if (last && last.tick === s.ticks - 1) {
+          motion = Math.max(motion, Math.hypot(p.x - last.x, p.z - last.z));
+          samples++;
+        }
+      }
+      previous[i] = { x: p.x, z: p.z, tick: s.ticks };
+    }
+  }
+  assert.ok(s.d >= 805 && samples > 120 && gap > 1.5 && gap < 8, skis + ' distancia ' + gap);
+  assert.ok(motion < 0.125, skis + ' desplazamiento en 1/120 s ' + motion);
+  console.log(
+    'Sarrau · ' +
+      skis +
+      ' · ' +
+      snow +
+      ' · ' +
+      samples +
+      ' pasos cercanos · mínimo ' +
+      gap.toFixed(2) +
+      ' m · máximo por paso ' +
+      (motion * 100).toFixed(2) +
+      ' cm'
+  );
+  // El contacto sigue activo. Acercarse al primer esquiador una vez parado
+  // en la llegada permite aislar el radio real sin que cambie de trazada.
+  const first = group.people[0];
+  s.place(course.length - first.tail);
+  s.clock = first.line.duration * 2;
+  s.ticks = Math.ceil(s.clock * 120);
+  group.nearPlayer();
+  const p = group.sample(s.clock, 0);
+  s.z = p.z;
+  s.x = p.x + 0.74;
+  s.ticks++;
+  assert.equal(group.nearPlayer(), false);
+  s.x = p.x + 0.72;
+  s.ticks++;
+  assert.equal(group.nearPlayer(), true);
+}
 let count = 0,
   controls = 0,
   manual = 0,
@@ -111,6 +177,7 @@ for (const family of network.sectors.values()) {
   const courses = network.prepare(family[0].key, blocks);
   for (const c of courses.values()) {
     const key = c.route.key;
+    if (key === 'camino-sarrau') checkHairpins(c);
     if (key === 'labert') {
       const original = new Course(
         paths,

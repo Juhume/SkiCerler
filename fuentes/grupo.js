@@ -224,28 +224,37 @@ export class DayParty {
     // Una horquilla puede acercar dos tramos con sentidos opuestos. La
     // proximidad por sí sola no debe empujar a nadie hacia el carril vecino.
     const relative = (s.x - q.x) * cos + (s.z - q.z) * sin;
-    // En montaña libre la distancia de la sesión no es la de la pista.
-    // Mantener el lado elegido en el mismo tramo, incluso en curva. En
-    // ramales de vuelta se desvanece la maniobra al invertir el rumbo.
-    let shared = course.def.id === s.course.def.id && Math.abs(d - s.d) <= 26 ? 1 : 0;
-    if (avoid && !s.course.open) {
-      const along = Math.cos(s.p.yaw - q.yaw);
+    // En una horquilla la proyección sobre el eje puede saltar al camino de
+    // vuelta. El rumbo de los esquís y la distancia física siguen siendo
+    // continuos, incluso cuando los dos tramos se tocan en el plano.
+    const sameTrail = avoid && !s.course.open && course.def.id === s.course.def.id;
+    let shared = 0,
+      passing = 1,
+      lateral = relative;
+    if (sameTrail) {
+      shared = smooth((Math.cos(s.yaw - q.yaw) + 0.75) / 1.25);
+      if (bend * avoid > 0) {
+        // Al abrirse por el interior, recoger la maniobra como un viraje
+        // normal hasta que ambas trazadas coincidan. La normal en el otro
+        // brazo de la curva exagera la separación lateral.
+        passing = mix(arc, 1, shared * smooth((17 - distance) / 11));
+        lateral = mix(s.p.offset, relative, arc);
+      }
+    } else if (avoid && !s.course.open && course.route?.sections[0][0] === s.course.route?.sections[0][0]) {
       // Dos itinerarios con distinta meta pueden compartir pista antes de
       // bifurcarse. Seguir dejando hueco mientras los ejes coinciden.
       const offset = (s.p.x - q.x) * cos + (s.p.z - q.z) * sin;
-      const same = smooth((3.5 - Math.abs(offset)) / 3) * smooth((along - 0.5) / 0.42);
-      const parallel = course.route?.sections[0][0] === s.course.route?.sections[0][0];
-      shared = Math.max(parallel ? same : 0, shared * smooth((along + 0.2) / 0.8));
-    }
-    if (
+      const along = Math.cos(s.p.yaw - q.yaw);
+      shared = smooth((3.5 - Math.abs(offset)) / 3) * smooth((along - 0.5) / 0.42);
+    } else if (
       s.course.open &&
       avoid &&
       s.p?.onPiste &&
       course.route?.sections.some(([id]) => id === s.p.path?.id)
     )
       shared = smooth((Math.cos(s.p.yaw - q.yaw) + 0.4) / 0.8);
-    const separate = (1 - shared) * smooth((Math.abs(relative) - 2.4) / 4.3);
-    const change = avoid ? smooth((46 - distance) / 30) * (1 - separate) : 0;
+    const separate = sameTrail ? 1 - shared : (1 - shared) * smooth((Math.abs(relative) - 2.4) / 4.3);
+    const change = avoid ? smooth((46 - distance) / 30) * (1 - separate) * passing : 0;
     const active = (1 - park) * (1 - 0.8 * change);
     const width = arc * (2.45 + 0.63 * Math.cos(seed));
     const curve = Math.sin(phase);
@@ -259,7 +268,7 @@ export class DayParty {
       const row = course.line[Math.round(d / (3 * course.interval))] ?? course.line.at(-1);
       room = mix(room, Math.min(11.3, row[flank < 0 ? 2 : 3] - 0.9), shared);
     }
-    const pass = flank * clamp(flank * relative + 3.68, 5.3, room) + 0.4 * curve;
+    const pass = flank * clamp(flank * lateral + 3.68, 5.3, room) + 0.4 * curve;
     offset = mix(offset, pass, change);
     // Reservar el paso de la llegada si el final discurre por un lateral
     // de la pista. Los que descansan dejan margen para el siguiente esquiador.
