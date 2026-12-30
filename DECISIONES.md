@@ -413,3 +413,20 @@ Revisión de la física posterior a la 1.6.0. El criterio de juego es poder prev
 | Plano de Mirador | Grabar el perfil desde el lado libre del tramo recuperado para que la cámara mantenga visible al esquiador. | Acortar la toma o situar la cámara directamente detrás. |
 
 [Referencias del equipo](REFERENCIAS_EQUIPO.md) · [Inventario y pruebas por pista](PISTAS.md) · [Geometría de esquís](https://www.rei.com/learn/expert-advice/downhill-skis.html) · [Giro sobre los cantos](https://eprints.whiterose.ac.uk/id/eprint/168379/1/carving.pdf).
+
+## Una sola interfaz de juego
+
+Revisión de la interfaz posterior a la 1.7.0. La portada, Jornada y Travesía hablaban con rótulos inclinados. La pausa, la meta y Montaña libre usaban píldoras y letra de aplicación. El conjunto suma ahora un único lenguaje, el de las placas de cronometraje de una carrera televisada.
+
+| Decisión | Elección y motivo | Alternativas consideradas |
+| --- | --- | --- |
+| Marcador | Tres placas opacas con su esquina fija: tiempo arriba a la izquierda, recorrido y puertas arriba en el centro, velocidad abajo a la izquierda. Se leen sobre nieve al sol y no obligan a desenfocar el fondo en cada fotograma. Sustituye a la sombra tipográfica de la decisión anterior. | Mantener cifras blancas con sombra, desenfocar una franja completa o llevar los datos junto al esquiador. |
+| Puertas | Una marca por puerta a su distancia real, que guarda acierto o fallo por color y por altura. La misma tira aparece en la meta. | Mostrar solo el recuento o anunciar cada fallo con un aviso largo. |
+| Cuenta atrás | Dorsal en el tercio superior, con «¡YA!» en verde. El casco y el número de la primera puerta quedan libres. | Cifra gigante en el centro o cuenta solo sonora. |
+| Pausa y meta | Hoja lateral a toda altura, sin desenfoque, con la bajada a la vista. En vertical sube desde abajo. La pausa es una lista de juego y los ajustes quedan debajo. | Ventana centrada, repartir los ajustes en pestañas o cubrir la montaña. |
+| Metas de pista | No salirse, pasar todas las puertas y bajar del tiempo objetivo que ya definía cada circuito. Se calculan con la marca guardada y no añaden datos. Temporada conserva sus retos por sector y por esquís. | Medallas por tiempo, puntos acumulados o un guardado nuevo. |
+| Primera vez | Mientras no haya ninguna marca ni pista recorrida, la portada ofrece la verde con guía a un clic. La pista de cartel sigue siendo Cogulla. | Abrir siempre en Debutante Ampriu, un tutorial obligatorio o una pantalla de bienvenida. |
+| Atajos de la cabecera | Enseñar la tecla al apuntar o al llegar con el teclado. La explicación de cada modo permanece siempre bajo su nombre y la lista completa está en Controles. | Conservar cinco teclas fijas en la cabecera o retirarlas. |
+| Controles | Un capítulo por situación, abierto por el modo en el que se está. | Una lista única de cuarenta filas o una página por dispositivo. |
+| Flechas y mando en los menús | Mover el foco al control más cercano en la dirección pedida. Con mando, aceptar y volver actúan al soltar para que el botón no llegue a la nieve como un salto. | Recorrer los botones en orden de tabulación o dibujar un puntero. |
+| Color de acción | Un naranja y tinta oscura encima, con contraste de 6:1. El verde y el salmón se reservan para ganar y perder tiempo. | Texto blanco sobre naranja, que se quedaba por debajo de 4,5:1, o un color por modo. |

@@ -76,7 +76,7 @@ function showroom(i) {
     '<div class="wManage"><button data-design="" title="Usar el modelo original de Cerler">'+i.RotateCcw+'<span>Original</span></button>'+
     '<button data-ward="bib" title="Peto de aviso · sustituye a la mochila">'+symbols.bib+'Peto<i aria-hidden="true"></i></button>'+
     '<button data-ward="pack" title="Mochila · sustituye al peto">'+i.Backpack+'Mochila<i aria-hidden="true"></i></button></div>'+
-    '<div class="wBottom"><span class="wState" role="status"></span><button data-ward="save">Equipar'+i.Check+'</button></div></section>';
+    '<div class="wBottom"><span class="wState" role="status"></span><button class="primary" data-ward="save">Equipar'+i.Check+'</button></div></section>';
 }
 
 export class Probador {

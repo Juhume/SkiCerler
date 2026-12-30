@@ -42,7 +42,7 @@
   }
   #stage[data-view='home'] #bar #dayBtn.saved #dayLabel::after {
     content: '';
-    background: var(--signal);
+    background: var(--naranja);
     height: 6px;
     width: 6px;
     border-radius: 100%;
@@ -91,7 +91,6 @@
   inset: 0;
   pointer-events: none;
   --edge: max(3.9cqw, 26px, env(safe-area-inset-left), env(safe-area-inset-right));
-  --orange: #ff6637;
   --shade: #041523;
   font-size: 14px;
 }
@@ -202,8 +201,9 @@
 #cinePosition,
 #cineList span {
   font:
-    500 12px/1.35 Mono,
-    monospace;
+    560 12px/1.35 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
 }
 #cineUI .cineWord,
@@ -242,8 +242,9 @@
 #stage #cinema #cineSky {
   margin-right: 12px;
   font:
-    500 13px/1 Mono,
-    monospace;
+    560 13px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 #cineUI footer {
   bottom: calc(var(--bottom) + 8px);
@@ -316,7 +317,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--pos, 0%);
-  background: var(--orange);
+  background: var(--naranja);
 }
 #cineTape b,
 #cineTape span {
@@ -528,8 +529,9 @@
 #cineLegs small,
 #cineLegs em {
   font:
-    500 11px/1.4 Mono,
-    monospace;
+    560 11px/1.4 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #c9d9e4;
 }
 #cineLegs span small {
@@ -559,7 +561,7 @@
 }
 #cineForm input {
   width: 32%;
-  accent-color: var(--orange);
+  accent-color: var(--naranja);
 }
 #stage #cineForm p {
   margin: 12px 0;
@@ -572,8 +574,9 @@
 }
 #cineForm dd {
   font:
-    500 12px Mono,
-    monospace;
+    560 12px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 #stage.touch #cineForm dl {

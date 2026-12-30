@@ -16,6 +16,10 @@ A 690 × 800 el rótulo de meta tapaba parte de **Cambiar pista**. A 568 × 320 
 
 **Aprovechar la altura.** En móvil, **Perfil** alterna entre las cifras de la pista y el gráfico en el mismo espacio. En horizontal con poca altura se comparan las cuatro pistas en dos columnas. En los ajustes se desplazan las opciones y **Esquiar** sigue a la vista. Las transiciones de entrada respetan la preferencia del sistema de reducir el movimiento.
 
+**De la portada a la meta con las mismas reglas.** El nombre de la pista, los títulos de los paneles y las cifras de carrera comparten la letra del cartel. Cada pantalla tiene una sola llamada naranja inclinada. El resto de botones son discretos y miden al menos 44 píxeles o responden como si los midieran. Quien entra por primera vez encuentra bajo **Esquiar** un acceso directo a la pista verde con guía.
+
+**Volver a salir.** En la meta se lee primero el tiempo, después qué pasó en cada puerta y luego una propuesta concreta para la siguiente bajada. Las tres metas de la pista se marcan al conseguirlas. **Repetir bajada** queda a la vista sin desplazarse, también en horizontal.
+
 ## Comprobaciones
 
 A 390 × 844, **Cambiar pista** pasó de 31 a 46 píxeles CSS de alto y **Jornada** de 35 a 46. El contraste del texto de **Esquiar** con el fondo del botón en reposo pasó de 3,61:1 a 6,11:1. Un doble contorno distingue el foco sobre nieve y sombra. El modo activo se comunica mediante `aria-pressed`.

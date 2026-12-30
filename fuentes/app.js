@@ -278,6 +278,8 @@ class App {
     $('#snowName').textContent = this.freeSki
       ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
       : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
+    // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
+    $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
     const b = $('#homeBest');
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
     b.hidden=false;
@@ -790,6 +792,13 @@ class App {
       if (focused) button.focus({ preventScroll: true });
       return;
     }
+    if (name === 'firstRun' && this.view === 'home') {
+      this.mode = 'guia';
+      this.surface = 'pista';
+      this.freeSki = false;
+      this.selectCourse(CIRCUITS[0].id);
+      return this.play(false);
+    }
     if (name === 'homeProfile' && this.view === 'home') {
       const button = $('#profileBtn');
       const open = button.getAttribute('aria-expanded') !== 'true';
@@ -1051,6 +1060,7 @@ class App {
       this.finishedRun = null;
       this.season.start(this.run);
     }
+    if (!this.freeSki) this.markGates();
     this.syncLayer();
     this.refTimes = referenceTimes(this.prior, this.course.length);
     this.lastFrame = performance.now();
@@ -1074,9 +1084,10 @@ class App {
     if (type === 'valley') return this.mountain.reached(info);
     if (type === 'gate') {
       this.audio.hit(type, info.ok);
+      this.passGate(info.g.i, info.ok);
       if (s.drill) return;
       this.feedback(
-        info.ok ? 'Puerta ' + (info.g.i + 1) + ' · ¡Bien!' : 'Puerta perdida  +2 s',
+        info.ok ? 'Puerta ' + (info.g.i + 1) + ' ¡Bien!' : 'Puerta perdida +2 s',
         info.ok ? 'good' : 'bad',
         0.77
       );
@@ -1125,7 +1136,7 @@ class App {
     if (type === 'split' && info.n < 2) {
       const diff = this.prior ? info.time - this.prior.splits[info.n] : 0;
       this.feedback(
-        'Parcial ' + (info.n + 1) + '  ·  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
+        'Parcial ' + (info.n + 1) + '  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
         diff > 0 ? 'bad' : 'good',
         2.2
       );
@@ -1179,7 +1190,7 @@ class App {
     this.count -= prepare && this.count > 0 && this.render.budget ? Math.min(dt, 0.095) : dt;
     const cd = $('#countdown');
     cd.toggleAttribute('hidden', s.freeSki || this.count < -0.47);
-    if (!cd.hidden) showText(cd, this.count > 0 ? Math.ceil(this.count) : '¡YA!');
+    if (!cd.hidden) this.countDown(cd);
     if (this.count <= 0 && !s.completed && dt > 0) {
       this.input.advance(s, Math.min(-this.count, dt), this.lastFrame);
       this.audio.update(s.completed ? null : s, this.resort.trails);
@@ -1213,7 +1224,7 @@ class App {
       const idx = Math.floor(s.d),
         time = this.refTimes[idx] + (s.d - idx) * (this.refTimes[idx + 1] - this.refTimes[idx]);
       const delta = s.time - time;
-      showText(comparison, deltaTime(delta) + '  ·  Récord');
+      showText(comparison.firstElementChild, deltaTime(delta));
       const style = delta <= 0 ? 'win' : 'loss';
       if (comparison.className !== style) comparison.className = style;
     }
@@ -1230,19 +1241,13 @@ class App {
       $('#stageName'),
       s.drill
         ? 'Práctica · ' + (this.course.def.sections[s.drill.sector]??this.course.def.title)
-        : this.course.def.sections[Math.min(2, s.splitTimes.length)] +
-            ' · ' +
-            (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas')
+        : this.course.def.sections[Math.min(2, s.splitTimes.length)]
     );
     const end=s.drill?.sector!=null && s.next===s.drill.index+s.drill.count && s.drill.sector<2;
     const gate = end ? this.course.at(this.course.splits[s.drill.sector]) : this.course.gates[s.next] || this.course.finish;
-    showText(
-      $('#nextText'),
-      (end?'Fin del tramo':gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1)) +
-        '  ·  ' +
-        Math.round(Math.max(0, gate.d - s.d)) +
-        ' m'
-    );
+    const [label, reach] = $('#nextText').children;
+    showText(label, end ? 'Fin del tramo' : gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1));
+    showText(reach, Math.round(Math.max(0, gate.d - s.d)) + ' m');
     const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
     const arrow = $('#direction');
     arrow.toggleAttribute('hidden', !!(p && p.x >= 0 && p.x < this.w));
@@ -1251,6 +1256,42 @@ class App {
       arrow.style.left = right ? '83%' : '17%';
       arrow.style.rotate = right ? '' : '180deg';
     }
+  }
+  // Un golpe por cifra, como los pitidos de la caseta de salida.
+  countDown(cd) {
+    const text = this.count > 0 ? String(Math.ceil(this.count)) : '¡YA!';
+    if (cd.textContent === text) return;
+    cd.textContent = text;
+    cd.classList.toggle('go', this.count <= 0);
+    if (this.stable || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cd.animate(
+      [
+        { opacity: 0.2, transform: 'scale(1.4)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 380, easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)' }
+    );
+  }
+  // Las puertas se dibujan una vez por salida y solo cambian al cruzarlas.
+  // En una práctica quedan apagadas las que no cuentan en ese intento.
+  markGates() {
+    const { gates, length } = this.course;
+    const drill = this.run.drill;
+    const from = drill?.index ?? 0;
+    const to = drill ? from + (drill.count ?? 1) : gates.length;
+    $('#gateMarks').replaceChildren(
+      ...gates.map((g, i) => {
+        const mark = document.createElement('u');
+        mark.style.left = (100 * g.d) / length + '%';
+        mark.className = i < from || i >= to ? 'off' : i === from ? 'next' : '';
+        return mark;
+      })
+    );
+  }
+  passGate(i, ok) {
+    const marks = $('#gateMarks').children;
+    if (marks[i]) marks[i].className = ok ? 'ok' : 'ko';
+    if (marks[i + 1] && !marks[i + 1].className) marks[i + 1].className = 'next';
   }
   rideHint(s) {
     const hint = $('#firstHint');

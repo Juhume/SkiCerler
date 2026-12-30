@@ -5,6 +5,7 @@ import { raceTime, deltaTime, speedText } from './esqui.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
 import { turnGoal } from './reto.js';
+import { metas } from './metas.js';
 import { coleccion, modelo } from './coleccion.js';
 import { patin } from './patines.js';
 import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
@@ -55,7 +56,7 @@ export class Dialogs {
     this.season?.stop();
     this.season=parent.season;
     this.opened = parent.name;
-    this.panel.classList.toggle('mountainSheet',parent.name==='mountain');
+    this.dress(parent.name);
     this.panel.replaceChildren(...parent.nodes);
     this.season?.resume();
     this.panel.scrollTop = parent.top;
@@ -64,6 +65,11 @@ export class Dialogs {
       target.focus({ preventScroll: true });
     }
     return true;
+  }
+  // La pausa y la meta dejan la bajada a la vista. El mapa tiene hoja propia.
+  dress(name) {
+    this.panel.classList.toggle('mountainSheet', name === 'mountain');
+    this.panel.classList.toggle('lateral', ['pause', 'finish', 'practiceEnd'].includes(name));
   }
   modeChoices() {
     // Los destinos, el orden y las descripciones salen del menú real.
@@ -254,59 +260,111 @@ export class Dialogs {
     const iconButton = (text, action) =>
       '<button data-action="' + action + '" class="smallLink">' + text + i.ChevronRight + '</button>';
     const course = a.course.def;
-    const controlBlocks = () => {
-      if (a.touch)
-        return (
-          row('Girar', 'Mantén ◀ o ▶') +
-          row('Inclinar poco a poco', 'Desliza a los lados') +
-          row('Agacharse o frenar', 'Impulso o Freno') +
-          row('Saltar', 'Mantén Salto y suelta') +
-          row('Mover la cámara', 'Arrastra con un dedo') +
-          row('Acercar y desplazar', 'Dos dedos') +
-          row('Caminar o volar', 'Palanca izquierda') +
-          '<h3>Montaña libre</h3>' +
-          row('Mapa', 'Toca el nombre de la pista') +
-          row('Telesilla', 'Frena junto al embarque y toca Subir') +
-          '<h3>Jornada</h3>' +
-          row('Elegir ramal', 'Toca el nombre en el cruce') +
-          row('Mirar desde la silla', 'Arrastra con un dedo') +
-          row('Cambiar la velocidad', 'Toca 1×, 4× o 12×')
-        );
-      return (
-        row('Girar', keys('← →') + ' o ' + keys('A D')) +
-        row('Dosificar giro o freno', keys('Mayús') + ' y flechas') +
-        row('Bastones o posición baja', keys('↑') + ' o ' + keys('W')) +
-        row('Frenar', keys('↓') + ' o ' + keys('S')) +
-        row('Saltar', 'Mantén ' + keys('Espacio') + ' y suelta') +
-        row('Cámara · pausa', keys('C Esc')) +
-        row('Recuperar · reiniciar', keys('F R')) +
-        '<h3>Ratón y mando</h3>' +
-        row('Control gradual', 'Arrastra en la nieve') +
-        row('Girar · frenar · agacharse', 'Palanca izq. · LT · RT') +
-        row('Saltar · cámara · pausa', 'A · X · Menú') +
-        '<h3>Montaña libre</h3>' +
-        row('Entrar · abrir o cerrar mapa', keys('B')) +
-        row('Subir al frenar en la base', keys('E') + ' o LB · RB') +
-        row('En la silla con mando', 'X cámara · RB velocidad · Y llegada · B volver') +
-        '<h3>Jornada</h3>' +
-        row('Entrar · ver resumen', keys('J')) +
-        row('Elegir y salir', keys('↑ ↓') + ' · ' + keys('Enter')) +
-        row('Ver plano', keys('F')) +
-        row('Cruce izquierdo · derecho', keys('Q E') + ' o LB · RB') +
-        row('Silla · cámara y pausa', keys('C P')) +
-        row('Acelerar · ir a la llegada', keys('F Enter')) +
-        '<h3>Explorar</h3>' +
-        row('Seguir a un esquiador', 'Menú de lugares') +
-        row('Pausar el seguimiento · salir', keys('P Esc')) +
-        row('Girar y acercar', 'Arrastra y usa la rueda') +
-        row('Desplazar', 'Botón derecho o Mayús') +
-        row('Ir a un punto', 'Doble clic o minimapa') +
-        row('Órbita · vuelo · a pie', keys('1 2 3')) +
-        row('Moverse · acelerar', keys('W A S D') + ' · ' + keys('Mayús')) +
-        row('Subir · bajar', keys('E Q')) +
-        row('Vista general · capas', keys('H L'))
-      );
-    };
+    // Un capítulo por situación. Se abre el del modo en el que estás.
+    const chapter = (id, text, body) =>
+      '<details class="prefs" name="ayuda"' +
+      (id === here ? ' open' : '') +
+      '><summary>' +
+      text +
+      '</summary><div>' +
+      body +
+      '</div></details>';
+    const here = a.mountain?.active
+      ? 'mountain'
+      : a.view === 'day' || a.day?.active
+        ? 'day'
+        : a.view === 'explore'
+          ? 'explore'
+          : 'ride';
+    const controlBlocks = () =>
+      a.touch
+        ? chapter(
+            'ride',
+            'En pista',
+            row('Girar', 'Mantén ◀ o ▶') +
+              row('Inclinar poco a poco', 'Desliza a los lados') +
+              row('Agacharse o frenar', 'Impulso o Freno') +
+              row('Saltar', 'Mantén Salto y suelta')
+          ) +
+          chapter(
+            'mountain',
+            'Montaña libre',
+            row('Mapa', 'Toca el nombre de la pista') +
+              row('Telesilla', 'Frena junto al embarque y toca Subir')
+          ) +
+          chapter(
+            'day',
+            'Jornada',
+            row('Elegir ramal', 'Toca el nombre en el cruce') +
+              row('Mirar desde la silla', 'Arrastra con un dedo') +
+              row('Cambiar la velocidad', 'Toca 1×, 4× o 12×')
+          ) +
+          chapter(
+            'explore',
+            'Explorar',
+            row('Mover la cámara', 'Arrastra con un dedo') +
+              row('Acercar y desplazar', 'Dos dedos') +
+              row('Caminar o volar', 'Palanca izquierda')
+          )
+        : chapter(
+            'ride',
+            'En pista',
+            row('Girar', keys('← →') + ' o ' + keys('A D')) +
+              row('Frenar', keys('↓') + ' o ' + keys('S')) +
+              row('Bastones o posición baja', keys('↑') + ' o ' + keys('W')) +
+              row('Saltar', 'Mantén ' + keys('Espacio') + ' y suelta') +
+              row('Dosificar giro o freno', keys('Mayús') + ' y flechas') +
+              row('Cámara', keys('C')) +
+              row('Pausa', keys('Esc')) +
+              row('Volver a pista', keys('F')) +
+              row('Reiniciar', keys('R'))
+          ) +
+          chapter(
+            'pad',
+            'Ratón y mando',
+            row('Control gradual', 'Arrastra en la nieve') +
+              row('Girar', 'Palanca izquierda') +
+              row('Frenar', 'LT') +
+              row('Agacharse', 'RT') +
+              row('Saltar', 'A') +
+              row('Cámara', 'X') +
+              row('Pausa', 'Menú')
+          ) +
+          chapter(
+            'mountain',
+            'Montaña libre',
+            row('Entrar, abrir o cerrar el mapa', keys('B')) +
+              row('Subir al frenar en la base', keys('E') + ' o LB, RB') +
+              row('Cámara en la silla', keys('C') + ' o X') +
+              row('Velocidad de la silla', keys('F') + ' o RB') +
+              row('Ir a la llegada', keys('Enter') + ' o Y') +
+              row('Volver a la base', 'B en el mando')
+          ) +
+          chapter(
+            'day',
+            'Jornada',
+            row('Entrar o ver el resumen', keys('J')) +
+              row('Elegir salida', keys('↑ ↓')) +
+              row('Salir', keys('Enter')) +
+              row('Ver el plano', keys('F')) +
+              row('Cruce izquierdo o derecho', keys('Q E') + ' o LB, RB') +
+              row('Cámara y pausa en la silla', keys('C P')) +
+              row('Acelerar o ir a la llegada', keys('F Enter'))
+          ) +
+          chapter(
+            'explore',
+            'Explorar',
+            row('Órbita, vuelo o a pie', keys('1 2 3')) +
+              row('Moverse', keys('W A S D')) +
+              row('Acelerar', keys('Mayús')) +
+              row('Subir o bajar', keys('E Q')) +
+              row('Girar y acercar', 'Arrastra y usa la rueda') +
+              row('Desplazar', 'Botón derecho o Mayús') +
+              row('Ir a un punto', 'Doble clic o minimapa') +
+              row('Vista general y capas', keys('H L')) +
+              row('Seguir a un esquiador', 'Menú de lugares') +
+              row('Pausar el seguimiento o salir', keys('P Esc'))
+          );
     let title = '',
       content = '',
       eyebrow = '',
@@ -540,19 +598,27 @@ export class Dialogs {
     if (name === 'help') {
       title = 'Controles';
       content =
-        '<p>En pista, abre la pausa para cambiar de modo o entrar en el vestuario. En la portada y en pausa también puedes pulsar <kbd>U</kbd> para vestirte.</p>' +
-        '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
-        (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
-        ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
         controlBlocks() +
-        '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
-        '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
-        '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>' +
-        '<h3>Cómo sentir el giro</h3><p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
-        '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
-        '<p>Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.</p>' +
-        '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>' +
-        '<p>Desde la pausa, entra en Modo foto o pulsa V durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa Esc para volver a la pausa.</p>' +
+        chapter(
+          'feel',
+          'Cómo sentir el giro',
+          '<p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
+            '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
+            '<p>Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.</p>' +
+            '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>'
+        ) +
+        chapter(
+          'more',
+          'Modos, luz y foto',
+          '<p>Abre la pausa para cambiar de modo o entrar en el vestuario. En la portada y en pausa también puedes pulsar <kbd>U</kbd> para vestirte.</p>' +
+            '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
+            (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
+            ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
+            '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
+            '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
+            '<p>Desde la pausa, entra en Modo foto o pulsa <kbd>V</kbd> durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa <kbd>Esc</kbd> para volver a la pausa.</p>' +
+            '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>'
+        ) +
         iconButton('Sobre el terreno y los datos', 'about');
     }
     if (name === 'about') {
@@ -600,12 +666,8 @@ export class Dialogs {
         (a.mountain?.active ? 'Sin ayudas' : a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
       close = 'resume';
       content =
-        '<div class="pauseActions">' +
+        '<div class="pauseBody"><div class="quickOptions"><div class="pauseActions">' +
         btn('resume', 'Continuar', 'Play', 'primary') +
-        btn('photo', 'Modo foto', 'Camera') +
-        btn('wardrobe', 'Vestuario', 'Shirt') +
-        btn('season', 'Temporada', 'Medal') +
-        btn('help', 'Controles', 'CircleHelp') +
         btn('restart', a.run.drill?.sector!=null?'Repetir tramo':a.run.drill ? 'Repetir giro' : 'Reiniciar', 'RotateCcw') +
         (a.run.drill
           ? btn('summary', 'Volver al resultado', 'Trophy')
@@ -615,17 +677,21 @@ export class Dialogs {
                 ? 'Retroceder unos metros'
                 : a.run.freeSki
                   ? 'Volver a pista'
-                  : 'Volver a pista · +3 s',
+                  : 'Volver a pista <small>+3 s</small>',
               'Navigation2'
             )) +
-        btn('home', 'Salir al inicio', 'Home') +
         (a.mountain?.active ? btn('mountain', 'Mapa de la estación', 'MountainSnow') : '') +
         (a.day.active ? btn('dayReturn', 'Volver a la salida', 'MapPin') : '') +
+        btn('photo', 'Modo foto', 'Camera') +
+        btn('wardrobe', 'Vestuario', 'Shirt') +
+        btn('season', 'Temporada', 'Medal') +
+        btn('help', 'Controles', 'CircleHelp') +
+        btn('home', 'Salir al inicio', 'Home') +
         '</div>' +
         (a.day.active
           ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>'
           : '') +
-        '<h3>Cámara</h3>' +
+        '</div><div class="rideOptions"><h3>Cámara</h3>' +
         camera +
         preferences() +
         '<p>' +
@@ -633,7 +699,8 @@ export class Dialogs {
           ? 'Desliza para graduar el giro o usa las flechas. Mantén Salto y suelta para despegar.'
           : 'Toca ← o → para corregir y mantén para girar. Frena con ↓, agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
         '</p>' +
-        (a.freeSki ? a.challenge.coaching() : '');
+        (a.freeSki ? a.challenge.coaching() : '') +
+        '</div></div>';
     }
     if (name==='practiceEnd' && a.run.drill.sector!=null) {
       const {success,clock,speed,missed}=a.practiceResult;
@@ -705,25 +772,27 @@ export class Dialogs {
       eyebrow = 'Esquí libre · ' + condition.name;
       title = course.title + ' completada';
       close = 'home';
+      const figure = (value, unit, label) =>
+        '<div><dt>' + label + '</dt><dd>' + value + ' <small>' + unit + '</small></dd></div>';
       content =
-        '<p>Has descendido ' +
-        drop +
-        ' m de desnivel. Tu velocidad máxima ha sido de ' +
-        speedText(a.last.maxSpeed) +
-        ' km/h.' +
-        (a.last.maxJump > 1 ? ' Tu salto más largo ha sido de ' + fmt(a.last.maxJump) + ' m.' : '') +
-        '</p>' +
+        '<div class="freeFinish"><dl class="figures">' +
+        figure(speedText(a.last.maxSpeed), 'km/h', 'Velocidad máxima') +
+        figure(drop, 'm', 'Desnivel') +
+        (a.last.maxJump > 1 ? figure(fmt(a.last.maxJump), 'm', 'Mejor salto') : '') +
+        '</dl>' +
+        btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
         (a.showTurns
-          ? '<h3>Reto de virajes</h3><p>' +
-            series +
-            ' Próximo objetivo · ' +
+          ? '<div class="nextGoal"><span><small>Reto de virajes</small><b>Enlaza ' +
             turnGoal(a.bestSeries) +
-            ' seguidos.</p>'
+            ' virajes seguidos</b><br>' +
+            series +
+            '</span></div>'
           : '') +
         noticia(a) +
-        btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
+        '<div class="freeOptions">' +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
-        btn('home', 'Volver al inicio', 'Home');
+        btn('home', 'Volver al inicio', 'Home') +
+        '</div></div>';
     } else if (name === 'finish') {
       const res = a.last,
         prev = a.previous,
@@ -749,7 +818,7 @@ export class Dialogs {
         raceTime(res.time) +
         (prev
           ? '<small class="' +
-            (delta < 0 && !res.penalty ? 'positive' : delta > 0 ? 'negative' : '') +
+            (delta < 0 && !res.penalty ? 'win' : delta > 0 ? 'loss' : '') +
             '">' +
             deltaTime(delta) +
             '<span>frente a tu marca</span></small>'
@@ -757,24 +826,28 @@ export class Dialogs {
         '</div>' +
         note +
         '</div>' +
-        this.advice(report?.goal) +
+        this.gateStrip() +
         '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
         i.RotateCcw +
         'Repetir bajada</button>' +
+        this.advice(report?.goal) +
+        this.goals(res, prev) +
         this.training(report?.goal.gate) +
         this.splits(res, report) +
-        this.stats(res) +
+        this.stats(res, false) +
         noticia(a)+
         (report?.saved === false
           ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
           : '') +
+        '<div class="freeOptions">' +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
         btn('home', 'Volver al inicio', 'Home') +
+        '</div>' +
         '</div>';
     }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
-    this.panel.classList.toggle('mountainSheet', name === 'mountain');
+    this.dress(name);
     this.panel.innerHTML =
       '<header><div>' +
       (eyebrow ? '<div class="eyebrow">' + eyebrow + '</div>' : '') +
@@ -805,13 +878,53 @@ export class Dialogs {
       (visible ? first : this.panel.querySelector('.close')).focus({ preventScroll: true });
     }
   }
-  stats(r) {
+  // La bajada de un vistazo, puerta a puerta y en su orden.
+  gateStrip() {
+    const outcomes = this.app.finishedRun?.outcomes ?? [];
+    if (!outcomes.length) return '';
+    const pass = outcomes.filter((o) => o.ok).length;
     return (
-      '<div class="resultsGrid"><div><b>' +
-      r.pass +
-      '/' +
-      this.app.course.gates.length +
-      '</b><span>Puertas</span></div><div><b>' +
+      '<div class="gateStrip" role="img" aria-label="' +
+      pass +
+      ' de ' +
+      outcomes.length +
+      ' puertas superadas"><span>' +
+      outcomes.map((o) => '<i class="' + (o.ok ? 'ok' : 'ko') + '"></i>').join('') +
+      '</span><b>' +
+      pass +
+      '<small>/' +
+      outcomes.length +
+      ' puertas</small></b></div>'
+    );
+  }
+  goals(...records) {
+    const list = metas(this.app.course, records);
+    return (
+      '<ul class="runGoals" aria-label="Metas de la pista">' +
+      list
+        .map(
+          (m) =>
+            '<li class="' +
+            (m.done ? 'done' : '') +
+            '">' +
+            (m.done ? this.icon.Check : '<i></i>') +
+            '<span>' +
+            m.text +
+            '</span>' +
+            (m.done ? '<span class="oculto">, conseguida</span>' : '') +
+            '</li>'
+        )
+        .join('') +
+      '</ul>'
+    );
+  }
+  stats(r, gates = true) {
+    return (
+      '<div class="resultsGrid"><div>' +
+      (gates
+        ? '<b>' + r.pass + '/' + this.app.course.gates.length + '</b><span>Puertas</span></div><div>'
+        : '') +
+      '<b>' +
       speedText(r.maxSpeed) +
       ' km/h</b><span>Máxima</span></div><div><b>' +
       fmt(r.maxJump) +

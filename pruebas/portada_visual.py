@@ -74,7 +74,7 @@ def exercise(page, options):
 
     def check():
         wait("a.view==='home'&&!a.dirty&&!a.flight.active&&!a.render.refineAt")
-        course = page.locator("#courseTitle").inner_text()
+        course = page.locator("#courseTitle").text_content()
         issues = page.evaluate(LAYOUT)
         assert not issues, (course, page.viewport_size, issues)
         for selector in (

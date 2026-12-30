@@ -4,21 +4,19 @@
   width:min(940px,calc(100% - 24px));
   max-height:calc(100% - 24px);
   padding:0 var(--pad) var(--pad);
-  background:linear-gradient(145deg,#17374b,#0c2334);
 }
 #stage #dialog:has(#seasonBody) header {
   position:sticky;top:0;z-index:2;
   margin:0 calc(-1 * var(--pad)) 12px;
   padding:16px var(--pad);
-  background:#102a3d;
+  background:var(--noche);
   border-bottom:1px solid #ffffff20;
 }
-#stage #dialog:has(#seasonBody) .eyebrow {font-size:10px;letter-spacing:.1em;margin-bottom:3px}
 #stage .sTabs,#stage .sLinks {display:flex;gap:4px;}
 #stage .sLinks {margin:12px 0;gap:8px}
-#stage .sTabs {margin-left:auto;background:#061b29;border-radius:28px;padding:4px}
+#stage .sTabs {margin-left:auto;background:#061b29;border-radius:var(--radio);padding:3px}
 #stage #dialog :is(.sTabs,.sLinks) button,#stage #dialog .sNote {
-  border-radius:24px;min-height:40px;padding:0 16px;font-size:14px;font-weight:650;
+  border-radius:8px;min-height:40px;padding:0 16px;font-size:14px;font-weight:650;
 }
 #stage #dialog .sLinks button,#stage #dialog .sNote {background:#ffffff14;flex:1}
 #stage #dialog .sNote {width:100%;margin-top:12px;white-space:normal;text-align:left;line-height:1.28;padding:10px 14px}
@@ -27,25 +25,27 @@
 #stage .sTabs button[aria-pressed=true] {color:#0d2f47;background:#fff}
 #stage .sHead {display:flex;align-items:center;justify-content:space-between;margin:9px 0}
 #stage #seasonBody h3 {margin:0;font-size:17px}
-#stage .sHead>span {font:500 13px Mono;color:#d0e7f7}
+#stage .sHead>span {font: 560 13px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;color:#d0e7f7}
 #stage .sCards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #stage .sAreas {margin-bottom:20px}
 #stage #seasonBody .sGoal {
  display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;align-items:start;
  gap:8px 12px;background:#edf5fa;color:#12344e;text-align:left;white-space:normal;
- border-radius:15px;padding:14px;min-width:0;line-height:1.25;scroll-margin-top:94px;
+ border-radius:var(--radio);padding:14px;min-width:0;line-height:1.25;scroll-margin-top:94px;
 }
 #stage #seasonBody .sGoal:hover {background:#fff;filter:none;box-shadow:0 0 0 2px #82cefa}
 #stage #seasonBody .sArt svg {width:clamp(42px,5.1cqw,62px);height:auto;display:block;--stamp-accent:#3973a0}
-#stage #seasonBody .sAreas .sArt svg,#stage #seasonBody .achieved .sArt svg {--stamp-accent:#e3441c}
+#stage #seasonBody .sAreas .sArt svg,#stage #seasonBody .achieved .sArt svg {--stamp-accent:var(--naranja-hondo)}
 #stage #seasonBody .achieved {background:#fff7eb}
 #stage .sText {font-size:13px;color:#42596a}
 #stage .sBrand {display:block;text-transform:uppercase;letter-spacing:.085em;font-size:10px;font-weight:770;color:#155782}
-#stage .sText b {display:block;font-size:17px;letter-spacing:-.02em;color:#0d2c43;margin:2px 0 4px}
-#stage .sProgress {grid-column:1/-1;display:flex;align-items:center;gap:12px;font:500 12px Mono;min-height:18px}
+#stage .sText b {display:block;font:var(--rotulo);font-size:22px;color:#0d2c43;margin:4px 0 5px}
+#stage .sProgress {grid-column:1/-1;display:flex;align-items:center;gap:12px;font: 560 12px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;min-height:18px}
 #stage .sProgress strong {display:flex;align-items:center;font-weight:500;white-space:nowrap}
 #stage .sProgress i {flex:1;height:4px;border-radius:10px;background:linear-gradient(90deg,#0765d9 var(--score),#ccdce8 var(--score))}
-#stage .achieved .sProgress i {background:#f44923}
+#stage .achieved .sProgress i {background:var(--naranja)}
 #stage .sHelp,#stage .sEmpty {font-size:13px;color:#c0d5e2;line-height:1.45;margin-top:16px}
 #stage .sMapPage {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(238px,1fr);gap:22px;--map-height:clamp(260px,48cqh,445px)}
 #stage .sMapPage section {min-width:0}
@@ -54,7 +54,7 @@
 #stage .sLegend span {display:flex;align-items:center;gap:5px}
 #stage .sLegend span:before {content:'';width:14px;height:4px;background:#438fff;border-radius:4px}
 #stage .sLegend span:nth-child(2):before {background:#91a9bb}
-#stage .sLegend span:last-child:before {background:#ff542c}
+#stage .sLegend span:last-child:before {background:var(--naranja)}
 #stage #seasonPick {display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #ffffff21;padding-top:12px}
 #stage #seasonPick div {flex:1 1 175px}
 #stage #seasonPick strong {display:flex;align-items:center;font-size:19px;gap:6px}
