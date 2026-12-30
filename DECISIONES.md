@@ -600,3 +600,9 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | Proponer la meta de tiempo cuando los tres tramos ya son el mejor | La tarjeta pedía repetir el tramo en el tiempo que se acababa de hacer. Con la meta de tiempo conseguida no aparece. | Pedir siempre unas centésimas menos, que sin margen real es un consejo vacío. |
 | Ocultar el mejor salto por debajo de un metro y presentar los esquís por su fuerte | «0,0 m» ocupaba sitio en casi todas las pistas. «Esquís · Arista · Nieve suelta» parecía describir la nieve de la bajada. | Mostrar siempre las tres cifras o quitar la línea de los esquís. |
 | Subir los avisos por encima de las hojas y buscarles un hueco | Detrás de la hoja lateral no se leían. Se colocan junto a ella, encima o debajo de una ventana centrada o en la primera franja sin botones. | Cerrar la hoja para mostrar el aviso o repetirlo dentro de cada panel. |
+
+## Descarga y arranque
+
+| Decisión | Motivo | Alternativas consideradas |
+| --- | --- | --- |
+| En ordenador, la bajada pide el núcleo de 4 m (`base.bin`) y la luz de 2 m (`luz.webp`), pero no los anillos del valle (`valle.bin`) ni el plano (`mapa.webp`). Explorar, Jornada, Montaña, la Travesía, las sillas y Alta o Ultra elegidas siguen cargando el valle | Con el mismo fotograma en Ultra, el valle sólo afina las crestas a más de 10 km (del 0,06 al 1,6 % de los píxeles) y la luz de 2 m sí marca la roca a media distancia (del 1,3 al 4 %). Son 6,0 MB menos por visita de ordenador, de 24,2 a 18,2, y 6 MB menos que descomprimir en plena cuenta atrás | Dejar también `luz.webp` para después (41 % menos, pero la roca a media distancia se ve más blanda), cargar el valle al acabar la primera bajada (sólo ahorra a quien se va antes de la meta) o recomprimir la luz, que ya se descartó en «Descargar en dos etapas» |

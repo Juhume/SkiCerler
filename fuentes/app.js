@@ -581,7 +581,10 @@ class App {
     // El plano de 8 × 6,5 km se puede leer sin cargar las cumbres lejanas.
     const map = name === 'day' || name === 'mountain';
     const explore = name === 'explore' && !this.watch.active;
-    return this.requestTerrain(explore || name === 'home', map);
+    // En ordenador, Jornada, Montaña y las sillas siguen mostrando el valle
+    // entero, como antes. Sólo la bajada se conforma con el núcleo de 4 m.
+    const wide = !this.render.compact && name !== 'race';
+    return this.requestTerrain(explore || wide || name === 'home', map);
   }
   stationMap(url) {
     return (this.mapJob ??= image(url).then(
@@ -599,13 +602,10 @@ class App {
   async requestTerrain(complete = true, map = false) {
     if (this.data.mini || !this.stage.classList.contains('ready')) return;
     // Todas las pistas están en el cuadrado central. Los anillos a más de
-    // 4 km conservan el relieve de portada hasta explorar o elegir Alta.
-    const valley =
-      complete ||
-      !this.data.terrain?.valley ||
-      !this.render.compact ||
-      high(this.quality) ||
-      this.fullDetail;
+    // 4 km conservan el relieve de portada hasta explorar o elegir Alta,
+    // también en ordenador: en bajada sólo afinan crestas a más de 10 km
+    // y son 6 MB que llegaban en plena cuenta atrás.
+    const valley = complete || !this.data.terrain?.valley || high(this.quality) || this.fullDetail;
     // Los modelos paramétricos ya se ven mientras viaja el catálogo. Las
     // peticiones concurrentes, incluso desde el mapa, comparten el trabajo.
     const loads = [this.ensureTerrain(valley)];
@@ -630,6 +630,7 @@ class App {
       const img = await image(this.data.terrain.light);
       this.render.lightMap(img, await this.render.compactLight(img));
       this.mobileLight = false;
+      this.fineLight = true;
       this.dirty = true;
     } catch {
       this.change('missing');
@@ -689,12 +690,12 @@ class App {
         pack.mobileLight &&
         (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
       );
+      // Las normales cada 2 m afinan la roca a media distancia y se notan ya
+      // en la primera bajada de ordenador. El móvil las deja para el valle.
+      const sharp = !compact && !this.fineLight && (valley || (this.render.gpu && !this.render.compact));
+      const light = valley && compact ? pack.mobileLight : sharp ? pack.light : null;
       const [lighting, , core, outer] = await Promise.all([
-        valley &&
-          image(compact ? pack.mobileLight : pack.light).then(async (img) => [
-            img,
-            await this.render.compactLight?.(img),
-          ]),
+        light && image(light).then(async (img) => [img, await this.render.compactLight?.(img)]),
         valley && this.stationMap(pack.map),
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
@@ -705,7 +706,10 @@ class App {
       if (valley) {
         this.full = true;
         this.mobileLight = compact;
+      }
+      if (lighting) {
         this.render.lightMap(...lighting);
+        this.fineLight ||= !compact;
       } else this.render.reflectionMaps();
       for (const g of [this.render.ground, this.render.close, this.render.fast])
         g?.upgrade(core.length !== 0, valley);
