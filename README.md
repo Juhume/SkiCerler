@@ -47,6 +47,8 @@ En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para
 
 **Montaña libre** se abre con **B** o desde [el mapa de la estación](https://skicerler.vercel.app/#montana). Elige una de las 74 pistas, el itinerario Cibollés o una de las 15 paradas. También puedes tocar directamente la ladera. Puedes cambiar de pista, salir a la nieve suelta y volver a tomar un telesilla. Frena al llegar al embarque y pulsa **E** o toca **Subir**. El giro y la frenada son manuales.
 
+**Pendientes.** En la edición local, elige **Tempestades → Perfil → 10 m**. Mueve la selección al metro 155, pulsa **Ver tramo en el mapa** y confirma con **Esquiar el tramo**. Al bajar, **I** distingue la pendiente según la dirección de los esquís de la máxima inclinación de la ladera. El archivo `Pendientes-Cerler.html` permite contrastar los [75 descensos y sus balizas](PISTAS.md) con las mediciones del terreno.
+
 **De la cima al valle.** En Montaña libre selecciona **Gallinero → Marcar ruta a El Molino → Bajar al valle**. Sigue los cinco puntos amarillos. La flecha indica el camino y tú eliges la trazada. El itinerario reconstruido mide unos 7,4 km. [Alcance de la reconstrucción y pruebas](AVANCE.md).
 
 **Travesía** recorre Cerler de la mañana al atardecer. Pulsa **G** en la portada o abre `Travesia-Cerler.html` para entrar directamente. Enlaza doce bajadas y los nueve telesillas. Puedes dejar que el guía esquíe, tomar los mandos con las flechas o elegir otra pista con **L**. [Controles y cámaras](LEEME.md#travesía) · [Cómo se hizo](TRAVESIA.md).

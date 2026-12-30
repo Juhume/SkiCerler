@@ -312,8 +312,8 @@ for (const route of courses) {
     if (p.d - q.d < 21) assert.equal(Math.sign(q.off), -side, 'Alternar los márgenes');
   }
 }
-assert.equal(w.stats.lances, 122);
-assert.equal(w.stats.guns, 127);
+assert.equal(w.stats.lances, 123);
+assert.equal(w.stats.guns, 128);
 assert.ok(w.stats.nets > 290 && w.stats.signs > 45);
 for (const c of courses) {
   for (const b of [markers(c), markerShadows(c)]) {

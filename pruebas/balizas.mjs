@@ -114,7 +114,7 @@ for (const [i, p] of signs.guns.entries()) {
 assert.deepEqual(Object.fromEntries(nieve), {
   'epic-trail': 24,
   'la-olla': 19,
-  'perdiz-blanca': 14,
+  'perdiz-blanca': 15,
   'camino-del-sarrau': 23,
   abedules: 25,
 });

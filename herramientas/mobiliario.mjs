@@ -209,6 +209,10 @@ export function colocarMobiliario(routes, paths, medir, { libre, reservar }, fic
       });
     const length = ejes.reduce((s, c) => s + c.length, 0);
     const step = Math.max(55, length / limit);
+    // En caminos con arquetas más espaciadas queda margen para sortear
+    // las curvas. Dos desplazamientos opuestos deben dejar al menos 40 m.
+    const shifts = [0, 5, -5, 10, -10, 15, -15];
+    if (step >= 80) shifts.push(20, -20);
     let start = 0,
       prev = -Infinity,
       side = 1;
@@ -218,7 +222,7 @@ export function colocarMobiliario(routes, paths, medir, { libre, reservar }, fic
         // en los enlaces, junto a edificios y en los cambios de talud.
         let placed = false;
         for (const sign of [side, -side]) {
-          for (const shift of [0, 5, -5, 10, -10, 15, -15]) {
+          for (const shift of shifts) {
             const s = d + shift;
             if (s < 14 || s > c.length - 14 || start + s - prev < 40) continue;
             const off = sign * (edgeAt(c.id, s, sign) + 1.55);

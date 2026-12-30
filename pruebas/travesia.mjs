@@ -51,10 +51,10 @@ assert.equal(new Set(reel.legs.map((l) => l.route.key)).size, 21);
 assert.equal(new Set(reel.legs.map((l) => l.route.from)).size, 15);
 // La vuelta incluye Mirador completo, desde el comienzo de la pista verde.
 assert.equal(reel.legs.find(leg => leg.route.key === 'mirador').length, 356.9);
-// La longitud deja de sumar retornos de instalaciones en el MDT. Se
-// mantienen las 21 etapas, el desnivel neto y el recorrido de los remontes.
-assert.equal(Math.round(reel.down * 10), 189325);
-assert.equal(Math.round(reel.total), 32031);
+// La línea de Epic Trail cruza el arroyo por el camino. El cambio añade
+// 2,6 m a Alto Epic. Se conservan las 21 etapas, el desnivel y los remontes.
+assert.equal(Math.round(reel.down * 10), 189351);
+assert.equal(Math.round(reel.total), 32034);
 assert.equal(Math.round(reel.drop), 3488);
 assert.deepEqual(locateLeg(reel, -1), { index: 0, fraction: 0 });
 assert.deepEqual(locateLeg(reel, reel.total + 5), { index: 20, fraction: 1 });

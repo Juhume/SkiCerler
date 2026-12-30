@@ -64,9 +64,9 @@ export function checkValley({ data, snow, stops, start, traffic, space, full }) 
   assert.deepEqual(line[cut], [-1395.24,985.05]);
   assert.ok(line.slice(cut,cut+24).some(([x,z])=>x===-1399.5 && z===959.08));
   const distance = snowDistance(line, snow);
-  // El paso por el firme del Camino del Sarrau conserva los nodos de
-  // conexión y acorta 1,66 m el recorrido frente al que pisaba el talud.
-  assert.equal(Math.round(distance * 10), 74318);
+  // El último ajuste de las curvas del Sarrau suma 2,11 m en planta y
+  // 1,98 m sobre la nieve. Los cinco puntos de paso permanecen unidos.
+  assert.equal(Math.round(distance * 10), 74338);
   assert.equal(Math.round(route.meters / 100), Math.round(distance / 100));
   const trial = new ValleyRun(route);
   const probe = { ...route.stops[4], event: () => assert.fail('Fuera de orden') };

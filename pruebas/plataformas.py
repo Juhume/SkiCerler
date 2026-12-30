@@ -55,17 +55,27 @@ def main():
     nodos = Counter(tuple(q) for p in originales for q in p["line"])
     nodos.update(tuple(q) for p in json.loads((DATA / "enlaces.json").read_text()) for q in p["line"])
     actualizados = {}
+    uniones = {
+        tuple(nuevo[27160688][37]): {27160688, 1580010778},
+        tuple(nuevo[208556334][21]): {208556334, 1580171287},
+    }
+    assert nuevo[27160688][37] == nuevo[1580010778][2]
+    assert nuevo[208556334][21] == nuevo[1580171287][-1]
+    compartidos = defaultdict(set)
     for p in originales:
         a, b = p["line"], nuevo[p["id"]]
-        assert len(a) == len(b) and a[0] == b[0] and a[-1] == b[-1]
+        assert len(a) == len(b) and a[0] == b[0]
+        # Solo puede cambiar un extremo, la incorporación de Epic a su eje.
+        assert (a[-1] != b[-1]) == (p["id"] == 1580171287)
         for x, y in zip(a, b):
             if x != y:
                 assert not p["lift"]
                 if nodos[tuple(x)] > 1:
-                    assert p["id"] in (27160688, 1580010778) and nodos[tuple(x)] == 2
-                    assert nuevo[27160688][37] == nuevo[1580010778][2] == y
+                    assert nodos[tuple(x)] == 2
+                    compartidos[tuple(y)].add(p["id"])
                 assert actualizados.setdefault(tuple(x), y) == y
                 assert np.linalg.norm(np.subtract(x, y)) <= 4.51
+    assert compartidos == uniones
     assert len(actualizados) == sum(len(v) for _, _, v in TRAMOS)
 
     origen = {p["id"]: p for p in originales}
@@ -79,7 +89,24 @@ def main():
     with rasterio.open(args.mdt) as raster:
         assert raster.crs.to_epsg() == 25831 and raster.res == (0.5, 0.5)
         col, row = ~raster.transform * (puntos[:, 0], puntos[:, 1])
-        lecturas = {"MDT": map_coordinates(raster.read(1), [row - 0.5, col - 0.5], order=1)}
+        mdt = raster.read(1)
+        lecturas = {"MDT": map_coordinates(mdt, [row - 0.5, col - 0.5], order=1)}
+        # La llegada del ramal cruza la vaguada. Comprobar que conserva
+        # su acceso al camino sin agravar la pequeña subida de la orilla.
+        ramal = 1580171287
+        subida = []
+        for line in (origen[ramal]["line"], nuevo[ramal]):
+            pp = np.asarray(line)
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]
+            s = np.r_[np.arange(0, d[-1]), d[-1]]
+            xs, zs = (np.interp(s, d, c) for c in pp.T)
+            col, row = ~raster.transform * (E + xs, N - zs)
+            h = map_coordinates(mdt, [row - 0.5, col - 0.5], order=1)
+            subida.append(np.maximum(np.diff(h), 0).sum())
+            assert h[0] - h[-1] > 16
+        assert subida[1] < subida[0] + 0.1
+        print(f"Epic Trail · subida acumulada del ramal {subida[0]:.2f} m → {subida[1]:.2f} m")
+        del mdt
     if args.laz:
         archivos = sorted({f.name: f for folder in args.laz
                            for f in folder.glob("PNOA_2023_ARA_*-*_H31_NPC02.laz")}.values())

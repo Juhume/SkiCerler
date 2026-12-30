@@ -1,7 +1,9 @@
 """Comprobar el informe local a partir de las dos tablas de control."""
 import argparse
 import csv
+import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -81,6 +83,12 @@ def comprobar_mapa_tactil(browser, url, fallos):
 
 pistas = filas("Pendientes_pistas.csv")
 lidar = filas("Control_lidar_pistas.csv") if args.control_lidar else {}
+balizas = Counter()
+for _, clave, puntos in json.loads((ROOT / "datos/balizas.json").read_text(encoding="utf-8"))["poles"]:
+    assert len(puntos) % 6 == 0
+    balizas[clave] += len(puntos) // 6
+for clave, fila in pistas.items():
+    assert balizas[clave] == int(fila["balizas_asignadas"]), (clave, "Regenerar Pendientes_pistas.csv")
 jugadas = 0
 
 with sync_playwright() as pw:

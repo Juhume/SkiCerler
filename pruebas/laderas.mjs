@@ -41,11 +41,11 @@ const map = Object.assign(Object.create(Mountain.prototype), { app: { walkways }
 const trails = catalogo(paths);
 map.byKey = new Map(trails.map((t) => [t.key, t]));
 
-// Dos pasos por cada pala. Primero se entra por el eje a 36 km/h. Después
+// Dos pasos por cada tramo. Primero se entra por el eje a 36 km/h. Después
 // se arranca desde el mapa, 25 m antes. Ninguno dirige los esquís.
 // Las dos secciones de cronometraje son perpendiculares a la cuerda en
 // planta. Interpolar el instante del cruce evita contar un paso de más.
-function pasar(trayecto, t, desde, n, mapa, actual) {
+function pasar(trayecto, t, desde, n, mapa, actual, subida) {
   const [x, z] = puntoEnPista(t, desde);
   const [u, v] = puntoEnPista(t, desde + n);
   const largo = Math.hypot(u - x, v - z);
@@ -82,9 +82,15 @@ function pasar(trayecto, t, desde, n, mapa, actual) {
   const energia = (b.v ** 2 - a.v ** 2) / 2;
   // Sin impulso ni salto, la ganancia de energía por kg debe proceder
   // del desnivel. Se admiten 5 cm de diferencia por el apoyo de los esquís.
-  assert.ok(energia > 0 && energia <= 9.81 * (a.y - b.y + 0.05), t.name);
+  assert.ok(energia <= 9.81 * (a.y - b.y + 0.05), t.name);
+  if (subida) {
+    assert.ok(b.y > a.y + 0.1 && energia < 0 && b.v > 0, t.name);
+  } else {
+    assert.ok(energia > 0, t.name);
+  }
   console.log(t.name, desde + '–' + (desde + n) + ' m ·', mapa ? 'mapa' : 'eje',
-    actual ? 'actual' : 'anterior', '·', (a.y - b.y).toFixed(2), 'm de caída ·',
+    actual ? 'actual' : 'anterior', '·', Math.abs(a.y - b.y).toFixed(2),
+    subida ? 'm de subida ·' : 'm de caída ·',
     kmh(a.v).toFixed(2), '→', kmh(b.v).toFixed(2), 'km/h ·', (b.t - a.t).toFixed(3), 's');
 }
 const anterior = process.argv.find((arg) => arg.startsWith('--anterior='))?.slice(11);
@@ -93,14 +99,17 @@ if (anterior) {
   const grid = await openGrid(JSON.parse(readFileSync(anterior, 'utf8')));
   superficies.unshift(new MountainCourse(data, new MountainSnow(grid, dem)));
 }
-for (const [clave, desde, longitud] of [
+for (const [clave, desde, longitud, subida = false] of [
   ['tempestades', 155, 10],
   ['perdiz-blanca', 613, 10],
   ['quebrantahuesos', 234, 50],
+  ['camino-del-sarrau', 976, 10],
+  // La plataforma sale del arroyo con una suave contrapendiente.
+  ['epic-trail', 910, 10, true],
 ]) {
   for (const desdeMapa of [false, true])
     for (const c of superficies)
-      pasar(c, map.byKey.get(clave), desde, longitud, desdeMapa, c === course);
+      pasar(c, map.byKey.get(clave), desde, longitud, desdeMapa, c === course, subida);
 }
 
 for (const query of [

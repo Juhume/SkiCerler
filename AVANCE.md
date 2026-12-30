@@ -24,7 +24,7 @@ Las fases se solapan. Una pista clasificada en el mapa puede carecer de un itine
 
 ## 1 · Qué precisión tiene el relieve
 
-El [contraste de las 75 pistas](PISTAS.md) compara las cotas del terreno con la malla de nieve y los esquís. Usa también dos hojas adicionales de retornos de suelo. En los 59.374 tramos de 50 m el error absoluto de inclinación es inferior a 0,15° en el 95 % de los casos frente al MDT tratado. Los cruces y el relieve del invierno requieren comprobación sobre el terreno.
+El [contraste de las 75 pistas](PISTAS.md) compara las cotas del terreno con la malla de nieve y los esquís. Usa también dos hojas adicionales de retornos de suelo. En los 59.379 tramos de 50 m el error absoluto de inclinación es inferior a 0,15° en el 95 % de los casos frente al MDT tratado. Los cruces y el relieve del invierno requieren comprobación sobre el terreno.
 
 El recorte procede de 15 hojas del [MDT de la tercera cobertura PNOA](https://pnoa.ign.es/pnoa-lidar/productos-a-descarga) de 2023, en ETRS89 / UTM 31N, EPSG:25831. Mide 8 × 6,5 km y tiene 16.000 × 13.000 celdas. La [comprobación de alturas](pruebas/comprobar_alturas.py) de los 208 millones de valores del recorte obtuvo 418 bordes coincidentes entre teselas, una diferencia media absoluta de 7,8 mm y un máximo de 15,625 mm respecto al GeoTIFF. Es el error de codificar las alturas para el juego. La exactitud del levantamiento sobre el terreno es una cuestión distinta.
 
@@ -43,13 +43,13 @@ El requisito de abrir un enlace llevó a elegir **Three.js y WebGL 2** con una a
 En Chrome con una RTX 4060 Laptop GPU, las pruebas de la versión anterior dieron **59,95 FPS en Cogulla y 59,97 en Labert**, de salida a meta. Los primeros 40 segundos de Montaña libre en Gallinero con tráfico dieron 59,90 FPS. En los tres casos se mantuvo la calidad alta a 2.560 × 1.600. Otra pasada de Labert con las frecuencias del portátil limitadas durante la bajada dio 55,71 FPS. [Condiciones, intervalos y limitaciones](EXPERIENCIA.md#fluidez-en-el-portátil).
 
 - **Medido o derivado del vuelo.** Se han estimado 89.064 copas con LiDAR y otras 42.844 con el modelo complementario. Hay 55 contornos de edificios, 36 con alturas derivadas. Se conservan 79 observaciones de apoyos y 676 muestras de cable en 72 vanos de ocho telesillas. [Datos del ajuste](datos/estructuras.json).
-- **Interpretado para el juego.** Los 38 carteles, 3.132 balizas y 127 equipos de nieve usan posiciones propuestas. Hay 138 ejes con [márgenes variables](PISTAS.md) en función de las áreas cartografiadas, el arbolado y los taludes identificados. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).
+- **Interpretado para el juego.** Los 38 carteles, 3.133 balizas y 128 equipos de nieve usan posiciones propuestas. Hay 138 ejes con [márgenes variables](PISTAS.md) en función de las áreas cartografiadas, el arbolado y los taludes identificados. Sarrau es posterior al vuelo y requiere una revisión propia. El sonido de los esquís, el viento y la maquinaria se sintetiza. Las tres horas de sol y el cielo cubierto se basan en una fecha de referencia. [Detalle del paisaje y los remontes](DISENO.md#la-estación-vista-desde-los-esquís).
 
 ## 4 · Cuánto mide la ruta al valle
 
 Aramón presenta su recorrido de [9 km y 1.130 m de desnivel](https://www.aramon.com/cerler/pistas-especiales.html) entre las cotas 2.630 y 1.500. En la copia local se reconocen la salida alta, el paso por Colladeta, el Camino del Sarrau, Cota 2000, Robellons y el acceso a Les Pllanes.
 
-El [recorrido reconstruido](fuentes/valle.js) une 15 ejes de OpenStreetMap con 290 vértices. Mide **7.432 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Incluye los dos ramales de Colladeta [1255309881](https://www.openstreetmap.org/way/1255309881) y [488043631](https://www.openstreetmap.org/way/488043631). Quedan por cotejar los extremos exactos y el criterio de medición del recorrido promocionado.
+El [recorrido reconstruido](fuentes/valle.js) une 15 ejes de OpenStreetMap con 290 vértices. Mide **7.434 m sobre la nieve del juego**, entre las cotas aproximadas 2.618 y 1.503. Incluye los dos ramales de Colladeta [1255309881](https://www.openstreetmap.org/way/1255309881) y [488043631](https://www.openstreetmap.org/way/488043631). Quedan por cotejar los extremos exactos y el criterio de medición del recorrido promocionado.
 
 El [piloto de prueba](pruebas/valle.mjs) completó los cinco pasos en cada nieve con tráfico y colisiones, sin rescates. La distancia realmente esquiada estuvo entre 7,26 y 7,28 km, al recortar curvas dentro del margen admitido para cada paso. Es una prueba de continuidad en el juego. Para verificar fidelidad hace falta una traza independiente de la misma bajada.
 
