@@ -1026,6 +1026,9 @@ body {
 #stage.steer-right #rideKeys {
   flex-direction: row-reverse;
 }
+#stage.touch #rideKeys.retired {
+  display: none !important;
+}
 #stage #rideKeys > div {
   display: flex;
   gap: 9px;

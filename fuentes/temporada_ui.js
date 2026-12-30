@@ -52,11 +52,13 @@ export function enlacesTemporada(a) {
     'Temporada</button><button data-action="personalMap">'+a.data.icons.Map+'Mi mapa</button></div>';
 }
 
+// En la meta solo se habla de la temporada si la bajada la ha movido. El
+// acceso de siempre está en la pausa.
 export function noticia(a) {
-  if(!a.season)return '';
-  const change=a.run?.season?.changes??[];
-  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>'+
-    (change.length?'Temporada · '+change.join(' · '):'Mi temporada')+'</span>'+a.data.icons.ChevronRight+'</button>';
+  const change=a.season?a.run?.season?.changes??[]:[];
+  if(!change.length)return '';
+  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>Temporada · '+
+    change.join(' · ')+'</span>'+a.data.icons.ChevronRight+'</button>';
 }
 
 export class MiTemporada {

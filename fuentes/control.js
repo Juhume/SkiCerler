@@ -225,7 +225,8 @@ export function controls(a) {
     }
     if (!b) return;
     const t = b.dataset;
-    if (t.action) a.action(t.action);
+    // El botón acompaña a la acción: «Practicar» y «Repetir» llevan su puerta o su tramo.
+    if (t.action) a.action(t.action, b);
     if (t.turn !== undefined) a.day.turn(Number(t.turn));
     if (t.base && a.day.active && !a.day.log.entries.length) a.day.fresh(t.base);
     if (t.route && a.day.active) {

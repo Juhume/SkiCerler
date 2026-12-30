@@ -254,6 +254,13 @@
     font-size: 14px;
   }
 }
+/* En una puerta conviven Practicar y el momento siguiente, que se queda en su
+   estrella y su cuenta. La velocidad deja sitio. */
+@container (width < 480px) {
+  #stage #replay:has(#replayTrain:not([hidden])) :is(#replayMoment span, #replaySpeed) {
+    display: none;
+  }
+}
 @container (width < 365px) {
   #stage #replayClock {
     font-size: 25px;

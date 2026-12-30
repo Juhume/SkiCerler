@@ -47,6 +47,8 @@ LAYOUT = """panel => {
     issues.push(['panel', rect.toJSON(), panel.scrollWidth, panel.clientWidth]);
   }
   for(const el of panel.querySelectorAll('button,select')){
+    // Un desplegable cerrado conserva la caja de lo que guarda, pero no se toca.
+    if (el.closest('details:not([open])')) continue;
     el.scrollIntoView({block:'center', inline:'nearest',behavior:'instant'});
     const r=el.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     if (r.left < rect.left-1 || r.right > rect.right+1 || r.top < rect.top-1 ||
@@ -99,11 +101,14 @@ def exercise(page, mobile, captures):
         else:
             control.click()
 
-    def inspect(name):
-        # La hoja entra deslizándose. Medirla cuando ya se ha parado.
+    def settle():
+        # La hoja entra deslizándose. Tocarla o medirla cuando ya se ha parado.
         page.wait_for_function(
             "document.getElementById('dialog').getAnimations().every(a => a.playState === 'finished')"
         )
+
+    def inspect(name):
+        settle()
         issues = dialog.evaluate(LAYOUT)
         size = page.viewport_size
         if captures:
@@ -139,8 +144,11 @@ def exercise(page, mobile, captures):
             .text_content()
             .startswith(stamp(cents(run["clock"])))
         )
-        assert page.locator("#splitGoal small").text_content() == "Otra bajada"
-        assert page.locator("#splitGoal b").text_content() == "Llegada · Puerta 4"
+        # Una sola propuesta, con un solo botón. Lo demás queda en «Parciales».
+        assert page.locator("#splitGoal button").count() <= 1
+        assert page.locator("#dialog [data-action=reviewGate], #dialog [data-action=modes]").count() == 0
+        settle()
+        press("#dialog .splitDetail summary")
         assert page.locator("#practiceGate").input_value() == "3"
         assert report["goal"]["index"] == 2 and report["goal"]["gate"] == 3
         names = ["Salida", "Giros amplios", "Llegada"]
@@ -157,10 +165,22 @@ def exercise(page, mobile, captures):
             assert loss > 50 and report["gains"][2] == -loss, report
             assert f"A {seconds(loss)} de tu mejor tramo." in goal, goal
             assert f"Recorta 0,50 s para hacer {stamp(times[2] - 50)}." in goal, goal
+            assert page.locator("#splitGoal b").text_content() == "Llegada"
+            assert page.locator("#splitGoal button").get_attribute("data-section") == "2"
             rows = page.locator(".splitTimes tbody tr")
         else:
             assert data["best"] == last and data["times"] == times
-            assert f"Repite el tramo en {stamp(times[2])} o menos." in goal, goal
+            # Los tres tramos son el mejor: queda la meta de tiempo o el paso siguiente.
+            target = cents(page.evaluate("cerler.course.def.target"))
+            if cents(last["time"]) >= target:
+                short = cents(last["time"]) - target + 1
+                assert f"Bajar de {stamp(target)}\nTe faltan {seconds(short)}." in goal, goal
+                assert page.locator("#splitGoal button").count() == 0
+            elif page.evaluate("cerler.mode") == "guia":
+                assert "¿Pruebas Sin ayudas?" in goal, goal
+            else:
+                assert goal.startswith("¿Pruebas "), goal
+            assert page.locator("#splitGoal [data-action=repeatSection]").count() == 0
             rows = page.locator(".splitRow")
         assert rows.count() == 3
         for i, name in enumerate(names):
@@ -170,7 +190,10 @@ def exercise(page, mobile, captures):
                 third = "Igualado" if best == times[i] else stamp(best)
             else:
                 third = f"{kmh(last['speeds'][i])} km/h"
-            assert cells == [name, stamp(times[i]), third], cells
+            assert cells == [name, stamp(times[i]), third, "Repetir"], cells
+            again = rows.nth(i).locator("[data-action=repeatSection]")
+            assert again.get_attribute("data-section") == str(i)
+            assert again.get_attribute("aria-label") == "Repetir " + name
         inspect("lenta" if slow else "primera")
         return data
 
@@ -217,7 +240,8 @@ def exercise(page, mobile, captures):
     press('[data-circuit="1290234898"]')
     first = summary(ride("#playBtn"))
     original = dialog.text_content()
-    retry = "#splitGoal button[data-action=repeatSection]"
+    # La primera bajada repite el tramo desde su fila y la segunda, desde la tarjeta.
+    retry = '#dialog .rowRetry[data-section="2"]'
     restart = "#dialog button.primary[data-action=restart]"
     if mobile:
         resize(320, 568)
@@ -247,7 +271,7 @@ def exercise(page, mobile, captures):
     second = summary(ride(restart, slow=True), slow=True)
     assert second["best"] == second["previous"] == first["best"]
     assert second["times"] == first["times"]
-    slower = trial(second, retry, slow=True)
+    slower = trial(second, "#splitGoal button[data-action=repeatSection]", slow=True)
     print(
         f"Ampriu en {prefix} {stamp(cents(first['last']['time']))}, "
         f"tramo Arista {stamp(first['times'][2])}, Umbra {faster}, segundo tramo Arista {slower}.",

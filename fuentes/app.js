@@ -1056,7 +1056,7 @@ class App {
       b.setAttribute('aria-label', b.title);
     }
   }
-  async action(name) {
+  async action(name, source = null) {
     if (this.selection) {
       if (name === 'play') {
         this.selection.play = true;
@@ -1077,7 +1077,6 @@ class App {
     if (this.watch.active) return this.watch.action(name);
     if (this.replay.active) return this.replay.action(name);
     if (name === 'review') return this.replay.start();
-    if (name === 'reviewGate') return this.replay.start(Number($('#practiceGate').value));
     if (name === 'photo') return this.photo.enter();
     if (this.photo.active) {
       if (name === 'closePhoto' || name === 'dismiss') return this.photo.leave();
@@ -1120,7 +1119,7 @@ class App {
       d.seasonTab=name==='personalMap'?'map':'goals';
       return d.showChild('season');
     }
-    if (name === 'modes' && ['pause', 'finish', 'practiceEnd'].includes(d.opened))
+    if (name === 'modes' && ['pause', 'practiceEnd'].includes(d.opened))
       return d.showChild('modes');
     if (name === 'switchMode' && d.opened === 'modes') {
       const destination = d.panel.querySelector('#modeChoices [aria-pressed="true"]')?.dataset.destination;
@@ -1190,12 +1189,20 @@ class App {
       return;
     }
     if (name === 'practice') {
-      const index = Number($('#practiceGate').value);
+      const index = Number(source?.dataset.gate ?? $('#practiceGate').value);
       this.play(true, this.finishedRun.entries[index]);
     }
     if(name==='repeatSection' && d.opened==='finish') {
-      const entry=this.finishedRun?.sectors?.[this.splitReport?.goal.index];
+      const entry=this.finishedRun?.sectors?.[source?.dataset.section ?? this.splitReport?.goal.index];
       if(entry)return this.play(true,entry);
+    }
+    // El escalón que propone la meta: sin la guía o en otra pista.
+    if (name === 'nextStep' && d.opened === 'finish' && d.step) {
+      const { mode, course } = d.step;
+      if (course) return this.selectCourse(course.id, true);
+      this.mode = mode;
+      this.saveOptions();
+      return this.play(false);
     }
     if (d.opened === 'records' && (name === 'compete' || name === 'play')) {
       this.mode = d.category.mode;
@@ -1570,6 +1577,9 @@ class App {
   }
   updateRide(dt) {
     const s = this.run;
+    // Terminada la bajada no queda nada que mandar. Al cerrar la meta, los
+    // mandos táctiles no se quedan sobre la imagen quieta.
+    (this.rideKeys ??= $('#rideKeys')).classList.toggle('retired', !!s.completed);
     // Jornada y Montaña libre no tienen la cuenta atrás de una carrera.
     // Con Auto, dejar al menos seis imágenes quietas para evaluar el coste de
     // la escena antes de soltar los esquís. En marcha se usa el dt completo.

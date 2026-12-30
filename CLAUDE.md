@@ -27,3 +27,5 @@
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
+- `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
+- La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.

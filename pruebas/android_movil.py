@@ -263,7 +263,13 @@ def trial(options):
             load["finish"] = traffic()
             assert result["completed"] and result["saved"]
             shot("meta")
-            tap('#dialog [data-action="reviewGate"]')
+            # La puerta de la meta es un momento más de «Ver bajada».
+            tap('#dialog [data-action="review"]')
+            wait("cerler.replay.active")
+            for _ in range(8):
+                if page.evaluate("!!cerler.replay.gate"):
+                    break
+                tap("#replayMoment")
             wait("cerler.replay.gate && cerler.replay.paused")
             shot("puerta")
             tap('#replay [data-action="replayBack"]')

@@ -45,6 +45,15 @@
     620 13px/1 Inter,
     sans-serif;
 }
+/* La penalización se lee como parte del tiempo, no como otra placa. */
+#stage #dialog .bigTime small.penalty {
+  margin-left: -8px;
+  padding-inline: 0;
+  color: var(--pierde);
+}
+#stage #dialog .bigTime small.penalty::before {
+  content: none;
+}
 #stage #dialog #finishTime p {
   margin: 10px 0 0;
 }
@@ -126,6 +135,38 @@
 #stage #dialog .sectionRetry svg {
   width: 16px;
   height: 16px;
+}
+
+/* Parciales: lo que se consulta sin decidir nada, plegado al final. */
+#stage #dialog .splitDetail {
+  margin-top: 14px;
+}
+#stage #dialog .splitDetail[open] {
+  padding-bottom: 4px;
+}
+#stage #dialog .splitDetail .practiceRow {
+  margin-top: 16px;
+}
+#stage #dialog .rowRetry {
+  height: 38px;
+  margin-left: auto;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--velo);
+  font-size: 13.5px;
+  font-weight: 640;
+  white-space: nowrap;
+}
+#stage #dialog .rowRetry:hover {
+  background: #ffffff30;
+}
+#stage #dialog .rowRetry svg {
+  width: 14px;
+  height: 14px;
+}
+#stage .splitTimes td:has(.rowRetry) {
+  padding-block: 4px;
 }
 #stage #dialog .runGoals {
   display: flex;
@@ -232,7 +273,7 @@
 }
 #stage #dialog .splitRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 5.2em;
+  grid-template-columns: minmax(0, 1fr) auto 5.2em auto;
   align-items: baseline;
   gap: 12px;
   padding: 10px 0;
@@ -335,6 +376,14 @@
 @container (width <= 400px) {
   #stage #dialog .nextGoal:has(.sectionRetry) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* En el teléfono el tramo se repite con el icono. El nombre va en la etiqueta. */
+  #stage #dialog .rowRetry {
+    width: 44px;
+    padding: 0;
+  }
+  #stage #dialog .rowRetry span {
+    display: none;
   }
   #stage .freeOptions {
     gap: 6px;
@@ -478,6 +527,11 @@
   }
   #stage #dialog.lateral .figures dd {
     font-size: 32px;
+  }
+  /* El botón de la tarjeta tiene que entrar en los 250 px de la barra abierta. */
+  #stage #dialog.lateral .nextGoal {
+    margin-top: 8px;
+    padding-block: 7px;
   }
 }
 /* Retrato corto: la meta también enseña sus dos acciones de entrada. */

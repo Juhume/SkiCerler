@@ -12,6 +12,8 @@ import { patin } from './patines.js';
 import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
 const skiName=id=>modelo(id)?.name??'Original';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
+// Centésimas enteras, como las guardan los parciales, escritas en segundos.
+const seconds = (cs) => (cs / 100).toFixed(2).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
 function tip(a) {
@@ -426,7 +428,8 @@ export class Dialogs {
       eyebrow = '',
       headerAction = '',
       close = 'dismiss';
-    if (['pause', 'finish', 'practiceEnd'].includes(name))
+    // La meta no lo necesita: abajo ofrece Cambiar pista y Volver al inicio.
+    if (['pause', 'practiceEnd'].includes(name))
       headerAction =
         '<button class="modeShortcut" data-action="modes" aria-label="Modos de juego">Modos' +
         i.ChevronRight +
@@ -876,24 +879,32 @@ export class Dialogs {
       const res = a.last,
         prev = a.previous,
         report = a.splitReport;
-      eyebrow =
-        course.name + ' · ' + condition.name + ' · ' + (a.mode === 'guia' ? 'Con guía' : 'Sin ayudas');
-      title = report?.times && !report.gains ? '¡Primera bajada limpia!' : '¡Meta!';
+      // La nieve solo se nombra si no es la de siempre.
+      eyebrow = [course.name, a.surface !== 'pista' && condition.name, a.mode === 'guia' ? 'Con guía' : 'Sin ayudas']
+        .filter(Boolean)
+        .join(' · ');
+      title = report?.times && !report.gains ? '¡Sin fallos!' : '¡Meta!';
       if (prev && !res.penalty && hundredths(res.time) < hundredths(prev.time)) title = '¡Nueva mejor marca!';
       const delta = prev ? timeGap(res.time, prev.time) : 0;
       const gain = report?.gains ? Math.max(...report.gains) : 0;
-      const note = res.penalty
-        ? '<p>' + raceTime(res.clock) + ' en pista + ' + res.penalty + ' s de penalización.</p>'
-        : gain > 0
+      // La penalización va pegada al tiempo. Qué puerta la costó lo cuenta la tira.
+      const penalty = res.penalty
+        ? '<small class="penalty">+' + res.penalty + ' s<span class="oculto"> de penalización</span></small>'
+        : '';
+      const note =
+        !res.penalty && gain > 0
           ? '<p class="positive">Has mejorado «' +
             course.sections[report.gains.indexOf(gain)] +
             '» en ' +
-            (gain / 100).toFixed(2).replace('.', ',') +
+            seconds(gain) +
             ' s.</p>'
           : '';
+      // Primero el tiempo, después qué pasó en cada puerta y luego una sola
+      // propuesta. Lo que se consulta sin decidir nada queda en «Parciales».
       content =
         '<div class="raceFinish"><div id="finishTime"><div class="bigTime">' +
         raceTime(res.time) +
+        penalty +
         (prev
           ? '<small class="' +
             (delta < 0 && !res.penalty ? 'win' : delta > 0 ? 'loss' : '') +
@@ -908,26 +919,22 @@ export class Dialogs {
         '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
         i.RotateCcw +
         'Repetir bajada</button>' +
-        (a.run.take
-          ? '<div class="reviewChoices">' +
-            btn('review', 'Ver bajada', 'Play') +
-            btn('reviewGate', '<span>Ver puerta</span>', 'FlagTriangleRight') +
-            '</div>'
-          : '') +
-        this.advice(report?.goal) +
+        (a.run.take ? '<div class="reviewChoices">' + btn('review', 'Ver bajada', 'Play') + '</div>' : '') +
+        this.advice(report) +
         this.goals(res, prev) +
-        this.training(report?.goal.gate) +
-        this.splits(res, report) +
-        this.stats(res, false) +
-        noticia(a)+
-        (report?.saved === false
-          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
-          : '') +
+        noticia(a) +
         '<div class="freeOptions">' +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
         btn('home', 'Volver al inicio', 'Home') +
         '</div>' +
-        '</div>';
+        '<details class="prefs splitDetail"><summary>Parciales</summary>' +
+        this.splits(res, report, true) +
+        this.training(report?.goal.gate) +
+        this.stats(res, false) +
+        (report?.saved === false
+          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
+          : '') +
+        '</details></div>';
     }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
@@ -947,22 +954,6 @@ export class Dialogs {
       content;
     this.modal.hidden = false;
     a.placeNotice?.();
-    const gate = name === 'finish' && a.run.take && this.panel.querySelector('#practiceGate');
-    const review = gate && this.panel.querySelector('[data-action="reviewGate"]');
-    if (review) {
-      gate.onchange = () => {
-        const index = Number(gate.value);
-        const time = a.run.take.gates[index];
-        review.disabled = !(time >= a.run.take.start && time <= a.run.take.end);
-        review.title = review.disabled
-          ? 'Fuera de los tres últimos minutos'
-          : 'Ver el paso por la puerta ' + (index + 1);
-        // El selector queda más abajo. El botón dice cuál se va a ver.
-        review.querySelector('span').textContent = 'Ver puerta ' + (index + 1);
-        review.setAttribute('aria-label', review.title);
-      };
-      gate.onchange();
-    }
     this.panel.scrollTop = scroll;
     if (name === 'modes') this.chooseMode(a.currentMode);
     if(name==='season') {
@@ -1043,8 +1034,21 @@ export class Dialogs {
       '</p>'
     );
   }
-  splits(r, report) {
+  // En la meta, cada tramo se puede repetir desde su fila. Mis marcas solo
+  // enseña los tiempos.
+  splits(r, report, retry = false) {
     const sections = this.app.course.def.sections;
+    const sectors = retry ? (this.app.finishedRun?.sectors ?? []) : [];
+    const again = (n) =>
+      sectors[n]
+        ? '<button class="rowRetry" data-action="repeatSection" data-section="' +
+          n +
+          '" aria-label="Repetir ' +
+          sections[n] +
+          '">' +
+          this.icon.RotateCcw +
+          '<span>Repetir</span></button>'
+        : '';
     if (report?.gains) {
       const rows = sections.map((text, n) => {
         const gain = report.gains[n];
@@ -1061,12 +1065,16 @@ export class Dialogs {
           raceTime(report.times[n] / 100) +
           '</td><td>' +
           best +
-          '</td></tr>'
+          '</td>' +
+          (retry ? '<td>' + again(n) + '</td>' : '') +
+          '</tr>'
         );
       });
       return (
         '<table class="splitTimes"><thead><tr><th scope="col">Tramo</th>' +
-        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th></tr></thead><tbody>' +
+        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th>' +
+        (retry ? '<td></td>' : '') +
+        '</tr></thead><tbody>' +
         rows.join('') +
         '</tbody></table>'
       );
@@ -1080,7 +1088,9 @@ export class Dialogs {
           raceTime(report?.times ? report.times[n] / 100 : split(r.splits, n)) +
           '</small><small>' +
           speedText(r.speeds[n]) +
-          ' km/h</small></div>'
+          ' km/h</small>' +
+          again(n) +
+          '</div>'
       )
       .join('');
   }
@@ -1103,57 +1113,87 @@ export class Dialogs {
       'Practicar</button></div>'
     );
   }
-  advice(goal) {
+  // Una sola propuesta para la siguiente bajada y un solo botón: la puerta
+  // fallada se practica y el tramo lento se repite. Sin margen en los tramos
+  // queda la meta de tiempo y, si ya está, el escalón siguiente.
+  advice(report) {
+    const goal = report?.goal;
     if (!goal) return '';
     const { index, gate, gain, target } = goal;
     const run = this.app.finishedRun;
     const outcome = run.outcomes[gate];
-    let cue;
+    const section = run.course.def.sections[index];
+    const retry = run.sectors?.[index]
+      ? this.button('repeatSection', 'Repetir tramo', 'RotateCcw', 'data-section="' + index + '"')
+      : '';
     if (!outcome.ok) {
       const side = outcome.gap < 0 ? 'derecha' : 'izquierda';
       const by = Math.ceil((Math.abs(outcome.gap) - run.course.gates[gate].r) * 10) / 10;
-      cue = 'Prueba a pasar ' + fmt(by) + ' m más a la ' + side + '.';
-    } else if (!target) {
-      cue = 'Completa el tramo sin salirte de la pista.';
-    } else if (gain) {
-      cue =
-        'Recorta ' +
-        (gain / 100).toFixed(2).replace('.', ',') +
-        ' s para hacer ' +
-        raceTime(target / 100) +
-        '.';
-    } else {
-      // Los tres tramos ya son tu mejor tiempo: repetir uno no enseña nada.
-      return this.timeGoal();
+      return this.card(
+        'Puerta ' + (gate + 1),
+        'Pasa ' + fmt(by) + ' m más a la ' + side + '.',
+        this.button('practice', 'Practicar', 'FlagTriangleRight', 'data-gate="' + gate + '"')
+      );
     }
-    const loss=this.app.splitReport?.gains?.[index];
-    const detail=loss<0?'A '+(-loss/100).toFixed(2).replace('.',',')+' s de tu mejor tramo. ':'';
-    const retry=run.sectors?.[index]?
-      '<button class="sectionRetry" data-action="repeatSection" aria-describedby="splitGoal">'+this.icon.RotateCcw+'Repetir tramo</button>':'';
+    if (!target) return this.card(section, 'Termina el tramo sin salirte.', retry);
+    if (gain) {
+      // Lo que falta para el mejor tramo solo se dice si el paso es menor.
+      const behind = -(report.gains?.[index] ?? 0);
+      return this.card(
+        section,
+        (behind > gain ? 'A ' + seconds(behind) + ' s de tu mejor tramo. ' : '') +
+          'Recorta ' +
+          seconds(gain) +
+          ' s para hacer ' +
+          raceTime(target / 100) +
+          '.',
+        retry
+      );
+    }
+    // Los tres tramos ya son tu mejor tiempo: repetir uno no enseña nada.
+    return this.timeGoal() || this.nextStep();
+  }
+  card(head, cue, button = '') {
+    return '<div class="nextGoal" id="splitGoal"><span><b>' + head + '</b><br>' + cue + '</span>' + button + '</div>';
+  }
+  button(action, text, icon, data = '') {
     return (
-      '<div class="nextGoal" id="splitGoal">' +
-      '<span><small>Otra bajada</small><b>' +
-      run.course.def.sections[index] +
-      ' · Puerta ' +
-      (gate + 1) +
-      '</b><br>' +
-      detail + cue +
-      '</span>'+retry+'</div>'
+      '<button class="sectionRetry" data-action="' +
+      action +
+      '" ' +
+      data +
+      ' aria-describedby="splitGoal">' +
+      this.icon[icon] +
+      text +
+      '</button>'
     );
   }
-  // Con cada tramo en su mejor tiempo, se propone la meta de tiempo que
-  // falte. Si ya está conseguida, no queda nada útil que proponer.
+  // Con cada tramo en su mejor tiempo, se propone la meta de tiempo que falte.
   timeGoal() {
     const { course, last, previous } = this.app;
     const pending = metas(course, [last, previous]).find((m) => m.id === 'tiempo' && !m.done);
     if (!pending) return '';
-    const short = (hundredths(last.time) - hundredths(course.def.target) + 1) / 100;
-    return (
-      '<div class="nextGoal" id="splitGoal"><span><small>Otra bajada</small><b>' +
-      pending.text +
-      '</b><br>Te faltan ' +
-      short.toFixed(2).replace('.', ',') +
-      ' s.</span></div>'
+    const short = hundredths(last.time) - hundredths(course.def.target) + 1;
+    return this.card(pending.text, 'Te faltan ' + seconds(short) + ' s.');
+  }
+  // Bajada limpia, sin margen y con la meta de tiempo hecha: se propone el
+  // escalón siguiente, primero sin la guía y después otra pista sin marca.
+  nextStep() {
+    const a = this.app;
+    const order = CIRCUITS.indexOf(a.course.def);
+    const course =
+      a.mode === 'libre' &&
+      CIRCUITS.map((_, k) => CIRCUITS[(order + 1 + k) % CIRCUITS.length]).find(
+        (c) => c !== a.course.def && !a.records?.[a.recordName?.(c)]
+      );
+    this.step = a.mode === 'guia' ? { mode: 'libre' } : course ? { course } : null;
+    if (!this.step) return '';
+    return this.card(
+      '¿Pruebas ' + (course ? course.name : 'Sin ayudas') + '?',
+      course
+        ? 'Pista ' + course.level.toLowerCase() + ' · ' + course.gates.length + ' puertas.'
+        : 'Todo depende de ti.',
+      this.button('nextStep', 'Probar', 'Play')
     );
   }
   releaseWardrobe() {
