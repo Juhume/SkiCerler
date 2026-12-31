@@ -45,10 +45,13 @@ float laidBare(float slope,float material){
 }
 // Una veta vertical necesita dos planos. Con uno solo, en la ladera que mira
 // en esa dirección la coordenada no cambia a lo largo de la curva de nivel y
-// la textura se estira en rayas. Se mezclan muestras, no coordenadas.
+// la textura se estira en rayas. Se mezclan muestras, no coordenadas, y la
+// segunda sólo se lee donde pesa: tres de cada cuatro píxeles usan un plano.
 vec3 strata(vec2 plan,float height,vec2 size,float side){
-    return mix(texture2D(rockMap,vec2(plan.x,height)/size).xyz,
-               texture2D(rockMap,vec2(plan.y,height)/size+vec2(.31,0.)).xyz,side)-.5;
+    vec3 a=vec3(.5),b=vec3(.5);
+    if(side<.998)a=texture2D(rockMap,vec2(plan.x,height)/size).xyz;
+    if(side>.002)b=texture2D(rockMap,vec2(plan.y,height)/size+vec2(.31,0.)).xyz;
+    return mix(a,b,side)-.5;
 }
 
 // Los estratos tienen continuidad entre orientaciones. Las tres proyecciones
@@ -485,26 +488,26 @@ void main(){
     else{
         // Las celdas de cobertura representan porcentajes de bosque.
         // Descomponerlos en claros y árboles en vez de entintar la nieve.
-        float bushes=detailLevel<.5?grit-.5:noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
-        float foliage=canopyBase;
-        float fleck=grit;
+        float bushes=0.,fleck=grit,coverage=0.;
         if(canopyBase>.001){
-            float density;
+            float foliage,density;
             if(detailLevel>.5){
                 vec2 copse=wp.xz+wp.y*vec2(-.35,.193);
                 float clumps=noise2(copse*.057+vec2(.38,.47));
+                bushes=noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
                 fleck=noise2(copse*.249);
                 density=canopyBase+.92*bushes+.87*(clumps-.5)+.89*(fleck-.5);
                 foliage=mix(canopyBase,smoothstep(.274,.688,density),.852);
             }else{
                 // El perfil ligero recorta la linde con el ruido que ya leyó.
+                bushes=grit-.5;
                 density=canopyBase+1.9*bushes+.6*(broad-.5);
                 foliage=mix(canopyBase,smoothstep(.25,.62,density),.82);
             }
-            foliage*=smoothstep(.0,.115,canopyBase);
+            float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
+            coverage=foliage*smoothstep(.0,.115,canopyBase)*mix(.091,.991,forestBlend);
+            coverage=clamp(coverage,0.,.988);
         }
-        float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
-        float coverage=clamp(foliage*mix(.091,.991,forestBlend),0.,.988);
         float bare=1.;
         vec4 relief=vec4(0.);
         if(detailLevel<.5 && winter>.5 && coverage>.88){
@@ -547,11 +550,13 @@ void main(){
         }else relief=crag(n,broad,grit,d);
         if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
         if(hasResort && within>0.){
-            vec3 pine=mix(vec3(.099,.179,.124),vec3(.128,.150,.118),winter);
-            vec3 needles=pine*(.10+1.42*lit*clamp(cosine+.13,0.,1.)+.50*broad+1.24*fleck*fleck-.34*bushes);
-            // Nieve retenida entre las copas y claros con sotobosque blanco.
-            needles+=winter*(.32+.68*lit)*vec3(.245,.262,.292)*smoothstep(.55,.93,grit+.31*(fleck-.5)+.227*bushes);
-            color=mix(color,needles,coverage);
+            if(coverage>0.){
+                vec3 pine=mix(vec3(.099,.179,.124),vec3(.128,.150,.118),winter);
+                vec3 needles=pine*(.10+1.42*lit*clamp(cosine+.13,0.,1.)+.50*broad+1.24*fleck*fleck-.34*bushes);
+                // Nieve retenida entre las copas y claros con sotobosque blanco.
+                needles+=winter*(.32+.68*lit)*vec3(.245,.262,.292)*smoothstep(.55,.93,grit+.31*(fleck-.5)+.227*bushes);
+                color=mix(color,needles,coverage);
+            }
             float water=land.b*(1.-smoothstep(.014,.22,steep))*(1.-pistes);
             float ice=0.94*winter*smoothstep(1390.,2150.,wp.y);
             color=mix(color,mix(vec3(.09,.256,.32),vec3(.731,.825,.883),ice),water);

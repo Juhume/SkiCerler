@@ -210,7 +210,7 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | Tiempo cubierto | Nevada fina en una caja de 26 m que acompaña a la cámara. Cada copo conserva su sitio en el valle y se alarga al cruzarlo deprisa. Con cielo despejado no cae nada. | Cristales flotando en los días de sol, una textura delante de la cámara o miles de copos simulados en la CPU. |
 | Recepción de un salto | Un golpe de cámara menor de un grado que se apaga en medio segundo y crece con lo mala que sea la caída. La vista estable lo anula. En recta el horizonte no tiembla. | Vibración continua a gran velocidad, un golpe idéntico para todos los saltos o ninguna respuesta visual. |
 | Desenfoque | Obturador corto. Lo lejano apenas se arrastra al girar la cámara y la nieve cercana conserva el cordón de la pisadora. | El mismo arrastre en todo el paisaje o eliminarlo. |
-| Coste | Alrededor de un 10 % más de tiempo de GPU a 1600×900 y calidad alta: 4,8 ms frente a 4,3 ms de 1.7.0 en Labert, con la misma tarjeta y las dos versiones alternadas. | Aplicar todos los efectos en cualquier calidad. |
+| Coste | Alrededor de un 10 % más de tiempo de GPU a 1600×900 y calidad alta: 4,8 ms frente a 4,3 ms de 1.7.0 en Labert, con la misma tarjeta y las dos versiones alternadas. El repaso de la luz, la lámina y la roca no lo sube: en Ultra a 2560×1600 con la nube llena, entre un 1 y un 5 % menos que antes; en móvil y calidad baja, igual. | Aplicar todos los efectos en cualquier calidad. |
 
 ## Postura al esquiar
 
