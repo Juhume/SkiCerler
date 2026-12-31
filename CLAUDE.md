@@ -30,6 +30,7 @@
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
+- Al mover una puerta, la línea ideal (por los centros de puerta) debe quedar a 8 m de redes, carteles y cañones (`estacion.mjs`), y el piloto de prueba no puede rozar una lona: un golpe rompe `velocimetro.mjs`.
 - Las cuatro pistas de siempre tienen huella de puertas, parciales y nieve en `pruebas/circuitos.mjs`. Cambiarlas invalida marcas, fantasmas y repeticiones.
 - `sectores` (`mobiliario.mjs`) crece por el final: el mobiliario se coloca en ese orden y lo ya situado conserva su sitio.
 - Los carteles de dirección son dos piezas, flecha y nombre, en el atlas de rótulos, que está al 80 %.
