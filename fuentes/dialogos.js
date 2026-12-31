@@ -2,7 +2,9 @@ import { Probador } from './probador.js';
 import { previewProfile } from './perfil_pista.js';
 import { sectionPanel } from './perfil_tramo.js';
 import { CIRCUITS, circuitCount } from './circuitos.js';
-import { raceTime, deltaTime, speedText, hundredths, timeGap } from './esqui.js';
+import { raceTime, deltaTime, hundredths, timeGap } from './esqui.js';
+import { LANGUAGES, LANGUAGE_NAMES, language, t } from './idioma.js';
+import { distance, heightParts, length, lengthParts, number, speed, speedParts, units } from './unidades.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
 import { turnGoal } from './reto.js';
@@ -11,10 +13,31 @@ import { coleccion, modelo } from './coleccion.js';
 import { patin } from './patines.js';
 import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
 const skiName=id=>modelo(id)?.name??'Original';
-const fmt = (n) => n.toFixed(1).replace('.', ',');
+const fmt = (n) => number(n, 1);
 // Centésimas enteras, como las guardan los parciales, escritas en segundos.
-const seconds = (cs) => (cs / 100).toFixed(2).replace('.', ',');
+const seconds = (cs) => number(cs / 100, 2);
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
+// Un desplegable de preferencias, como Calidad o Cadencia.
+const choiceRow = (label, mark, options, current) =>
+  '<label class="lightRow">' +
+  label +
+  '<select ' +
+  mark +
+  '>' +
+  options
+    .map(
+      ([value, text, lang]) =>
+        '<option value="' +
+        value +
+        '"' +
+        (lang ? ' lang="' + lang + '"' : '') +
+        (value === current ? ' selected' : '') +
+        '>' +
+        text +
+        '</option>'
+    )
+    .join('') +
+  '</select></label>';
 
 // Qué hace la ayuda, sin las cifras del ajuste. La guía también frena.
 function tip(a) {
@@ -273,6 +296,23 @@ export class Dialogs {
               .join('') +
             '</select></label>'
           : '') +
+        // El idioma recarga la página y las unidades se cambian en el acto.
+        // Cada idioma se nombra en el suyo.
+        choiceRow(
+          t('comun.idioma'),
+          'data-lang',
+          LANGUAGES.map((code) => [code, LANGUAGE_NAMES[code], code]),
+          language()
+        ) +
+        choiceRow(
+          t('comun.unidades'),
+          'data-units',
+          [
+            ['metrico', t('comun.metricas')],
+            ['imperial', t('comun.imperiales')],
+          ],
+          units()
+        ) +
         (a.touch
           ? '<label class="lightRow">Giro al deslizar<select data-response>' +
             [
@@ -551,11 +591,8 @@ export class Dialogs {
         '<div class="courseList">' +
         CIRCUITS.map((c) => {
           const profile = a.data.profiles[c.id];
-          const dist =
-            profile.distance < 1000
-              ? Math.round(profile.distance) + ' m'
-              : (profile.distance / 1000).toFixed(2).replace('.', ',') + ' km';
-          const drop = Math.round((profile.points[0] - profile.points.at(-1)) * 0.1);
+          const dist = distance(profile.distance);
+          const drop = heightParts((profile.points[0] - profile.points.at(-1)) * 0.1).join(' ');
           const active = course.id === c.id;
           const color = c.color;
           const best = a.records[a.recordName(c)];
@@ -578,7 +615,7 @@ export class Dialogs {
             dist +
             ' · ' +
             drop +
-            ' m de desnivel' +
+            ' de desnivel' +
             (a.freeSki ? '' : ' · ' + c.gates.length + ' puertas') +
             '</small>' +
             (best && !a.freeSki
@@ -788,7 +825,7 @@ export class Dialogs {
         '</div></div>';
     }
     if (name==='practiceEnd' && a.run.drill.sector!=null) {
-      const {success,clock,speed,missed}=a.practiceResult;
+      const {success,clock,speed:exit,missed}=a.practiceResult;
       const {drill,ski,pass}=a.run;
       const {record,time,personal}=a.sectionReference;
       const delta=(Math.round(clock*100)-Math.round(time*100))/100;
@@ -802,7 +839,7 @@ export class Dialogs {
         '<p>'+pass+' de '+drill.count+' puertas superadas. '+(missed!=null?'Anticipa el giro para cruzar entre los banderines.':'Prueba a frenar antes de entrar en la curva.')+'</p>';
       const options=[...coleccion.map(c=>c.design),''].map(id=>'<option value="'+id+'" '+(ski.id===id?'selected':'')+'>'+skiName(id)+' · '+patin(id).title+'</option>').join('');
       content=info+
-        '<p class="fine">'+skiName(ski.id)+' · Entrada a '+speedText(drill.motion.speed)+' km/h'+(success?' · Salida a '+speedText(speed)+' km/h':'')+'</p>'+
+        '<p class="fine">'+skiName(ski.id)+' · Entrada a '+speed(drill.motion.speed)+(success?' · Salida a '+speed(exit):'')+'</p>'+
         '<label class="trialSkis">Esquís para repetir este tramo<select id="trialPair">'+options+'</select></label>'+
         btn('restart','Repetir tramo','RotateCcw','primary')+
         btn('play','Bajada completa con '+skiName(a.kit.skis),'Play')+
@@ -823,10 +860,10 @@ export class Dialogs {
         const side = res.gap < 0 ? 'izquierda' : 'derecha';
         const aim = res.gap < 0 ? 'derecha' : 'izquierda';
         note = res.success
-          ? 'Has pasado a ' + fmt(Math.abs(res.gap)) + ' m del centro, a ' + speedText(res.speed) + ' km/h.'
+          ? 'Has pasado a ' + length(Math.abs(res.gap)) + ' del centro, a ' + speed(res.speed) + '.'
           : 'Has pasado ' +
-            fmt(edge) +
-            ' m por fuera, a la ' +
+            length(edge) +
+            ' por fuera, a la ' +
             side +
             '. Prueba a girar antes hacia la ' +
             aim +
@@ -837,15 +874,15 @@ export class Dialogs {
         '<p>' +
         note +
         '</p><p class="fine">La práctica conserva tu marca. Cada intento empieza a ' +
-        speedText(run.drill.motion.speed) +
-        ' km/h desde el mismo punto.</p>' +
+        speed(run.drill.motion.speed) +
+        ' desde el mismo punto.</p>' +
         btn('restart', 'Repetir giro', 'RotateCcw', 'primary') +
         btn('play', 'Bajada completa', 'Play') +
         btn('summary', 'Ver resultado original', 'Trophy');
     }
     if (name === 'finish' && a.run.freeSki) {
       const prof = a.data.profiles[course.id];
-      const drop = Math.round((prof.points[0] - prof.points.at(-1)) * 0.1);
+      const drop = (prof.points[0] - prof.points.at(-1)) * 0.1;
       const { best } = a.run.turns;
       const series =
         best > 1
@@ -860,9 +897,9 @@ export class Dialogs {
         '<div><dt>' + label + '</dt><dd>' + value + ' <small>' + unit + '</small></dd></div>';
       content =
         '<div class="freeFinish"><dl class="figures">' +
-        figure(speedText(a.last.maxSpeed), 'km/h', 'Velocidad máxima') +
-        figure(drop, 'm', 'Desnivel') +
-        (a.last.maxJump > 1 ? figure(fmt(a.last.maxJump), 'm', 'Mejor salto') : '') +
+        figure(...speedParts(a.last.maxSpeed), 'Velocidad máxima') +
+        figure(...heightParts(drop), 'Desnivel') +
+        (a.last.maxJump > 1 ? figure(...lengthParts(a.last.maxJump), 'Mejor salto') : '') +
         '</dl>' +
         btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
         (a.run.take
@@ -1031,8 +1068,8 @@ export class Dialogs {
     return (
       '<div class="resultsGrid">' +
       (gates ? cell(r.pass + '/' + this.app.course.gates.length, 'Puertas') : '') +
-      cell(speedText(r.maxSpeed) + ' km/h', 'Máxima') +
-      (r.maxJump > 1 ? cell(fmt(r.maxJump) + ' m', 'Mejor salto') : '') +
+      cell(speed(r.maxSpeed), 'Máxima') +
+      (r.maxJump > 1 ? cell(length(r.maxJump), 'Mejor salto') : '') +
       '</div>' +
       '<p class="fine">' +
       (model ? 'Esquís ' + model.name + ' · para ' + patin(r.skis).title.toLowerCase() : 'Esquís originales · equilibrados') +
@@ -1092,8 +1129,8 @@ export class Dialogs {
           '</span><small>' +
           raceTime(report?.times ? report.times[n] / 100 : split(r.splits, n)) +
           '</small><small>' +
-          speedText(r.speeds[n]) +
-          ' km/h</small>' +
+          speed(r.speeds[n]) +
+          '</small>' +
           again(n) +
           '</div>'
       )
@@ -1136,7 +1173,7 @@ export class Dialogs {
       const by = Math.ceil((Math.abs(outcome.gap) - run.course.gates[gate].r) * 10) / 10;
       return this.card(
         'Puerta ' + (gate + 1),
-        'Pasa ' + fmt(by) + ' m más a la ' + side + '.',
+        'Pasa ' + length(by) + ' más a la ' + side + '.',
         this.button('practice', 'Practicar', 'FlagTriangleRight', 'data-gate="' + gate + '"')
       );
     }

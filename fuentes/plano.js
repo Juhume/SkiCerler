@@ -1,4 +1,5 @@
 import { clamp } from './dem.js';
+import { ruler } from './unidades.js';
 
 // Posiciones tipográficas en el plano completo (724 × 588). La línea
 // une cada nombre con su punto proyectado, que siempre procede del trazado.
@@ -155,7 +156,7 @@ export function drawDayMap(canvas, map, log, selected, wide = false) {
   c.lineTo(23, 72);
   c.closePath();
   c.fill();
-  const interval = [50, 100, 200, 500, 1000].find((t) => (k * t) / scale >= 54) || 1000;
+  const [interval, name] = ruler([50, 100, 200, 500, 1000], (t) => (k * t) / scale >= 54);
   const base = h / scale - 22;
   c.lineWidth = 4;
   c.strokeStyle = '#173046';
@@ -167,7 +168,7 @@ export function drawDayMap(canvas, map, log, selected, wide = false) {
   c.stroke();
   c.font = '600 19px Inter';
   c.textAlign = 'left';
-  c.fillText(interval + ' m', 24, base - 22);
+  c.fillText(name, 24, base - 22);
   c.restore();
   if (wide) {
     // Centrar la lupa en el recorrido elegido, también si se abre con teclado.

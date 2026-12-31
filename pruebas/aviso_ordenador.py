@@ -9,8 +9,13 @@ del iPhone, el botón de pantalla completa abre la hoja de instalar. Abierta
 desde la pantalla de inicio no sale nada. Un enlace ?reto=ampriu abre esa
 contrarreloj Sin ayudas, sin portada.
 
+Un consejo cuenta como visto al responderlo o tras seis segundos a la vista.
+Si la estación queda lista antes, la tarjeta sigue sobre la portada sin
+tapar sus mandos en ningún tamaño, y Esquiar la retira sin marcarla.
+
   node herramientas/servir.mjs --port 4173
   uv run --no-project --with playwright==1.66.0 python pruebas/aviso_ordenador.py
+  uv run --no-project --with playwright==1.66.0 python pruebas/aviso_ordenador.py --idioma en
 """
 
 import argparse
@@ -35,8 +40,48 @@ SHOWN = "!document.getElementById('bootDesk').hidden"
 CLOSED = "document.getElementById('bootDesk').hidden"
 STEP = "document.getElementById('bootDesk').dataset.step"
 TITLE = "#bootDeskTitle"
-# La tarjeta entra con un pequeño salto: se mide cuando ya ha llegado.
-SETTLE = "Promise.all(document.getElementById('bootDesk').getAnimations().map(a=>a.finished)).then(()=>true)"
+# La tarjeta entra con un pequeño salto, o se desliza hasta la portada: se
+# mide cuando ya ha llegado. El icono de girar se mueve sin fin y no cuenta.
+SETTLE = (
+    "Promise.all(document.getElementById('bootDesk').getAnimations({subtree:true})"
+    ".filter(a=>a.effect.getComputedTiming().endTime<Infinity).map(a=>a.finished)).then(()=>true)"
+)
+# Sobre la portada, fuera ya de la carga.
+HUNG = "document.getElementById('bootDesk').parentElement===document.getElementById('stage') && " + SHOWN
+# La página apunta cuándo sale cada consejo y cuándo se cierra la tarjeta.
+# Medirlo desde la prueba llega tarde con el equipo cargado.
+SEEN_AT = (
+    "new MutationObserver(()=>{const c=document.getElementById('bootDesk');if(!c)return;"
+    "if(c.hidden){if(window.tipAt&&!window.tipGone)window.tipGone=performance.now();return}"
+    "if(c.dataset.step!==window.tipStep){window.tipStep=c.dataset.step;window.tipAt=performance.now()}})"
+    ".observe(document,{subtree:true,attributes:true,attributeFilter:['hidden','data-step']});"
+)
+# Milisegundos a la vista del consejo actual y si ya está marcado, de una vez.
+SHOWN_FOR = "(key)=>[performance.now()-window.tipAt, localStorage.getItem('cerler.v1.'+key)]"
+LOCALES = {"es": "es-ES", "en": "en-US"}
+# Lo que dice cada consejo en cada idioma. Los títulos van en mayúsculas.
+TEXTS = {
+    "es": {
+        "ordenador": "juega en el ordenador",
+        "copiar": "Copiar enlace",
+        "copiado": "Enlace copiado",
+        "girar": "gira el móvil",
+        "rapida": "Salida rápida · Esquí libre",
+        "enviar": "Enviármelo",
+        "inicio": "instálalo como una app",
+        "entendido": "Entendido",
+    },
+    "en": {
+        "ordenador": "play on a computer",
+        "copiar": "Copy link",
+        "copiado": "Link copied",
+        "girar": "rotate your phone",
+        "rapida": "Quick start · Free ski",
+        "enviar": "Send to myself",
+        "inicio": "add it to your home screen",
+        "entendido": "Got it",
+    },
+}
 
 GEOMETRY = """([top,side,bottom]) => {
   const $=s=>document.querySelector(s), box=el=>el.getBoundingClientRect();
@@ -62,6 +107,30 @@ GEOMETRY = """([top,side,bottom]) => {
           lines:Math.round(box(title).height/line), issues};
 }"""
 
+# Sobre la portada no tapa la barra, el selector de pista, Esquiar, «¿Primera
+# vez?», el nombre ni las cifras de la pista. Trazados sólo cede en el
+# teléfono más pequeño tumbado, donde no queda otro hueco.
+HOME = """([top,side,bottom]) => {
+  const $=s=>document.querySelector(s), box=el=>el.getBoundingClientRect();
+  const card=$('#bootDesk'), issues=[];
+  if(card.parentElement!==$('#stage')) issues.push('dentro de la carga');
+  const r=box(card), w=innerWidth, h=innerHeight, tiny=w<600&&h<300;
+  const apart=(a,b)=>a.right<=b.left+.5||a.left>=b.right-.5||a.bottom<=b.top+.5||a.top>=b.bottom-.5;
+  if(r.top<top-.5||r.left<side-.5||r.right>w-side+.5||r.bottom>h-bottom+.5) issues.push('área segura');
+  if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1) issues.push('desborda');
+  for(const b of card.querySelectorAll('button')){
+    if(!b.checkVisibility()) continue;
+    const q=box(b);
+    if(q.height<43.9||q.width<43.9) issues.push('toque '+b.id);
+    if(!b.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))) issues.push('tapado '+b.id);
+  }
+  for(const el of document.querySelectorAll('#bar :is(button,label), #landing button, #courseTitle, .pisteFacts')){
+    if(!el.checkVisibility()||!box(el).width||(tiny&&el.id==='routesBtn')) continue;
+    if(!apart(box(el),r)) issues.push('tapa '+(el.id||el.className));
+  }
+  return {rect:[r.left,r.top,r.width,r.height].map(Math.round), issues};
+}"""
+
 # La hoja de instalar cuelga del botón, dentro de la pantalla y sin barra.
 POPOVER = """() => {
   const pop=document.getElementById('homePop'), button=document.querySelector('#bar .fs');
@@ -83,16 +152,19 @@ CHALLENGE = """() => {
 }"""
 
 
-def phone(browser, width=390, height=844, share=None, agent=PHONE, standalone=False, seen=()):
+def phone(
+    browser, width=390, height=844, share=None, agent=PHONE, standalone=False, seen=(), locale="es-ES"
+):
     ctx = browser.new_context(
         viewport={"width": width, "height": height},
         is_mobile=True,
         has_touch=True,
         device_scale_factor=1,
         user_agent=agent,
+        locale=locale,
     )
     # Fijar si hay menú de compartir: Chrome de escritorio no lo tiene.
-    script = "delete Navigator.prototype.share;"
+    script = SEEN_AT + "delete Navigator.prototype.share;"
     # Safari del iPhone no tiene pantalla completa para la página.
     if agent == IPHONE:
         script += "delete Element.prototype.requestFullscreen;delete Element.prototype.webkitRequestFullscreen;"
@@ -142,15 +214,25 @@ def flag(page, key):
     return page.evaluate(f"localStorage.getItem('cerler.v1.{key}')")
 
 
+def early(page, key):
+    """Antes de seis segundos a la vista, el consejo no cuenta como visto."""
+    shown, mark = page.evaluate(SHOWN_FOR, key)
+    assert shown >= 6000 or mark is None, f"{key} marcado a los {shown:.0f} ms"
+
+
 def main(o):
     base = o.url.rstrip("/") + "/"
     errors = []
+    locale, say = LOCALES[o.idioma], TEXTS[o.idioma]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"), args=ARGS)
 
+        def device(*args, **options):
+            return phone(browser, *args, locale=locale, **options)
+
         # Reto en el teléfono: consejo sin salida rápida, enlace copiado,
         # luego girar el móvil y llegada directa a la salida de Ampriu.
-        ctx = phone(browser)
+        ctx = device()
         ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
         page = ctx.new_page()
         page.set_default_timeout(150000)
@@ -159,16 +241,21 @@ def main(o):
         page.goto(base + "?reto=ampriu", wait_until="commit")
         step(page, "ordenador")
         assert page.locator("#bootPlay").is_hidden(), "el reto no necesita salida rápida"
-        assert flag(page, "ordenador") == "true" and flag(page, "girar") is None
-        assert page.locator(TITLE).inner_text().lower() == "juega en el ordenador"
-        assert page.locator("#bootDeskSend").inner_text() == "Copiar enlace"
+        # Enseñarlo no lo da por visto: hay que responderlo.
+        early(page, "ordenador")
+        assert flag(page, "girar") is None
+        assert page.locator(TITLE).inner_text().lower() == say["ordenador"]
+        assert page.locator("#bootDeskSend").inner_text() == say["copiar"]
         page.click("#bootDeskSend")
-        page.wait_for_function("document.getElementById('bootDeskSend').textContent==='Enlace copiado'")
+        page.wait_for_function(f"document.getElementById('bootDeskSend').textContent==={say['copiado']!r}")
+        assert flag(page, "ordenador") == "true"
         assert page.evaluate("navigator.clipboard.readText()") == base + "?reto=ampriu"
         step(page, "girar")
-        assert page.locator(TITLE).inner_text().lower() == "gira el móvil"
+        assert page.locator(TITLE).inner_text().lower() == say["girar"]
         assert page.locator("#bootDeskSend").is_hidden()
+        early(page, "girar")
         page.click("#bootDeskStay")
+        assert flag(page, "girar") == "true"
         page.wait_for_function(CLOSED)
         release()
         page.wait_for_function(READY)
@@ -184,14 +271,18 @@ def main(o):
         print("Reto en el teléfono · ordenador, enlace copiado, girar, salida directa y una sola vez.")
 
         # Sin reto: los consejos conviven con la salida rápida y se cierran.
-        ctx = phone(browser)
+        ctx = device()
         page = ctx.new_page()
         page.set_default_timeout(150000)
         watch(page, errors)
         release = hold(page)
         page.goto(base, wait_until="commit")
         step(page, "ordenador")
-        assert page.locator("#bootPlay").inner_text() == "Salida rápida · Esquí libre"
+        assert page.locator("#bootPlay").inner_text() == say["rapida"]
+        # Seis segundos a la vista lo dan por visto, aunque siga en pantalla.
+        early(page, "ordenador")
+        page.wait_for_function("performance.now()-window.tipAt>6300", polling=200)
+        assert flag(page, "ordenador") == "true" and page.evaluate(SHOWN)
         page.click("#bootDeskStay")
         step(page, "girar")
         page.click("#bootDeskStay")
@@ -203,13 +294,13 @@ def main(o):
         # Con menú de compartir: «Enviármelo» envía la dirección y pasa al
         # siguiente consejo. Cancelar el menú deja la tarjeta como estaba.
         for share in ("ok", "abort"):
-            ctx = phone(browser, share=share)
+            ctx = device(share=share)
             page = ctx.new_page()
             watch(page, errors)
             release = hold(page)
             page.goto(base + "?reto=ampriu", wait_until="commit")
             step(page, "ordenador")
-            assert page.locator("#bootDeskSend").inner_text() == "Enviármelo"
+            assert page.locator("#bootDeskSend").inner_text() == say["enviar"]
             page.click("#bootDeskSend")
             if share == "ok":
                 step(page, "girar")
@@ -226,7 +317,7 @@ def main(o):
         print("Compartir · envío, cancelación y cierre con «Seguir aquí».")
 
         # iPhone: ordenador, girar y, al tumbarlo, cómo instalarlo. Una vez.
-        ctx = phone(browser, agent=IPHONE)
+        ctx = device(agent=IPHONE)
         page = ctx.new_page()
         page.set_default_timeout(150000)
         watch(page, errors)
@@ -238,12 +329,15 @@ def main(o):
         # Girar el teléfono cumple el consejo y pasa al siguiente.
         page.set_viewport_size({"width": 844, "height": 390})
         step(page, "inicio")
-        assert page.locator(TITLE).inner_text().lower() == "instálalo como una app"
+        assert page.locator(TITLE).inner_text().lower() == say["inicio"]
         assert page.locator("#bootDesk .homeSteps li").count() == 2
         assert page.locator("#bootDeskSend").is_hidden()
-        assert page.locator("#bootDeskStay").inner_text() == "Entendido"
-        assert flag(page, "girar") == "true" and flag(page, "inicio") == "true"
+        assert page.locator("#bootDeskStay").inner_text() == say["entendido"]
+        # Girarlo responde a «Gira el móvil». Instalar espera su respuesta.
+        assert flag(page, "girar") == "true"
+        early(page, "inicio")
         page.click("#bootDeskStay")
+        assert flag(page, "inicio") == "true"
         page.wait_for_function(CLOSED)
         release()
         # En la portada, el botón de pantalla completa abre la hoja de
@@ -273,7 +367,7 @@ def main(o):
         ctx.close()
 
         # Recomendado ya el ordenador otro día, sale girar y luego instalar.
-        ctx = phone(browser, agent=IPHONE, seen=("ordenador",))
+        ctx = device(agent=IPHONE, seen=("ordenador",))
         page = ctx.new_page()
         page.set_default_timeout(150000)
         watch(page, errors)
@@ -290,7 +384,7 @@ def main(o):
         ctx.close()
 
         # Abierta desde la pantalla de inicio: ni consejos ni botón.
-        ctx = phone(browser, agent=IPHONE, standalone=True)
+        ctx = device(agent=IPHONE, standalone=True)
         page = ctx.new_page()
         page.set_default_timeout(150000)
         watch(page, errors)
@@ -313,8 +407,60 @@ def main(o):
         ctx.close()
         print("iPhone · girar al tumbarlo, instalar, hoja del botón de pantalla completa y web instalada sin consejos.")
 
+        # Carga rápida, sin retener la estación: la carga se funde con el
+        # consejo sin responder, que sigue sobre la portada sin tapar sus
+        # mandos. Al responderlo sale el siguiente allí mismo, que cuenta
+        # como visto a los seis segundos a la vista, sin cerrarse.
+        ctx = device(393, 852)
+        page = ctx.new_page()
+        page.set_default_timeout(150000)
+        watch(page, errors)
+        page.goto(base, wait_until="commit")
+        page.wait_for_function(READY)
+        page.wait_for_function(HUNG)
+        page.evaluate(SETTLE)
+        assert page.evaluate(STEP) == "ordenador"
+        problems = page.evaluate(HOME, [0, 0, 0])["issues"]
+        assert not problems, problems
+        early(page, "ordenador")
+        page.click("#bootDeskStay")
+        step(page, "girar")
+        assert page.evaluate(HUNG) and flag(page, "ordenador") == "true"
+        page.evaluate(SETTLE)
+        problems = page.evaluate(HOME, [0, 0, 0])["issues"]
+        assert not problems, problems
+        page.wait_for_timeout(4000)
+        early(page, "girar")
+        page.wait_for_function("performance.now()-window.tipAt>6300", polling=200)
+        assert flag(page, "girar") == "true", "seis segundos a la vista cuentan como visto"
+        assert page.evaluate(HUNG), "seguir a la vista no la cierra"
+        page.click("#bootDeskStay")
+        page.wait_for_function(CLOSED)
+        ctx.close()
+
+        # Esquiar con la tarjeta abierta la retira sin darla por vista. Vuelve
+        # en la siguiente visita.
+        ctx = device(393, 852)
+        page = ctx.new_page()
+        page.set_default_timeout(150000)
+        watch(page, errors)
+        page.goto(base, wait_until="commit")
+        page.wait_for_function(READY)
+        page.wait_for_function(HUNG)
+        page.click("#bootDeskStay")
+        step(page, "girar")
+        page.click("#playBtn")
+        page.wait_for_function(CLOSED)
+        page.wait_for_function("cerler.view==='race'")
+        open_for = page.evaluate("window.tipGone-window.tipAt")
+        assert open_for >= 6000 or flag(page, "girar") is None, "Esquiar no responde al consejo"
+        page.reload(wait_until="commit")
+        step(page, "girar")
+        ctx.close()
+        print("Carga rápida · la tarjeta sigue en la portada, seis segundos la dan por vista y Esquiar la retira.")
+
         # En el ordenador no hay consejos y el reto también va directo.
-        ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        ctx = browser.new_context(viewport={"width": 1280, "height": 720}, locale=locale)
         page = ctx.new_page()
         page.set_default_timeout(150000)
         watch(page, errors)
@@ -331,8 +477,9 @@ def main(o):
 
         # Geometría en los tamaños de teléfono y tableta del HUD con cada
         # consejo: el del ordenador, girar (teléfono en vertical) e instalar.
-        # Se mide con la carga retenida: servida en local, la portada llega
-        # en un segundo y se lleva la tarjeta antes de medirla.
+        # Primero con la carga retenida: servida en local, la portada llega en
+        # un segundo y la tarjeta pasaría a ella antes de medirla en la carga.
+        # Después, soltada la estación, sobre la portada.
         bad = 0
         passes = [
             ("ordenador", {}),
@@ -341,7 +488,7 @@ def main(o):
         ]
         for label, options in passes:
             for width, height, top, side, bottom in SCREENS:
-                ctx = phone(browser, width, height, **options)
+                ctx = device(width, height, **options)
                 page = ctx.new_page()
                 watch(page, errors)
                 cdp = ctx.new_cdp_session(page)
@@ -366,12 +513,23 @@ def main(o):
                     print(width, height, shown, row, flush=True)
                 elif o.detalle:
                     print(width, height, shown, row["rect"], row["lines"], "líneas")
+                # Lista la estación, el mismo consejo sigue sobre la portada.
                 release()
+                page.wait_for_function(READY)
+                page.wait_for_function(HUNG)
+                page.evaluate(SETTLE)
+                home = page.evaluate(HOME, [top, side, bottom])
+                if home["issues"]:
+                    bad += 1
+                    print(width, height, shown, "portada", home, flush=True)
+                elif o.detalle:
+                    print(width, height, shown, "portada", home["rect"])
                 ctx.close()
         browser.close()
     errors = [e for e in errors if "net::ERR_ABORTED" not in e]
     print(
-        f"Consejos de la carga · {len(SCREENS)} tamaños con cada consejo, {bad} con problemas. {len(errors)} errores JS."
+        f"Consejos · {len(SCREENS)} tamaños con cada consejo, en la carga y en la portada, "
+        f"{bad} con problemas. {len(errors)} errores JS."
     )
     assert not bad and not errors, errors[:4]
 
@@ -380,4 +538,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--url", default="http://127.0.0.1:4173/")
     p.add_argument("--detalle", action="store_true")
+    p.add_argument("--idioma", choices=sorted(LOCALES), default="es")
     main(p.parse_args())

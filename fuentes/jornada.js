@@ -3,7 +3,7 @@ import { TrailNetwork, SnowDepot, LEVEL, COLORS } from './red.js';
 import { DayLog, ENTRANCES, transfer } from './forfait.js';
 import { turnGoal } from './reto.js';
 import { ChairTour } from './telesilla.js';
-import { speedText } from './esqui.js';
+import { distance, height, span, speed } from './unidades.js';
 import { SNOWS } from './dinamica.js';
 import { visits, drawPostcard, savePostcard } from './postal.js';
 import { drawDayMap, openPlan } from './plano.js';
@@ -13,9 +13,9 @@ const $ = (q) => document.querySelector(q);
 const put = (element, value) => {
   if (element.textContent !== value) element.textContent = value;
 };
-const km = (m) => (m / 1000).toFixed(2).replace('.', ',') + ' km';
-const length = (m) => (m < 1000 ? Math.round(m) + ' m' : km(m));
-const descent = (m) => Math.round(m) + ' m';
+const km = (m) => distance(m, { long: true });
+const length = (m) => distance(m);
+const descent = (m) => height(m);
 const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const dot = (route) => '<i class="grade" style="--level:' + COLORS[route.level] + '"></i>';
 
@@ -205,7 +205,7 @@ export class DayMode {
     }
     const walk = transfer(this.log.last, route);
     $('#dayTransfer').hidden = walk < 20;
-    put($('#dayTransfer span'), 'Enlace a pie · ' + walk + ' m en planta');
+    put($('#dayTransfer span'), 'Enlace a pie · ' + span(walk) + ' en planta');
     put($('#dayGo span'), route.lift ? 'Subir en telesilla' : 'Empezar bajada');
     this.drawMap();
     if (
@@ -508,7 +508,7 @@ export class DayMode {
     if (fork) {
       for (const [i, b] of this.turns.entries()) b.setAttribute('aria-pressed', String(i === choice));
       const pad = a.input.active ? 'LB / RB · ' : a.touch ? 'Toca para elegir · ' : '';
-      put($('#forkDistance'), pad + 'Cruce en ' + Math.ceil(fork.d - s.d) + ' m');
+      put($('#forkDistance'), pad + 'Cruce en ' + span(Math.ceil(fork.d - s.d)));
     }
     const route = s.course.route;
     const remaining = Math.max(0, route.distance * (1 - s.d / s.course.length));
@@ -710,7 +710,7 @@ export class DayMode {
       '</div><div class="resultsGrid">' +
       line(log.lifts, log.lifts === 1 ? 'Subida' : 'Subidas') +
       line(clock(log.seconds), 'Tiempo en pista') +
-      line(speedText(log.maxSpeed) + ' km/h', 'Máxima') +
+      line(speed(log.maxSpeed), 'Máxima') +
       '</div>' +
       (log.turns
         ? '<div id="dayTechnique" class="resultsGrid">' +

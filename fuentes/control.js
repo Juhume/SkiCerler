@@ -1,6 +1,8 @@
 import { clamp } from './dem.js';
 import { LIGHTS } from './luz.js';
 import { MenuPad, moveFocus } from './foco.js';
+import { chooseLanguage } from './idioma.js';
+import { setUnits } from './unidades.js';
 const $ = (s) => document.querySelector(s);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function controls(a) {
@@ -297,6 +299,8 @@ export function controls(a) {
       a.response = e.target.value;
       a.saveOptions();
     }
+    if (e.target.matches('[data-lang]')) return chooseLanguage(e.target.value);
+    if (e.target.matches('[data-units]')) setUnits(e.target.value);
     a.syncLayer();
     a.dirty = true;
   });

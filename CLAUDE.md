@@ -23,7 +23,7 @@
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
-- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`. Para medir algo de la carga, retener `estacion.bin` (`hold`): en local la portada llega en un segundo.
+- Los consejos de la carga (`#bootDesk`) salen de uno en uno y se marcan (`cerler.v1.ordenador`, `girar` e `inicio`) al responderlos o tras 6 s a la vista. Si la carga acaba antes, la tarjeta pasa a la portada (`#stage > #bootDesk`) y no puede tapar sus mandos. Al tocar la carga o la portada, pasar `pruebas/aviso_ordenador.py`. Para medir algo de la carga, retener `estacion.bin` (`hold`): en local la portada llega en un segundo.
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
@@ -59,3 +59,8 @@
 - `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
 - `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
+- Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
+- Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
+- Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
+- El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
+- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.

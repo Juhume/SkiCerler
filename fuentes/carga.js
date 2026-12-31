@@ -1,3 +1,5 @@
+import { t } from './idioma.js';
+
 // Antes de conocer el número de ficheros, la primera pantalla es indeterminada.
 // Después cuenta trabajo terminado, nunca tiempo transcurrido.
 const splash = document.querySelector('#splash');
@@ -42,7 +44,7 @@ export async function textures(data, read, compact = false) {
   const total = layers.length + materials.length;
   // Un relieve ya leído, las texturas y dos hitos finales de la escena.
   let loaded = 0;
-  status('textures', 'Cargando texturas');
+  status('textures', t('carga.texturas'));
   const update = () => {
     count.textContent = loaded + ' / ' + total;
     mark(1 + loaded, total + 3);
@@ -72,7 +74,7 @@ export async function textures(data, read, compact = false) {
     document.fonts.load('750 28px Inter').catch(() => {}),
     document.fonts.load('italic 800 36px Barlow').catch(() => {}),
   ]);
-  status('station', 'Preparando pistas y remontes');
+  status('station', t('carga.estacion'));
   if (!data.frame) await present();
   return [
     ...images.slice(0, layers.length),
@@ -81,14 +83,14 @@ export async function textures(data, read, compact = false) {
 }
 
 export function painting(data) {
-  status('render', 'Dibujando la montaña');
+  status('render', t('carga.dibujo'));
   const max = Number(meter.getAttribute('aria-valuemax'));
   mark(max - 1, max);
   if (!data.frame) return present();
 }
 
 export async function playable(stage, direct, rig) {
-  status('ready', 'Pistas listas');
+  status('ready', t('carga.lista'));
   const max = Number(meter.getAttribute('aria-valuemax'));
   mark(max, max);
   // El vuelo hasta la montaña espera al primer fotograma del juego. Los accesos
@@ -98,6 +100,8 @@ export async function playable(stage, direct, rig) {
   splash.inert = true;
   stage.tabIndex = 0;
   stage.classList.add('ready');
+  // Un consejo sin responder no se funde con la carga: sigue en la portada.
+  splash.model?.tip?.(stage, !direct);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#142633');
   // Retirar la maqueta tras el fundido.
   function release() {
@@ -122,7 +126,7 @@ export function failed() {
   splash.model?.stop();
   splash.model?.dispose();
   const failedTexture = splash.dataset.phase === 'textures';
-  status('error', failedTexture ? 'Error al cargar una textura.' : 'Error al preparar la estación.');
+  status('error', t(failedTexture ? 'carga.errorTextura' : 'carga.errorEstacion'));
   meter.hidden = true;
   const retry = document.querySelector('#bootRetry');
   retry.hidden = false;

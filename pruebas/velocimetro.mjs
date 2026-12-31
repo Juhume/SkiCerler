@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { PreparedSnow, Course } from '../fuentes/pista.js';
-import { SkiRun, STEP, kmh, speedText } from '../fuentes/esqui.js';
+import { SkiRun, STEP, kmh } from '../fuentes/esqui.js';
+import { speedParts } from '../fuentes/unidades.js';
 import { sampleFlight } from '../fuentes/dinamica.js';
 import { wrap } from '../fuentes/dem.js';
 
@@ -14,6 +15,8 @@ const quantile = (a, q) => a.slice().sort((x, y) => x - y)[Math.ceil(q * a.lengt
 const read = (s) => ({ x: s.x, y: s.y, z: s.z, speed: s.speed, clock: s.clock, airborne: s.airborne });
 const rates = [30, 48, 60, 90, 120, 144];
 const counts = { ground: 0, turn: 0, braking: 0, air: 0, landings: 0 };
+// La cifra del velocímetro, sin la unidad.
+const speedText = (v) => speedParts(v)[0];
 let worstGround = 0,
   worstAir = 0,
   flightPeak = 0;
