@@ -42,4 +42,17 @@ export default {
   'inicio.compartir': 'Toca <b>Compartir</b>',
   'inicio.compartir26': 'Toca <b>···</b> y luego <b>Compartir</b>',
   'inicio.anadir': 'Elige <b>Añadir a pantalla de inicio</b>',
+
+  // El aviso breve de una mala recepción.
+  'salto.atras': 'Peso atrás',
+  'salto.puntas': 'De puntas',
+
+  // Controles: lo que hacen en el salto las teclas de siempre.
+  'ayuda.espacio': 'Espacio',
+  'ayuda.absorber': 'Absorber una rasante',
+  'ayuda.mantener': 'Mantén {jump} al pasarla',
+  'ayuda.aire': 'Inclinarte en el aire',
+  'ayuda.inclinar': '{up} adelante, {down} atrás',
+  'ayuda.vuelo':
+    'Carga hasta medio segundo y suelta para saltar. Si mantienes al pasar una rasante, las piernas la absorben y vuelas menos. En el aire, suelta el giro y busca caer con las tablas paralelas a la nieve: {up} adelanta el cuerpo y {down} lo echa atrás.',
 };

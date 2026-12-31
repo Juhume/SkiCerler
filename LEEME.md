@@ -169,7 +169,9 @@ Para una primera bajada, elige **Ampriu → Con guía → Polvo dura**. Pulsa br
 
 **Recibir un salto.** En una recta, mantén **Espacio**, **Salto** o **A** y suelta. La barra se llena en medio segundo. Un toque breve produce un salto pequeño. Si estás frenando o los esquís derrapan, tienes menos apoyo para despegar. El marcador indica la distancia horizontal y, en un salto casi en el sitio, el tiempo de vuelo.
 
-En Cogulla, pulsa **C** para ver al esquiador desde atrás: se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. Cuando ya estés en el aire, suelta la dirección y recoge las piernas con **↑**, **Impulso** o **RT** para alinear los esquís. Si llegas de lado, perderás más velocidad. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
+En Cogulla, pulsa **C** para ver al esquiador desde atrás: se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. Si lo mantienes pulsado, las piernas la absorben y sigues en la nieve mientras dé su recorrido. Suelta justo en el borde para volar más alto. En contrarreloj, volar menos suele ser más rápido.
+
+En el aire, suelta la dirección. **↑**, **Impulso** o **RT** adelantan el cuerpo y alinean los esquís. **↓**, **Freno** o **LT** lo echan atrás. Lo mejor es caer con las tablas paralelas a la nieve: con el peso atrás te desequilibras alrededor de un segundo, y de lado pierdes más velocidad. **Con guía** la inclinación se corrige sola. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
 
 Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
 
@@ -187,7 +189,8 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 | Frenar | ↓ o S |
 | Girar o frenar con menor intensidad | Mayús y la tecla de giro o freno |
 | Cargar y ejecutar un salto | Mantén Espacio y suelta |
-| Absorber el aterrizaje | Mantén ↑ antes de tocar la nieve |
+| Absorber una rasante y volar menos | Mantén Espacio al pasarla |
+| Inclinar el cuerpo en el aire | ↑ adelante y ↓ atrás |
 | Alternar primera persona y seguimiento | C |
 | Ver u ocultar FPS, gráfica, resolución interna, velocidad precisa y pendiente | I |
 | Modo foto durante el descenso | V |

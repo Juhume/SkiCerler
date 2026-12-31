@@ -122,6 +122,9 @@ export class SkiRun {
     if (this.drill || this.entries[this.next]) return;
     const g = this.course.gates[this.next];
     if (!g || g.d - this.d > Math.min(68, Math.max(46, this.speed * 3.35))) return;
+    // La práctica encuentra las banderas en reposo. Esperar a dejar atrás la
+    // anterior, que quien baja puede estar apartando todavía con el cuerpo.
+    if (this.next && this.d - this.course.gates[this.next - 1].d < 3) return;
     const motion = snapshot(this);
     this.entries[this.next] = { index: this.next, motion, clock: this.clock };
   }
