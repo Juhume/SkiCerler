@@ -652,15 +652,20 @@ function suggest() {
   };
   document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
   let unhang = null;
+  // El juego guarda para entonces el aviso que saldría en su sitio.
+  const hide = () => {
+    card.hidden = true;
+    card.dispatchEvent(new Event('close'));
+  };
   const close = () => {
     pause();
     unhang?.();
     portrait.removeEventListener('change', turned);
     if (card.hidden) return;
-    if (calm.matches) return void (card.hidden = true);
+    if (calm.matches) return hide();
     card.inert = true;
     const out = card.animate([{}, { opacity: 0, transform: 'translateY(8px)' }], { duration: 180, easing: 'ease-in' });
-    out.onfinish = out.oncancel = () => (card.hidden = true);
+    out.onfinish = out.oncancel = hide;
   };
   const next = () => {
     pause();

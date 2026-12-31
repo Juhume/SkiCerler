@@ -5,7 +5,7 @@ import { Catalogue } from '../fuentes/taller.js';
 import { Survey, ORIGIN } from '../fuentes/dem.js';
 import { pine } from '../fuentes/bosque.js';
 import { SkiLifts, armAngle, cabinType } from '../fuentes/remontes.js';
-import { ChairTour } from '../fuentes/telesilla.js';
+import { ChairTour, eyes } from '../fuentes/telesilla.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { SeatedRider, chairGuest, guest, preparePassengers } from '../fuentes/visitantes.js';
@@ -68,7 +68,7 @@ for (const name of Object.keys(packed)) {
   }
   branches += count;
 }
-assert.equal(catalogue.loaded.size, 58);
+assert.equal(catalogue.loaded.size, 60);
 // Simular la frontera entre hilos con transferencia de propiedad real.
 // Dos mallas se solicitan antes de recibir la respuesta del segundo hilo.
 const originalWorker = globalThis.Worker;
@@ -99,8 +99,8 @@ try {
   awaiting.prepare('/* local */');
   const second = awaiting.get('fuste-1');
   self.onmessage({ data: request });
-  assert.equal(awaiting.prepared, 56);
-  assert.equal(awaiting.loaded.size, 58);
+  assert.equal(awaiting.prepared, 58);
+  assert.equal(awaiting.loaded.size, 60);
   assert.ok(closed);
   assert.equal(awaiting.get('ventilador'), first);
   assert.equal(awaiting.get('fuste-1'), second);
@@ -327,7 +327,9 @@ for (let i = 0; i < tour.lines.length; i++) {
       if (onboard) {
         const seat = (line.data.seats - 1) * 0.2675;
         const expected = (pitch) =>
-          new Vector3(seat, -1.855, -0.343).applyEuler(new Euler(pitch, -point.yaw, 0, 'YXZ')).add(point);
+          new Vector3(seat, ...eyes(line.restraint(line.phase(seconds))))
+            .applyEuler(new Euler(pitch, -point.yaw, 0, 'YXZ'))
+            .add(point);
         assert.ok(p.distanceTo(expected(point.pitch)) < 1e-6);
         const first = p.clone();
         tour.view({ app, time: Math.max(t - 0.7, 0), manual: false, reduced: false, state: {} });

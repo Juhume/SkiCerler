@@ -70,6 +70,7 @@ export class RideMotion {
     this.tick = s.ticks + 1;
     const prev = this.before;
     prev.airborne = s.airborne;
+    prev.veer = s.veer;
     for (const k of fields) prev[k] = s[k];
     for (const k of footFields) {
       prev.left[k] = s.left[k];
@@ -83,9 +84,12 @@ export class RideMotion {
       out = this.frame;
     for (const k of fields) out[k] = mix(p[k], s[k], t);
     out.yaw = angle(p.yaw, s.yaw, t);
+    // La toma y el fantasma no lo guardan: allí el giro ya se reparte entre dos muestras.
+    out.veer = mix(p.veer, s.veer, t);
     out.freeSki = s.freeSki;
     out.forward = s.forward;
     out.wasJump = s.wasJump;
+    out.stretch = s.stretch;
     out.next = s.next;
     out.snow = s.snow;
     out.condition = s.condition;

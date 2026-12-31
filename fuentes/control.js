@@ -1,7 +1,7 @@
 import { clamp } from './dem.js';
 import { LIGHTS } from './luz.js';
 import { MenuPad, moveFocus } from './foco.js';
-import { chooseLanguage } from './idioma.js';
+import { chooseLanguage, t } from './idioma.js';
 import { setUnits } from './unidades.js';
 const $ = (s) => document.querySelector(s);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -415,8 +415,9 @@ export function controls(a) {
         a.freeSki = !a.freeSki;
         a.saveOptions();
         a.message(
-          (a.freeSki ? 'Esquí libre' : 'Contrarreloj') +
-            (a.mode === 'guia' ? ' · Con guía' : ' · Sin ayudas')
+          t(a.freeSki ? 'bajada.libre' : 'bajada.crono') +
+            ' · ' +
+            t(a.mode === 'guia' ? 'ayuda.guia' : 'ayuda.libre')
         );
       }
       e.preventDefault();
@@ -513,7 +514,7 @@ export function controls(a) {
       a.dialog.wardrobe?.suspend();
       stop();
       a.render.suspend();
-      a.message('Recuperando la imagen…', 15000);
+      a.message(t('fallo.imagen'), 15000);
     });
     canvas.addEventListener('webglcontextrestored', () => {
       a.render.restored();

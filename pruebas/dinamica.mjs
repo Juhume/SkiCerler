@@ -182,10 +182,10 @@ console.log('Toque de 92 ms a 70 km/h, desviación a 1,2 s (m)', +fine.x.toFixed
 // la frenada en cuña y la frenada en paralelo en el mismo descenso.
 for (const side of [-1, 1]) {
   for (const [controls, expected] of [
-    [{ steer: 0.42 * side }, 'Conducido'],
-    [{ steer: side, digital: true }, 'Derrape'],
-    [{ brake: 1 }, 'En cuña'],
-    [{ steer: side, brake: 1, digital: true }, 'Freno paralelo'],
+    [{ steer: 0.42 * side }, 'conducido'],
+    [{ steer: side, digital: true }, 'derrape'],
+    [{ brake: 1 }, 'cuna'],
+    [{ steer: side, brake: 1, digital: true }, 'frenoParalelo'],
   ]) {
     const r = plane(70 / 3.6, 12);
     r.advance(0.6, controls);

@@ -3,7 +3,7 @@
 // casco participan en los pliegues de la ropa.
 uniform sampler2D frame,rangeMap;
 uniform vec2 pixel,extent,clipRange;
-uniform float lens,amount;
+uniform float lens,amount,settled;
 uniform int taps;
 uniform sampler2D reduction,exposure;
 uniform mat4 reproject;
@@ -178,6 +178,19 @@ vec3 reveal(vec3 col,vec2 uv){
     return clamp(outColor+(.5-noise)*.0085,0.,1.);
 }
 
+#ifdef CREASES
+// Sola, entre lo opaco y lo transparente: oscurece la ropa y los encuentros
+// con la nieve antes de que la nube pase por delante. Aplicada al final
+// dibujaba a lápiz, dentro de la nube, el contorno de quien estaba detrás.
+void main(){
+    vec2 uv=gl_FragCoord.xy*pixel;
+    float z=distanceAt(uv);
+    if(z>=148.)discard;
+    float occlusion=obscurance(uv,z)*amount;
+    if(occlusion<.002)discard;
+    gl_FragColor=vec4(1.-occlusion*vec3(1.,.945,.849),1.);
+}
+#else
 void main(){
     vec2 uv=gl_FragCoord.xy*pixel;
     float z=distanceAt(uv);
@@ -191,9 +204,10 @@ void main(){
         center=max(vec3(0.),center+clamp(.46*(center-around),vec3(-.045),vec3(.06)));
     }
     vec3 col=motion(center,uv,z);
-    if(z<148.){
+    if(settled<.5 && z<148.){
         float occlusion=obscurance(uv,z)*amount;
         col*=1.-occlusion*vec3(1.,.945,.849);
     }
     gl_FragColor=vec4(film>.5?reveal(col,uv):develop(col,uv),1.);
 }
+#endif

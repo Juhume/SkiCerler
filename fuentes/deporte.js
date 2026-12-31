@@ -8,6 +8,7 @@ import { GateWind } from './lonas.js';
 import { GateHits } from './palos.js';
 import { ghostLook, veil } from './fantasma.js';
 import { length, number } from './unidades.js';
+import { LEGS } from './cuerpo.js';
 
 export class Sports {
   constructor(render, overlay, course, rig) {
@@ -285,7 +286,9 @@ export class Sports {
     if (jumping) {
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.clearRect(0, 0, 240, 64);
-      const value = Math.min(1, s.charge / 0.5);
+      // Al absorber una rasante la barra se vacía: esa flexión ya se gasta.
+      const spare = 1 - Math.min(1, (s.stretch ?? 0) / LEGS);
+      const value = Math.min(1, s.charge / 0.5) * spare;
       const x = 120,
         y = 46;
       if (!s.airborne) {
@@ -311,7 +314,9 @@ export class Sports {
               : length(s.airDistance)) + ' de vuelo'
           : value === 1
             ? 'Suelta · Carga máxima'
-            : 'Suelta para saltar',
+            : spare < 0.9
+              ? ''
+              : 'Suelta para saltar',
         x,
         y - 6
       );

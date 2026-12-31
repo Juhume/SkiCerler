@@ -2,12 +2,13 @@ import { clamp, mix, wrap, smooth } from './dem.js';
 import { raceTime } from './esqui.js';
 import { plain, speed } from './unidades.js';
 import { saveScene } from './foto.js';
+import { t } from './idioma.js';
 import { Take } from './toma.js';
 import { Director, together } from './realizacion.js';
 import { Vector3 } from 'three';
 
 const $ = (id) => document.getElementById(id);
-const titles = ['Órbita', 'Seguimiento', 'Primera persona', 'Aérea', 'Cine'];
+const titles = ['repeticion.orbita', 'camara.seguimiento', 'camara.primera', 'repeticion.aerea', 'repeticion.cine'];
 
 // Ritmo de «Ver puerta». Frena al llegar al cruce. Si hubo golpe, frena en
 // el primer contacto, se queda lento mientras el palo cae y luego acelera.
@@ -69,7 +70,7 @@ export class Replay {
     const pick = Number($('practiceGate')?.value ?? NaN);
     const studied = Number.isInteger(pick) && take.gate(pick, a.run);
     if (studied) {
-      const moment = { kind: 'Puerta ' + (pick + 1), gate: pick, time: studied.time };
+      const moment = { kind: t('carrera.puerta', { n: pick + 1 }), gate: pick, time: studied.time };
       if (studied.ok) this.moments.push(moment);
       else this.moments.unshift(moment);
     }
@@ -88,7 +89,7 @@ export class Replay {
     this.scrub.min = take.start;
     this.scrub.max = take.end;
     $('replayName').textContent = a.course.def.name;
-    $('replayLabel').textContent = take.first ? 'Últimos minutos' : 'Repetición';
+    $('replayLabel').textContent = t(take.first ? 'repeticion.ultimos' : 'repeticion.titulo');
     $('replaySave').hidden = !!a.data.frame;
     $('replayRate').textContent = '1×';
     this.camera(a.stable ? 1 : 0);
@@ -116,7 +117,7 @@ export class Replay {
     $('replayMoment').hidden = this.moments.length < 2;
     $('replayTrain').hidden = false;
     $('replayName').textContent = gate.cue;
-    $('replayLabel').textContent = 'Puerta ' + (index + 1) + (gate.ok ? ' · Paso' : ' · Fallo');
+    $('replayLabel').textContent = t(gate.ok ? 'repeticion.puertaPaso' : 'meta.puertaFallo', { n: index + 1 });
     $('replayRate').textContent = 'Auto';
     this.camera(3);
   }
@@ -144,8 +145,9 @@ export class Replay {
     const total = this.moments.length;
     button.querySelector('span').textContent = next.kind;
     button.querySelector('small').textContent = total > 1 ? this.nextMoment + 1 + '/' + total : '';
-    button.title = next.kind + ' a cámara lenta · ' + raceTime(next.time);
-    button.setAttribute('aria-label', button.title + ' · ' + (this.nextMoment + 1) + ' de ' + total);
+    const about = { momento: next.kind, tiempo: raceTime(next.time), n: this.nextMoment + 1, total };
+    button.title = t('repeticion.lentaEn', about);
+    button.setAttribute('aria-label', t('repeticion.lentaPuesto', about));
   }
   camera(n) {
     this.view = n;
@@ -156,7 +158,7 @@ export class Replay {
       this.director ??= new Director(this.app);
       this.director.start({ index: course.def.id % 4, route: { key: course.def.slug } }, run);
     }
-    $('replayView').textContent = titles[n];
+    $('replayView').textContent = t(titles[n]);
     this.app.dirty = true;
   }
   pause(paused = true) {
@@ -174,7 +176,7 @@ export class Replay {
     }
     const button = $('replayPlay');
     button.innerHTML = a.data.icons[paused ? 'Play' : 'Pause'];
-    button.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar');
+    button.setAttribute('aria-label', t(paused ? 'repeticion.reproducir' : 'repeticion.pausar'));
     a.lastFrame = performance.now();
     a.dirty = true;
   }
@@ -190,7 +192,7 @@ export class Replay {
     if (!this.highlight) return;
     this.highlight = false;
     $('replayRate').textContent = plain(this.rate) + '×';
-    $('replayLabel').textContent = this.take.first ? 'Últimos minutos' : 'Repetición';
+    $('replayLabel').textContent = t(this.take.first ? 'repeticion.ultimos' : 'repeticion.titulo');
   }
   endGate() {
     if (!this.gate) return;
@@ -199,7 +201,7 @@ export class Replay {
     $('replayTrain').hidden = true;
     $('replayMoment').hidden = !this.moment;
     $('replayName').textContent = this.app.course.def.name;
-    $('replayLabel').textContent = this.take.first ? 'Últimos minutos' : 'Repetición';
+    $('replayLabel').textContent = t(this.take.first ? 'repeticion.ultimos' : 'repeticion.titulo');
     $('replayRate').textContent = '1×';
   }
   key(e) {
@@ -233,7 +235,7 @@ export class Replay {
       this.highlight = true;
       this.camera(this.app.stable ? 1 : 0);
       this.duo = this.view === 0 && this.moment.person !== undefined;
-      $('replayLabel').textContent = this.moment.kind + ' · Cámara lenta';
+      $('replayLabel').textContent = t('repeticion.lenta', { momento: this.moment.kind });
       $('replayRate').textContent = 'Auto';
       this.pause(false);
     }

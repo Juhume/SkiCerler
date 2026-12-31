@@ -337,7 +337,8 @@ def realism():
     click("#playBtn")
     wait("cerler.view==='race' && cerler.sports.gates.mesh.visible")
     assert page.locator("#timer").is_visible()
-    assert state("!a.state.company && !a.run.collision")
+    # En contrarreloj no hay gente con quien chocar: solo lo construido.
+    assert state("!a.state.company && !a.party && !a.run.collision()")
     layers = state("""(() => {
         if(!a.render.gpu)return null;
         const u=a.render.u, image=u.trail.value.image;
@@ -889,7 +890,7 @@ def sensation():
     click(".prefs summary")
     click('[data-toggle="sound"]')
     assert state("a.audio.enabled")
-    assert state("a.recordKey") == "ski5.cogulla.libre.dura"
+    assert state("a.recordKey") == "ski6.cogulla.libre.dura"
     assert state(
         "a.legacy===122.37 && a.rollingStart===91.2 && a.priorPhysics===82.19 && a.category(a.mode,a.surface).earlier===85.41 && !a.best"
     )

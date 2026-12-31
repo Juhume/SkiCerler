@@ -10,7 +10,7 @@ float fbm(vec2 p) {
     return h+.08*noise2(p);
 }
 vec3 horizonColor(vec3 ray){
-    vec3 neutral=mix(vec3(.738,.831,.944),vec3(.764,.808,.864),cloudiness);
+    vec3 neutral=mix(vec3(.738,.831,.944),vec3(.828,.851,.886),cloudiness);
     float toward=max(.0,dot(ray,sun));
     neutral+=vec3(.162,.018,-.133)*(.67-sun.y);
     return mix(neutral,glow,.875*toward*toward*toward);

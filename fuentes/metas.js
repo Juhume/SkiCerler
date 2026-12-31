@@ -1,4 +1,5 @@
 import { raceTime, hundredths } from './esqui.js';
+import { t } from './idioma.js';
 
 // Tres metas por pista, de terminarla bien a bajarla rápido. Se leen de los
 // resultados guardados, así que las marcas de versiones anteriores cuentan.
@@ -14,10 +15,10 @@ export function metas(course, records) {
   const { target } = course.def;
   const goal = (id, text, met) => ({ id, text, done: runs.some(met), now: !!last && met(last) });
   const list = [
-    goal('pista', 'Sin salirte', (r) => r.recovered === 0),
-    goal('puertas', 'Todas las puertas', (r) => r.pass === gates),
+    goal('pista', t('meta.sinSalirte'), (r) => r.recovered === 0),
+    goal('puertas', t('meta.todas'), (r) => r.pass === gates),
   ];
   if (target)
-    list.push(goal('tiempo', 'Bajar de ' + raceTime(target), (r) => hundredths(r.time) < hundredths(target)));
+    list.push(goal('tiempo', t('meta.bajarDe', { tiempo: raceTime(target) }), (r) => hundredths(r.time) < hundredths(target)));
   return list;
 }

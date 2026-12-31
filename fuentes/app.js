@@ -20,7 +20,7 @@ import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
 import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
-import { t } from './idioma.js';
+import { t, translate } from './idioma.js';
 import { area, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
@@ -65,8 +65,6 @@ const readData = (k, fb) => {
 // navegación privada de algún Safari antiguo o el espacio lleno. Se avisa una
 // vez por visita, con el motivo y lo que se pierde. Recordar que ya se avisó
 // tampoco se podría guardar.
-const UNSAVED =
-  'Tu navegador no deja guardar datos a esta web.\nCuando la cierres perderás tus marcas, tu progreso y tus ajustes.';
 let unsaved = null;
 function storeData(k, v) {
   if (window.cerlerProbe?.preset) return true;
@@ -192,7 +190,7 @@ class App {
     return this.recordName(this.course.def);
   }
   recordName(circuit, mode = this.mode, snow = this.surface) {
-    return ['ski5', circuit.slug, mode, snow].join('.');
+    return ['ski6', circuit.slug, mode, snow].join('.');
   }
   get seriesKey() {
     return ['virajes', this.course.def.slug, this.mode, this.surface].join('.');
@@ -215,12 +213,17 @@ class App {
   category(mode, surface) {
     const { slug } = this.course.def;
     const key = [slug, mode, surface].join('.');
+    // Los tiempos con otra física se conservan y se enseñan, sin competir.
+    const priors = ['ski5.', 'ski4.']
+      .map((table) => readData(table + key, null)?.time)
+      .filter(Number.isFinite);
     return {
       mode,
       surface,
       record: this.records[this.recordName(this.course.def, mode, surface)],
       turns: this.seriesFor('virajes.' + key),
-      prior: readData('ski4.' + key, null)?.time,
+      prior: priors[0],
+      priors,
       earlier: readData('ski3.' + key, null)?.time,
       rolling: readData('ski2.' + key, null)?.time,
       legacy: readData(slug + '.' + mode, null)?.time,
@@ -250,7 +253,7 @@ class App {
       // Si se pulsan dos flechas muy deprisa sólo se aplica la última
       // elección. Mantener el menú y la pista actual utilizables en 3G.
       const request = (this.selection = { def, play });
-      this.message('Cargando la nieve de ' + def.title + '…', 30000);
+      this.message(t('portada.cargandoNieve', { pista: def.title }), 30000);
       try {
         this.snowLoads ??= {};
         await (this.snowLoads[id] ??= readPack(this.data.pistes[id])
@@ -263,7 +266,7 @@ class App {
       } catch {
         if (this.selection === request) {
           this.selection = null;
-          this.message('No se pudo cargar ' + def.title + '. Vuelve a elegir la pista.', 4800);
+          this.message(t('portada.sinNieve', { pista: def.title }), 4800);
         }
         return;
       }
@@ -308,7 +311,7 @@ class App {
       [drop, dropUnit] = heightParts(start - end);
     $('#courseDistance').innerHTML = far + ' <small>' + farUnit + '</small>';
     $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + drop + ' <small>' + dropUnit + '</small>';
-    $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
+    $('#gateCount').innerHTML = t('portada.puertas', { n: gates.length });
     $('#gateScore small').textContent = '/ ' + gates.length;
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
     $('#trackSelect').value = def.id;
@@ -368,17 +371,14 @@ class App {
     }
     // Sin reloj no hay puertas. Las cotas de salida y meta están en el perfil.
     $('#gateFact').hidden = this.freeSki;
-    $('#modeName').textContent = this.freeSki
-      ? 'Esquí libre'
-      : this.mode === 'guia'
-        ? 'Con guía'
-        : 'Sin ayudas';
+    const assist = t(this.mode === 'guia' ? 'ayuda.guia' : 'ayuda.libre');
+    $('#modeName').textContent = this.freeSki ? t('bajada.libre') : assist;
     // La nieve solo se nombra si no es la de siempre, como en la meta.
     const snow = this.surface === 'pista' ? '' : SNOWS[this.surface].name;
     const snowName = $('#snowName');
     snowName.textContent = this.freeSki
-      ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
-      : snow && 'Nieve ' + snow.toLowerCase();
+      ? [assist, snow].filter(Boolean).join(' · ')
+      : snow && t('nieve.' + this.surface + 'Portada');
     snowName.hidden = !snowName.textContent;
     // Quien aún no ha bajado ninguna pista tiene la verde a un clic. Mi
     // temporada espera a la primera llegada: antes estaría a cero.
@@ -388,9 +388,9 @@ class App {
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
     b.hidden = !arrived && !showRecord;
     b.dataset.action=showRecord?'records':'season';
-    b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
-        ? 'Mejor serie · ' + this.bestSeries + ' virajes'
-        : 'Mejor marca  ' + raceTime(this.best.time);
+    b.querySelector('span').textContent = !showRecord?t('portada.temporada'):this.freeSki
+        ? t('portada.mejorSerie', { n: this.bestSeries })
+        : t('portada.mejorMarca', { tiempo: raceTime(this.best.time) });
   }
   setLight(id) {
     const light = LIGHTS[id];
@@ -618,8 +618,9 @@ class App {
       this.unsavedNotice = true;
       setTimeout(() => this.noticeUnsaved());
     };
+    $('#bootDesk')?.addEventListener('close', () => this.noticeUnsaved());
     if (!storable()) unsaved();
-    else if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
+    else if (this.boot.safe && this.view === 'home') this.message(t('fallo.compatible'), 3600);
     if (this.boot.finish) {
       // Esperar al primer dibujo visible, también en las entradas directas.
       requestAnimationFrame(() => requestAnimationFrame(this.boot.finish));
@@ -846,9 +847,7 @@ class App {
   change(type) {
     if (type === 'missing')
       this.message(
-        location.protocol === 'file:'
-          ? 'Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.'
-          : 'No se ha podido cargar el detalle del terreno. Puedes seguir jugando.',
+        t(location.protocol === 'file:' ? 'fallo.detalleLocal' : 'fallo.detalle'),
         6000
       );
     this.dirty = true;
@@ -957,12 +956,14 @@ class App {
     return this.view === 'race' ? 'home' : this.view;
   }
   // En una contrarreloj el aviso espera a la meta o a dejar la bajada:
-  // encima de la cuenta atrás tapaba el número.
+  // encima de la cuenta atrás tapaba el número. En el teléfono, el consejo que
+  // la carga deja en la portada ocupa el mismo sitio: espera a que se cierre.
   noticeUnsaved() {
-    const run = this.view === 'race' && this.run;
-    if (!this.unsavedNotice || (run && !run.completed && !run.freeSki)) return;
+    const run = this.view === 'race' && this.run,
+      tip = $('#stage > #bootDesk:not([hidden])');
+    if (!this.unsavedNotice || tip || (run && !run.completed && !run.freeSki)) return;
     this.unsavedNotice = false;
-    this.message(UNSAVED, 8000);
+    this.message(t('fallo.sinGuardar'), 8000);
   }
   setView(name) {
     this.season?.flush();
@@ -982,7 +983,7 @@ class App {
       button.setAttribute('aria-pressed', String(button.dataset.action === this.currentMode));
     // Los números eligen salidas en Jornada y ramales en los cruces.
     const explore = $('#exploreBtn');
-    explore.title = name === 'day' ? 'Explorar la estación' : 'Explorar la estación · 1';
+    explore.title = t(name === 'day' ? 'modo.explorarTitulo' : 'modo.explorarTecla');
     if (name === 'day') explore.removeAttribute('aria-keyshortcuts');
     else explore.setAttribute('aria-keyshortcuts', '1');
     if (name !== 'explore') {
@@ -1226,7 +1227,7 @@ class App {
     const yes = !!(document.fullscreenElement || document.webkitFullscreenElement);
     for (const b of $$('.fs')) {
       b.innerHTML = this.data.icons[yes ? 'Minimize' : 'Maximize'];
-      b.title = yes ? 'Salir de pantalla completa' : 'Pantalla completa';
+      b.title = t(yes ? 'comun.salirPantalla' : 'comun.pantallaCompleta');
       b.setAttribute('aria-label', b.title);
     }
   }
@@ -1324,7 +1325,7 @@ class App {
       // Cerrar la meta deja ver la montaña. La portada tiene su botón.
       if (d.opened === 'finish') {
         d.hide(true);
-        return this.message((this.touch ? 'Toca la pausa' : 'Pulsa Esc') + ' para volver al resultado', 2600);
+        return this.message(t(this.touch ? 'meta.volverDedo' : 'meta.volverTecla'), 2600);
       }
       if (d.opened === 'practiceEnd') return this.action('summary');
       if (d.opened) return d.hide(true);
@@ -1430,7 +1431,7 @@ class App {
       this.chase = !this.chase;
       this.resetCamera = true;
       this.saveOptions();
-      this.message(this.chase ? 'Cámara de seguimiento' : 'Primera persona', 1200);
+      this.message(t(this.chase ? 'aviso.camaraSeguimiento' : 'camara.primera'), 1200);
     }
     if (name === 'skiFromMap') {
       const p=this.profiles.current;
@@ -1469,10 +1470,10 @@ class App {
       const active = this.audio.set(!this.audio.enabled);
       for (const b of [$('#audioBtn'), $('#chairSound')]) {
         b.innerHTML = this.data.icons[active ? 'Volume2' : 'VolumeX'];
-        b.title = active ? 'Silenciar sonido' : 'Activar sonido';
+        b.title = t(active ? 'comun.silenciarSonido' : 'comun.activarSonido');
         b.setAttribute('aria-label', b.title);
       }
-      this.message(active ? 'Sonido activado' : 'Sonido desactivado', 1450);
+      this.message(t(active ? 'comun.sonidoActivado' : 'comun.sonidoDesactivado'), 1450);
     }
     if (name === 'full' && this.homePop) {
       this.placeHomePop();
@@ -1484,7 +1485,7 @@ class App {
         else if (this.stage.requestFullscreen) await this.stage.requestFullscreen();
         else this.stage.webkitRequestFullscreen();
       } catch {
-        this.message('Abre el HTML en una pestaña para usar la pantalla completa.');
+        this.message(t('fallo.pantalla'));
       }
     }
     this.dirty = true;
@@ -1678,56 +1679,54 @@ class App {
       this.input.pulse(info.ok ? 10 : 24);
       if (s.drill) return;
       // El marcador ya cuenta las puertas: el aviso solo dice cómo ha ido.
-      this.feedback(info.ok ? '¡Bien!' : 'Puerta perdida +2 s', info.ok ? 'good' : 'bad', 0.77);
+      this.feedback(t(info.ok ? 'aviso.bien' : 'aviso.puerta'), info.ok ? 'good' : 'bad', 0.77);
     }
     if (type === 'recover') {
       this.resetCamera = true;
       this.sports.reset();
       if (this.mountain.active) {
         if (s.obstacle) this.input.buzz(0.48, true);
-        const cause = { fixed: 'Obstáculo', person: 'Cruce con otro esquiador', edge: 'Límite del mapa' }[
-          s.obstacle
-        ];
-        this.feedback(cause ? cause + ' · Unos metros atrás' : 'Posición recuperada', 'bad', 1.6);
+        this.feedback(t('aviso.' + (s.obstacle || 'posicion')), 'bad', 1.6);
         return;
       }
       if (s.freeSki && s.obstacle) {
         this.input.buzz(0.48, true);
-        this.feedback(
-          s.obstacle === 'person'
-            ? 'Cruce con otro esquiador · Vuelta a pista'
-            : 'Obstáculo · Vuelta a pista',
-          'bad',
-          1.57
-        );
+        this.feedback(t(s.obstacle === 'person' ? 'aviso.cruceLibre' : 'aviso.obstaculoLibre'), 'bad', 1.57);
       } else if (s.obstacle) {
         this.input.buzz(0.48, true);
-        this.feedback('Obstáculo · Vuelta a pista  +3 s', 'bad', 1.57);
-      } else this.feedback(s.freeSki ? 'De nuevo en la pista' : 'Vuelta a pista  +3 s', 'bad', 1.33);
+        this.feedback(t('aviso.obstaculo'), 'bad', 1.57);
+      } else this.feedback(t(s.freeSki ? 'aviso.vueltaLibre' : 'aviso.vuelta'), 'bad', 1.33);
     }
     if (type === 'pole') this.audio.hit(type, true);
     if (type === 'land') {
-      this.audio.hit(type, true, s.impact);
-      this.input.buzz(s.impact, true);
+      const rough = Math.max(info.sit, info.nose);
+      this.audio.hit(type, true, s.impact, rough);
+      this.input.buzz(s.impact + 0.35 * rough, true);
       if ((s.freeSki && !s.wasJump) || this.feedbackTime > 0) return;
       const sideways = Math.abs(info.alignment) > 25 * DEG;
-      const clean = s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035;
+      const clean =
+        s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035 && rough < 0.08;
+      const heavy = rough > 0.25;
       const label = sideways
-        ? 'De lado'
-        : info.loss > 0.17
-          ? 'Aterrizaje duro'
-          : clean
-            ? 'Recepción limpia'
-            : 'Salto';
+        ? 'aviso.deLado'
+        : heavy && s.freeSki
+          ? info.sit > info.nose
+            ? 'salto.atras'
+            : 'salto.puntas'
+          : heavy || info.loss > 0.17
+            ? 'aviso.duro'
+            : clean
+              ? 'aviso.limpio'
+              : 'aviso.salto';
       this.feedback(
-        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : length(info.distance)),
-        sideways || info.loss > 0.17 ? 'bad' : 'good'
+        t(label) + ' · ' + (info.distance < 1 ? t('aviso.vuelo', { tiempo: fmt(info.time) }) : length(info.distance)),
+        sideways || heavy || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
     // Un parcial solo dice algo frente a una bajada anterior.
     if (type === 'split' && info.n < 2 && this.prior) {
       const diff = timeGap(info.time, this.prior.splits[info.n]);
-      this.feedback('Parcial ' + (info.n + 1) + '  ' + deltaTime(diff), diff > 0 ? 'bad' : 'good', 2.2);
+      this.feedback(t('aviso.parcial', { n: info.n + 1, tiempo: deltaTime(diff) }), diff > 0 ? 'bad' : 'good', 2.2);
     }
     if (type === 'practiceEnd') {
       this.audio.update(null);
@@ -1773,9 +1772,12 @@ class App {
     this.pressure[0].style.transform = 'scaleX(' + support * s.pressure + ')';
     this.pressure[1].style.transform = 'scaleX(' + support * (1 - s.pressure) + ')';
     const grip = $('#grip');
-    const state = supportLabel(s, edging, grip.textContent);
-    if (state !== grip.textContent) grip.textContent = state;
-    meter.classList.toggle('sliding', state === 'Derrape');
+    const state = supportLabel(s, edging, grip.dataset.apoyo);
+    if (state !== grip.dataset.apoyo) {
+      grip.dataset.apoyo = state;
+      grip.textContent = t('apoyo.' + state);
+    }
+    meter.classList.toggle('sliding', state === 'derrape');
   }
   updateRide(dt) {
     const s = this.run;
@@ -1851,13 +1853,13 @@ class App {
     showText(
       $('#stageName'),
       s.drill
-        ? 'Práctica · ' + (this.course.def.sections[s.drill.sector]??this.course.def.title)
+        ? t('carrera.practica', { tramo: this.course.def.sections[s.drill.sector]??this.course.def.title })
         : this.course.def.sections[Math.min(2, s.splitTimes.length)]
     );
     const end=s.drill?.sector!=null && s.next===s.drill.index+s.drill.count && s.drill.sector<2;
     const gate = end ? this.course.at(this.course.splits[s.drill.sector]) : this.course.gates[s.next] || this.course.finish;
     const [label, reach] = $('#nextText').children;
-    showText(label, end ? 'Fin del tramo' : gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1));
+    showText(label, end ? t('carrera.finTramo') : gate === this.course.finish ? t('comun.meta') : t('carrera.puerta', { n: s.next + 1 }));
     showText(reach, span(Math.max(0, gate.d - s.d)));
     const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
     const arrow = $('#direction');
@@ -1887,7 +1889,7 @@ class App {
   }
   // Un golpe por cifra, como los pitidos de la caseta de salida.
   countDown(cd) {
-    const text = this.count > 0 ? String(Math.ceil(this.count)) : '¡YA!';
+    const text = this.count > 0 ? String(Math.ceil(this.count)) : t('carrera.salida');
     if (cd.textContent === text) return;
     cd.textContent = text;
     cd.classList.toggle('go', this.count <= 0);
@@ -1941,30 +1943,26 @@ class App {
     let text;
     if (stopped)
       text = this.input.active
-        ? 'Mantén RT para impulsarte'
+        ? t('indica.paradoMando')
         : this.touch
-          ? 'Mantén Impulso para avanzar'
-          : 'Mantén ↑ para impulsarte';
-    else if (s.drill) text = s.drill.sector!=null?'Tramo '+(s.drill.sector+1)+' · '+s.drill.count+' puertas':'Práctica · Cruza la puerta ' + (s.drill.index + 1);
+          ? t('indica.paradoDedo')
+          : t('indica.paradoTeclas');
+    else if (s.drill) text = s.drill.sector!=null?t('indica.tramo', { tramo: s.drill.sector+1, n: s.drill.count }):t('indica.practica', { n: s.drill.index + 1 });
     else if (this.mountain.active)
       text = this.input.active
-        ? 'Palanca para girar · LT Freno · RT Impulso · LB / RB Telesilla'
+        ? t('indica.mandoMontana')
         : this.touch
-          ? 'Desliza sobre la nieve · Toca el mapa para elegir otra salida'
-          : '← → Gira · ↓ Frena · B Mapa · E Subir al telesilla';
+          ? t('indica.dedoMontana')
+          : t('indica.teclasMontana');
     // Una sola indicación, la del gesto. Qué hace la guía se cuenta en Tu
     // bajada, y el carril y el número de la puerta enseñan adónde ir.
     else if (s.freeSki && this.showTurns) text = this.challenge.hint();
     else if (this.input.active)
-      text = race
-        ? 'Palanca para girar · LT Frena'
-        : 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar';
+      text = t(race ? 'indica.mando' : 'indica.mandoLibre');
     else
       text = this.touch
-        ? 'Desliza el dedo para girar'
-        : race
-          ? '← → Gira · ↓ Frena'
-          : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar';
+        ? t('indica.dedo')
+        : t(race ? 'indica.teclas' : 'indica.teclasLibre');
     showText(hint.firstElementChild, text);
   }
   read(p, force = false) {
@@ -2164,6 +2162,8 @@ function restoredContext(gl, wait = 5000) {
   });
 }
 async function start() {
+  // La carga ya se tradujo al pintarla. Lo demás sigue oculto debajo.
+  translate($('#stage'));
   const script = $('#dataset');
   const boot = script.boot ?? {};
   const options = { ...readData('options', {}) };

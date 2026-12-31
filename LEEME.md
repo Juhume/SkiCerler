@@ -157,7 +157,7 @@ Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas
 
 **Revive la bajada.** La meta de las seis pistas de Descenso permite ver los últimos tres minutos desde cinco cámaras. Alterna entre **Órbita**, **Seguimiento**, **Primera persona**, **Aérea** y **Cine**. Cine monta los planos durante la reproducción. Arrastra la imagen para orbitar o usa el cursor para retroceder. Toca la estrella para ver a cámara lenta un salto, un cruce en Esquí libre, un viraje o el tramo más rápido. Cuando hay varios momentos puedes pasar al siguiente con otro toque. La cámara guarda una foto en PNG. En la contrarreloj, la puerta fallada es el primer momento. Si las pasaste todas, la que elijas en **Parciales** queda al final. La línea discontinua une los banderines y el círculo señala tu paso. La indicación de un fallo muestra la corrección necesaria. **Practicar** retoma la entrada original. La repetición se queda en memoria hasta cambiar de bajada y es independiente del fantasma guardado.
 
-**Ayudas.** En **Descenso**, **Tu bajada** permite elegir entre **Con guía** y **Sin ayudas**, tanto en contrarreloj como en esquí libre. La guía orienta los esquís y frena antes de curvas o a partir de unos 79 km/h en recta. Si inclinas los esquís en el sentido contrario, tu orden tiene prioridad. En manual mandan tus controles, el terreno y la resistencia de la nieve y del aire. Montaña libre siempre usa el modo manual.
+**Ayudas.** En **Descenso**, **Tu bajada** permite elegir entre **Con guía** y **Sin ayudas**, tanto en contrarreloj como en esquí libre. La guía orienta los esquís y frena antes de curvas o a partir de unos 79 km/h en recta. Si inclinas los esquís en el sentido contrario, tu orden tiene prioridad. En contrarreloj sigue la pista, no las puertas: gira tú hacia la siguiente y, cuando sueltes, mantendrá el rumbo hasta cruzarla. En manual mandan tus controles, el terreno y la resistencia de la nieve y del aire. Montaña libre siempre usa el modo manual.
 
 **Parciales.** Una contrarreloj sin puertas perdidas ni rescates puede mejorar cualquiera de los tres tramos, aunque el total sea más lento. Tras la meta, **Repetir bajada** vuelve a la salida. **Practicar** carga la entrada a la puerta recomendada. Los ensayos se quedan fuera de las marcas. En **Mis marcas** cambiar de ayuda o nieve solo filtra los resultados hasta que decidas competir.
 
@@ -169,7 +169,9 @@ Para una primera bajada, elige **Ampriu → Con guía → Polvo dura**. Pulsa br
 
 **Recibir un salto.** En una recta, mantén **Espacio**, **Salto** o **A** y suelta. La barra se llena en medio segundo. Un toque breve produce un salto pequeño. Si estás frenando o los esquís derrapan, tienes menos apoyo para despegar. El marcador indica la distancia horizontal y, en un salto casi en el sitio, el tiempo de vuelo.
 
-En Cogulla, pulsa **C** para ver al esquiador desde atrás: se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. Cuando ya estés en el aire, suelta la dirección y recoge las piernas con **↑**, **Impulso** o **RT** para alinear los esquís. Si llegas de lado, perderás más velocidad. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
+En Cogulla, pulsa **C** para ver al esquiador desde atrás: se estiran las piernas, se recogen las tablas y las rodillas absorben la caída. Al pasar una rasante también puedes perder contacto con la nieve sin pulsar el botón. Si lo mantienes pulsado, las piernas la absorben y sigues en la nieve mientras dé su recorrido. Suelta justo en el borde para volar más alto. En contrarreloj, volar menos suele ser más rápido.
+
+En el aire, suelta la dirección. **↑**, **Impulso** o **RT** adelantan el cuerpo y alinean los esquís. **↓**, **Freno** o **LT** lo echan atrás. Lo mejor es caer con las tablas paralelas a la nieve: con el peso atrás te desequilibras alrededor de un segundo, y de lado pierdes más velocidad. **Con guía** la inclinación se corrige sola. En esquí libre las indicaciones se reservan para tus saltos voluntarios.
 
 Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva con un giro suave y repítela frenando a la vez. Compara los surcos y la velocidad de salida. Con el sonido activado se escucha de qué lado está trabajando el canto. **Cámara estable** reduce el desplazamiento lateral, mantiene fijo el campo de visión y evita el balanceo. Se activa inicialmente si el dispositivo solicita reducir el movimiento.
 
@@ -187,7 +189,8 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 | Frenar | ↓ o S |
 | Girar o frenar con menor intensidad | Mayús y la tecla de giro o freno |
 | Cargar y ejecutar un salto | Mantén Espacio y suelta |
-| Absorber el aterrizaje | Mantén ↑ antes de tocar la nieve |
+| Absorber una rasante y volar menos | Mantén Espacio al pasarla |
+| Inclinar el cuerpo en el aire | ↑ adelante y ↓ atrás |
 | Alternar primera persona y seguimiento | C |
 | Ver u ocultar FPS, gráfica, resolución interna, velocidad precisa y pendiente | I |
 | Modo foto durante el descenso | V |
@@ -395,7 +398,7 @@ La integración de la web se comprueba sin abrir puertos. Ejecuta `python prueba
 
 Con `node pruebas/inventario.mjs` puedes contrastar el inventario de pistas y las dificultades con los datos preparados. La [revisión de las cinco fases](AVANCE.md) detalla las equivalencias de nombre aún pendientes.
 
-`npm test` comprueba la red en polvo dura y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 540 saltos en las seis pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
+`npm test` comprueba la red en polvo dura y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 540 saltos en las seis pistas. Con nombres (`npm run test:gesto -- tempestades marmotas`) solo recorre esas pistas, y así se reparten entre procesos. Si falla, dice el peor caso de cada medida: velocidad, nieve, metro y fase. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
 
 ```sh
 npm run test:jornada

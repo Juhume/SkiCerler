@@ -8,17 +8,19 @@
 // `chair` es la telesilla cuyo paseo termina en la salida de la pista. Se
 // escribe a mano: una pista nueva junto a otra llegada no debe cambiar
 // en silencio el final de ese paseo.
+import { t } from './idioma.js';
+
 export const CIRCUITS = [
   {
     id: 1290234898,
     slug: 'ampriu',
     title: 'Ampriu',
     name: 'Debutante Ampriu',
-    level: 'Verde',
+    level: t('nivel.novice'),
     color: '#45cc78',
-    skill: 'Primeros giros',
+    skill: t('pista.primerosGiros'),
     target: 20,
-    sections: ['Salida', 'Giros amplios', 'Llegada'],
+    sections: [t('tramo.salida'), t('tramo.amplios'), t('tramo.llegada')],
     splits: [74, 152],
     tip: 'Practica giros suaves entre puertas anchas. Suelta el giro al volver al centro.',
     gates: [
@@ -35,12 +37,12 @@ export const CIRCUITS = [
     slug: 'labert',
     title: 'Labert',
     name: 'Labert',
-    level: 'Azul',
+    level: t('nivel.easy'),
     color: '#2599f5',
-    skill: 'Conservar velocidad',
+    skill: t('pista.velocidad'),
     chair: 'Rincón del Cielo',
     target: 98,
-    sections: ['Tramo alto', 'Diagonal', 'Recta final'],
+    sections: [t('tramo.alto'), t('tramo.diagonal'), t('tramo.recta')],
     splits: [547, 1125],
     tip: 'Abre los giros y aprovecha las diagonales para ganar velocidad sin alejarte de las puertas.',
     gates: [
@@ -65,12 +67,12 @@ export const CIRCUITS = [
     slug: 'cogulla',
     title: 'Cogulla',
     name: 'Cogulla',
-    level: 'Roja',
+    level: t('nivel.intermediate'),
     color: '#ff5338',
-    skill: 'Cambios de canto',
+    skill: t('pista.cantos'),
     chair: 'Cogulla',
     target: 75,
-    sections: ['Salida', 'Viraje central', 'Pala final'],
+    sections: [t('tramo.salida'), t('tramo.central'), t('tramo.palaFinal')],
     splits: [445, 865],
     tip: 'Anticipa el cambio de canto. Encadena los dos giros de salida y guarda margen en la pala final.',
     gates: [
@@ -96,11 +98,11 @@ export const CIRCUITS = [
     slug: 'tempestades',
     title: 'Tempestades',
     name: 'Tempestades',
-    level: 'Roja',
+    level: t('nivel.intermediate'),
     color: '#ff5338',
-    skill: 'Giros cerrados',
+    skill: t('pista.cerrados'),
     target: 52,
-    sections: ['Salida', 'Horquillas', 'Tramo final'],
+    sections: [t('tramo.salida'), t('tramo.horquillas'), t('tramo.final')],
     splits: [285, 535],
     tip: 'Frena antes de las dos horquillas y entra cerrando el giro. En el muro de después, deja correr los esquís.',
     gates: [
@@ -122,12 +124,12 @@ export const CIRCUITS = [
     slug: 'marmotas',
     title: 'Marmotas',
     name: 'Marmotas',
-    level: 'Negra',
+    level: t('nivel.advanced'),
     color: '#162028',
-    skill: 'Frenar antes de girar',
+    skill: t('pista.frenar'),
     chair: 'Gallinero',
     target: 74,
-    sections: ['Cresta', 'Cambio de rasante', 'Pala fuerte'],
+    sections: [t('tramo.cresta'), t('tramo.rasante'), t('tramo.palaFuerte')],
     splits: [410, 727],
     tip: 'Conserva el impulso en el rellano central. Antes de entrar en la pala fuerte frena para cerrar el giro.',
     gates: [
@@ -156,11 +158,11 @@ export const CIRCUITS = [
     slug: 'quebrantahuesos',
     title: 'Quebrantahuesos',
     name: 'Quebrantahuesos',
-    level: 'Negra',
+    level: t('nivel.advanced'),
     color: '#162028',
-    skill: 'Ritmo en la pala',
+    skill: t('pista.ritmo'),
     target: 35,
-    sections: ['Salida', 'Pala', 'Llegada'],
+    sections: [t('tramo.salida'), t('tramo.pala'), t('tramo.llegada')],
     splits: [190, 355],
     tip: 'Frena en la pala: la puerta del pie está al otro lado. Al salir de la rampa, gira ya hacia la siguiente.',
     // La pala se cruza de lado a lado, siempre hacia el lado ancho de la
@@ -185,8 +187,7 @@ export const CIRCUITS = [
 export const DEFAULT = CIRCUITS.find((c) => c.slug === 'cogulla');
 export const circuitById = (id) => CIRCUITS.find((c) => c.id === id);
 // Los textos cuentan las pistas con letra, como «seis contrarrelojes».
-const WORDS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
-export const circuitCount = (n = CIRCUITS.length) => WORDS[n] ?? String(n);
+export const circuitCount = (n = CIRCUITS.length) => t('pista.numeros').split(' ')[n - 1] ?? String(n);
 // Un enlace con ?reto=ampriu abre esa contrarreloj Sin ayudas y en nieve
 // polvo dura, sin vuelo ni portada. Lo ignoran las vistas con #, que ya tienen
 // su propia entrada, y las mediciones, que aíslan las preferencias.
