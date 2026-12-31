@@ -403,8 +403,8 @@ function cycle({ name, from, to, step, closing }) {
         // La mano libre se cierra sobre la barra: es la única que la toca.
         const holding = p.name === 'mano' && p.side !== poles.side && theta < 0.3;
         if (hit && !(holding && PARTS[hit.piece] === 'barra')) note(p.name, PARTS[hit.piece], hit);
-        // El muslo descansa en el asiento; la pantorrilla no lo toca.
-        if (LEG.has(p.name) || p === poles) {
+        // El muslo y el faldón descansan en el cojín. Nada más toca la silla.
+        if (p.name !== 'chaqueta') {
           const T = seats[seat].solid.crossing(p, lower(p));
           if (T) note(p.name, 'asiento', T);
         }
