@@ -5076,7 +5076,7 @@ export class Equipment {
   }
   head(b, head, s, flex) {
     const turn = (s.gaze ?? 0.15 * s.skiAngle + 0.075 * s.bank) + (b.gesture?.turn ?? 0);
-    const gaze = V(0.067 * s.bank, 1, 0.154 * flex - 0.13 + (b.gesture?.nod ?? 0)).normalize();
+    const gaze = V(0.067 * s.bank, 1, 0.154 * flex - 0.13 + (b.gesture?.nod ?? 0) + (s.nod ?? 0)).normalize();
     this.face(b, head, gaze, V(Math.cos(turn), -0.086 * s.bank, Math.sin(turn)));
   }
   face(b, head, up, right, part = this.kit.helmet) {
@@ -5131,14 +5131,17 @@ export class Equipment {
     this.kit.shoe.apply(b, foot.clone().add(V(0, -0.032, 0)), right, V(0, 1, 0), back, side);
     return foot.clone().add(V(0, 0.138, 0)).addScaledVector(back, 0.02);
   }
-  carry(b, side, hand, lean) {
-    // Los dos bastones pasan bajo el antebrazo por el lado exterior de
-    // la rodilla. La manopla rodea los tubos por debajo de los puños.
+  // Los dos bastones cuelgan de la mano, paralelos y junto a la rodilla. La
+  // separación deja que la roseta de uno roce el tubo del otro sin cortarlo;
+  // `slide` es cuánto se han escurrido hacia arriba por el puño y `splay`,
+  // cuánto se abren hacia fuera por abajo.
+  carry(b, side, hand, lean, slide = 0, splay = 0) {
+    const up = V(-splay * side, 1, lean).normalize(),
+      frame = basis(up);
     for (const k of [-1, 1]) {
-      const up = V(-0.048 * side, 1, lean + 0.051 * k).normalize();
-      const at = hand.clone().addScaledVector(up, 0.356 + 0.012 * k);
-      at.z += k * 0.018;
-      this.kit.pole.apply(b, at, ...basis(up), side);
+      const at = hand.clone().addScaledVector(up, 0.356 + slide + 0.014 * k);
+      at.z += k * 0.027;
+      this.kit.pole.apply(b, at, ...frame, side);
     }
   }
   boot(b, side, transform, ankle, knee) {
