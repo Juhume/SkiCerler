@@ -4,23 +4,49 @@
 
 ### [▶ Jugar gratis](https://skicerler.vercel.app/)
 
-Sin instalar nada. Se disfruta más en el ordenador, pero también se juega en el móvil.
+No hay que instalar nada ni crear una cuenta. Se disfruta más en un ordenador; en el móvil, pon la pantalla en horizontal.
 
 ![Esquiador de espaldas en Perdiz Blanca, con la luz de la mañana sobre las cumbres de Cerler](docs/cerler-perdiz-blanca.jpg)
 
-- **La montaña existe.** El relieve de 8 × 6,5 km sale de los vuelos láser del IGN, con detalle de hasta 50 cm y sin exagerar las alturas.
-- **Seis pistas contra el reloj.** La verde se baja en veinte segundos. Mira la repetición desde cinco cámaras y vuelve a por unas décimas.
-- **O sin reloj.** Sube en telesilla, baja de Gallinero a El Molino o deja que la Travesía te enseñe Cerler de la mañana al atardecer.
+## Qué puedes hacer
 
-← → para girar, ↓ para frenar y ↑ para impulsarte. En el móvil, desliza el dedo por la nieve.
+- **Descenso.** Seis pistas contra el reloj, desde la verde de Ampriu, que se baja en veinte segundos, hasta las negras de Marmotas y Quebrantahuesos. Las puertas se tumban si las golpeas, tu mejor bajada te persigue como un fantasma y la repetición se puede ver desde cinco cámaras.
+- **Montaña libre.** Las 74 pistas de la estación, sin reloj ni puertas.
+- **Jornada.** Sube en telesilla y encadena bajadas por toda la estación.
+- **Explorar.** Vuela sobre el valle o camina por las bases y los remontes.
+- **Travesía.** Cerler de la mañana al atardecer, para mirarlo o para esquiarlo.
 
-Datos de IGN-CNIG (MDT y LiDAR PNOA, CC BY 4.0 scne.es), © colaboradores de OpenStreetMap (ODbL), Copernicus, ESA WorldCover y Meta/WRI · Texturas de Poly Haven · Música creada con Sound de OpenAI · [Todos los créditos](LEEME.md#créditos)
+## Cómo se esquía
 
-> Juego independiente y gratuito. Sin relación con Aramón ni con la estación de Cerler. Las pistas y balizas son una interpretación para el juego: no sirven para orientarse en la montaña.
+| | Teclado | Pantalla táctil |
+| --- | --- | --- |
+| Girar | ← → | Desliza el dedo a los lados |
+| Frenar | ↓ | Desliza hacia abajo |
+| Impulsarte o agacharte | ↑ | Desliza hacia arriba |
+| Saltar | Mantén Espacio y suelta | Botón Salto |
+| Cambiar de cámara | C | Botón de la cámara, arriba |
+| Pausa | Esc o P | Botón de pausa |
 
-[Cómo se juega](LEEME.md#esquiar) · [Si el iPhone se cierra al cargar](LEEME.md#arranque-en-iphone-y-ipad) · [Compilar y probar](LEEME.md#código-y-reconstrucción) · [Decisiones de diseño](DECISIONES.md)
+También se juega con mando: la palanca izquierda gira, los gatillos frenan e impulsan y A salta. Todos los atajos están en la [guía completa](LEEME.md#esquiar).
 
-## Preparar una copia del repositorio
+## Unos consejos
+
+- **Primera vez:** elige **Ampriu** y **Con guía**. La guía te ayuda a girar y a frenar mientras aprendes.
+- **Cada puerta cuenta:** fallarla suma 2 s, y volver a la pista después de salirte, 3 s.
+- **Reta a alguien:** el enlace [skicerler.vercel.app/?reto=cogulla](https://skicerler.vercel.app/?reto=cogulla) abre directamente la contrarreloj de Cogulla, sin ayudas. Cambia `cogulla` por `ampriu`, `labert`, `tempestades`, `marmotas` o `quebrantahuesos`.
+- **En el iPhone:** en Safari, toca **Compartir** y luego **Añadir a pantalla de inicio**, y se abrirá como una app, sin las barras del navegador. En Safari 26, Compartir está dentro de **···**.
+- **Si el iPhone se cierra al cargar:** prueba el [modo compatible](https://skicerler.vercel.app/?seguro=1).
+- **Tus marcas son tuyas:** se guardan solo en tu navegador. El juego no envía datos a ningún sitio.
+
+## Por qué se parece tanto a Cerler
+
+El relieve de 8 × 6,5 km sale de los vuelos láser del Instituto Geográfico Nacional, con detalle de hasta 50 cm y sin exagerar las alturas. Las pistas y los remontes siguen OpenStreetMap, y los bosques salen de los mapas de cubierta vegetal y de altura de los árboles. Lo que no se puede medir, como la nieve, la luz o la gente, está recreado para el juego.
+
+## In English
+
+Ski a real ski resort in the Spanish Pyrenees, right in your browser. The mountain is rebuilt at 1:1 scale from laser terrain data. It's free and there's nothing to install. The menus are in Spanish, but the controls are simple: arrows to turn, down to brake, hold Space to jump. **Esquiar** starts the run.
+
+## Para quien quiera mirar el código
 
 Con Node.js 24 y npm, ejecuta en esta carpeta
 
@@ -30,19 +56,23 @@ npm run build
 npm test
 ```
 
-Después abre `index.html` directamente en el navegador. Si cambias de versión con Git, repite estos pasos antes de abrir el juego. La [guía de juego y herramientas](LEEME.md#código-y-reconstrucción) explica la compilación web, las pruebas largas y cómo probar la copia en el móvil.
+y abre `index.html` en el navegador. Si cambias de versión con Git, repite estos pasos antes de abrir el juego. La [guía de juego y herramientas](LEEME.md#código-y-reconstrucción) explica la compilación web, las pruebas largas y cómo probar la copia en el móvil.
 
-## Documentación
+Para seguir leyendo:
 
-- [Guía de juego y herramientas](LEEME.md)
-- [Las 74 pistas y el itinerario Cibollés](PISTAS.md)
+- [Las decisiones de diseño y sus alternativas](DECISIONES.md)
 - [Diseño y física](DISENO.md)
+- [Las 74 pistas y el itinerario Cibollés](PISTAS.md)
 - [Travesía: recorrido, rocas y luz](TRAVESIA.md)
-- [Estudio de la interfaz y el acceso al juego](UX.md)
-- [Experiencia de esquí y decisiones pendientes de probar](EXPERIENCIA.md)
-- [Estado frente al plan original](AVANCE.md)
-- [Versiones, historial y recuperación](VERSIONES.md)
-- [Rendimiento en el móvil](RENDIMIENTO_MOVIL.md)
-- [Decisiones y alternativas](DECISIONES.md)
-- [Referencias del equipo](REFERENCIAS_EQUIPO.md)
-- [Créditos y licencias de los datos](LEEME.md#créditos) · [Licencias de las dependencias](LICENCIAS.txt)
+- [Versiones e historial](VERSIONES.md)
+- Más documentación: [interfaz](UX.md), [experiencia de esquí](EXPERIENCIA.md), [avances](AVANCE.md), [rendimiento en el móvil](RENDIMIENTO_MOVIL.md) y [referencias del equipo](REFERENCIAS_EQUIPO.md)
+
+## Créditos
+
+Datos de IGN-CNIG (MDT y LiDAR PNOA, CC BY 4.0 scne.es), © colaboradores de OpenStreetMap (ODbL), Copernicus, ESA WorldCover y Meta/WRI · Texturas de Poly Haven · Música creada con Sound de OpenAI · [Todos los créditos](LEEME.md#créditos) · [Licencias de las dependencias](LICENCIAS.txt)
+
+> Juego independiente y gratuito. Sin relación con Aramón ni con la estación de Cerler. Las pistas y las balizas son una interpretación para el juego: no sirven para orientarse en la montaña.
+
+---
+
+Lo hace [Juhume](https://github.com/Juhume). ¿Has encontrado un fallo o se te ocurre una mejora? [Cuéntamelo aquí](https://github.com/Juhume/SkiCerler/issues).
