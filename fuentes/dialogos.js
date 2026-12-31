@@ -675,26 +675,28 @@ export class Dialogs {
         '</div>';
     }
     if (name === 'season') {
-      title='Mi temporada';
-      headerAction='<div class="sTabs" role="group" aria-label="Mi temporada"><button data-sview="goals">'+i.Medal+'Retos</button><button data-sview="map">'+i.Map+'Mi mapa</button></div>';
+      title=t('portada.temporada');
+      headerAction='<div class="sTabs" role="group" aria-label="'+title+'"><button data-sview="goals">'+i.Medal+t('temporada.retos')+'</button><button data-sview="map">'+i.Map+t('temporada.mapa')+'</button></div>';
       content='<div id="seasonBody"></div>';
     }
     if (name === 'records') {
-      title = 'Mis marcas';
-      eyebrow = course.name + ' · En este navegador';
+      title = t('marcas.titulo');
+      eyebrow = t('marcas.donde', { pista: course.name });
       content = enlacesTemporada(a) + difficulty + snow;
       const { record: best, turns, priors, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
       if (series)
         content +=
-          '<h3>Esquí libre</h3><p>Mejor serie · ' +
-          turns +
-          ' virajes. Intenta enlazar ' +
-          turnGoal(turns) +
-          ' en la próxima bajada.</p>' +
-          (replay ? btn('play', 'Superar mi serie', 'Play', 'primary') : '') +
-          '<h3>Contrarreloj</h3>';
+          '<h3>' +
+          t('bajada.libre') +
+          '</h3><p>' +
+          t('marcas.serie', { n: turns, meta: turnGoal(turns) }) +
+          '</p>' +
+          (replay ? btn('play', t('marcas.superar'), 'Play', 'primary') : '') +
+          '<h3>' +
+          t('bajada.crono') +
+          '</h3>';
       if (best) {
         content +=
           '<div class="bigTime">' +
@@ -702,30 +704,21 @@ export class Dialogs {
           '</div>' +
           this.stats(best) +
           this.splits(best, null) +
-          setting('ghost', 'Ver mi mejor bajada', a.ghostEnabled);
+          setting('ghost', t('opcion.fantasma'), a.ghostEnabled);
       } else
-        content +=
-          '<p>Completa ' +
-          course.name +
-          ' para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.</p>';
+        content += '<p>' + t('marcas.vacia', { pista: course.name }) + '</p>';
       if (priors.length)
         content +=
-          '<p class="fine">Física anterior · ' +
-          priors.map((time) => raceTime(time)).join(' · ') +
-          '. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.</p>';
+          '<p class="fine">' +
+          t('marcas.fisica', { tiempos: priors.map((time) => raceTime(time)).join(' · ') }) +
+          '</p>';
       if (Number.isFinite(earlier))
-        content += '<p class="fine">Giros anteriores · ' + raceTime(earlier) + '</p>';
+        content += '<p class="fine">' + t('marcas.giros', { tiempo: raceTime(earlier) }) + '</p>';
       if (Number.isFinite(rolling))
-        content +=
-          '<p class="fine">Salida lanzada · ' +
-          raceTime(rolling) +
-          '. Conservarás este tiempo aparte de los intentos desde parado.</p>';
+        content += '<p class="fine">' + t('marcas.lanzada', { tiempo: raceTime(rolling) }) + '</p>';
       if (Number.isFinite(previous))
-        content +=
-          '<p class="fine">Versión anterior · ' +
-          raceTime(previous) +
-          '. Esta marca se conserva aparte por el cambio de física.</p>';
-      content += btn('compete', 'Competir', 'Play', replay ? '' : 'primary');
+        content += '<p class="fine">' + t('marcas.version', { tiempo: raceTime(previous) }) + '</p>';
+      content += btn('compete', t('marcas.competir'), 'Play', replay ? '' : 'primary');
     }
     if (name === 'help') {
       title = t('ayudas.titulo');

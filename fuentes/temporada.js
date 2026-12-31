@@ -1,6 +1,7 @@
 import { Dominio, retos } from './dominio.js';
 import { onPiste } from './virajes.js';
 import { clamp } from './dem.js';
+import { t } from './idioma.js';
 
 const bin = x=>Math.floor(x/64);
 const cell = (x,z)=>256*z+x;
@@ -107,7 +108,7 @@ class Seguimiento {
         const n=Math.min(3,s.turns.current,s.turns.total-state.turns);
         if(this.hasControl && n>season.linked) {
           season.linked=n;
-          if(n===3)this.changes.push('Tres virajes');
+          if(n===3)this.changes.push(t('retos.virajes'));
           season.changed(n===3);
         }
       }
@@ -164,9 +165,9 @@ export class Temporada {
     const seen=level=>this.routes.some(t=>t.sector==='Castanesa'&&t.level===level&&this.done.has(t.key));
     const blue=seen('easy'),red=seen('intermediate');
     return [
-      {id:'limpia',sector:'Cerler',title:'De una vez',description:'Una pista entera sin salirte.',goal:1,value:Number(this.clean),key:'labert'},
-      {id:'virajes',sector:'Ampriu',title:'Tres virajes',description:'3 virajes seguidos en esquí libre.',goal:3,value:this.linked,key:'debutante-ampriu'},
-      {id:'valle',sector:'Castanesa',title:'Dos colores',description:'Una azul y una roja.',goal:2,value:Number(blue)+Number(red),key:blue?'els-salineras':'nou-fons'},
+      {id:'limpia',sector:'Cerler',title:t('retos.limpia'),description:t('retos.limpiaComo'),goal:1,value:Number(this.clean),key:'labert'},
+      {id:'virajes',sector:'Ampriu',title:t('retos.virajes'),description:t('retos.virajesComo'),goal:3,value:this.linked,key:'debutante-ampriu'},
+      {id:'valle',sector:'Castanesa',title:t('retos.valle'),description:t('retos.valleComo'),goal:2,value:Number(blue)+Number(red),key:blue?'els-salineras':'nou-fons'},
     ];
   }
   data(){
