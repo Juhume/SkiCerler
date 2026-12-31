@@ -59,6 +59,14 @@ TRADUCIDAS = [
     # La carrera: marcador, avisos, indicaciones, virajes y mandos.
     "cuenta atrás", "avisos", "avisos de esquí libre", "indicaciones", "reto de virajes", "marcador",
     "marcador completo", "marcador en el móvil", "práctica de puerta", "práctica de tramo", "final del tramo",
+    # La pausa, la meta, la práctica, la repetición y la foto.
+    "pausa", "pausa en libre", "pausa en el móvil", "pausa de puerta", "pausa de tramo", "modos", "cambio de modo",
+    "meta", "meta sin marca", "meta mejorada", "meta con fallo a la derecha", "meta con fallo a la izquierda",
+    "meta sin tramo", "meta con ritmo", "meta con tiempo pendiente", "meta sin ayudas", "meta otra pista",
+    "meta libre con 0 virajes", "meta libre con 2 virajes", "meta libre con 4 virajes",
+    "puerta superada", "puerta fallada a la izquierda", "puerta fallada a la derecha", "puerta sin llegar",
+    "tramo mejorado", "tramo completado", "tramo con puerta perdida", "tramo fuera",
+    "repetición", "repetición en pausa", "cámaras", "momentos", "ver puerta", "foto", "créditos de la foto",
 ]
 
 # Nombres propios y siglas que se escriben igual en los dos idiomas.

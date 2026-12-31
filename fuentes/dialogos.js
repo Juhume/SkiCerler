@@ -12,7 +12,7 @@ import { metas } from './metas.js';
 import { coleccion, modelo } from './coleccion.js';
 import { patin } from './patines.js';
 import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
-const skiName=id=>modelo(id)?.name??'Original';
+const skiName=id=>modelo(id)?.name??t('practica.original');
 const fmt = (n) => number(n, 1);
 // Centésimas enteras, como las guardan los parciales, escritas en segundos.
 const seconds = (cs) => number(cs / 100, 2);
@@ -113,7 +113,7 @@ export class Dialogs {
           '<span><b>' +
           label.textContent.trim() +
           '</b><small>' +
-          (current ? 'Modo actual' : source.querySelector('small').textContent) +
+          (current ? t('modo.actual') : source.querySelector('small').textContent) +
           '</small></span>' +
           this.icon.Check +
           '</button>'
@@ -130,12 +130,10 @@ export class Dialogs {
       if (selected)
         submit.textContent =
           name === this.app.currentMode
-            ? this.parents.at(-1).name === 'pause'
-              ? 'Volver a la pausa'
-              : 'Volver al resultado'
+            ? t(this.parents.at(-1).name === 'pause' ? 'modo.volverPausa' : 'pausa.resultado')
             : name === 'mountain'
-              ? 'Abrir mapa de Montaña libre'
-              : 'Ir a ' + button.querySelector('b').textContent;
+              ? t('modo.abrirMontana')
+              : t('modo.ir', { modo: button.querySelector('b').textContent });
     }
   }
   choose(kind, value) {
@@ -465,21 +463,24 @@ export class Dialogs {
     // La meta no lo necesita: abajo ofrece Cambiar pista y Volver al inicio.
     if (['pause', 'practiceEnd'].includes(name))
       headerAction =
-        '<button class="modeShortcut" data-action="modes" aria-label="Modos de juego">Modos' +
+        '<button class="modeShortcut" data-action="modes" aria-label="' +
+        t('modo.modos') +
+        '">' +
+        t('pausa.modos') +
         i.ChevronRight +
         '</button>';
     if (name === 'modes') {
-      title = 'Modos de juego';
+      title = t('modo.modos');
       content =
-        '<div id="modeChoices" role="group" aria-label="Elegir modo">' +
+        '<div id="modeChoices" role="group" aria-label="' +
+        t('modo.elegir') +
+        '">' +
         this.modeChoices() +
         '</div>' +
         (this.opened === 'pause'
-          ? '<p>Cambiar de modo termina la bajada actual.' +
-            (a.day.active ? ' Se conservan los trayectos ya completados.' : '') +
-            '</p>'
+          ? '<p>' + t(a.day.active ? 'modo.terminaJornada' : 'modo.termina') + '</p>'
           : '') +
-        btn('switchMode', 'Volver', '', 'primary');
+        btn('switchMode', t('modo.volver'), '', 'primary');
     }
     if (name === 'mountain') {
       eyebrow = 'Cerler · Sin ayudas';
@@ -775,48 +776,44 @@ export class Dialogs {
         '<p class="fine">Three.js · fflate · Lucide · Inter Tight · Barlow Condensed · IBM Plex Mono.</p>';
     }
     if (name === 'pause') {
-      title = 'En pausa';
+      title = t('pausa.titulo');
       eyebrow =
         course.name +
-        (a.run.drill ? ' · Práctica' : '') +
+        (a.run.drill ? ' · ' + t('pausa.practica') : '') +
         ' · ' +
         a.run.condition.name +
         ' · ' +
-        (a.mountain?.active ? 'Sin ayudas' : a.run.freeSki ? 'Esquí libre' : raceTime(a.run.time));
+        (a.mountain?.active ? t('ayuda.libre') : a.run.freeSki ? t('bajada.libre') : raceTime(a.run.time));
       close = 'resume';
       content =
         '<div class="pauseBody"><div class="quickOptions"><div class="pauseActions">' +
-        btn('resume', 'Continuar', 'Play', 'primary') +
-        btn('restart', a.run.drill?.sector!=null?'Repetir tramo':a.run.drill ? 'Repetir giro' : 'Reiniciar', 'RotateCcw') +
+        btn('resume', t('pausa.continuar'), 'Play', 'primary') +
+        btn('restart', t(a.run.drill?.sector!=null?'pausa.repetirTramo':a.run.drill ? 'pausa.repetirGiro' : 'pausa.reiniciar'), 'RotateCcw') +
         (a.run.drill
-          ? btn('summary', 'Volver al resultado', 'Trophy')
+          ? btn('summary', t('pausa.resultado'), 'Trophy')
           : btn(
               'recover',
-              a.mountain?.active
-                ? 'Retroceder'
-                : a.run.freeSki
-                  ? 'Volver a pista'
-                  : 'Volver a pista <small>+3 s</small>',
+              t(a.mountain?.active ? 'pausa.retroceder' : a.run.freeSki ? 'pausa.pista' : 'pausa.pistaPena'),
               'Navigation2'
             )) +
-        (a.mountain?.active ? btn('mountain', 'Abrir mapa', 'MountainSnow') : '') +
-        (a.day.active ? btn('dayReturn', 'Volver a la salida', 'MapPin') : '') +
-        btn('photo', 'Modo foto', 'Camera') +
-        btn('wardrobe', 'Vestuario', 'Shirt') +
-        btn('season', 'Temporada', 'Medal') +
-        btn('help', 'Controles', 'CircleHelp') +
-        btn('home', 'Salir al inicio', 'Home') +
+        (a.mountain?.active ? btn('mountain', t('pausa.mapa'), 'MountainSnow') : '') +
+        (a.day.active ? btn('dayReturn', t('pausa.salida'), 'MapPin') : '') +
+        btn('photo', t('pausa.foto'), 'Camera') +
+        btn('wardrobe', t('pausa.vestuario'), 'Shirt') +
+        btn('season', t('pausa.temporada'), 'Medal') +
+        btn('help', t('pausa.controles'), 'CircleHelp') +
+        btn('home', t('pausa.inicio'), 'Home') +
         '</div>' +
         (a.day.active
-          ? '<p>La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.</p>'
+          ? '<p>' + t('pausa.jornada') + '</p>'
           : '') +
-        '</div><div class="rideOptions"><h3>Cámara</h3>' +
+        '</div><div class="rideOptions"><h3>' +
+        t('camara.titulo') +
+        '</h3>' +
         camera +
         preferences() +
         '<p>' +
-        (a.touch
-          ? 'Desliza para graduar el giro o usa las flechas. Mantén Salto y suelta para despegar.'
-          : 'Toca ← o → para corregir y mantén para girar. Frena con ↓, agáchate con ↑. Mayús suaviza el giro y el freno. Mantén Espacio y suelta para saltar.') +
+        t(a.touch ? 'pausa.dedo' : 'pausa.teclas') +
         '</p>' +
         (a.freeSki ? a.challenge.coaching() : '') +
         '</div></div>';
@@ -826,56 +823,51 @@ export class Dialogs {
       const {drill,ski,pass}=a.run;
       const {record,time,personal}=a.sectionReference;
       const delta=(Math.round(clock*100)-Math.round(time*100))/100;
-      const ref=personal?'tu mejor bajada':'la bajada original';
-      eyebrow=course.title+' · Tramo '+(drill.sector+1)+' · '+course.sections[drill.sector];
-      title=success?(delta<0?'¡Tramo mejorado!':'Tramo completado'):(missed!=null?'Puerta '+(missed+1)+' perdida':'Fuera del trazado');
+      eyebrow=course.title+' · '+t('practica.tramo',{n:drill.sector+1})+' · '+course.sections[drill.sector];
+      title=success?t(delta<0?'practica.tramoMejorado':'practica.tramoCompletado'):missed!=null?t('practica.puertaPerdida',{n:missed+1}):t('practica.fuera');
       close='summary';
       const info=success?
-        '<div class="bigTime">'+raceTime(clock)+'</div><p><strong class="'+(delta<0?'positive':delta>0?'negative':'')+'">'+
-        (delta===0?'Mismo tiempo':deltaTime(delta))+'</strong> frente a '+ref+' con '+skiName(record.skis)+' ('+raceTime(time)+').</p>':
-        '<p>'+pass+' de '+drill.count+' puertas superadas. '+(missed!=null?'Anticipa el giro para cruzar entre los banderines.':'Prueba a frenar antes de entrar en la curva.')+'</p>';
+        '<div class="bigTime">'+raceTime(clock)+'</div><p>'+
+        t(personal?'practica.frenteMarca':'practica.frenteOriginal',{
+          diferencia:delta===0?t('practica.mismoTiempo'):deltaTime(delta),esquis:skiName(record.skis),tiempo:raceTime(time)
+        }).replace('<strong>','<strong class="'+(delta<0?'positive':delta>0?'negative':'')+'">')+'</p>':
+        '<p>'+t('practica.puertas',{hechas:pass,n:drill.count})+' '+t(missed!=null?'practica.anticipa':'practica.frena')+'</p>';
       const options=[...coleccion.map(c=>c.design),''].map(id=>'<option value="'+id+'" '+(ski.id===id?'selected':'')+'>'+skiName(id)+' · '+patin(id).title+'</option>').join('');
       content=info+
-        '<p class="fine">'+skiName(ski.id)+' · Entrada a '+speed(drill.motion.speed)+(success?' · Salida a '+speed(exit):'')+'</p>'+
-        '<label class="trialSkis">Esquís para repetir este tramo<select id="trialPair">'+options+'</select></label>'+
-        btn('restart','Repetir tramo','RotateCcw','primary')+
-        btn('play','Bajada completa con '+skiName(a.kit.skis),'Play')+
-        btn('summary','Ver resultado original','Trophy')+
-        '<p class="fine">La práctica conserva tu marca y tu equipación.</p>';
+        '<p class="fine">'+t(success?'practica.entradaSalida':'practica.entrada',{
+          esquis:skiName(ski.id),entrada:speed(drill.motion.speed),salida:speed(exit)
+        })+'</p>'+
+        '<label class="trialSkis">'+t('practica.esquis')+'<select id="trialPair">'+options+'</select></label>'+
+        btn('restart',t('pausa.repetirTramo'),'RotateCcw','primary')+
+        btn('play',t('practica.completaCon',{esquis:skiName(a.kit.skis)}),'Play')+
+        btn('summary',t('practica.resultado'),'Trophy')+
+        '<p class="fine">'+t('practica.conserva')+'</p>';
     } else if (name === 'practiceEnd') {
       const res = a.practiceResult,
         run = a.run,
         idx = run.drill.index;
       const gate = a.course.gates[idx];
       const prev = a.finishedRun.outcomes[idx];
-      eyebrow = 'Práctica · ' + course.title + ' · Puerta ' + (idx + 1);
-      title = res.success ? '¡Puerta superada!' : 'Prueba otra línea';
+      eyebrow = t('practica.puerta', { pista: course.title, n: idx + 1 });
+      title = t(res.success ? 'practica.superada' : 'practica.otraLinea');
       close = 'summary';
-      let note = 'Vuelve a intentarlo desde la misma entrada.';
+      let note = t('practica.mismaEntrada');
       if (res.gap != null) {
         const edge = Math.abs(res.gap) - gate.r;
-        const side = res.gap < 0 ? 'izquierda' : 'derecha';
-        const aim = res.gap < 0 ? 'derecha' : 'izquierda';
         note = res.success
-          ? 'Has pasado a ' + length(Math.abs(res.gap)) + ' del centro, a ' + speed(res.speed) + '.'
-          : 'Has pasado ' +
-            length(edge) +
-            ' por fuera, a la ' +
-            side +
-            '. Prueba a girar antes hacia la ' +
-            aim +
-            '.';
-        if (res.success && !prev.ok) note += ' En la bajada anterior esta puerta te costó 2 s.';
+          ? t('practica.centro', { distancia: length(Math.abs(res.gap)), velocidad: speed(res.speed) })
+          : t(res.gap < 0 ? 'practica.porIzquierda' : 'practica.porDerecha', { distancia: length(edge) });
+        if (res.success && !prev.ok) note += ' ' + t('practica.costaba');
       }
       content =
         '<p>' +
         note +
-        '</p><p class="fine">La práctica conserva tu marca. Cada intento empieza a ' +
-        speed(run.drill.motion.speed) +
-        ' desde el mismo punto.</p>' +
-        btn('restart', 'Repetir giro', 'RotateCcw', 'primary') +
-        btn('play', 'Bajada completa', 'Play') +
-        btn('summary', 'Ver resultado original', 'Trophy');
+        '</p><p class="fine">' +
+        t('practica.intentos', { velocidad: speed(run.drill.motion.speed) }) +
+        '</p>' +
+        btn('restart', t('pausa.repetirGiro'), 'RotateCcw', 'primary') +
+        btn('play', t('practica.completa'), 'Play') +
+        btn('summary', t('practica.resultado'), 'Trophy');
     }
     if (name === 'finish' && a.run.freeSki) {
       const prof = a.data.profiles[course.id];
@@ -883,60 +875,62 @@ export class Dialogs {
       const { best } = a.run.turns;
       const series =
         best > 1
-          ? 'Has enlazado ' +
-            best +
-            ' virajes.' +
-            (best > a.challenge.previous && a.challenge.previous > 1 ? ' Nueva mejor serie.' : '')
-          : 'Mantén un giro medio segundo y cambia de lado para enlazar el siguiente.';
-      eyebrow = 'Esquí libre · ' + condition.name;
-      title = course.title + ' completada';
+          ? t(
+              best > a.challenge.previous && a.challenge.previous > 1
+                ? 'metalibre.serieNueva'
+                : 'metalibre.serie',
+              { n: best }
+            )
+          : t('metalibre.como');
+      eyebrow = t('bajada.libre') + ' · ' + condition.name;
+      title = t('metalibre.completada', { pista: course.title });
       const figure = (value, unit, label) =>
         '<div><dt>' + label + '</dt><dd>' + value + ' <small>' + unit + '</small></dd></div>';
       content =
         '<div class="freeFinish"><dl class="figures">' +
-        figure(...speedParts(a.last.maxSpeed), 'Velocidad máxima') +
-        figure(...heightParts(drop), 'Desnivel') +
-        (a.last.maxJump > 1 ? figure(...lengthParts(a.last.maxJump), 'Mejor salto') : '') +
+        figure(...speedParts(a.last.maxSpeed), t('metalibre.velocidad')) +
+        figure(...heightParts(drop), t('metalibre.desnivel')) +
+        (a.last.maxJump > 1 ? figure(...lengthParts(a.last.maxJump), t('meta.salto')) : '') +
         '</dl>' +
-        btn('restart', 'Repetir bajada', 'RotateCcw', 'primary') +
+        btn('restart', t('meta.repetir'), 'RotateCcw', 'primary') +
         (a.run.take
-          ? '<div class="reviewChoices">' + btn('review', 'Ver mi bajada', 'Play') + '</div>'
+          ? '<div class="reviewChoices">' + btn('review', t('metalibre.ver'), 'Play') + '</div>'
           : '') +
         (a.showTurns
-          ? '<div class="nextGoal"><span><small>Reto de virajes</small><b>Enlaza ' +
-            turnGoal(a.bestSeries) +
-            ' virajes seguidos</b><br>' +
+          ? '<div class="nextGoal"><span><small>' +
+            t('metalibre.reto') +
+            '</small><b>' +
+            t('metalibre.objetivo', { n: turnGoal(a.bestSeries) }) +
+            '</b><br>' +
             series +
             '</span></div>'
           : '') +
         noticia(a) +
         '<div class="freeOptions">' +
-        btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
-        btn('home', 'Volver al inicio', 'Home') +
+        btn('courses', t('portada.cambiar'), 'FlagTriangleRight') +
+        btn('home', t('meta.inicio'), 'Home') +
         '</div></div>';
     } else if (name === 'finish') {
       const res = a.last,
         prev = a.previous,
         report = a.splitReport;
       // La nieve solo se nombra si no es la de siempre.
-      eyebrow = [course.name, a.surface !== 'pista' && condition.name, a.mode === 'guia' ? 'Con guía' : 'Sin ayudas']
+      eyebrow = [course.name, a.surface !== 'pista' && condition.name, t('ayuda.' + a.mode)]
         .filter(Boolean)
         .join(' · ');
-      title = report?.times && !report.gains ? '¡Sin fallos!' : '¡Meta!';
-      if (prev && !res.penalty && hundredths(res.time) < hundredths(prev.time)) title = '¡Nueva mejor marca!';
+      title = t(report?.times && !report.gains ? 'meta.sinFallos' : 'meta.titulo');
+      if (prev && !res.penalty && hundredths(res.time) < hundredths(prev.time)) title = t('meta.nuevaMarca');
       const delta = prev ? timeGap(res.time, prev.time) : 0;
       const gain = report?.gains ? Math.max(...report.gains) : 0;
       // La penalización va pegada al tiempo. Qué puerta la costó lo cuenta la tira.
       const penalty = res.penalty
-        ? '<small class="penalty">+' + res.penalty + ' s<span class="oculto"> de penalización</span></small>'
+        ? '<small class="penalty">+' + res.penalty + ' s<span class="oculto"> ' + t('meta.penalizacion') + '</span></small>'
         : '';
       const note =
         !res.penalty && gain > 0
-          ? '<p class="positive">Has mejorado «' +
-            course.sections[report.gains.indexOf(gain)] +
-            '» en ' +
-            seconds(gain) +
-            ' s.</p>'
+          ? '<p class="positive">' +
+            t('meta.mejora', { tramo: course.sections[report.gains.indexOf(gain)], tiempo: seconds(gain) }) +
+            '</p>'
           : '';
       // Primero el tiempo, después qué pasó en cada puerta y luego una sola
       // propuesta. Lo que se consulta sin decidir nada queda en «Parciales».
@@ -949,7 +943,9 @@ export class Dialogs {
             (delta < 0 && !res.penalty ? 'win' : delta > 0 ? 'loss' : '') +
             '">' +
             deltaTime(delta) +
-            '<span>frente a tu marca</span></small>'
+            '<span>' +
+            t('meta.frente') +
+            '</span></small>'
           : '') +
         '</div>' +
         note +
@@ -957,21 +953,24 @@ export class Dialogs {
         this.gateStrip() +
         '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
         i.RotateCcw +
-        'Repetir bajada</button>' +
-        (a.run.take ? '<div class="reviewChoices">' + btn('review', 'Ver bajada', 'Play') + '</div>' : '') +
+        t('meta.repetir') +
+        '</button>' +
+        (a.run.take ? '<div class="reviewChoices">' + btn('review', t('meta.ver'), 'Play') + '</div>' : '') +
         this.advice(report) +
         this.goals(res, prev) +
         noticia(a) +
         '<div class="freeOptions">' +
-        btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
-        btn('home', 'Volver al inicio', 'Home') +
+        btn('courses', t('portada.cambiar'), 'FlagTriangleRight') +
+        btn('home', t('meta.inicio'), 'Home') +
         '</div>' +
-        '<details class="prefs splitDetail"><summary>Parciales</summary>' +
+        '<details class="prefs splitDetail"><summary>' +
+        t('meta.parciales') +
+        '</summary>' +
         this.splits(res, report, true) +
         this.training(report?.goal.gate) +
         this.stats(res, false) +
         (report?.saved === false
-          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
+          ? '<p class="fine">' + t('meta.sinGuardar') + '</p>'
           : '') +
         '</details></div>';
     }
@@ -1018,16 +1017,14 @@ export class Dialogs {
     const pass = outcomes.filter((o) => o.ok).length;
     return (
       '<div class="gateStrip" role="img" aria-label="' +
-      pass +
-      ' de ' +
-      outcomes.length +
-      ' puertas superadas"><span>' +
+      t('meta.puertasVoz', { hechas: pass, n: outcomes.length }) +
+      '"><span>' +
       outcomes.map((o) => '<i class="' + (o.ok ? 'ok' : 'ko') + '"></i>').join('') +
       '</span><b>' +
       pass +
-      '<small>/' +
-      outcomes.length +
-      ' puertas</small></b></div>'
+      '<small>' +
+      t('meta.puertas', { n: outcomes.length }) +
+      '</small></b></div>'
     );
   }
   // Las metas se calculan con la marca guardada, pero tras una bajada mala
@@ -1036,7 +1033,9 @@ export class Dialogs {
   goals(...records) {
     const list = metas(this.app.course, records);
     return (
-      '<ul class="runGoals" aria-label="Metas de la pista">' +
+      '<ul class="runGoals" aria-label="' +
+      t('meta.metas') +
+      '">' +
       list
         .map(
           (m) =>
@@ -1048,9 +1047,9 @@ export class Dialogs {
             m.text +
             '</span>' +
             (m.now
-              ? '<span class="oculto">, conseguida en esta bajada</span>'
+              ? '<span class="oculto">' + t('meta.ahora') + '</span>'
               : m.done
-                ? '<small>ya conseguida</small>'
+                ? '<small>' + t('meta.antes') + '</small>'
                 : '') +
             '</li>'
         )
@@ -1066,12 +1065,14 @@ export class Dialogs {
     const model = modelo(r.skis);
     return (
       '<div class="resultsGrid">' +
-      (gates ? cell(r.pass + '/' + this.app.course.gates.length, 'Puertas') : '') +
-      cell(speed(r.maxSpeed), 'Máxima') +
-      (r.maxJump > 1 ? cell(length(r.maxJump), 'Mejor salto') : '') +
+      (gates ? cell(r.pass + '/' + this.app.course.gates.length, t('meta.casillaPuertas')) : '') +
+      cell(speed(r.maxSpeed), t('meta.maxima')) +
+      (r.maxJump > 1 ? cell(length(r.maxJump), t('meta.salto')) : '') +
       '</div>' +
       '<p class="fine">' +
-      (model ? 'Esquís ' + model.name + ' · para ' + patin(r.skis).title.toLowerCase() : 'Esquís originales · equilibrados') +
+      (model
+        ? t('meta.esquis', { modelo: model.name, uso: patin(r.skis).title.toLowerCase() })
+        : t('meta.esquisOriginales')) +
       '</p>'
     );
   }
@@ -1084,20 +1085,22 @@ export class Dialogs {
       sectors[n]
         ? '<button class="rowRetry" data-action="repeatSection" data-section="' +
           n +
-          '" aria-label="Repetir ' +
-          sections[n] +
+          '" aria-label="' +
+          t('meta.repetirNombre', { tramo: sections[n] }) +
           '">' +
           this.icon.RotateCcw +
-          '<span>Repetir</span></button>'
+          '<span>' +
+          t('meta.repetirFila') +
+          '</span></button>'
         : '';
     if (report?.gains) {
       const rows = sections.map((text, n) => {
         const gain = report.gains[n];
         const best =
           gain > 0
-            ? '<span class="positive">Nuevo</span>'
+            ? '<span class="positive">' + t('meta.nuevo') + '</span>'
             : gain === 0
-              ? 'Igualado'
+              ? t('meta.igualado')
               : raceTime(report.best[n] / 100);
         return (
           '<tr><th scope="row">' +
@@ -1112,8 +1115,9 @@ export class Dialogs {
         );
       });
       return (
-        '<table class="splitTimes"><thead><tr><th scope="col">Tramo</th>' +
-        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th>' +
+        '<table class="splitTimes"><thead><tr><th scope="col">' +
+        [t('meta.tramo'), t('meta.tiempo'), t('meta.mejorLimpio')].join('</th><th scope="col">') +
+        '</th>' +
         (retry ? '<td></td>' : '') +
         '</tr></thead><tbody>' +
         rows.join('') +
@@ -1140,18 +1144,21 @@ export class Dialogs {
     if (!s?.outcomes.length) return '';
     const options = s.outcomes
       .map((o, i) => {
-        const label = 'Puerta ' + (i + 1) + (o.ok ? '' : ' · Fallo');
+        const label = t(o.ok ? 'carrera.puerta' : 'meta.puertaFallo', { n: i + 1 });
         return (
           '<option value="' + i + '" ' + (i === recommended ? 'selected' : '') + '>' + label + '</option>'
         );
       })
       .join('');
     return (
-      '<div class="practiceRow"><select id="practiceGate" aria-label="Puerta para practicar">' +
+      '<div class="practiceRow"><select id="practiceGate" aria-label="' +
+      t('meta.puertaPractica') +
+      '">' +
       options +
       '</select><button data-action="practice">' +
       this.icon.FlagTriangleRight +
-      'Practicar</button></div>'
+      t('meta.practicar') +
+      '</button></div>'
     );
   }
   // Una sola propuesta para la siguiente bajada y un solo botón: la puerta
@@ -1165,29 +1172,28 @@ export class Dialogs {
     const outcome = run.outcomes[gate];
     const section = run.course.def.sections[index];
     const retry = run.sectors?.[index]
-      ? this.button('repeatSection', 'Repetir tramo', 'RotateCcw', 'data-section="' + index + '"')
+      ? this.button('repeatSection', t('pausa.repetirTramo'), 'RotateCcw', 'data-section="' + index + '"')
       : '';
     if (!outcome.ok) {
-      const side = outcome.gap < 0 ? 'derecha' : 'izquierda';
+      const side = outcome.gap < 0 ? 'propuesta.derecha' : 'propuesta.izquierda';
       const by = Math.ceil((Math.abs(outcome.gap) - run.course.gates[gate].r) * 10) / 10;
       return this.card(
-        'Puerta ' + (gate + 1),
-        'Pasa ' + length(by) + ' más a la ' + side + '.',
-        this.button('practice', 'Practicar', 'FlagTriangleRight', 'data-gate="' + gate + '"')
+        t('carrera.puerta', { n: gate + 1 }),
+        t(side, { distancia: length(by) }),
+        this.button('practice', t('meta.practicar'), 'FlagTriangleRight', 'data-gate="' + gate + '"')
       );
     }
-    if (!target) return this.card(section, 'Termina el tramo sin salirte.', retry);
+    if (!target) return this.card(section, t('propuesta.sinSalirte'), retry);
     if (gain) {
       // Lo que falta para el mejor tramo solo se dice si el paso es menor.
       const behind = -(report.gains?.[index] ?? 0);
       return this.card(
         section,
-        (behind > gain ? 'A ' + seconds(behind) + ' s de tu mejor tramo. ' : '') +
-          'Recorta ' +
-          seconds(gain) +
-          ' s para hacer ' +
-          raceTime(target / 100) +
-          '.',
+        t(behind > gain ? 'propuesta.lejos' : 'propuesta.recorta', {
+          diferencia: seconds(behind),
+          tiempo: seconds(gain),
+          marca: raceTime(target / 100),
+        }),
         retry
       );
     }
@@ -1215,7 +1221,7 @@ export class Dialogs {
     const pending = metas(course, [last, previous]).find((m) => m.id === 'tiempo' && !m.done);
     if (!pending) return '';
     const short = hundredths(last.time) - hundredths(course.def.target) + 1;
-    return this.card(pending.text, 'Te faltan ' + seconds(short) + ' s.');
+    return this.card(pending.text, t('propuesta.faltan', { tiempo: seconds(short) }));
   }
   // Bajada limpia, sin margen y con la meta de tiempo hecha: se propone el
   // escalón siguiente, primero sin la guía y después otra pista sin marca.
@@ -1230,11 +1236,11 @@ export class Dialogs {
     this.step = a.mode === 'guia' ? { mode: 'libre' } : course ? { course } : null;
     if (!this.step) return '';
     return this.card(
-      '¿Pruebas ' + (course ? course.name : 'Sin ayudas') + '?',
+      course ? t('propuesta.otraPista', { pista: course.name }) : t('propuesta.sinAyudas'),
       course
-        ? 'Pista ' + course.level.toLowerCase() + ' · ' + course.gates.length + ' puertas.'
-        : 'Todo depende de ti.',
-      this.button('nextStep', 'Probar', 'Play')
+        ? t('propuesta.detallePista', { nivel: course.level.toLowerCase(), n: course.gates.length })
+        : t('ayuda.libreDetalle'),
+      this.button('nextStep', t('propuesta.probar'), 'Play')
     );
   }
   releaseWardrobe() {

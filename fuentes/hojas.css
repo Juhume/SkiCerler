@@ -465,6 +465,13 @@
 #stage #dialog.lateral h2 {
   font-size: clamp(38px, 7cqh, 62px);
 }
+/* La práctica lleva «Modos» junto al título. En una hoja alta y estrecha,
+   «Tramo completado» lo pisaba: el tamaño sale también del ancho. */
+@container (width > 760px) and (height > 515px) {
+  #stage #dialog.lateral:has(.modeShortcut):not(:has(.pauseActions)) h2 {
+    font-size: clamp(38px, min(7cqh, 7.6cqw - 46px), 62px);
+  }
+}
 
 /* Menú de pausa. Una lista de juego: se recorre con flechas, mando o dedo. */
 #stage #dialog .pauseActions {

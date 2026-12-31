@@ -302,7 +302,7 @@
       <div><button data-key="Space" aria-label="Cargar y saltar" data-t-aria="carrera.saltar" data-t="carrera.salto">Salto</button><button data-key="ArrowDown" aria-label="Frenar" data-t-aria="carrera.frenar" data-t="carrera.freno">Freno</button><button data-key="ArrowUp" aria-label="Impulsarse con bastones o agacharse" data-t-aria="carrera.impulsarse" data-t="carrera.impulso">Impulso</button></div>
     </div>
   </section>
-  <section id="replay" role="dialog" aria-modal="true" aria-label="Ver mi bajada" hidden>
+  <section id="replay" role="dialog" aria-modal="true" aria-label="Ver mi bajada" data-t-aria="repeticion.zona" hidden>
     <svg id="replayMeasure" aria-hidden="true" width="100%" height="100%" hidden>
       <path stroke="#72ffd9" stroke-dasharray="6 6" stroke-width="2.5"></path>
       <path stroke="#ff713c" stroke-width="4"></path>
@@ -311,37 +311,37 @@
       <text text-anchor="middle" dy="0.35em"></text>
     </svg>
     <div class="reviewHeader">
-      <button class="placa" data-action="replayBack" aria-label="Volver al resultado">{{ChevronLeft}}Meta</button>
-      <div class="reviewCourse"><small id="replayLabel">Repetición</small><strong id="replayName"></strong></div>
-      <button class="placa" id="replaySave" data-action="replaySave" aria-label="Guardar foto en PNG" title="Guardar foto en PNG">{{Camera}}</button>
+      <button class="placa" data-action="replayBack" aria-label="Volver al resultado" data-t-aria="repeticion.resultado" data-t="comun.meta">{{ChevronLeft}}Meta</button>
+      <div class="reviewCourse"><small id="replayLabel" data-t="repeticion.titulo">Repetición</small><strong id="replayName"></strong></div>
+      <button class="placa" id="replaySave" data-action="replaySave" aria-label="Guardar foto en PNG" data-t-aria="repeticion.guardar" title="Guardar foto en PNG" data-t-title="repeticion.guardar">{{Camera}}</button>
     </div>
     <div class="reviewBar">
       <div class="reviewInfo">
         <output id="replayClock">00:00.00</output>
-        <button id="replayTrain" data-action="replayTrain" hidden>{{FlagTriangleRight}}Practicar</button>
+        <button id="replayTrain" data-action="replayTrain" data-t="meta.practicar" hidden>{{FlagTriangleRight}}Practicar</button>
         <button id="replayMoment" data-action="replayMoment" hidden>{{Star}}<span></span><small></small></button>
         <span id="replaySpeed"></span>
       </div>
-      <input id="replayTime" type="range" min="0" max="1" step="0.01" value="0" aria-label="Instante de la bajada">
+      <input id="replayTime" type="range" min="0" max="1" step="0.01" value="0" aria-label="Instante de la bajada" data-t-aria="repeticion.instante">
       <div class="reviewRow">
-        <button id="replayPlay" data-action="replayPlay" aria-label="Pausar">{{Pause}}</button>
-        <button id="replayRate" data-action="replayRate" title="Cambiar velocidad" aria-label="Cambiar velocidad">1×</button>
-        <button data-action="replayView" title="Cambiar cámara · C">{{Eye}}<span id="replayView">Órbita</span></button>
+        <button id="replayPlay" data-action="replayPlay" aria-label="Pausar" data-t-aria="repeticion.pausar">{{Pause}}</button>
+        <button id="replayRate" data-action="replayRate" title="Cambiar velocidad" data-t-title="repeticion.velocidad" aria-label="Cambiar velocidad" data-t-aria="repeticion.velocidad">1×</button>
+        <button data-action="replayView" title="Cambiar cámara · C" data-t-title="carrera.camaraTecla">{{Eye}}<span id="replayView" data-t="repeticion.orbita">Órbita</span></button>
       </div>
     </div>
   </section>
-  <section id="photo" role="dialog" aria-modal="true" aria-label="Modo foto" hidden>
+  <section id="photo" role="dialog" aria-modal="true" aria-label="Modo foto" data-t-aria="pausa.foto" hidden>
     <div class="photoTools">
-      <button id="photoClose" class="glass" data-action="closePhoto" aria-label="Volver a la pausa">{{ChevronLeft}}<span>Volver<span class="toPause"> a la pausa</span></span></button>
+      <button id="photoClose" class="glass" data-action="closePhoto" aria-label="Volver a la pausa" data-t-aria="foto.cerrar">{{ChevronLeft}}<span data-t="foto.volver">Volver<span class="toPause" data-t="foto.volverPausa"> a la pausa</span></span></button>
       <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" data-t-aria="luz.titulo" aria-keyshortcuts="T"></select></label>
-      <button id="photoSave" data-action="savePhoto">{{Camera}}Guardar PNG</button>
+      <button id="photoSave" data-action="savePhoto" data-t="foto.guardar">{{Camera}}Guardar PNG</button>
     </div>
-    <div class="photoLens glass" aria-label="Cámara de foto">
-      <button data-action="photoOut" title="Alejar" aria-label="Alejar">{{Minus}}</button>
-      <button data-action="front">Frente</button>
-      <button data-action="side">Perfil</button>
-      <button data-action="back">Espalda</button>
-      <button data-action="photoIn" title="Acercar" aria-label="Acercar">{{Plus}}</button>
+    <div class="photoLens glass" aria-label="Cámara de foto" data-t-aria="foto.camara">
+      <button data-action="photoOut" title="Alejar" data-t-title="foto.alejar" aria-label="Alejar" data-t-aria="foto.alejar">{{Minus}}</button>
+      <button data-action="front" data-t="foto.frente">Frente</button>
+      <button data-action="side" data-t="foto.perfil">Perfil</button>
+      <button data-action="back" data-t="foto.espalda">Espalda</button>
+      <button data-action="photoIn" title="Acercar" data-t-title="foto.acercar" aria-label="Acercar" data-t-aria="foto.acercar">{{Plus}}</button>
     </div>
   </section>
   <!--TRAVESIA-->

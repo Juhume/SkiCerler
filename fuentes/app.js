@@ -1321,7 +1321,7 @@ class App {
       // Cerrar la meta deja ver la montaña. La portada tiene su botón.
       if (d.opened === 'finish') {
         d.hide(true);
-        return this.message((this.touch ? 'Toca la pausa' : 'Pulsa Esc') + ' para volver al resultado', 2600);
+        return this.message(t(this.touch ? 'meta.volverDedo' : 'meta.volverTecla'), 2600);
       }
       if (d.opened === 'practiceEnd') return this.action('summary');
       if (d.opened) return d.hide(true);
