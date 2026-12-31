@@ -43,7 +43,7 @@ uniform vec3 slope;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float relief,back;
+varying float relief,back,level;
 void main(){
   vec3 p=place.xyz;
   vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
@@ -83,7 +83,7 @@ void main(){
     appear=smoothstep(0.,.18,t);
     fade=1.-smoothstep(.3,1.,t);
     offset=corner*place.w*vec2(1.75,.62);
-    sunSide=vec3(dot(sun,right),dot(sun,up),-(viewMatrix*vec4(sun,0.)).z);
+    sunSide=vec3(dot(sun,right),dot(sun,up),(viewMatrix*vec4(sun,0.)).z);
     // Pasa por delante de la cámara de seguimiento: abrirse a su paso.
     appear*=smoothstep(1.,4.2,depth);
   }else{
@@ -92,7 +92,7 @@ void main(){
     vec2 across=vec2(dir.y,-dir.x);
     offset=(dir*corner.y*(1.+.8*pull)+across*corner.x*(1.-.22*pull))*place.w;
     vec2 s=vec2(dot(sun,right),dot(sun,up));
-    sunSide=vec3(dot(s,across),dot(s,dir),-(viewMatrix*vec4(sun,0.)).z);
+    sunSide=vec3(dot(s,across),dot(s,dir),(viewMatrix*vec4(sun,0.)).z);
     fade=1.-smoothstep(.42,1.,t);
   }
   look=vec4(t,seed,appear*fade*trait.w,kind);
@@ -100,10 +100,15 @@ void main(){
   look.z*=smoothstep(.3,1.25,depth);
   vec3 world=p+right*offset.x+up*offset.y;
   relief=(world.y-trait.z)/max(.12,crest);
-  float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.0001),.72*bodyShade(p,.00005)));
+  // En cada esquina y no en el centro: con un valor por jirón, el que cae en
+  // la sombra del cuerpo se recorta entero como un óvalo gris.
+  float lit=directAt(world.xz-.25)*cloudSun(p)*(1.-max(stationShade(world,.0001),.72*bodyShade(world,.00005)));
   sunFlux=sunlight*lit;
   skyFlux=skylight;
   back=max(0.,dot(normalize(p-cameraPosition),sun));
+  // Lo que recibe la nieve de esta ladera, y algo más: un grano en el aire no
+  // está tumbado con ella. En una pista de espaldas al sol la nube clarea.
+  level=mix(clamp(dot(slope,sun),.3,1.),1.,.35);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 
@@ -113,7 +118,15 @@ uniform float film,cloudiness;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float relief,back;
+varying float relief,back,level;
+// Cuánto cielo y cuánto sol devuelve la cortina. «level» es lo que recibe la
+// nieve de esta ladera. De frente la nube se parece a ella, y ni siquiera a
+// contraluz pasa de lo que brilla la nieve que mira al sol de cara.
+vec2 airlight(float rise,float face,float through,float front,float level){
+  float reach=mix(mix(.3,.8,front),1.,rise);
+  return vec2(mix(.83,.94,rise)*mix(.9,1.,face),
+              reach*.94*mix(level*mix(.32,1.,face),1.,through));
+}
 void main(){
   float r2=dot(spot,spot);
   if(r2>1.)discard;
@@ -122,9 +135,9 @@ void main(){
   float sunny=min(1.,dot(sunFlux,vec3(.36)));
   // Los cristales en suspensión reenvían la luz hacia delante: a contraluz
   // la nieve en el aire brilla mucho más que la del suelo.
-  float forward=back*back*back*back;
+  float forward=back*back;
   if(look.w>2.5){
-    alpha*=(1.-r2)*(1.-r2)*.56*min(1.,1.15*sunny)*(1.-cloudiness);
+    alpha*=(1.-r2)*(1.-r2)*.46*min(1.,1.15*sunny)*(1.-cloudiness);
     light=skyFlux*.74;
   }else if(look.w<.5){
     // Terrones rotos y cristales, no discos.
@@ -132,13 +145,14 @@ void main(){
     float rim=.72+.17*sin(a*3.+seed*41.)+.11*sin(a*5.+seed*97.);
     alpha*=1.-smoothstep(.3*rim,rim,r2);
     float spark=.72+1.9*step(.86,fract(seed*37.7))*(1.-cloudiness);
-    light=skyFlux*1.02+sunFlux*(.82+1.5*back*forward)*spark;
+    vec2 share=airlight(1.,.85,forward,1.,level);
+    light=skyFlux*share.x+sunFlux*share.y*spark;
   }else if(look.w>1.5){
     vec2 q=spot*vec2(.17,.052)+vec2(fract(seed*7.13)+.05*t,fract(seed*3.71));
     float n=.6*texture2D(grain,q).r+.4*texture2D(grain,q*2.3+.41).r;
     alpha*=(1.-r2)*(1.-r2)*smoothstep(.2,.74,n)*smoothstep(-.1,.5,relief);
-    float side=.5+.5*dot(vec3(spot*.8,.5),sunSide);
-    light=skyFlux*(1.+.35*(1.-sunny))+sunFlux*(.42+.34*side+1.35*forward);
+    vec2 share=airlight(1.,.85,min(1.,1.6*forward),1.,level);
+    light=skyFlux*share.x+sunFlux*share.y;
   }else{
     // Hebras finas a lo largo del vuelo y grumos que se abren con la edad.
     vec2 q=vec2(spot.x*.103,spot.y*.066)+vec2(fract(seed*7.13),fract(seed*3.71));
@@ -150,13 +164,12 @@ void main(){
     alpha*=body*mix(smoothstep(.24,.66,fine),1.,.35+.65*t);
     // El sol llega a la cresta y se pierde hacia la base. Ese núcleo gris
     // azulado es lo que distingue la nieve en el aire de un desenfoque.
-    float high=clamp(relief,0.,1.);
-    float reach=mix(.27,1.,high*high*(3.-2.*high));
-    reach=mix(reach,1.,.45*t);
+    float rise=smoothstep(0.,1.,relief);
     vec3 normal=normalize(vec3(spot*(.85+.5*n),sqrt(max(.02,1.-r2))));
     float side=.5+.5*dot(normal,sunSide);
-    float through=forward*(1.75-1.2*body);
-    light=skyFlux*(.66+.46*high+(.16+.34*high)*(1.-sunny))+sunFlux*reach*(.3+.82*side*side+through);
+    vec2 share=airlight(max(rise,smoothstep(.04,.5,t)),side*side,min(1.,forward*(2.9-1.5*body)),
+                        smoothstep(-.1,.7,sunSide.z),level);
+    light=(skyFlux*share.x+sunFlux*share.y)*mix(vec3(1.),vec3(.92,1.,1.09),sunny);
     alpha*=smoothstep(-.12,.2,relief);
   }
   if(alpha<.004)discard;
@@ -321,7 +334,8 @@ export class Plume {
         // El canto aparta la nieve hacia fuera de la curva.
         const side = Math.abs(k.force) < 0.65 ? k.side : -Math.sign(k.force);
         // Por fuerte que muerda el canto, la cortina rara vez pasa de la cintura.
-        const lift = 4.9 * Math.tanh(((0.7 + 2.75 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
+        const lift =
+          4.9 * Math.tanh(((0.7 + 2.75 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
         const throwing = (0.5 + 0.27 * s.speed) * (0.3 + 0.62 * cut);
         const crest = clamp(0.12 + 0.045 * lift * lift, 0.16, 1.5);
         const solid = clamp(0.36 + 0.7 * cut * weight + 0.06 * (fluff - 1), 0.25, 0.92);
@@ -356,7 +370,19 @@ export class Plume {
               const lump = roll() < 0.07;
               const size = lump ? 0.005 + 0.008 * roll() ** 2 : 0.0022 + 0.0036 * roll() ** 2;
               const fling = lump ? 0.7 : 1.1;
-              this.add(x, y, z, vx * fling, rise * fling, vz * fling, 0.35 + 0.8 * roll(), size, 0, GRAIN, 1);
+              this.add(
+                x,
+                y,
+                z,
+                vx * fling,
+                rise * fling,
+                vz * fling,
+                0.35 + 0.8 * roll(),
+                size,
+                0,
+                GRAIN,
+                1
+              );
             } else if (kind === SHEET)
               this.add(
                 x,

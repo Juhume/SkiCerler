@@ -71,3 +71,4 @@
 - Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
 - Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
 - `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.
+- La luz de la nieve en el aire sale de `airlight` (`rociada.js`), que `pruebas/rociada.mjs` evalúa como JavaScript: dejarla en aritmética pura y sin pasar del brillo de la nieve al sol.
