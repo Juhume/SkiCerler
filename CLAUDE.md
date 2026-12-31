@@ -29,3 +29,7 @@
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
+- `cerler.full` sólo se cumple con el valle. En ordenador la bajada se queda en el núcleo de 4 m con la luz de 2 m (`fineLight`): no esperar `full` en carrera, pedirlo con `requestTerrain()`.
+- El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
+- Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.
+- Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.

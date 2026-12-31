@@ -8,6 +8,7 @@ import { packSnow } from './nieve.mjs';
 import { CIRCUITS, DEFAULT } from '../fuentes/circuitos.js';
 import { touchControls } from '../fuentes/tactil.js';
 import { appIcon as iconSvg } from '../fuentes/pantalla_inicio.js';
+import { SITE, cardTags } from './sitio.mjs';
 
 // Se ejecuta al leer la cabecera. La primera pista viaja junto a la estación
 // y el programa consume ambas respuestas, también con la caché desactivada.
@@ -194,7 +195,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const manifest = put(
     'recursos/manifiesto.webmanifest',
     JSON.stringify({
-      name: 'Cerler en pista',
+      name: SITE.title,
       short_name: 'Cerler',
       lang: 'es',
       start_url: '../',
@@ -215,19 +216,33 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
       ],
     })
   );
-  const install = '<link rel="manifest" href="' + manifest + '"><link rel="apple-touch-icon" href="' + touchIcon + '">';
+  // El icono de iOS lo escribe la tarjeta, que también lleva el informe.
+  const install = '<link rel="manifest" href="' + manifest + '">';
   const css = styleTemplate.replace(/@(inter|barlow|mono)\b/g, (_, name) =>
     put('recursos/' + name + '.woff2', fs.readFileSync('node_modules/' + fonts[name]))
   );
   const compact = await transform(css, { loader: 'css', minify: true, target: 'es2020' });
-  const html = template
+  // La tarjeta va justo detrás del título, antes de los estilos: algunos
+  // lectores de enlaces sólo miran el principio del documento.
+  const card = put('recursos/tarjeta.jpg', fs.readFileSync('datos/tarjeta.jpg'));
+  const withCard = (page, title, description) =>
+    page.replace('</title>', () => '</title>\n  ' + cardTags({ title, description, image: card, icon: touchIcon }));
+  const html = withCard(template, SITE.title)
     .replace('/*STYLE*/', () => compact.code)
     .replace('</head>', install + preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', html);
   // El informe tiene el juego a su lado tanto en disco como en la web.
   const report = fs.readFileSync('Pendientes-Cerler.html', 'utf8');
-  put('Pendientes-Cerler.html', report.replace('<html lang="es">', '<html lang="es" class="local">'));
+  const reportTitle = report.match(/<title>([^<]*)<\/title>/)[1];
+  put(
+    'Pendientes-Cerler.html',
+    withCard(
+      report.replace('<html lang="es">', '<html lang="es" class="local">'),
+      reportTitle,
+      'Pendiente de cada pista de Cerler, metro a metro, en el terreno medido y en la nieve del juego.'
+    )
+  );
   for (let j = -7; j < 7; j++)
     for (let i = -8; i < 8; i++) {
       const tile = 'terreno/' + i + '_' + j + '.js';

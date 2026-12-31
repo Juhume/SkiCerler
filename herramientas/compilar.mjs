@@ -1,5 +1,6 @@
 import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
+import { titleTag } from './sitio.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +116,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
+  .replace('<!--SITIO-->', () => titleTag())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => ascent.html)
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')

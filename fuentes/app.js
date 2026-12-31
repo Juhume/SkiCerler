@@ -380,13 +380,14 @@ class App {
   }
   async start(gl) {
     let canvas = $('#vista');
-    if (gl) {
+    const identify = () => {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
       this.softGL = /swiftshader|llvmpipe/i.test(name);
       this.gpuName = name;
-    }
-    const hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
+    };
+    if (gl) identify();
+    let hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
     const data = this.data;
     // La cabecera aún no sabe si habrá WebGL. Consumir los mismos mapas
     // al arrancar también si hay que dibujar con el rasterizador local.
@@ -404,11 +405,20 @@ class App {
         group[name] = url;
       }
     }
-    const [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
+    let [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
       textures(sources, image, !!preview),
       data.modelUrl && !preview ? readPack(data.modelUrl) : null,
       hardware ? null : Software.compile(data),
     ]);
+    // El teléfono puede retirar la tarjeta gráfica mientras llegan las
+    // texturas, por ejemplo al volver de otra aplicación. Three no sabe
+    // arrancar sobre un contexto perdido: se espera a que vuelva y, si no
+    // vuelve, la estación se abre en el modo compatible.
+    if (hardware && gl.isContextLost() && !(await restoredContext(gl)) && data.raster) {
+      hardware = false;
+      this.boot.safe = true;
+      raster = await Software.compile(data);
+    } else if (hardware && !this.gpuName) identify();
     if (catalogue) Object.assign(data, catalogue);
     this.map = map;
     data.light = data.map = data.cover = data.pines = data.horizon = null;
@@ -478,6 +488,10 @@ class App {
     await painting(this.data);
     this.setupCourse();
     controls(this);
+    // Una pérdida durante la preparación ya la ha atendido Three, pero no
+    // la partida: repetir el aviso para que se detenga hasta recuperarla.
+    if (this.render.gpu?.getContext().isContextLost())
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     // En el iPhone no hay pantalla completa: el botón de la portada enseña
     // cómo instalar la web, que así se abre sin barras. El de la travesía
     // se oculta, como en cualquier navegador sin pantalla completa.
@@ -573,6 +587,7 @@ class App {
     if (this.render.gpu && !this.render.compact) {
       this.resort.models?.prepare(this.data.worker);
       this.resort.passengers = preparePassengers(this.data.passengers);
+      this.render.budget?.hold();
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
@@ -586,7 +601,10 @@ class App {
     // El plano de 8 × 6,5 km se puede leer sin cargar las cumbres lejanas.
     const map = name === 'day' || name === 'mountain';
     const explore = name === 'explore' && !this.watch.active;
-    return this.requestTerrain(explore || name === 'home', map);
+    // En ordenador, Jornada, Montaña y las sillas siguen mostrando el valle
+    // entero, como antes. Sólo la bajada se conforma con el núcleo de 4 m.
+    const wide = !this.render.compact && name !== 'race';
+    return this.requestTerrain(explore || wide || name === 'home', map);
   }
   stationMap(url) {
     return (this.mapJob ??= image(url).then(
@@ -604,13 +622,10 @@ class App {
   async requestTerrain(complete = true, map = false) {
     if (this.data.mini || !this.stage.classList.contains('ready')) return;
     // Todas las pistas están en el cuadrado central. Los anillos a más de
-    // 4 km conservan el relieve de portada hasta explorar o elegir Alta.
-    const valley =
-      complete ||
-      !this.data.terrain?.valley ||
-      !this.render.compact ||
-      high(this.quality) ||
-      this.fullDetail;
+    // 4 km conservan el relieve de portada hasta explorar o elegir Alta,
+    // también en ordenador: en bajada sólo afinan crestas a más de 10 km
+    // y son 6 MB que llegaban en plena cuenta atrás.
+    const valley = complete || !this.data.terrain?.valley || high(this.quality) || this.fullDetail;
     // Los modelos paramétricos ya se ven mientras viaja el catálogo. Las
     // peticiones concurrentes, incluso desde el mapa, comparten el trabajo.
     const loads = [this.ensureTerrain(valley)];
@@ -634,7 +649,9 @@ class App {
     try {
       const img = await image(this.data.terrain.light);
       this.render.lightMap(img, await this.render.compactLight(img));
+      this.render.budget?.hold();
       this.mobileLight = false;
+      this.fineLight = true;
       this.dirty = true;
     } catch {
       this.change('missing');
@@ -651,6 +668,7 @@ class App {
       jobs.push(
         readPack(this.data.modelUrl).then(({ models }) => {
           this.resort.installModels(models);
+          this.render.budget?.hold();
           this.dirty = true;
         })
       );
@@ -661,6 +679,7 @@ class App {
         image(url).then((img) => {
           // El atlas del valle puede haber llegado antes que el de la pista.
           if (key !== 'light' || !this.full) this.render.upgradeMap(key, img);
+          this.render.budget?.hold();
           delete this.details[key];
           this.dirty = true;
         })
@@ -686,6 +705,7 @@ class App {
   async loadTerrain(valley) {
     this.loadingTerrain = true;
     this.loadingValley = valley;
+    let budget;
     try {
       // Instalar en bloque. Un fallo de red conserva el nivel anterior.
       const pack = this.data.terrain ?? (await localTerrain());
@@ -694,23 +714,30 @@ class App {
         pack.mobileLight &&
         (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
       );
+      // Las normales cada 2 m afinan la roca a media distancia y se notan ya
+      // en la primera bajada de ordenador. El móvil las deja para el valle.
+      const sharp = !compact && !this.fineLight && (valley || (this.render.gpu && !this.render.compact));
+      const light = valley && compact ? pack.mobileLight : sharp ? pack.light : null;
       const [lighting, , core, outer] = await Promise.all([
-        valley &&
-          image(compact ? pack.mobileLight : pack.light).then(async (img) => [
-            img,
-            await this.render.compactLight?.(img),
-          ]),
+        light && image(light).then(async (img) => [img, await this.render.compactLight?.(img)]),
         valley && this.stationMap(pack.map),
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
       ]);
+      // Descodificar, instalar y subir la luz alarga varias imágenes en
+      // plena cuenta atrás. La calidad automática no debe aprender de ellas.
+      budget = this.render.budget;
+      if (budget) budget.busy++;
       await this.dem.upgrade(core.concat(outer), this.data.worker);
       this.dem.localDetail = !valley && !!this.details && !this.continuousDetail;
       this.data.worker = null;
       if (valley) {
         this.full = true;
         this.mobileLight = compact;
+      }
+      if (lighting) {
         this.render.lightMap(...lighting);
+        this.fineLight ||= !compact;
       } else this.render.reflectionMaps();
       for (const g of [this.render.ground, this.render.close, this.render.fast])
         g?.upgrade(core.length !== 0, valley);
@@ -721,6 +748,7 @@ class App {
       this.change('missing');
       console.error(e);
     } finally {
+      if (budget) budget.busy--;
       this.loadingTerrain = false;
     }
   }
@@ -916,6 +944,8 @@ class App {
         rig.resize(this.w, this.h);
         rig.ski(ride, 0, this.chase, true, this.stable);
         this.render.prepareMaterials(rig.cam, this.sports.player);
+        // Compilar los programas de la bajada no es coste de dibujo.
+        this.render.budget?.hold();
         const ground = this.render.raceGround();
         const { arrivals } = this.resort.skiers;
         work = (function* () {
@@ -1271,6 +1301,7 @@ class App {
       d.show('pause');
     }
     if (name === 'resume' && d.opened === 'pause') {
+      this.guardHistory();
       d.hide();
       this.meter.reset();
       this.render.budget?.reset();
@@ -1412,8 +1443,30 @@ class App {
     s.left = sheet.left + sheet.width / 2 - stage.left + 'px';
     s.top = y + h / 2 - stage.top + 'px';
   }
+  // El botón atrás del navegador sube un nivel, como en una aplicación: de
+  // la bajada a la pausa y de la pausa o la meta a la portada. Para eso la
+  // bajada deja una entrada propia en el historial, con la misma dirección.
+  guardHistory() {
+    const log = globalThis.history;
+    if (!log || this.data.frame || log.state?.cerler) return;
+    try {
+      log.pushState({ cerler: true }, '');
+    } catch {
+      // Safari limita las entradas por segundo. Atrás sigue saliendo de la web.
+    }
+  }
+  back() {
+    if (this.view !== 'race' || !this.run) return;
+    const d = this.dialog;
+    const overlay = this.photo.active || this.replay.active;
+    if (['pause', 'finish', 'practiceEnd'].includes(d.opened) || (this.run.completed && !d.opened && !overlay))
+      return this.action('home');
+    this.action(d.opened || overlay ? 'dismiss' : 'pause');
+    this.guardHistory();
+  }
   play(restart, entry = null, skis = this.kit.skis) {
     if (restart && this.mountain.active) this.mountain.account();
+    this.guardHistory();
     this.setView('race');
     this.rig.motion = null;
     const emit = (type, data) => this.event(type, data);
@@ -1961,6 +2014,19 @@ class App {
     }
   }
 }
+// Espera a que el navegador devuelva un contexto WebGL perdido. Responde
+// null si no ha vuelto en el plazo.
+function restoredContext(gl, wait = 5000) {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      gl.canvas.removeEventListener('webglcontextrestored', finish);
+      resolve(gl.isContextLost() ? null : gl);
+    };
+    const timer = setTimeout(finish, wait);
+    gl.canvas.addEventListener('webglcontextrestored', finish);
+  });
+}
 async function start() {
   const script = $('#dataset');
   const boot = script.boot ?? {};
@@ -1994,6 +2060,9 @@ async function start() {
       // que cuando getContext devuelve null.
       gl = null;
     }
+    // Sin preventDefault, el navegador no devuelve un contexto que se pierda
+    // mientras llegan los datos. Three y los controles lo atienden después.
+    gl?.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   }
   const [data, snow] = await Promise.all([
     pending,

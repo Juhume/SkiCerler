@@ -84,3 +84,75 @@ for (const [label, row] of Object.entries(stats)) {
   assert.ok(row.created > row.needed && row.needed > 0);
   console.log('Actualización', label, row);
 }
+
+// Una tesela de 50 cm que falla se vuelve a pedir con espera creciente y,
+// si se recupera, no deja aviso. Si no vuelve, el aviso sale una sola vez.
+{
+  let clock = 1000;
+  const realNow = performance.now;
+  Object.defineProperty(performance, 'now', { value: () => clock, configurable: true });
+  const open = [];
+  globalThis.window = {};
+  globalThis.document = { createElement: () => ({ remove() {} }), head: { appendChild: (t) => open.push(t) } };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const keyOf = (src) => {
+    const [i, j] = src.match(/(-?\d+)_(-?\d+)\.js$/).slice(1).map(Number);
+    return j * 32 + i;
+  };
+  const blank = new Float32Array(1025 * 1025);
+  const asked = [];
+  async function answer(dem, broken) {
+    while (open.length) {
+      const tag = open.shift();
+      asked.push(tag.src);
+      if (tag.src === broken) tag.onerror();
+      else {
+        dem.loads.set(keyOf(tag.src), Promise.resolve(blank));
+        tag.onload();
+      }
+      await settle();
+    }
+  }
+  for (const recovers of [true, false]) {
+    const changes = [];
+    const dem = new Survey(get('ligero'), (type) => type === 'missing' && changes.push(clock));
+    dem.detailed = true;
+    clock = 1000;
+    asked.length = 0;
+    const look = () => dem.request(0, 0, 500, 'media');
+    look();
+    const broken = open[0].src;
+    await answer(dem, broken);
+    const first = asked.length;
+    assert.ok(first > 4 && dem.failed.size === 1 && dem.tiles.size === first - 1);
+    const waits = [];
+    let last = clock;
+    // Mirar cada 100 ms sin moverse: la tesela rota sólo se repite al vencer
+    // su espera, y nunca las que ya llegaron.
+    while (clock < last + 120000 && (recovers ? dem.failed.size : !changes.length)) {
+      clock += 100;
+      look();
+      if (!open.length) continue;
+      assert.deepEqual(open.map((t) => t.src), [broken]);
+      waits.push(clock - last);
+      last = clock;
+      await answer(dem, recovers && waits.length === 2 ? null : broken);
+    }
+    if (recovers) {
+      assert.deepEqual(waits, [2000, 4000]);
+      assert.equal(dem.tiles.get(keyOf(broken)), blank);
+      assert.equal(changes.length, 0);
+    } else {
+      assert.deepEqual(waits, [2000, 4000, 8000, 16000, 30000]);
+      assert.equal(dem.failed.get(keyOf(broken)).until, Infinity);
+      clock += 600000;
+      look();
+      assert.equal(open.length, 0, 'Tras el sexto fallo se conserva el relieve de 4 m');
+      assert.equal(changes.length, 1);
+    }
+  }
+  delete globalThis.document;
+  delete globalThis.window;
+  Object.defineProperty(performance, 'now', { value: realNow, configurable: true });
+  console.log('Teselas de 50 cm · reintento a los 2, 4, 8, 16 y 30 s y un solo aviso al rendirse');
+}
