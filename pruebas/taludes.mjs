@@ -5,8 +5,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Survey } from '../fuentes/dem.js';
 import { SkiLifts } from '../fuentes/remontes.js';
-import { apron, flatY, layout, platformSurface, shelfHeight, snowBank } from '../fuentes/accesos.js';
-import { FOOT, embankment, esplanade, footing, plinth, whole } from '../fuentes/taludes.js';
+import {
+  apron,
+  flatY,
+  layout,
+  platformSurface,
+  podium,
+  ramp,
+  shelfHeight,
+  snowBank,
+} from '../fuentes/accesos.js';
+import { FOOT, SnowBanks, embankment, esplanade, footing, plinth, whole } from '../fuentes/taludes.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const { lifts, houses } = get('estacion');
@@ -83,11 +92,14 @@ for (const l of network.lines) {
     for (const detail of [1, 2]) {
       const bank = whole(embankment(dem, plan, a, detail));
       // Los cantos de la chapa tapan el arranque del talud.
+      // En el extremo cerrado, la nieve de la tarima acaba bajo la del talud.
+      const head = (u, v, y) =>
+        Math.abs(u) < plan.width / 2 && v > -5.3 && v <= -4.85 && y < plan.deck - 0.06;
       const covered = (x, y, z) => {
         const [u, v] = local(x, z);
         // Pasado el final, la cola de la rampa sigue unida a la de los lados.
         const end = plan.length + (Math.abs(u) > plan.width / 2 - 0.05 ? 1.8 : 0.01);
-        return (Math.abs(u) < plan.width / 2 + 0.01 && v > -4.85 && v < end) || y < flat;
+        return (Math.abs(u) < plan.width / 2 + 0.01 && v > -4.85 && v < end) || y < flat || head(u, v, y);
       };
       check(bank, name, covered, (x, z) => local(x, z).map((v) => v.toFixed(2)), -0.08);
       // En el canto de la tarima hay un escalón: vale el lado alto.
@@ -178,6 +190,36 @@ for (let i = 0; i < FOOT.vertices; i++) {
   const [x, y] = read(cliff, i);
   assert.ok(y <= 1.05 * x + 1e-6, 'nieve colgada en un cortado');
 }
+// En marcha se construye a ratos. Al subir a una silla la cámara ya está en el
+// andén, así que ése tiene que salir terminado en la primera imagen.
+{
+  const l = network.lines.find((l) => l.data.name === 'Cogulla'),
+    a = l.supports[0];
+  const plan = layout(dem, l, a, a.yaw + (a.end ? Math.PI : 0));
+  const render = {
+    batches: { adopt: (mesh) => mesh, release() {} },
+    prepareHeaps: () => true,
+  };
+  const ready = (departing, d) =>
+    new SnowBanks(render, dem).platform({ revision: 1, departing }, l, a, plan, d);
+  assert.deepEqual([ready(true, 5), ready(true, 200), ready(false, 5)], [true, false, false]);
+}
+// La chapa enterrada da sombra aunque no se vea. A unos centímetros bajo la
+// nieve se la echa a rayas a la que tiene encima: 7 cm mide cada punto del mapa.
+for (const [name, m] of [4, 6]
+  .flatMap((n) => [false, true].map((top) => ['tarima ' + n + top, podium(n, top, true)]))
+  .concat([false, true].map((top) => ['rampa ' + top, ramp(top, true)])))
+  for (let t = 0; t < m.i.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => m.v.slice(7 * m.i[t + k], 7 * m.i[t + k] + 3));
+    const [wide, high, long] = [0, 1, 2].map(
+      (d) => Math.max(a[d], b[d], c[d]) - Math.min(a[d], b[d], c[d])
+    );
+    if (high > 0.01 || wide < 0.2 || long < 0.2) continue;
+    assert.ok(
+      a[1] > 0.004 || a[1] < -0.17,
+      `${name}: chapa a ${(-100 * a[1]).toFixed(1)} cm bajo la nieve`
+    );
+  }
 // El dato de la nieve añadida sólo viaja en su variante: en el programa de todo
 // el suelo costaba un 4 % de la imagen.
 for (const name of ['suelo', 'vert']) {

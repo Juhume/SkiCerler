@@ -26,6 +26,13 @@ const TAIL = [
   [0.95, 0.9],
   [1.7, 2.1],
 ];
+// Y cómo muere bajo el talud en el extremo cerrado de la tarima: avance,
+// desnivel y lo que bajan además las esquinas.
+const HEAD = [
+  [-0.1, 0.014, 0.06],
+  [-0.25, 0.04, 0.05],
+  [-0.45, 0.085, 0.04],
+];
 // Grueso de la nieve pisada sobre la chapa de la rampa y lo que baja en el
 // canto donde no hay perfil naranja.
 const COVER = 0.006,
@@ -265,13 +272,15 @@ export function* embankment(dem, plan, a, detail = 2) {
 
   // Nieve pisada sobre la chapa, entre los cantos y las líneas amarillas.
   const half = width / 2;
-  const cover = (steps, edge, lip, at, tail = 0) => {
+  const cover = (steps, edge, lip, at, tail = []) => {
     const rows = [];
-    for (let j = 0; j <= steps + tail; j++) {
-      let [v, y] = at(Math.min(1, j / steps));
-      if (j > steps) [v, y] = [v + TAIL[j - steps - 1][0], y - TAIL[j - steps - 1][1]];
+    for (let j = 0; j <= steps + tail.length; j++) {
+      const [v0, y0] = at(Math.min(1, j / steps));
+      const [far, drop, corner = lip] = tail[j - steps - 1] ?? [0, 0];
+      const v = v0 + far,
+        y = y0 - drop;
       rows.push(
-        [-1, -0.95, -0.5, 0, 0.5, 0.95, 1].map((s) => place(s * edge, v, Math.abs(s) < 1 ? y : y - lip))
+        [-1, -0.95, -0.5, 0, 0.5, 0.95, 1].map((s) => place(s * edge, v, Math.abs(s) < 1 ? y : y - corner))
       );
     }
     sheet.strip(rows);
@@ -282,9 +291,9 @@ export function* embankment(dem, plan, a, detail = 2) {
       half - 0.034,
       top ? BROW : 0,
       (t) => [v + (t - 1) * long, h - rise * (t - 1) + COVER],
-      v === length ? 2 : 0
+      v === length ? TAIL.slice(0, 2) : []
     );
-  cover(8, half - 0.034, 0, (t) => [lerp(-4.808, start, t), deck + 0.004]);
+  cover(8, half - 0.034, 0, (t) => [lerp(start, -4.808, t), deck + 0.004], HEAD);
   yield;
   return yield* sheet.bake();
 }
@@ -460,6 +469,11 @@ export class SnowBanks {
         item.level = level;
         item.work = this.shape(plan, a, item);
       }
+    }
+    if (w.departing && d < 40 && item.work && this.render.prepareHeaps(w.camera)) {
+      whole(item.work);
+      item.work = null;
+      this.render.budget?.hold();
     }
     for (const m of item.meshes) m.visible = true;
     return item.meshes.length > 0;

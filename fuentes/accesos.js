@@ -255,17 +255,21 @@ export function snowBank(n, top, rampPart = false) {
   }
   return m;
 }
-function podium(seats, top, bare = false) {
+export function podium(seats, top, bare = false) {
   const m = new Model(),
     width = seats * 0.535 + 0.454,
     c = width * 0.5;
   const len = top ? 5.27 : 6.99,
     mid = -4.808 + len * 0.5;
-  m.box(0, -0.117, mid, width, 0.197, len, steel);
-  // Bajo la nieve de taludes.js la chapa no llega a asomar.
-  m.box(0, bare ? -0.102 : -0.052, mid, width + 0.042, 0.104, len, iron, 1, 0.82);
+  // Enterrada bajo la nieve de taludes.js, la chapa le echaría su sombra a
+  // rayas a la que tiene encima. Queda sólo la que sujeta cada canto.
+  if (!bare) {
+    m.box(0, -0.117, mid, width, 0.197, len, steel);
+    m.box(0, -0.052, mid, width + 0.042, 0.104, len, iron, 1, 0.82);
+  }
   for (const side of [-1, 1]) {
     const x = side * (c - 0.075);
+    if (bare) m.box(x, -0.1, mid, 0.12, 0.2, len, steel);
     m.box(x, 0.022, mid, 0.129, 0.044, len, yellow);
     for (let i = 0; i < 8; i++) {
       const z = mid + ((i - 3.5) * len) / 8;
@@ -288,7 +292,7 @@ function podium(seats, top, bare = false) {
 // A la bajada los cantos solo acompañan los dos primeros metros. Más allá la
 // rampa se abre a la nieve y cada grupo gira hacia su pista.
 // Con GPU la nieve de la chapa va con la del talud (taludes.js): bare la quita.
-function ramp(top, bare = false) {
+export function ramp(top, bare = false) {
   const m = new Model(),
     edge = top ? 0.27 : 1,
     mid = edge / 2 - 1;
@@ -539,7 +543,8 @@ export function boarding(w, l, a, yaw, d, moving = false) {
   snow('nieveAnden' + n + top, () => snowBank(n, top), x, deck, z, yaw, 1, 1, 1, 0, 1, d);
   const join = (x, z, base, length, dy) => {
     snow('nieveRampa' + n + top, () => snowBank(n, top, true), x, base, z, yaw, 1, 1, length, dy, 1, d);
-    g.use('rampa' + top + drawn, () => ramp(top, drawn), 8).add(x, base, z, yaw, width, 1, length, dy, 1, d);
+    const plate = g.use('rampa' + top + drawn, () => ramp(top, drawn), 8);
+    plate.add(x, base, z, yaw, width, 1, length, dy, 1, d);
   };
   if (joint) {
     join(joint.point[0], joint.point[1], joint.h, joint.v - start, deck - joint.h);

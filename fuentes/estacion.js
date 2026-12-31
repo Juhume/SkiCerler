@@ -104,6 +104,12 @@ export class Resort {
       this.version = dem.revision;
       this.detail = dem.detailed;
     }
+    // Al empezar un viaje en silla la cámara salta al embarque. El corte tapa
+    // lo que cueste terminar ese andén, que se vería a medio hacer.
+    const chair = state.riding ? (state.chair?.id ?? true) : null;
+    this.departing = chair !== null && chair !== this.chair;
+    this.chair = chair;
+    if (this.departing) view.revision = -1;
     // En marcha, la nieve de los andenes se hace a ratos.
     const calm =
       state.photo || state.cut || this.renderer.countdown || !(state.skiing || state.riding || state.air);
