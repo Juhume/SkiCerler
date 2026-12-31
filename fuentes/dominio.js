@@ -5,10 +5,10 @@ import { MIN_TURN_TIME, onPiste } from './virajes.js';
 export const retos = [
   {
     id: 'arista',
-    title: 'Flota en suelta',
+    title: 'Flota en polvo',
     goal: 30,
     unit: 'm',
-    description: 'Suma 30 m girando sin frenar sobre nieve suelta.',
+    description: 'Suma 30 m girando sin frenar en polvo.',
   },
   {
     id: 'bruma',
@@ -22,7 +22,7 @@ export const retos = [
     title: 'Línea limpia',
     goal: 50,
     unit: 'm',
-    description: 'Deslízate en posición baja 50 m seguidos en nieve pisada, sin derrapar.',
+    description: 'Deslízate en posición baja 50 m seguidos sobre polvo dura, sin derrapar.',
   },
   {
     id: 'ritmo',
@@ -111,7 +111,7 @@ export class Dominio {
     if (this.id === 'duna') return this.slide(s, side, input.brake);
 
     if (this.id === 'arista') {
-      // La condición local de Montaña también puede ser suelta entre pistas.
+      // La condición local de Montaña también puede ser polvo entre pistas.
       if (!clean || s.condition.name !== SNOWS.suelta.name || !side || !supported(s, side)) return;
     } else {
       if (!clean || !inBounds(s)) return this.interrupt();

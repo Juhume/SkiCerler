@@ -14,7 +14,7 @@ Al llegar, [los parciales](fuentes/parciales.js) conservan por separado la mejor
 
 **Practicar** recupera el estado físico de entrada a la puerta elegida. Conserva la velocidad, la posición, la dirección, la inclinación, la flexión, la carga y, si corresponde, el vuelo. La silueta azul reproduce el intento original. La práctica termina al cruzar la puerta y permite repetir el giro enseguida. La marca de carrera permanece intacta. Después se puede intentar una bajada completa con lo aprendido.
 
-En cada pista se guardan por separado las mejores marcas con y sin asistencia y sobre nieve pisada, dura o suelta. Se puede competir contra la propia trayectoria y ver la diferencia de tiempo al pasar por el mismo punto. La barra de progreso indica dónde van los dos esquiadores. La comparación numérica incluye las penalizaciones. El rival reproduce el movimiento en tiempo de pista. Las marcas de la física anterior siguen visibles con su propia etiqueta.
+En cada pista se guardan por separado las mejores marcas con y sin asistencia y sobre polvo dura, nieve dura o polvo. Se puede competir contra la propia trayectoria y ver la diferencia de tiempo al pasar por el mismo punto. La barra de progreso indica dónde van los dos esquiadores. La comparación numérica incluye las penalizaciones. El rival reproduce el movimiento en tiempo de pista. Las marcas de la física anterior siguen visibles con su propia etiqueta.
 
 La progresión propuesta consiste en completar el recorrido sin rescate, cruzar al menos el 70 % de las puertas, enlazarlas todas y después mejorar el tiempo. Las pistas están disponibles desde el principio. No hay vidas, esperas, recompensas aleatorias ni obligación de conectarse cada día.
 
@@ -26,7 +26,7 @@ La progresión propuesta consiste en completar el recorrido sin rescate, cruzar 
 
 **El apoyo del esquiador.** Una orden de giro o freno en Jornada activa el [control de cantos](fuentes/dinamica.js) antes de aplicar la guía. Al cambiar de dirección las piernas se recogen y vuelven a extenderse. Cada esquí gana agarre según la carga, la inclinación, la distancia recorrida y el deslizamiento lateral. Al cambiar de canto se reinicia el apoyo. La distancia característica de 2,5 m es un parámetro de la simulación. La mano interior anticipa el siguiente movimiento y la carga de cada esquí regula el surco. Frenando recto se abre la cuña. Con velocidad y giro decidido se pasa al derrape en paralelo. Las contrarrelojes conservan sus condiciones de récord.
 
-El [ensayo de Labert](pruebas/virajes.mjs) parte del metro 410 a 17 m/s, sin guía y con nieve pisada. Con **D** durante 1,2 s se sale a 59,4 km/h tras girar 34,7°, con 16° de deriva. Con **D** durante 0,4 s y **D + Mayús** durante 0,8 s se sale a 64,7 km/h tras girar 32,4°, con 1° de deriva. Se describe un giro un poco más abierto y se pierde menos velocidad en la nieve. Son dos maniobras simuladas. El ajuste de la sensación al esquiar sigue necesitando pruebas con jugadores.
+El [ensayo de Labert](pruebas/virajes.mjs) parte del metro 410 a 17 m/s, sin guía y en polvo dura. Con **D** durante 1,2 s se sale a 59,4 km/h tras girar 34,7°, con 16° de deriva. Con **D** durante 0,4 s y **D + Mayús** durante 0,8 s se sale a 64,7 km/h tras girar 32,4°, con 1° de deriva. Se describe un giro un poco más abierto y se pierde menos velocidad en la nieve. Son dos maniobras simuladas. El ajuste de la sensación al esquiar sigue necesitando pruebas con jugadores.
 
 **Enlazar virajes.** La primera meta de técnica consiste en hacer tres giros seguidos, alternando el canto. En las siguientes bajadas se propone superar la mejor serie de la jornada. Se empieza de nuevo en cada salida. La ventana de cuatro segundos permite corregir el rumbo y elegir dónde iniciar el siguiente apoyo. El indicador se retira durante los cruces y se puede ocultar en los ajustes. Las puertas y las marcas de competición tienen su propio modo.
 
@@ -93,7 +93,7 @@ Esas puertas, las balizas y la recuperación a 35 m del eje en los circuitos son
 
 En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
 
-Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre nieve pisada. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
+Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre polvo dura. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
 
 | Entrada simulada | Ampriu | Labert | Cogulla | Marmotas |
 | --- | ---: | ---: | ---: | ---: |
@@ -102,7 +102,7 @@ Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición f
 | Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 17/17 |
 | Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 13/17 |
 
-Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 13 de 17 sobre pisada, 12 sobre dura y 13 sobre suelta. En pisada tarda 64,87 s y suma 8 s por fallos. Los 72,87 s finales mejoran los 73,25 s de la bajada manual limpia de referencia. Sigue siendo posible ganar tiempo arriesgando. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo. En polvo dura tarda 64,87 s y suma 8 s por fallos. Los 72,87 s finales mejoran los 73,25 s de la bajada manual limpia de referencia. Sigue siendo posible ganar tiempo arriesgando. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
 
 Las referencias para proponer el siguiente objetivo son 20 s, 1 min 38 s, 1 min 15 s y 1 min 14 s. Son metas provisionales de diseño. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
 
@@ -156,7 +156,7 @@ Para contrastar el relieve se comparan las mismas coordenadas del [modelo del CN
 
 ### Cómo se ha calibrado
 
-En una pendiente uniforme de 15°, partiendo de 72 km/h y manteniendo el freno, la distancia horizontal hasta parar es de 31,99 m en pisada, 41,10 m en dura y 27,87 m en suelta. En otro ensayo, al saltar a 54 km/h sobre una pendiente de 12°, la velocidad de salida de la recepción es de 58,62 km/h al flexionar, 54,74 km/h al seguir erguido y 48,49 km/h al caer de través. Son resultados de [ensayos del juego](pruebas/dinamica.mjs) sobre planos sintéticos. No sirven para estimar distancias de seguridad en una pista real.
+En una pendiente uniforme de 15°, partiendo de 72 km/h y manteniendo el freno, la distancia horizontal hasta parar es de 31,99 m en polvo dura, 41,10 m en dura y 27,87 m en polvo. En otro ensayo, al saltar a 54 km/h sobre una pendiente de 12°, la velocidad de salida de la recepción es de 58,62 km/h al flexionar, 54,74 km/h al seguir erguido y 48,49 km/h al caer de través. Son resultados de [ensayos del juego](pruebas/dinamica.mjs) sobre planos sintéticos. No sirven para estimar distancias de seguridad en una pista real.
 
 La distinción entre canto y ángulo de ataque sigue el análisis de [Reid y colaboradores](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2020.00025/full). El reparto del apoyo se inspira en las [mediciones de presión bajo los pies en eslalon gigante](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0176975). Para separar la fricción de deslizamiento de la resistencia del aire se han consultado [ensayos de esquís sobre nieve](https://www.frontiersin.org/journals/mechanical-engineering/articles/10.3389/fmech.2021.728722/full) y un [modelo aerodinámico de esquí alpino](https://www.mdpi.com/2504-3900/2/6/310).
 

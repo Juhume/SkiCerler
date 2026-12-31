@@ -353,9 +353,13 @@ class App {
       : this.mode === 'guia'
         ? 'Con guía'
         : 'Sin ayudas';
-    $('#snowName').textContent = this.freeSki
-      ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
-      : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
+    // La nieve solo se nombra si no es la de siempre, como en la meta.
+    const snow = this.surface === 'pista' ? '' : SNOWS[this.surface].name;
+    const snowName = $('#snowName');
+    snowName.textContent = this.freeSki
+      ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
+      : snow && 'Nieve ' + snow.toLowerCase();
+    snowName.hidden = !snowName.textContent;
     // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
     $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
     const b = $('#homeBest');

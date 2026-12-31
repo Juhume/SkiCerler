@@ -191,7 +191,7 @@ def exercise(page, options):
     assert page.evaluate("cerler.lighting.id") != light
     page.keyboard.press("l")
     assert page.locator("#modeName").inner_text() == "Esquí libre"
-    assert page.locator("#snowName").inner_text() == "Sin ayudas · Pisada"
+    assert page.locator("#snowName").inner_text() == "Sin ayudas"
     for w, h in (
         [(320, 568), (568, 320), (844, 390), (390, 844)]
         if options.movil

@@ -120,7 +120,7 @@ Empieza en **Jornada** o pulsa **J**. Si tienes una jornada guardada, vuelves a 
 
 **Para conocer la red.** En El Molino pulsa **Subir en telesilla**. Puedes mirar alrededor, sentarte con **A bordo** y saltar a **Ir a la llegada**. Baja por Mirador a Cota 2000. Elige Fontanals, cambia a Robellons al ver el desvío y regresa por Camino Les Pllanes y Les Pllanes. Si prefieres subir más, en Cota 2000 tienes Cogulla y Sarrau.
 
-**Para practicar el giro.** Prueba Mirador con guía y nieve pisada. Deja que los esquís cojan velocidad durante unos tres segundos. Mantén ← medio segundo, suelta otro medio segundo y repite hacia →. En móvil usa las flechas o desliza el dedo. En mando alterna la palanca. Aprovecha los tramos anchos y adapta el ritmo a cada curva.
+**Para practicar el giro.** Prueba Mirador con guía y en polvo dura. Deja que los esquís cojan velocidad durante unos tres segundos. Mantén ← medio segundo, suelta otro medio segundo y repite hacia →. En móvil usa las flechas o desliza el dedo. En mando alterna la palanca. Aprovecha los tramos anchos y adapta el ritmo a cada curva.
 
 **Para conducir con el canto.** En cualquier modalidad, con o sin guía, entra en una curva amplia de Labert con la tecla de giro y, al notar el apoyo, añade **Mayús** sin soltar la dirección. Con mando, lleva la palanca suavemente hacia el centro. Al reducir la presión de giro los esquís pueden recuperar agarre y conservar más velocidad. Anticipa el cambio de canto en nieve dura. Para frenar recto y abrir la cuña, pulsa ↓. Para derrapar en paralelo a velocidad, combina la frenada con un giro decidido.
 
@@ -161,7 +161,7 @@ Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas
 
 **Marcas.** Los cambios de apoyo y de impulso afectan a los tiempos. En **Mis marcas** puedes consultar el crono anterior en la misma pista, ayuda, nieve y navegador. Al competir, el fantasma y los parciales usan la física actual.
 
-Para una primera bajada, elige **Ampriu → Con guía → Pisada**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. Para ver el reparto de apoyo, activa **Mostrar apoyo de cada esquí** en las preferencias: en una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo, y las dos se vacían al despegar.
+Para una primera bajada, elige **Ampriu → Con guía → Polvo dura**. Pulsa brevemente para empezar a girar y suelta antes de llegar al centro de la puerta. Para ver el reparto de apoyo, activa **Mostrar apoyo de cada esquí** en las preferencias: en una curva a la derecha, la barra **I** crece al cargar el esquí izquierdo, y las dos se vacían al despegar.
 
 **Corregir la trazada.** Si vas rápido, da un toque corto a la flecha o al botón de giro. Mantén la dirección para llevar el esquí al canto. Con **Mayús**, la palanca o el arrastre eliges la intensidad directamente. Para detenerte en paralelo, combina un giro firme y freno cuando ya lleves velocidad. En contrarreloj, **Conducido** indica que el canto se ha asentado con poco deslizamiento lateral.
 
@@ -197,7 +197,7 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 
 **Velocidad.** La cuenta atrás empieza en 0 km/h. Unos impulsos de bastones ayudan a salir de la plataforma. El marcador indica la rapidez del esquiador a lo largo de su trayectoria tridimensional, incluido el movimiento vertical en los saltos. El número grande se redondea al km/h más cercano. **I** añade una cifra decimal y la pendiente media de diez metros horizontales en la dirección del movimiento. Una flecha hacia abajo indica descenso y hacia arriba, subida. Durante un salto aparece «En vuelo». Cruza la misma pala en diagonal para ver cómo disminuye la pendiente que recorres.
 
-**Sensación de velocidad.** En Labert, con nieve pisada, activa el sonido con **M** y mantén **↑** en una recta para adoptar la posición baja. Fíjate en las huellas que cruzan tu trayectoria, en el paso de las balizas y en el sonido del viento al salir de la curva. Pulsa **C** para ver al esquiador desde atrás. Si prefieres reducir el movimiento, activa **Cámara estable** en las preferencias. Se conservan el relieve, el reloj y los controles en las dos vistas.
+**Sensación de velocidad.** En Labert, con polvo dura, activa el sonido con **M** y mantén **↑** en una recta para adoptar la posición baja. Fíjate en las huellas que cruzan tu trayectoria, en el paso de las balizas y en el sonido del viento al salir de la curva. Pulsa **C** para ver al esquiador desde atrás. Si prefieres reducir el movimiento, activa **Cámara estable** en las preferencias. Se conservan el relieve, el reloj y los controles en las dos vistas.
 
 **Modo foto.** Pulsa **V** o elige **Modo foto** en la pausa. El cronómetro y la escena quedan congelados. Arrastra para girar, usa la rueda o dos dedos para acercarte y elige **Frente**, **Perfil** o **Espalda**. También sirven las flechas, las teclas 1, 2 y 3 y los signos + y −. Con **Esc** vuelves a la pausa. En los dos HTML independientes, **Guardar PNG** vuelve a dibujar la escena a unos 2,25 megapíxeles o más, conserva la proporción de la ventana e incluye los créditos al pie. El botón se oculta en la vista incrustada.
 
@@ -207,7 +207,7 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 
 **Mando.** Durante la carrera, pulsa un botón del mando para que el navegador lo reconozca. La palanca izquierda regula el giro, el gatillo izquierdo frena y el derecho impulsa o agacha. Mantén y suelta el botón inferior (A) para saltar. El izquierdo (X) cambia la cámara y Menú pone o quita la pausa. El mando necesita la [asignación estándar de la API Gamepad](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Si el navegador expone [vibración](https://developer.mozilla.org/en-US/docs/Web/API/GamepadHapticActuator/playEffect), puedes activarla en la pausa. Una compresión al bajar rápido se nota como un toque corto, el derrape como un roce más largo y el aterrizaje como un golpe más intenso. Al desconectar un mando que estabas usando, el juego se detiene.
 
-**Nieve.** La pisada sirve de referencia. Con nieve dura aceleras más y necesitas anticipar el giro y la frenada. La suelta opone más resistencia y se levanta más al derrapar. Las tres son condiciones simuladas. El modo con guía ayuda a seguir el eje, modera la velocidad y ayuda a salir de los rellanos con los bastones. La línea azul se puede desactivar en ambos modos.
+**Nieve.** Los nombres son los del parte de nieve de una estación. Polvo dura es la de referencia. Con nieve dura aceleras más y necesitas anticipar el giro y la frenada. El polvo opone más resistencia y se levanta más al derrapar. Las tres son condiciones simuladas. El modo con guía ayuda a seguir el eje, modera la velocidad y ayuda a salir de los rellanos con los bastones. La línea azul se puede desactivar en ambos modos.
 
 **Contrarreloj.** Cruza entre los banderines de cada puerta y termina dentro del arco de meta. Cada puerta perdida cuesta 2 s. Un rescate devuelve al esquiador unos metros atrás y suma 3 s. En la llegada puedes elegir cualquier puerta en **Practicar**. Repetir el giro recupera las condiciones de entrada de la última bajada. El resultado original y los récords se conservan.
 
@@ -393,7 +393,7 @@ La integración de la web se comprueba sin abrir puertos. Ejecuta `python prueba
 
 Con `node pruebas/inventario.mjs` puedes contrastar el inventario de pistas y las dificultades con los datos preparados. La [revisión de las cinco fases](AVANCE.md) detalla las equivalencias de nombre aún pendientes.
 
-`npm test` comprueba la red en nieve pisada y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 360 saltos en las cuatro pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
+`npm test` comprueba la red en polvo dura y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 360 saltos en las cuatro pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
 
 ```sh
 npm run test:jornada
