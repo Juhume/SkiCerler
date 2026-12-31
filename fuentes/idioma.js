@@ -9,7 +9,7 @@
 // 2. Frases enteras con huecos, nunca trozos pegados: el inglés ordena
 //    distinto. `t('meta.puerta', { n })`, no 'Puerta ' + n.
 // 3. Plurales con un objeto { one, other } y el número en el hueco `n`.
-// 4. Las cifras con unidad, con los formateadores de medidas.js.
+// 4. Las cifras con unidad, con los formateadores de unidades.js.
 // 5. En el HTML, data-t pone el texto, data-t-aria la etiqueta y data-t-title
 //    el título. El elemento con data-t sólo lleva texto: los iconos van al
 //    lado. La compilación exige que el HTML diga lo mismo que es.js.

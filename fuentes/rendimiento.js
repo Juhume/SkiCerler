@@ -1,4 +1,4 @@
-import { kmh } from './esqui.js';
+import { number, speed } from './unidades.js';
 
 // Objetivo de cadencia para el modo automático. Los tres primeros niveles
 // conservan las mallas, sombras y materiales de Alta. Sólo cambia el tamaño
@@ -386,7 +386,7 @@ export class FrameBudget {
   }
 }
 
-const decimal = (n) => n.toFixed(1).replace('.', ',');
+const decimal = (n) => number(n, 1);
 const profile = { alta: 'Alta', media: 'Equilibrada', baja: 'Fluida' };
 
 // Se cuentan únicamente dibujos del juego que ya han sido enviados al
@@ -482,7 +482,7 @@ export class RideMeter extends FrameMeter {
       if (this.hill.textContent !== label) this.hill.textContent = label;
     }
     const reading =
-      decimal(standing ? 0 : kmh(s.speed)) + ' km/h · ' + (s.airborne ? 'En vuelo' : this.label);
+      speed(standing ? 0 : s.speed, 1) + ' · ' + (s.airborne ? 'En vuelo' : this.label);
     if (this.sensor.textContent !== reading) this.sensor.textContent = reading;
   }
 }

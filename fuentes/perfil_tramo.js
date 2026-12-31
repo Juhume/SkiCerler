@@ -1,9 +1,10 @@
 import { puntoEnPista } from './catalogo.js';
 import { clamp } from './dem.js';
+import { length, number as figure, span, spanRange } from './unidades.js';
 
 const number = (v, places = 0) => {
-  const text = v.toFixed(places);
-  return (+text === 0 ? text.replace('-', '') : text.replace('-', '−')).replace('.', ',');
+  const text = figure(v, places);
+  return +v.toFixed(places) === 0 ? text.replace('-', '') : text.replace('-', '−');
 };
 
 // En el mapa interesa lo que va a pisar el esquiador. Leer solo el
@@ -85,8 +86,8 @@ export function mountSection(panel, point, snow, commit) {
     const el = svg.querySelector(selector);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   };
-  start.textContent = 'Inicio · ' + number(model.start) + ' m';
-  end.textContent = 'Final · ' + number(model.end) + ' m';
+  start.textContent = 'Inicio · ' + span(model.start);
+  end.textContent = 'Final · ' + span(model.end);
   svg.setAttribute('viewBox', '-4 0 328 ' + model.depth);
   set('polyline', { points: model.path });
   set('polygon', { points: '0,' + model.depth + ' ' + model.path + ' 320,' + model.depth });
@@ -106,11 +107,11 @@ export function mountSection(panel, point, snow, commit) {
     range.max = Math.ceil(model.length - span);
     range.value = where === model.length - span ? range.max : Math.round(where);
     for (const b of shifts) b.disabled = +b.dataset.shift < 0 ? where <= 0 : where >= model.length - span;
-    const interval = number(where) + '–' + number(where + span) + ' m';
+    const interval = spanRange(where, where + span);
     bounds.textContent = interval;
     range.setAttribute('aria-valuetext', interval + ' desde la salida');
     degrees.textContent = number(angle, 2) + '° · ' + number(grade * 100, 1) + ' %';
-    drop.textContent = (grade < 0 ? 'Subida ' : 'Caída ') + number(Math.abs(first - last), 1) + ' m';
+    drop.textContent = (grade < 0 ? 'Subida ' : 'Caída ') + length(Math.abs(first - last));
   };
   const entry = point.segment ?? point.trail.profile;
   show(entry.where, entry.span ?? 50);

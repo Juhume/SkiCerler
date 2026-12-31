@@ -1,4 +1,5 @@
 import { clamp, mix } from './dem.js';
+import { degrees, roughLength, span } from './unidades.js';
 
 // Las muestras de los cuatro CSV conservan la distancia sobre el relieve,
 // la distancia en planta a lo largo del eje y la cota, en centímetros.
@@ -74,7 +75,6 @@ export function pointOnAxis(line, run) {
   }
 }
 
-const fmt = (value) => String(Math.round(value)).replace(/^(\d)(\d{3})$/, '$1.$2');
 
 export class HomeProfile {
   constructor(app) {
@@ -144,7 +144,7 @@ export class HomeProfile {
     this.panel.querySelector('polygon').setAttribute('points', '0,68 ' + shape + ' 300,68');
     this.panel.querySelector('polyline').setAttribute('points', shape);
     this.panel.querySelector('.profileSlope').textContent =
-      'Máx. ' + section.peak.toFixed(1).replace('.', ',') + '° en 50 m';
+      'Máx. ' + degrees(section.peak) + ' en ' + roughLength(50, ' ');
     this.slider.max = Math.ceil(section.length);
     this.slider.value = Math.round(section.middle);
     this.update(+this.slider.value, false);
@@ -157,10 +157,10 @@ export class HomeProfile {
     this.dot.style.top = ((6 + 56 * s.y) / 68) * 100 + '%';
     this.line.setAttribute('x1', x);
     this.line.setAttribute('x2', x);
-    this.read.textContent = fmt(s.distance) + ' m · Cota ' + fmt(s.height) + ' m';
+    this.read.textContent = span(s.distance, true) + ' · Cota ' + span(s.height, true);
     this.slider.setAttribute(
       'aria-valuetext',
-      Math.round(s.distance) + ' m desde la salida, cota ' + Math.round(s.height) + ' m'
+      span(s.distance) + ' desde la salida, cota ' + span(s.height)
     );
     if (!active) return;
     this.point = pointOnAxis(this.axis, s.run);

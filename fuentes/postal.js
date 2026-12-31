@@ -1,10 +1,10 @@
-import { speedText } from './esqui.js';
+import { distanceParts, height, speed } from './unidades.js';
 
 const dark = '#071e2d',
   paper = '#f7faf8',
   ice = '#c1e7f2',
   red = '#ff642f';
-const measure = (m) => (m / 1000).toFixed(2).replace('.', ',');
+const measure = (m) => distanceParts(m, { long: true }).join(' ').toUpperCase();
 export function visits(log) {
   const arrived = new Set([log.start]);
   for (const entry of log.entries) arrived.add(log.network.byKey.get(entry.key).to);
@@ -190,17 +190,17 @@ export function drawPostcard(canvas, map, log) {
     '#bfe5f471',
     2
   );
-  text(measure(log.meters) + ' KM', 59, 550, display(163), red, 480);
+  text(measure(log.meters), 59, 550, display(163), red, 480);
   text('DESDE ' + stops[log.start].toUpperCase(), 70, 621, small(29), ice, 468);
   text(stops[log.stop], 68, 706, '750 53px Inter, sans-serif', paper, 455);
   text('ÚLTIMA PARADA', 70, 742, small(22), ice, 462);
 
   rect(paper, 0, 780, 1600, 158);
   const data = [
-    [Math.round(log.drop) + ' m', 'DESNIVEL'],
+    [height(log.drop), 'DESNIVEL'],
     [log.descents, log.descents === 1 ? 'BAJADA' : 'BAJADAS'],
     [log.lifts, log.lifts === 1 ? 'SUBIDA' : 'SUBIDAS'],
-    [speedText(log.maxSpeed) + ' km/h', 'MÁXIMA'],
+    [speed(log.maxSpeed), 'MÁXIMA'],
     [visited.size + ' / ' + Object.keys(stops).length, 'ZONAS VISITADAS'],
   ];
   for (const [i, [value, label]] of data.entries()) {

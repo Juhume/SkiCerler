@@ -7,6 +7,7 @@ import { lightSkier, lightSnow, revealSubject } from './sombras.js';
 import { GateWind } from './lonas.js';
 import { GateHits } from './palos.js';
 import { ghostLook, veil } from './fantasma.js';
+import { length, number } from './unidades.js';
 
 export class Sports {
   constructor(render, overlay, course, rig) {
@@ -292,8 +293,8 @@ export class Sports {
       c.fillText(
         s.airborne
           ? (s.airDistance < 1 && s.speed < 4
-              ? s.airTime.toFixed(1).replace('.', ',') + ' s'
-              : s.airDistance.toFixed(1).replace('.', ',') + ' m') + ' de vuelo'
+              ? number(s.airTime, 1) + ' s'
+              : length(s.airDistance)) + ' de vuelo'
           : value === 1
             ? 'Suelta · Carga máxima'
             : 'Suelta para saltar',

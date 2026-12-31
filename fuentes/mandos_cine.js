@@ -1,6 +1,6 @@
 import { FrameMeter } from './rendimiento.js';
 import { clamp } from './dem.js';
-import { speedText } from './esqui.js';
+import { distance, heightParts, speedParts } from './unidades.js';
 import { LIGHTS } from './luz.js';
 import { saveScene } from './foto.js';
 import { COLORS, LEVEL } from './red.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById('cine' + id);
 const put = (el, text) => {
   if (el.textContent !== String(text)) el.textContent = text;
 };
-const km = (m) => (m / 1000).toFixed(2).replace('.', ',') + ' km';
+const km = (m) => distance(m, { long: true });
 const number = (n) => String(n).padStart(2, '0');
 const views = { cine: 'Cine', seguimiento: 'Seguimiento', ojos: 'Primera persona' };
 
@@ -244,8 +244,8 @@ export class FilmControls {
     this.nextUpdate = now + 91;
     const { run, ride, time, director, position, route, leg } = this.tour;
     const high = ride ? director.subject.y : run.y;
-    put($('Altitude'), Math.round(high));
-    put($('Speed'), speedText(ride ? ride.line.speed : run.speed));
+    put($('Altitude'), heightParts(high)[0]);
+    put($('Speed'), speedParts(ride ? ride.line.speed : run.speed)[0]);
     put($('Position'), km(position) + ' / ' + km(route.total));
     if (!this.scrubbing) {
       this.seek.value = Math.round(position);

@@ -3,7 +3,7 @@ import { clamp, ease, lens, mix, still, travel, unpack } from './maqueta.js';
 import { touchControls } from './tactil.js';
 import { homeEyebrow, homeIcon, homeSteps, homeTitle, installed, needsHomeScreen } from './pantalla_inicio.js';
 import { t, translate } from './idioma.js';
-import { heightParts, heightUnit } from './medidas.js';
+import { heightParts, heightUnit } from './unidades.js';
 
 // Cerler se levanta en papel mientras carga. Cada imagen recibida coloca una
 // lámina recortada por su curva de nivel, del valle a la cumbre. Al terminar,

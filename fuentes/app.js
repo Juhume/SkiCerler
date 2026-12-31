@@ -21,9 +21,10 @@ import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
 import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
 import { t } from './idioma.js';
+import { area, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
-import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
+import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, hundredths, timeGap } from './esqui.js';
 import { Sports } from './deporte.js';
 import { Resort } from './estacion.js';
 import { preparePassengers } from './visitantes.js';
@@ -51,7 +52,7 @@ function showText(node, value) {
   if (node.textContent !== text) node.textContent = text;
 }
 const high = (preset) => preset === 'alta' || preset === 'ultra';
-const fmt = (n) => n.toFixed(1).replace('.', ',');
+const fmt = (n) => number(n, 1);
 const readData = (k, fb) => {
   if (window.cerlerProbe?.preset) return k === 'options' ? window.cerlerProbe.preset : fb;
   try {
@@ -282,11 +283,10 @@ class App {
     this.homeProfile.select(this.course, prof);
     $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;
-    $('#courseDistance').innerHTML =
-      prof.distance < 1000
-        ? Math.round(prof.distance) + ' <small>m</small>'
-        : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
-    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + Math.round(start - end) + ' <small>m</small>';
+    const [far, farUnit] = distanceParts(prof.distance),
+      [drop, dropUnit] = heightParts(start - end);
+    $('#courseDistance').innerHTML = far + ' <small>' + farUnit + '</small>';
+    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + drop + ' <small>' + dropUnit + '</small>';
     $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
     $('#gateScore small').textContent = '/ ' + gates.length;
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
@@ -483,6 +483,14 @@ class App {
     this.runner = $('#progressBar em');
     this.speedBar = $('#velocityBar');
     this.speedValue = $('#velocity strong');
+    // Las unidades se cambian sin recargar: lo que se escribe una sola vez
+    // vuelve a escribirse.
+    unitLabels();
+    addEventListener('cerler:unidades', () => {
+      unitLabels();
+      this.setupCourse();
+      this.dirty = true;
+    });
     this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
     if (!this.render.gpu) {
       $('#quality option[value=auto]').remove();
@@ -818,7 +826,7 @@ class App {
       const btn = document.createElement('button');
       btn.dataset.place = i;
       btn.innerHTML =
-        '<span>' + b.name + '</span><small>' + (i ? Math.round(h) + ' m' : '52 km²') + '</small>';
+        '<span>' + b.name + '</span><small>' + (i ? height(h) : area(52)) + '</small>';
       el.appendChild(btn);
       const point = document.createElement('button');
       point.dataset.place = i;
@@ -1624,7 +1632,7 @@ class App {
             ? 'Recepción limpia'
             : 'Salto';
       this.feedback(
-        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : fmt(info.distance) + ' m'),
+        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : length(info.distance)),
         sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
@@ -1716,7 +1724,7 @@ class App {
     this.sports.render(pose, ghost, this.chase || arriving, dt);
     if (arriving && this.arrival.active) this.dirty = true;
     const speed = this.count > 0 ? 0 : pose.speed;
-    showText(this.speedValue, speedText(speed));
+    showText(this.speedValue, speedParts(speed)[0]);
     // El subrayado clásico y la escala graduada tienen recorridos distintos.
     const scaleKmh = this.w > this.h ? 140 : 200;
     this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / scaleKmh, 0, 1) + ')';
@@ -1759,7 +1767,7 @@ class App {
     const gate = end ? this.course.at(this.course.splits[s.drill.sector]) : this.course.gates[s.next] || this.course.finish;
     const [label, reach] = $('#nextText').children;
     showText(label, end ? 'Fin del tramo' : gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1));
-    showText(reach, Math.round(Math.max(0, gate.d - s.d)) + ' m');
+    showText(reach, span(Math.max(0, gate.d - s.d)));
     const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
     const arrow = $('#direction');
     // Pasada la meta ya no hay adónde ir. Sin esto, al cerrar la hoja de la
@@ -1876,10 +1884,10 @@ class App {
     const { x, z } = here ? this.rig.p : h;
     const y = this.dem.get(x, z),
       step = this.dem.stepAt(x, z);
-    $('#sampleHeight').textContent = fmt(y) + ' m';
+    $('#sampleHeight').textContent = height(y, 1);
     $('#sampleSlope').textContent = Math.round(this.dem.slope(x, z, Math.max(2, step))) + '°';
     $('#sampleLabel').textContent = here ? 'Bajo cámara' : 'Terreno';
-    $('#sampleGrid').textContent = step === 0.5 ? '0,5 m' : step + ' m';
+    $('#sampleGrid').textContent = length(step, step % 1 ? 1 : 0);
     $('#reading').title =
       'E ' + (300500 + x).toFixed(1) + '  N ' + (4715250 - z).toFixed(1) + ' · EPSG:25831';
   }

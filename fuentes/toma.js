@@ -1,5 +1,6 @@
 import { clamp, mix, wrap } from './dem.js';
 import { poseFields, footFields } from './movimiento.js';
+import { length } from './unidades.js';
 
 const step = 6;
 const block = 128;
@@ -111,7 +112,7 @@ export class Take {
     const point = (distance) => run.course.at(g.d, g.offset + distance);
     const delta = Math.abs(gap) - g.r;
     const margin = Math.ceil(delta * 10) / 10;
-    const meters = Math.abs(margin).toFixed(1).replace('.', ',') + ' m';
+    const meters = length(Math.abs(margin));
     const cue = ok ? meters + ' de margen' : meters + ' más a la ' + (gap < 0 ? 'derecha' : 'izquierda');
     let from = time;
     const cut = this.sample(time).recovered;

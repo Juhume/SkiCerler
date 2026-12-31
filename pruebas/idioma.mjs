@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import catalogs from '../fuentes/textos/catalogo.js';
 import { chooseLanguage, settleLanguage, t, useLanguage } from '../fuentes/idioma.js';
-import * as m from '../fuentes/medidas.js';
+import * as m from '../fuentes/unidades.js';
 import { checkMarkup } from '../herramientas/textos.mjs';
 
 const { es, en } = catalogs;
@@ -171,6 +171,32 @@ assert.equal(m.distance(340, { long: true }), '0,34 km');
 assert.equal(m.roughSpeed(40 / 3.6), '40\u00a0km/h');
 assert.equal(m.roughLength(30), '30\u00a0m');
 assert.deepEqual(m.progressParts(12, 30), ['12', '30', 'm']);
+// Tramos, cotas de la lectura del perfil, reglas de los planos y la tabla de
+// patines, como los escribía cada sitio.
+const fourDigits = (v) => String(Math.round(v)).replace(/^(\d)(\d{3})$/, '$1.$2');
+for (let i = 0; i < 2000; i++) {
+  const x = Math.random() * 9999;
+  assert.equal(m.span(x, true), fourDigits(x) + ' m', 'cota ' + x);
+  assert.equal(m.spanRange(x, x + 50), Math.round(x) + '–' + Math.round(x + 50) + ' m');
+}
+const fits = (t) => t >= 150;
+assert.deepEqual(m.ruler([50, 100, 200, 500, 1000], fits), [200, '200 m']);
+assert.deepEqual(
+  m.ruler([50, 100, 200, 500, 1000], () => false),
+  [1000, '1000 m']
+);
+assert.deepEqual(
+  m.ruler(
+    [1000],
+    () => true,
+    (v) => (v === 1000 ? '1 km' : v + ' m')
+  ),
+  [1000, '1 km']
+);
+assert.equal(m.area(52), '52 km²');
+assert.equal(m.plain(0.5), '0,5');
+assert.equal(m.plain(2), '2');
+assert.equal(m.kmh(28.8, 1), '28,8 km/h');
 
 // En inglés, punto decimal y coma en los miles.
 useLanguage('en');
@@ -205,6 +231,30 @@ assert.deepEqual(m.progressParts(30, 30), ['100', '100', 'ft']);
 assert.deepEqual(m.progressParts(15, 30), ['50', '100', 'ft']);
 assert.deepEqual(m.progressParts(29.9, 30), ['100', '100', 'ft']);
 assert.deepEqual(m.progressParts(29, 30), ['97', '100', 'ft']);
+assert.equal(m.span(100), '328 ft');
+assert.equal(m.spanRange(0, 50), '0–164 ft');
+assert.deepEqual(
+  m.ruler([50, 100], (v) => v >= 100),
+  [152.4, '500 ft']
+);
+assert.deepEqual(
+  m.ruler([50, 100], (v) => v >= 700),
+  [804.672, '0.5 mi']
+);
+assert.deepEqual(
+  m.ruler([50, 100], (v) => v >= 900),
+  [1609.344, '1 mi']
+);
+assert.equal(m.ruler([50, 100], () => false)[1], '2 mi');
+assert.equal(m.area(52), '20 sq mi');
+assert.equal(m.plain(0.5), '0.5');
+assert.equal(m.kmh(28.8, 1), '17.9 mph');
+const labels = [{ dataset: { unit: 'speed' } }, { dataset: { unit: 'height' } }];
+m.unitLabels({ querySelectorAll: () => labels });
+assert.deepEqual(
+  labels.map((el) => el.textContent),
+  ['mph', 'ft']
+);
 useLanguage('es');
 assert.equal(m.length(0.8), '2,6 ft');
 assert.equal(m.height(372), '1220 ft');
