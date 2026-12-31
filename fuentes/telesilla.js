@@ -2,6 +2,14 @@ import { Vector3 } from 'three';
 import { clamp, wrap, smooth } from './dem.js';
 import { anchor } from './suspension.js';
 import { CIRCUITS } from './circuitos.js';
+import { recoil } from './reposapies.js';
+
+// Altura y fondo de los ojos en el marco del pasador. La barra baja a un palmo
+// de la cara: la cabeza se echa atrás para que no la corte el plano cercano.
+export function eyes(bar) {
+  const back = recoil(bar);
+  return [-1.855 - 0.022 * back, -0.343 + 0.155 * back];
+}
 
 // Instante, asiento y ojos en el mismo sistema que las sillas instanciadas.
 // El tiempo recorre los tramos del propio cable, incluidos los carriles lentos.
@@ -30,12 +38,12 @@ export class ChairTour {
     const point = l.position(d);
     // La silla cero tiene plazas ocupadas a ambos lados de la bancada.
     const seconds = (l.travel + d - (l.data.id % 31)) / l.speed;
-    return { point, seconds };
+    return { point, seconds, phase: d };
   }
   view(watch) {
     const { app: a, time, manual, reduced, state } = watch,
       r = a.rig;
-    const { point: p, seconds } = this.place(time);
+    const { point: p, seconds, phase } = this.place(time);
     const l = this.line;
     state.seconds = seconds;
     const pitch = reduced ? 0 : p.pitch;
@@ -46,7 +54,7 @@ export class ChairTour {
       // Ocultar sólo la cabeza propia. Rodillas, esquís y reposapiés
       // se conservan al mirar hacia abajo.
       const offset = (l.data.seats - 1) * 0.2675;
-      r.p.set(...anchor(p, offset, -1.855, -0.343, pitch));
+      r.p.set(...anchor(p, offset, ...eyes(l.restraint(phase)), pitch));
       if (!manual) {
         r.yaw = p.yaw + 0.245;
         r.pitch = clamp(0.65 * angle - 0.116, -0.34, 0.283);

@@ -8,7 +8,11 @@ import { chairGuest, jackets, SeatedRider } from './visitantes.js';
 export const occupied = (load, i, n) =>
   load === 1 ? i === 0 || i === 1 || i === n - 1 : load === 2 && i % 2 === 1;
 export const occupancy = (index) => (index % 5 < 3 ? 1 + (index % 2) : 0);
-export const paletteFor = (l, index) => ((l.data.id + index * 3) % 4) * 2;
+// Los números pares llevan los bastones a la izquierda y los impares a la
+// derecha. En las sillas con T caen junto al tubo, lejos de las piernas al
+// apartarlas. Con apoyos individuales se abren las dos y el lado libre es el
+// contrario: la paleta empieza en impar.
+export const paletteFor = (l, index) => ((l.data.id + index * 3) % 4) * 2 + (l.single ? 1 : 0);
 const wrap = (k, n) => k - n * Math.floor(k / n);
 
 // El punto de relevo coincide con un vértice del carril. Entre las

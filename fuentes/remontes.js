@@ -8,7 +8,7 @@ import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } fr
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
 import { chairGuest, SeatedRider } from './visitantes.js';
-import { footrest } from './reposapies.js';
+import { CLOSED, footrest, restraintEvents } from './reposapies.js';
 import { jackets, clothes } from './vestuario.js';
 
 const graphite = 0x202c38,
@@ -108,10 +108,10 @@ export function armAngle(b, t, occupied) {
   // Centro del vehículo en el carril de la terminal. La barra se abre
   // antes de la descarga y se cierra una vez se ha dejado el andén.
   const metres = mix(b.fromStation, b.toStation, t);
-  const closed = occupied && b.up && !b.turn ? smooth((metres - 3.1) / 7.6) : 0;
+  const closed = occupied && b.up && !b.turn ? smooth((metres - 3.1) / (CLOSED - 3.1)) : 0;
   return 2.606 * (1 - closed);
 }
-// Metros a la estación y sentido para los pies de la silla seguida.
+// Instante de la barra y lado del tubo para los pies de la silla seguida.
 const feet = {};
 const align = (a, b) => Math.atan2(b[0] - a[0], a[1] - b[1]);
 const beam = (color) => {
@@ -300,15 +300,17 @@ export class HaulRope {
       for (const p of this.supports)
         if (p.rollers) p.trains = p.rollers.map((k) => assembleRollers(spans, k));
       this.suspension = new Suspension(this);
+      // Reposapiés individual entre las piernas, en vez de la T de dos plazas.
+      this.single = cabinType(this) === 'nueva';
       platformEvents(this);
+      restraintEvents(this);
     }
   }
   // Fase absoluta, también durante la cuenta atrás del cronómetro.
   phase(seconds) {
     return mod(seconds * this.speed + (this.data.id % 31), this.travel);
   }
-  position(distance) {
-    const k = mod(distance, this.travel);
+  span(k) {
     let lo = 0,
       hi = this.spans.length - 1;
     while (lo < hi) {
@@ -316,8 +318,18 @@ export class HaulRope {
       if (this.spans[mid].until <= k) lo = mid + 1;
       else hi = mid;
     }
-    const b = this.spans[lo];
+    return this.spans[lo];
+  }
+  position(distance) {
+    const k = mod(distance, this.travel);
+    const b = this.span(k);
     return this.point(b, (k - b.progress) / b.interval);
+  }
+  // Ángulo de la barra de una silla ocupada en esa fase.
+  restraint(distance) {
+    const k = mod(distance, this.travel);
+    const b = this.span(k);
+    return armAngle(b, (k - b.progress) / b.interval, true);
   }
   point(b, t, p = {}) {
     p.x = b.p.x + b.dx * t;
@@ -989,7 +1001,8 @@ export class SkiLifts {
       if (present) {
         const suffix = full ? cabinType(l) : 'linea';
         const shell = 'silla-' + n + '-' + suffix;
-        const safety = 'seguro-' + n + (full ? '-clasica' : '-linea');
+        // Castanesa lleva un apoyo por plaza. Las demás comparten la T.
+        const safety = 'seguro-' + n + (l.single ? (full ? '-nueva' : '-nueva-linea') : full ? '-clasica' : '-linea');
         g.use(shell, () => w.models.get(shell), 8, true, true).hinge(x, y, z, yaw, pitch, d);
         g.use(safety, () => w.models.get(safety), 8, true, true).hinge(
           ...anchor(p, 0, -2.173, 0.245, pitch),
@@ -1062,7 +1075,7 @@ export class SkiLifts {
                 1,
                 pitch,
                 kit,
-                footrest(b, t, feet)
+                footrest(l, distance, i, feet)
               );
               rider.add(0, 0, 0);
             } else {
