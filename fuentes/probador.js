@@ -178,7 +178,7 @@ export class Probador {
       const {run}=this.app;
       const postponed=this.app.view==='race' && run && !run.completed && !run.freeSki && run.ski.id!==this.choice.skis;
       this.leave();
-      this.app.message((durable?'Equipación guardada':'Equipación activa solo durante esta sesión')+(postponed?' · Nuevos esquís en la próxima salida':''),durable&&!postponed?1800:3800);
+      this.app.message((durable?'Equipación guardada':'Equipación puesta')+(postponed?' · Nuevos esquís en la próxima salida':''),durable&&!postponed?1800:3800);
       return;
     }else if(ward==='left' || ward==='right'){
       this.angle=degree(this.angle+(ward==='left'? -38:38));

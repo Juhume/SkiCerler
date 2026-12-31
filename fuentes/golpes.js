@@ -1,4 +1,4 @@
-import { clamp, mix, smooth, wrap } from './dem.js';
+import { clamp, mix, smooth, wrap, DEG } from './dem.js';
 import { STEP, MASS } from './dinamica.js';
 import { bootLift } from './cuerpo.js';
 
@@ -20,8 +20,10 @@ export const GATE = {
   tops: [2.25, 2.11],
   radii: [0.048, 0.035],
 };
-// Momento de inercia respecto al pivote, en kg·m². Incluye la mitad de la lona.
-const INERTIA = [1.17, 1.0];
+// Momento de inercia respecto al pivote, en kg·m². Incluye la mitad de la
+// lona; suelta, cada palo se queda con el suyo.
+const INERTIA = [1.17, 1.0],
+  BARE = [0.81, 0.64];
 // Un tubo de 2,25 m no gira entero al primer contacto: se dobla alrededor
 // de la pierna o del brazo y sale despedido. El cuerpo solo arrastra la masa
 // cercana al golpe, unos 380 g del interior, 300 g del exterior y la malla.
@@ -31,7 +33,9 @@ const LOCAL = [0.38, 0.3],
 // resbala de lado: el rozamiento se come parte del barrido.
 const BOUNCE = 0.25,
   GRIP = 0.35;
-const LIMIT = 0.12;
+const LIMIT = 0.12,
+  // A menos de 20° de la ladera el palo ya no frena a nadie.
+  FLAT = 0.34;
 // Las bandas se enderezan con un muelle precargado. El valor cubre la
 // franja central de la norma: unos 4,5 N·m a 15° y 8 N·m tumbado.
 const PRELOAD = 4.6,
@@ -50,6 +54,32 @@ const TAUT = 1.02 * GATE.width,
   GIVE = 14;
 // Pasados dos segundos sin golpes un palo casi vertical se considera quieto.
 const QUIET = 0.75;
+// La lona se suelta como pide la norma FIS de 2019: un péndulo que empuja el
+// centro de la lona con 70 N·s (30 kg a 8 km/h) la desprende siempre, y uno de
+// 110 N·s contra el palo, a 70 cm, nunca. Cuenta la cantidad de movimiento de
+// lo que empuja, no la que recibe la lona: la masa de la parte del cuerpo por
+// su velocidad contra la tela. Cerca del palo cuenta menos, porque el tubo
+// cede antes que el velcro. Las pruebas suben el umbral para comparar con una
+// lona que no se suelta nunca.
+export const TEAR = { momentum: 70 };
+// Masa que empuja cada parte del cuerpo, en kg: pierna, muslo, tronco,
+// cabeza, brazo y mano. El tronco es el péndulo de la norma. La esfera de la
+// cabeza es también el casco y los hombros, con el cuello firme detrás: es lo
+// que entra en la lona al cerrar el giro. Un brazo cede por el hombro y una
+// mano no suelta la lona a ninguna velocidad.
+const PUSH = [4, 8, 30, 8, 2, 0.6];
+// La norma ensaya la lona de pie. Si la bandera ya se ha tumbado más de 25°
+// cuando llega el cuerpo, la tela se va con él, que la arrastra o le pasa
+// por encima, y el velcro apenas trabaja. Pasados 55° ya no se suelta.
+const STAND = 25 * DEG,
+  YIELD = 30 * DEG;
+// Cantidad de movimiento que cuenta para el velcro, en N·s. a va de un palo
+// (0) al otro (1); en el centro cuenta entera. lean es lo que se ha tumbado
+// la lona en ese punto, en radianes.
+export function tearLoad(part, approach, a, lean = 0) {
+  const centre = 4 * a * (1 - a);
+  return PUSH[part] * approach * centre * centre * (1 - smooth((lean - STAND) / YIELD));
+}
 
 // Partes del cuerpo: 0 pierna, 1 muslo, 2 tronco, 3 cabeza, 4 brazo, 5 mano.
 export const PARTS = ['pierna', 'muslo', 'tronco', 'cabeza', 'brazo', 'mano'];
@@ -361,6 +391,15 @@ function reach(rx, ry, rz, hx, hy, hz, out) {
   set(out, rx + dx, ry + dy, rz + dz);
 }
 
+// Normal de la ladera bajo cada palo, del plano que pasa a un metro por cada
+// lado: es lo que ocupa el palo al quedar tumbado.
+function ground(snow, x, z) {
+  const gx = (snow.height(x + 1, z) - snow.height(x - 1, z)) / 2,
+    gz = (snow.height(x, z + 1) - snow.height(x, z - 1)) / 2;
+  const l = len(gx, 1, gz);
+  return { x: -gx / l, y: 1 / l, z: -gz / l };
+}
+
 // Las dos banderas de cada puerta, por orden: puerta i, lado -1 y lado 1.
 // La base del palo exterior está a la misma cota que la del interior.
 export function gatePanels(course) {
@@ -371,22 +410,28 @@ export function gatePanels(course) {
       const p = course.at(g.d, (g.offset || 0) + g.r * side);
       const lx = Math.cos(p.yaw),
         lz = Math.sin(p.yaw);
+      const x = [p.x, p.x + lx * GATE.width * side],
+        z = [p.z, p.z + lz * GATE.width * side];
       list.push({
         key: list.length,
         gate: g.i,
         side,
-        x: [p.x, p.x + lx * GATE.width * side],
-        z: [p.z, p.z + lz * GATE.width * side],
+        x,
+        z,
         y: p.y,
         // De la base interior hacia la exterior, y normal hacia la subida.
         lx: lx * side,
         lz: lz * side,
         nx: -lz,
         nz: lx,
+        ground: [ground(course.snow, x[0], z[0]), ground(course.snow, x[1], z[1])],
       });
     }
   return (course.panels = list);
 }
+
+// Coseno entre el palo y la normal de la ladera: cerca de cero, tumbado.
+const rise = (p, n) => p.ux * n.x + p.uy * n.y + p.uz * n.z;
 
 const pole = () => ({ ux: 0, uy: 1, uz: 0, wx: 0, wy: 0, wz: 0, slap: 0 });
 export function restPanel(key, tick) {
@@ -400,7 +445,8 @@ export function stepPanel(geo, st) {
     fy = [0, 0],
     fz = [0, 0];
   // La lona solo tira. Si los palos se acercan queda floja y no empuja.
-  for (const h of [GATE.low, GATE.high]) {
+  // Suelta, ya no une los palos.
+  for (const h of st.loose ? [] : [GATE.low, GATE.high]) {
     const ix = geo.x[0] + a.ux * h,
       iy = geo.y + a.uy * h,
       iz = geo.z[0] + a.uz * h;
@@ -450,12 +496,13 @@ export function stepPanel(geo, st) {
       // La malla frena sobre todo cuando se mueve de cara, no de canto.
       const v = cross(p.wx, p.wy, p.wz, p.ux, p.uy, p.uz);
       const face = (v.x * geo.nx + v.z * geo.nz) / w;
-      const drag = HINGE + SEAT * Math.exp(-phi / SEATED) + (AIR[k] + MESH * face * face) * w;
+      const mesh = st.loose ? 0 : MESH * face * face;
+      const drag = HINGE + SEAT * Math.exp(-phi / SEATED) + (AIR[k] + mesh) * w;
       tx -= drag * p.wx;
       ty -= drag * p.wy;
       tz -= drag * p.wz;
     }
-    const inertia = INERTIA[k];
+    const inertia = (st.loose ? BARE : INERTIA)[k];
     let ax = tx / inertia,
       ay = ty / inertia,
       az = tz / inertia;
@@ -475,24 +522,34 @@ export function stepPanel(geo, st) {
     uy /= ul;
     uz /= ul;
     p.slap = 0;
-    if (uy < LIMIT) {
-      // Tumbado sobre la nieve. Pierde casi toda la velocidad hacia el suelo.
-      const h = Math.sqrt(ux * ux + uz * uz);
-      const keep = Math.sqrt(1 - LIMIT * LIMIT) / h;
-      ux *= keep;
-      uz *= keep;
-      uy = LIMIT;
-      const kx = uz / Math.sqrt(1 - LIMIT * LIMIT),
-        kz = -ux / Math.sqrt(1 - LIMIT * LIMIT);
-      const down = p.wx * kx + p.wz * kz;
+    // Tumbado sobre la ladera, no sobre un suelo horizontal: ladera abajo
+    // el palo llega hasta la nieve y no se queda en el aire a la altura del
+    // cuerpo. Pierde casi toda la velocidad hacia el suelo.
+    const n = geo.ground[k],
+      un = ux * n.x + uy * n.y + uz * n.z;
+    if (un < LIMIT) {
+      const tx = ux - un * n.x,
+        ty = uy - un * n.y,
+        tz = uz - un * n.z;
+      const keep = Math.sqrt(1 - LIMIT * LIMIT) / len(tx, ty, tz);
+      ux = tx * keep + LIMIT * n.x;
+      uy = ty * keep + LIMIT * n.y;
+      uz = tz * keep + LIMIT * n.z;
+      // Girar alrededor de k = n × u lleva el palo hacia la nieve.
+      const q = 1 / Math.sqrt(1 - LIMIT * LIMIT),
+        kx = (n.y * uz - n.z * uy) * q,
+        ky = (n.z * ux - n.x * uz) * q,
+        kz = (n.x * uy - n.y * ux) * q;
+      const down = p.wx * kx + p.wy * ky + p.wz * kz;
       if (down > 0) {
         p.wx -= (1 + BOUNCE) * down * kx;
+        p.wy -= (1 + BOUNCE) * down * ky;
         p.wz -= (1 + BOUNCE) * down * kz;
         p.slap = down;
         // Barrido a lo largo de la nieve, alrededor de e = u × k.
-        const ex = uy * kz,
+        const ex = uy * kz - uz * ky,
           ey = uz * kx - ux * kz,
-          ez = -uy * kx;
+          ez = ux * ky - uy * kx;
         const sweep = p.wx * ex + p.wy * ey + p.wz * ez;
         const stop = Math.sign(sweep) * Math.min(Math.abs(sweep), GRIP * (1 + BOUNCE) * down);
         p.wx -= stop * ex;
@@ -647,7 +704,7 @@ function contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found) {
       uy = p ? p.uy : 1,
       uz = p ? p.uz : 0;
     // Tumbado ya no frena: los esquís pasan por encima.
-    if (uy < 0.34) continue;
+    if (ux * geo.ground[k].x + uy * geo.ground[k].y + uz * geo.ground[k].z < FLAT) continue;
     const top = GATE.tops[k],
       radius = GATE.radii[k];
     set(A, geo.x[k], geo.y, geo.z[k]);
@@ -694,10 +751,14 @@ function contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found) {
     }
     if (best) found.push(best);
   }
-  // La lona, como dos triángulos entre los dos palos.
-  const [c00, c01, c10, c11] = corners;
+  // La lona, como dos triángulos entre los dos palos. Suelta, el cuerpo ya
+  // no la empuja: se la lleva por delante sin frenar. Con los dos palos
+  // tumbados está en la nieve y los esquís le pasan por encima.
+  if (st?.loose) return found;
   const pa = poles?.[0],
     pb = poles?.[1];
+  if (pa && rise(pa, geo.ground[0]) < FLAT && rise(pb, geo.ground[1]) < FLAT) return found;
+  const [c00, c01, c10, c11] = corners;
   const ua = pa ?? { ux: 0, uy: 1, uz: 0 },
     ub = pb ?? { ux: 0, uy: 1, uz: 0 };
   set(c00, geo.x[0] + ua.ux * GATE.low, geo.y + ua.uy * GATE.low, geo.z[0] + ua.uz * GATE.low);
@@ -740,9 +801,16 @@ function contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found) {
       const side =
         (body.x[i] - dx - face.qx) * fx + (body.y[i] - dy - face.qy) * fy + (body.z[i] - dz - face.qz) * fz;
       const sign = side < 0 ? -1 : 1;
-      const nx = sign * fx,
+      let nx = sign * fx,
         ny = sign * fy,
         nz = sign * fz;
+      // Contra un borde, la normal va del borde a la esfera: un casco que
+      // pasa por debajo levanta la lona en vez de empujarla de cara.
+      const ex = px - face.qx,
+        ey = py - face.qy,
+        ez = pz - face.qz;
+      const el = len(ex, ey, ez);
+      if (el > 1e-4 && ex * nx + ey * ny + ez * nz > 0) ((nx = ex / el), (ny = ey / el), (nz = ez / el));
       const h = mix(GATE.low, GATE.high, hu);
       const va = pa ? cross(pa.wx, pa.wy, pa.wz, ua.ux * h, ua.uy * h, ua.uz * h) : set(scratch, 0, 0, 0);
       const wax = va.x,
@@ -802,7 +870,7 @@ export function strikeGates(s, x0, y0, z0) {
       const st = poles.get(geo.key);
       contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found);
       for (const c of found) {
-        respond(s, geo, poles, c, body);
+        respond(s, geo, poles, c, body, vx, vy, vz);
         hit = true;
       }
     }
@@ -810,10 +878,14 @@ export function strikeGates(s, x0, y0, z0) {
   return hit;
 }
 
-function respond(s, geo, poles, c, body) {
+function respond(s, geo, poles, c, body, vx, vy, vz) {
   let st = poles.get(geo.key);
   const first = !st;
-  if (!st) poles.set(geo.key, (st = restPanel(geo.key, s.ticks)));
+  if (!st) {
+    poles.set(geo.key, (st = restPanel(geo.key, s.ticks)));
+    // Una lona suelta sigue en la nieve aunque los palos ya estén quietos.
+    if (s.loose?.has(geo.key)) st.loose = true;
+  }
   const mass = c.piece === 2 ? CLOTH : LOCAL[c.piece];
   const impulse = ((1 + BOUNCE) * c.approach) / (1 / mass + 1 / MASS);
   const kicks = [];
@@ -837,6 +909,19 @@ function respond(s, geo, poles, c, body) {
     kicks.push(k, wx, wy, wz);
   }
   st.last = s.ticks;
+  const part = body.part[c.sphere];
+  // ¿Cede el velcro? Solo al empujar la lona, nunca al golpear el palo. Los
+  // impulsos de este paso aún no han movido los palos.
+  let loose = false,
+    lean = 0;
+  if (c.piece === 2) {
+    const [p, q] = st.poles;
+    lean = Math.acos(clamp(mix(p.uy, q.uy, c.a), -1, 1));
+    if (!st.loose && tearLoad(part, c.approach, c.a, lean) >= TEAR.momentum) {
+      loose = st.loose = true;
+      (s.loose ??= new Set()).add(geo.key);
+    }
+  }
   // El esquiador recibe el impulso contrario, solo en horizontal.
   const ax = (impulse / MASS) * c.nx,
     az = (impulse / MASS) * c.nz;
@@ -863,7 +948,6 @@ function respond(s, geo, poles, c, body) {
   const torque = lz * (impulse * c.nx) - lx * (impulse * c.nz);
   s.counterRate = clamp(s.counterRate - torque / 2, -3, 3);
   s.balanceRate = clamp(s.balanceRate + 3.2 * across, -2.95, 2.95);
-  const part = body.part[i];
   const hit = {
     tick: s.ticks,
     t: s.clock,
@@ -886,6 +970,10 @@ function respond(s, geo, poles, c, body) {
     across: -(c.nx * cs + c.nz * sn),
     kicks,
   };
+  // El golpe que suelta la lona guarda la velocidad del cuerpo: con ella sale
+  // despedida la tela en el dibujo.
+  if (c.piece === 2) hit.lean = lean;
+  if (loose) Object.assign(hit, { loose: true, vx, vy, vz });
   (s.hits ??= []).push(hit);
   s.event('touch', hit);
 }
@@ -908,6 +996,7 @@ export function replayPanel(geo, list, tick, st) {
     while (i < list.length && list[i].tick === st.tick) {
       const k = list[i].kicks;
       for (let m = 0; m < k.length; m += 4) kick(st, k[m], k[m + 1], k[m + 2], k[m + 3]);
+      if (list[i].loose) st.loose = true;
       st.last = st.tick;
       st.idle = false;
       i++;

@@ -477,6 +477,9 @@ def main(o):
 
         # Geometría en los tamaños de teléfono y tableta del HUD con cada
         # consejo: el del ordenador, girar (teléfono en vertical) e instalar.
+        # Primero con la carga retenida: servida en local, la portada llega en
+        # un segundo y la tarjeta pasaría a ella antes de medirla en la carga.
+        # Después, soltada la estación, sobre la portada.
         bad = 0
         passes = [
             ("ordenador", {}),
@@ -493,9 +496,6 @@ def main(o):
                     "Emulation.setSafeAreaInsetsOverride",
                     {"insets": {"top": top, "bottom": bottom, "left": side, "right": side}},
                 )
-                # Con la estación retenida, el consejo se mide sobre la carga.
-                # Sin retenerla, un equipo rápido funde la carga antes de medir
-                # y el lienzo del juego queda encima de los botones.
                 release = hold(page)
                 page.goto(base, wait_until="commit")
                 page.wait_for_function(SHOWN)

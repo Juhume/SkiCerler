@@ -2,19 +2,26 @@ import { simulate, snapshot, STEP } from './dinamica.js';
 import { RideMotion } from './movimiento.js';
 import { clamp, mix, wrap } from './dem.js';
 
-// Pasada la meta, quien baja frena de lado y la cámara rodea hasta tenerlo de
-// frente, con el arco detrás. Antes se quedaba quieto en posición de descenso,
-// con la cámara bajo la pancarta. Es sólo dibujo: la bajada ya ha terminado,
-// así que una copia sigue la física con los cantos clavados y nadie más la
-// conoce. Ni el resultado, ni la toma, ni las marcas.
+// Pasada la meta, o al terminar un tramo de práctica, quien baja frena de lado
+// y la cámara rodea hasta tenerlo de frente, con la meta o la puerta detrás.
+// Antes se quedaba quieto en posición de descenso. Es sólo dibujo: la bajada
+// ya ha terminado, así que una copia sigue la física con los cantos clavados
+// y nadie más la conoce. Ni el resultado, ni la toma, ni las marcas.
 
-const COAST = 2.4,
+// En una pala empinada la frenada dura hasta 4 s. Parado, se deja medio
+// segundo más para que el cuerpo se asiente antes de quedarse quieto.
+const COAST = 6,
+  STOP = 0.25,
+  SETTLE = 0.5,
   SWING = 2.6,
   // La mirada llega antes a la parte libre: la hoja aparece de golpe.
   AIM = 0.9,
   // Rodeo final, medido desde detrás del esquiador: de frente y algo de lado.
   AROUND = 2.55,
-  CHEST = 0.95;
+  CHEST = 0.95,
+  // Distancia en planta a los palos y las lonas de las puertas que quedan por
+  // delante: en mitad de la pista se frena antes de la siguiente.
+  GATE_GAP = 1;
 const brake = (steer) => ({ steer, brake: 1, tuck: 0, jump: false, digital: true });
 const ease = (t) => {
   t = clamp(t, 0, 1);
@@ -33,33 +40,62 @@ function copy(run) {
   });
 }
 
+// Los palos de cada puerta pendiente y su lona, que cuelga hacia fuera.
+function gatesAhead(run) {
+  const { course } = run,
+    parts = [];
+  for (const g of course.gates) {
+    if (g.d <= run.d || g.d > run.d + 60) continue;
+    for (const side of [-1, 1]) {
+      const inner = (g.offset || 0) + g.r * side;
+      parts.push([course.at(g.d, inner), course.at(g.d, inner + 0.99 * side)]);
+    }
+  }
+  return parts;
+}
+
+function apart(x, z, parts) {
+  for (const [a, b] of parts) {
+    const dx = b.x - a.x,
+      dz = b.z - a.z;
+    const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+    if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < GATE_GAP) return false;
+  }
+  return true;
+}
+
 // La frenada entera hacia un lado, para elegir antes de enseñarla. Se corta
-// donde algo construido la detendría.
+// donde algo construido o una puerta la detendría.
 function rehearse(run, steer, clear) {
   const s = copy(run);
-  const from = { x: s.x, z: s.z };
-  let ticks = 0;
-  for (; ticks < COAST / STEP; ticks++) {
+  let ticks = 0,
+    still = 0;
+  while (ticks < COAST / STEP && still < SETTLE / STEP) {
     simulate(s, brake(steer));
-    if (clear && !clear(s.x, s.z, s.height ?? 0)) break;
+    ticks++;
+    if (clear && !clear(s.x, s.z, s.height ?? 0)) return { steer, ticks, blocked: true, rest: s };
+    if (s.speed < STOP) still++;
   }
-  return {
-    steer,
-    ticks,
-    blocked: ticks < COAST / STEP,
-    rest: s,
-    travel: Math.hypot(s.x - from.x, s.z - from.z),
-  };
+  return { steer, ticks, blocked: false, rest: s };
 }
 
 export class Arrival {
   constructor() {
     this.run = null;
   }
-  // clear(x, z, altura) dice si un punto está libre de lo construido.
-  begin(run, rig, clear = null, stable = false) {
+  // built(x, z, altura) dice si un punto está libre de lo construido. free es
+  // la parte de la pantalla que deja la hoja al abrirse.
+  begin(run, rig, built = null, stable = false, free = null) {
     this.run = run;
-    this.heading = run.course.finish?.yaw ?? run.yaw;
+    // El sentido de la pista donde termina: en la meta, el de la meta.
+    this.heading = run.course.at(run.d).yaw;
+    const parts = gatesAhead(run);
+    const clear = (x, z, h) => apart(x, z, parts) && (!built || built(x, z, h));
+    // Si la práctica acaba contra algo, no hay frenada: se queda donde chocó.
+    if (!clear(run.x, run.z, run.height ?? 0)) {
+      this.run = null;
+      return;
+    }
     // Hacia el centro de la pista si cabe. Si no, hacia el otro lado.
     const inward = (run.p?.offset ?? 0) > 0 ? -1 : 1;
     const tries = [rehearse(run, inward, clear), rehearse(run, -inward, clear)];
@@ -77,7 +113,7 @@ export class Arrival {
     this.stable = stable;
     this.clear = clear;
     this.settled = false;
-    this.goal = this.frame(rig, this.rest, clear);
+    this.goal = this.frame(rig, this.rest, clear, free);
     const s = this.chest(run),
       p = rig.p;
     const dx = p.x - s.x,
@@ -113,27 +149,38 @@ export class Arrival {
     return Math.atan2(to.y - from.y, Math.hypot(to.x - from.x, to.z - from.z));
   }
   // El plano final alrededor del sitio donde se detiene. Si allí hay algo
-  // construido, se acerca o cambia de lado.
-  frame(rig, rest, clear) {
+  // construido, se acerca o cambia de lado. En una franja baja, como la que
+  // deja la hoja de la meta en el teléfono, se aleja hasta que quepa entero:
+  // dos metros de esquiador en el 65 % de su alto. Si no puede alejarse,
+  // abre el campo de visión, como mucho hasta 75°. Con keep no cambia de
+  // lado y, si no encuentra sitio, devuelve null.
+  frame(rig, rest, clear, free, keep = false) {
     const s = this.chest(rest),
-      narrow = rig.w / rig.h < 0.87;
+      narrow = rig.w / rig.h < 0.87,
+      room = free ? (free.bottom - free.top) / rig.h : 1;
+    const wide = (r) => (360 / Math.PI) * Math.atan(1 / (0.65 * room * r));
+    const fov = (r) => clamp(wide(r), narrow ? 58 : 50, 75);
+    const fit = 1 / (0.65 * room * Math.tan(((narrow ? 58 : 50) * Math.PI) / 360));
+    const sides = keep ? [this.side] : [this.side, -this.side],
+      near = narrow ? [7, 6, 5] : [6, 5, 4.2];
+    const tries = sides.flatMap((side) => near.map((r) => [side, r]));
+    if (fit > near[0]) tries.unshift(...[fit, 0.85 * fit].flatMap((r) => sides.map((side) => [side, r])));
     const ground = (x, z) => rest.snow.height(x, z);
-    for (const side of [this.side, -this.side])
-      for (const r of narrow ? [7, 6, 5] : [6, 5, 4.2]) {
-        const angle = this.heading + side * AROUND;
-        const x = s.x - Math.sin(angle) * r,
-          z = s.z + Math.cos(angle) * r;
-        const y = Math.max(s.y + 0.62, ground(x, z) + 1.45);
-        let open = !clear || clear(x, z, y - ground(x, z));
-        for (let k = 0.25; open && k < 1; k += 0.25)
-          open =
-            !clear ||
-            clear(mix(x, s.x, k), mix(z, s.z, k), mix(y, s.y, k) - ground(mix(x, s.x, k), mix(z, s.z, k)));
-        if (!open) continue;
-        if (side !== this.side) this.side = side;
-        return { around: AROUND, r, rise: y - s.y, fov: narrow ? 58 : 50, narrow };
-      }
-    return { around: AROUND, r: 4.2, rise: 0.62, fov: narrow ? 58 : 50, narrow };
+    for (const [side, r] of tries) {
+      const angle = this.heading + side * AROUND;
+      const x = s.x - Math.sin(angle) * r,
+        z = s.z + Math.cos(angle) * r;
+      const y = Math.max(s.y + 0.62, ground(x, z) + 1.45);
+      let open = !clear || clear(x, z, y - ground(x, z));
+      for (let k = 0.25; open && k < 1; k += 0.25)
+        open =
+          !clear ||
+          clear(mix(x, s.x, k), mix(z, s.z, k), mix(y, s.y, k) - ground(mix(x, s.x, k), mix(z, s.z, k)));
+      if (!open) continue;
+      this.side = side;
+      return { around: AROUND, r, rise: y - s.y, fov: fov(r), narrow, room };
+    }
+    return keep ? null : { around: AROUND, r: 4.2, rise: 0.62, fov: fov(4.2), narrow, room };
   }
   // Avanza la copia y devuelve la postura que se dibuja.
   pose(dt) {
@@ -148,16 +195,26 @@ export class Arrival {
       b.acc -= STEP;
     }
     if (this.ticks >= this.limit) b.acc = 0;
-    return this.motion.sample(b);
+    // El crono se para en la meta, pero las banderas golpeadas y la lona
+    // suelta siguen: se dibujan con el tiempo que lleva la frenada.
+    const pose = this.motion.sample(b);
+    pose.scene = this.run.clock + this.time;
+    return pose;
   }
   // Coloca la cámara. free es la parte de la pantalla que deja la hoja de la
-  // meta, en píxeles: allí se encuadra al esquiador.
+  // meta o de la práctica, en píxeles: allí se encuadra al esquiador.
   shot(rig, pose, dt, free) {
-    // Al girar el teléfono cambia el plano que conviene.
-    if (rig.w / rig.h < 0.87 !== this.goal.narrow) this.goal = this.frame(rig, this.rest, this.clear);
+    // La hoja entra deslizándose y el teléfono puede girar: el plano final se
+    // recalcula sin cambiar de lado, que haría saltar la cámara.
+    const narrow = rig.w / rig.h < 0.87,
+      room = free ? (free.bottom - free.top) / rig.h : 1;
+    if (narrow !== this.goal.narrow || (this.time < AIM && Math.abs(room - this.goal.room) > 0.01))
+      this.goal = this.frame(rig, this.rest, this.clear, free, true) ?? { ...this.goal, narrow, room };
     const k = this.stable ? 1 : ease(this.time / SWING),
       turn = this.stable ? 1 : ease(this.time / AIM);
-    const at = k < 1 ? pose : this.rest;
+    // Con la cámara estable el plano se fija donde se detendrá. Si no, sigue
+    // la postura hasta que se para, aunque sea después del rodeo.
+    const at = this.stable ? this.rest : pose;
     const s = this.chest(at),
       { from, goal } = this;
     const around = mix(from.around, goal.around, k),

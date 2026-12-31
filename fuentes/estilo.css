@@ -1026,7 +1026,8 @@ body {
   font-size: 14px;
   max-width: 90%;
   text-align: center;
-  white-space: normal;
+  /* Un salto en el texto separa dos frases, como el motivo y lo que se pierde. */
+  white-space: pre-line;
   line-height: 1.55;
 }
 /* Por encima de cualquier hoja. El sitio lo elige placeNotice (app.js). */

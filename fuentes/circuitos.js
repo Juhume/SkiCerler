@@ -162,18 +162,22 @@ export const CIRCUITS = [
     target: 35,
     sections: ['Salida', 'Pala', 'Llegada'],
     splits: [190, 355],
-    tip: 'Marca el ritmo desde la primera puerta: en la pala no hay tiempo de corregir. Abajo, guarda la velocidad para cruzar el rellano.',
-    // La dificultad está en la pala. Abajo caben solo dos puertas: una
-    // tercera quedaría a 2,4 s de la anterior u oculta tras la loma del 425.
+    tip: 'Frena en la pala: la puerta del pie está al otro lado. Al salir de la rampa, gira ya hacia la siguiente.',
+    // La pala se cruza de lado a lado, siempre hacia el lado ancho de la
+    // pista: 16,5 m entre la cuarta y la quinta. La cuarta no se abre más
+    // porque la línea ideal pasaría a menos de 8 m de la red de la derecha.
+    // Entre 405 y 470 una loma deja ver solo 50 m. La última, a 20 m de la
+    // meta, no se abre más: quien ya mira al centro de la llegada rozaba su
+    // lona interior.
     gates: [
-      [50, 2.5, 5.6],
-      [105, -6.6, 4],
-      [160, 6.8, 4],
-      [215, -6.6, 4],
-      [280, 6.8, 4],
-      [336, -6.2, 4.2],
-      [404, 6, 4.2],
-      [478, -7, 4],
+      [50, -3, 5],
+      [108, 9.5, 4],
+      [168, -6, 4],
+      [228, 8, 4],
+      [290, -8.5, 4],
+      [350, 6.8, 4],
+      [439, -9, 4],
+      [499, 4.5, 4],
     ],
     jumpAt: 420,
   },

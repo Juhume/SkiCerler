@@ -84,6 +84,8 @@ export class SkiRun {
     // Banderas que aún se mueven y golpes de la bajada, en orden.
     this.poles = new Map();
     this.hits = [];
+    // Lonas que se han soltado en esta bajada.
+    this.loose = new Set();
     this.place(0, 0);
     this.startPush = 4;
     if (!this.freeSki) this.record();

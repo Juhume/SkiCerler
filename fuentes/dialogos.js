@@ -663,8 +663,6 @@ export class Dialogs {
     }
     if (name === 'season') {
       title='Mi temporada';
-      // Solo se avisa cuando el progreso no se guarda.
-      eyebrow=a.season.durable?'':'Solo esta sesión';
       headerAction='<div class="sTabs" role="group" aria-label="Mi temporada"><button data-sview="goals">'+i.Medal+'Retos</button><button data-sview="map">'+i.Map+'Mi mapa</button></div>';
       content='<div id="seasonBody"></div>';
     }

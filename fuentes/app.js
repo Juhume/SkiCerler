@@ -61,10 +61,28 @@ const readData = (k, fb) => {
     return fb;
   }
 };
+// El navegador puede negarse a guardar: datos de los sitios bloqueados, la
+// navegación privada de algún Safari antiguo o el espacio lleno. Se avisa una
+// vez por visita, con el motivo y lo que se pierde. Recordar que ya se avisó
+// tampoco se podría guardar.
+const UNSAVED =
+  'Tu navegador no deja guardar datos a esta web.\nCuando la cierres perderás tus marcas, tu progreso y tus ajustes.';
+let unsaved = null;
 function storeData(k, v) {
   if (window.cerlerProbe?.preset) return true;
   try {
     localStorage.setItem('cerler.v1.' + k, JSON.stringify(v));
+    return true;
+  } catch {
+    unsaved?.();
+    return false;
+  }
+}
+function storable() {
+  if (window.cerlerProbe?.preset) return true;
+  try {
+    localStorage.setItem('cerler.v1.prueba', '1');
+    localStorage.removeItem('cerler.v1.prueba');
     return true;
   } catch {
     return false;
@@ -104,7 +122,10 @@ class App {
     if (params.get('fps')) this.pacer.set(params.get('fps'));
     this.showMeter = this.options.showMeter === true;
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
-    this.chase = !!this.options.chase;
+    // Sin preferencias guardadas se empieza en Seguimiento: las puertas se leen
+    // desde atrás. Cada visita guarda la cámara al cargar, así que quien ya
+    // tenía la primera persona la conserva.
+    this.chase = !!(this.options.chase ?? true);
     this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     // La etiqueta de apoyo cambia cada segundo y habla en jerga: es una
     // opción para quien la busca. Quien ya la tenía guardada la conserva.
@@ -589,7 +610,16 @@ class App {
     // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
     // se haya fundido para no congelar la llegada.
     await gone;
-    if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
+    // El aviso de que no se guarda espera a que se vea el juego. Si el
+    // navegador deja de guardar más tarde, lo da el primer guardado que
+    // falle, después del mensaje de quien guardaba.
+    unsaved = () => {
+      unsaved = null;
+      this.unsavedNotice = true;
+      setTimeout(() => this.noticeUnsaved());
+    };
+    if (!storable()) unsaved();
+    else if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
     if (this.boot.finish) {
       // Esperar al primer dibujo visible, también en las entradas directas.
       requestAnimationFrame(() => requestAnimationFrame(this.boot.finish));
@@ -926,6 +956,14 @@ class App {
     if (this.day.active) return 'day';
     return this.view === 'race' ? 'home' : this.view;
   }
+  // En una contrarreloj el aviso espera a la meta o a dejar la bajada:
+  // encima de la cuenta atrás tapaba el número.
+  noticeUnsaved() {
+    const run = this.view === 'race' && this.run;
+    if (!this.unsavedNotice || (run && !run.completed && !run.freeSki)) return;
+    this.unsavedNotice = false;
+    this.message(UNSAVED, 8000);
+  }
   setView(name) {
     this.season?.flush();
     this.selection = null;
@@ -959,6 +997,7 @@ class App {
     this.resort.skiers.traffic.reset();
     this.audio.update(null);
     this.message('');
+    if (this.unsavedNotice && name !== 'race') setTimeout(() => this.noticeUnsaved());
     this.cursor = null;
     this.dirty = true;
   }
@@ -1694,6 +1733,7 @@ class App {
       this.audio.update(null);
       this.practiceResult = info;
       this.dialog.show('practiceEnd');
+      this.brakeAfter(s);
       this.dirty = true;
     }
     if (type === 'finish') {
@@ -1705,23 +1745,25 @@ class App {
       this.audio.update(null);
       if (s.freeSki && s.turns.best > this.bestSeries) {
         this.turnBests.set(this.seriesKey, s.turns.best);
-        if (!storeData(this.seriesKey, s.turns.best))
-          this.message('Mejor serie disponible hasta cerrar esta ventana.', 4500);
+        storeData(this.seriesKey, s.turns.best);
       }
       // La marca se guarda si mejora lo que se lee: una milésima no es récord.
       if (!s.freeSki && (!this.previous || hundredths(info.time) < hundredths(this.previous.time))) {
         this.records[this.recordKey] = info;
-        if (!storeData(this.recordKey, info))
-          this.message('Marca disponible hasta cerrar esta ventana.', 4500);
+        storeData(this.recordKey, info);
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
-      // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
-      const space = this.walkways;
-      const clear = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
-      this.arrival.begin(s, this.rig, clear, this.stable);
+      this.noticeUnsaved();
+      this.brakeAfter(s);
       this.dirty = true;
     }
+  }
+  // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
+  brakeAfter(s) {
+    const space = this.walkways;
+    const built = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
+    this.arrival.begin(s, this.rig, built, this.stable, this.freeArea());
   }
   balance(s, edging) {
     const meter = $('#balance');
@@ -1828,11 +1870,12 @@ class App {
       arrow.style.rotate = right ? '' : '180deg';
     }
   }
-  // Lo que deja a la vista la hoja de la meta, en píxeles del escenario: a su
-  // derecha en una pantalla ancha y encima en un teléfono. Sin hoja, nada.
+  // Lo que deja a la vista la hoja de la meta o de la práctica, en píxeles del
+  // escenario: a su derecha en una pantalla ancha y encima en un teléfono.
+  // Sin hoja, nada.
   freeArea() {
     const d = this.dialog;
-    if (d.opened !== 'finish') return null;
+    if (d.opened !== 'finish' && d.opened !== 'practiceEnd') return null;
     const stage = this.stage.getBoundingClientRect(),
       r = d.panel.getBoundingClientRect();
     const { w, h } = this;
@@ -2072,7 +2115,10 @@ class App {
     }
     this.dirty = false;
     if (racing) {
-      this.updateRide(this.dialog.opened && !this.arrival.active ? 0 : dt);
+      // Sólo frena la bajada en curso: si se repite antes de que acabe la
+      // frenada anterior, la pausa vuelve a parar el reloj.
+      const braking = this.arrival.active && this.arrival.run === this.run;
+      this.updateRide(this.dialog.opened && !braking ? 0 : dt);
     } else {
       rig.update(dt, this.keys, this.joy, this.view === 'home');
       this.sports.clear?.();
