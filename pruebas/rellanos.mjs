@@ -30,11 +30,11 @@ for (let j = 0; j < p.l; j++)
     assert.ok(i > 0 && j > 0 && i < p.w - 1 && j < p.l - 1, 'Relleno en el contorno del parche');
     const q = course.locate(p.x + 0.25 + i, p.z + 0.25 + j, 290);
     // El tramo y el ancho de RELLANOS en herramientas/rellanos.py.
-    assert.ok(q.d >= 255 && q.d <= 325 && Math.abs(q.offset) <= 44, 'Relleno fuera del pie de la pala');
+    assert.ok(q.d >= 270 && q.d <= 345 && Math.abs(q.offset) <= 44, 'Relleno fuera del pie de la pala');
     most = Math.max(most, v);
     nodes++;
   }
-assert.ok(nodes > 1500 && most > 1 && most < 2.2, 'Relleno de ' + most + ' m en ' + nodes + ' nodos');
+assert.ok(nodes > 3000 && most > 3 && most < 5, 'Relleno de ' + most + ' m en ' + nodes + ' nodos');
 
 // El perfil sigue documentando el MDT en bruto. El relleno bajo el eje va
 // en su propia columna, interpolado entre los nodos del parche.
@@ -57,16 +57,40 @@ function under(x, z) {
   return (at(0, 0) * (1 - a) + at(1, 0) * a) * (1 - b) + (at(0, 1) * (1 - a) + at(1, 1) * a) * b;
 }
 let axis = 0;
+const ground = [];
 for (const row of rows) {
   const [d, , e, n, , , extra] = row.split(',').map(Number);
-  const want = under(e - 300500, 4715250 - n);
+  const x = e - 300500,
+    z = 4715250 - n;
+  const want = under(x, z);
   assert.ok(
     Math.abs(extra - want) < 0.002,
     `Perfil con ${extra} m de relleno en ${d} m, el parche da ${want.toFixed(3)}`
   );
   axis = Math.max(axis, extra);
+  const snow = course.snow.contactHeight(x, z);
+  ground.push({ d, snow, bare: snow - want });
 }
-assert.ok(axis > 1, 'El perfil no recoge el relleno');
+assert.ok(axis > 2, 'El perfil no recoge el relleno');
+
+// Los 50 m más inclinados, los que enseñan el mapa y el perfil, acaban donde
+// empieza la rampa. Solo el redondeo del pie del muro les quita algo.
+function steepest(key) {
+  let best = { angle: -90 };
+  for (let i = 0; i + 50 < ground.length; i++) {
+    const a = ground[i],
+      b = ground[i + 50];
+    const angle = (Math.atan((a[key] - b[key]) / (b.d - a.d)) * 180) / Math.PI;
+    if (angle > best.angle) best = { angle, d: a.d };
+  }
+  return best;
+}
+const pala = steepest('snow'),
+  bare = steepest('bare');
+assert.ok(
+  Math.abs(pala.d - bare.d) <= 2 && pala.angle > 35.7 && bare.angle - pala.angle < 0.35,
+  `Pala de ${pala.angle.toFixed(2)}° en ${pala.d} m; sin relleno, ${bare.angle.toFixed(2)}° en ${bare.d} m`
+);
 
 // La pala conserva su inclinación: más de 33° en cada tramo de 4 m del eje.
 const degrees = (a, b) => (Math.atan2(course.at(a).y - course.at(b).y, b - a) * 180) / Math.PI;
@@ -116,5 +140,5 @@ for (const surface of ['pista', 'dura', 'suelta'])
     runs++;
   }
 console.log(
-  `Rellanos · pie de la pala de Quebrantahuesos · ${nodes} nodos, hasta ${most.toFixed(2)} m, ${axis.toFixed(2)} m en el eje del perfil · pala > 33° · ${runs} bajadas sin vuelos de más de 0,3 s`
+  `Rellanos · pie de la pala de Quebrantahuesos · ${nodes} nodos, hasta ${most.toFixed(2)} m, ${axis.toFixed(2)} m en el eje del perfil · pala de ${pala.angle.toFixed(2)}° en 50 m y > 33° · ${runs} bajadas sin vuelos de más de 0,3 s`
 );
