@@ -136,6 +136,8 @@ export class GateWind {
     this.gates = gates;
     this.shadows = shadows;
     this.snow = snow;
+    // Segundos desde que se paró el crono: en la frenada el aire sigue.
+    this.after = 0;
   }
   update(camera, state, renderer) {
     const { gates, shadows } = this,
@@ -149,8 +151,14 @@ export class GateWind {
       !budget?.low &&
       !budget?.stalled &&
       !budget?.slowStart;
+    // La pancarta de la meta la mueve el sombreador.
+    const time = (state.seconds || 0) + this.after,
+      { billowing, breeze } = gates.mesh.material.uniforms;
+    if (breeze) {
+      billowing.value = enabled ? 1 : 0;
+      breeze.value = time;
+    }
     if (!enabled && !this.on) return;
-    const time = state.seconds || 0;
     const relit = this.layout !== shadows.panels;
     if (!relit && enabled && this.on && time === this.time) return;
     if (relit) {

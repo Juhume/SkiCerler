@@ -1,3 +1,4 @@
+import { feet } from './arco.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
 import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { arrowKey, faceKey, levels, sectorKey } from './rotulos.js';
@@ -336,21 +337,24 @@ export class TrailSigns {
         stats.nets++;
       }
     }
-    if (w.state.skiing && !w.state.freeSki) {
+    // Con GPU, el rótulo va impreso en la pancarta (arco.js).
+    if (cpu && w.state.skiing && !w.state.freeSki) {
       const c = w.state.track,
         f = c.finish;
       const d = w.distanceAtGround(f.x, f.z, 1, 22, range);
       if (d >= 0 && d < 433) {
-        const y = Math.max(c.at(c.length, 15).y, c.at(c.length, -15).y);
-        cards.add(
-          'meta',
-          f.x - 0.07 * Math.sin(f.yaw),
-          y + 4.5,
-          f.z + 0.07 * Math.cos(f.yaw),
-          f.yaw,
-          8.48,
-          1.354
-        );
+        const y = feet(c).top;
+        // Se lee por las dos caras.
+        for (const side of [1, -1])
+          cards.add(
+            'meta',
+            f.x - 0.07 * side * Math.sin(f.yaw),
+            y + 4.5,
+            f.z + 0.07 * side * Math.cos(f.yaw),
+            side > 0 ? f.yaw : f.yaw + Math.PI,
+            8.48,
+            1.354
+          );
       }
     }
   }

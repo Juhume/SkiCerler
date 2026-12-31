@@ -68,3 +68,4 @@
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
+- El arco de meta (`arco.js`) sólo es dibujo: sus postes no chocan. Con GPU, damero y rótulo los pinta el sombreador (`printing`) desde el atlas de rótulos; por CPU, `banner` y la placa de `balizas.js`. Cambiar los dos.

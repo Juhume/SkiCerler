@@ -7,6 +7,7 @@ import { SkiRun, STEP } from '../fuentes/esqui.js';
 import { markers, markerShadows } from '../fuentes/esquiador.js';
 import { GateHits } from '../fuentes/palos.js';
 import { COUNT, LONE, PEAKS, RELIEF, SHEET, gauge, slack } from '../fuentes/banderas.js';
+import { BANNER, BILLOW, FOAM, STEEL, arch, billow, rise } from '../fuentes/arco.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { GATE } from '../fuentes/golpes.js';
 import { NU, NV } from '../fuentes/tela.js';
@@ -351,6 +352,124 @@ for (const light of LIGHTS)
   checks++;
 }
 
+// 6. El arco de meta. Ningún tubo comparte sitio con otro: desde el eje de un
+// palo o de un poste hacia fuera sólo se cruza una pared.
+function walls(b, x, y, z, reach) {
+  const v = (i) => [b.data[7 * i] - x, b.data[7 * i + 1] - y, b.data[7 * i + 2] - z];
+  const near = [];
+  for (let j = 0; j < b.j; j += 3) {
+    const t = [v(b.index[j]), v(b.index[j + 1]), v(b.index[j + 2])];
+    if (t.every((p) => p[1] > 0) || t.every((p) => p[1] < 0)) continue;
+    if (t.some((p) => Math.hypot(p[0], p[2]) < reach)) near.push(t);
+  }
+  return [0.3, 1.4, 2.5, 3.6, 4.7, 5.8].map((angle) => {
+    const d = [Math.cos(angle), 0, Math.sin(angle)];
+    let count = 0;
+    for (const [o, p, q] of near) {
+      const e1 = sub(p, o),
+        e2 = sub(q, o),
+        n = cross(d, e2),
+        det = dot(e1, n);
+      if (Math.abs(det) < 1e-12) continue;
+      const u = -dot(o, n) / det,
+        w = cross([-o[0], -o[1], -o[2]], e1),
+        k = dot(d, w) / det,
+        far = dot(e2, w) / det;
+      if (u >= 0 && k >= 0 && u + k <= 1 && far > 0 && far < reach) count++;
+    }
+    return count;
+  });
+}
+const single = (list, label) => assert.ok(list.every((n) => n === 1), label + ': paredes ' + list);
+let clearance = Infinity;
+for (const [slug, c] of courses) {
+  const { finish } = c;
+  assert.equal(finish.r, 15);
+  const feet = [-1, 1].map((side) => c.at(c.length, 15 * side)),
+    top = Math.max(feet[0].y, feet[1].y);
+  const [cos, sin] = [Math.cos(finish.yaw), Math.sin(finish.yaw)];
+  for (const gpu of [true, false]) {
+    const b = markers(c, gpu);
+    for (const p of feet) {
+      for (const h of [0.3, 1.1, 1.6]) single(walls(b, p.x, p.y + h, p.z, 0.6), slug + ' funda');
+      for (const h of [2.4, 3.1, 3.7]) single(walls(b, p.x, p.y + h, p.z, 0.6), slug + ' poste');
+      // La funda entra en la nieve por todo su contorno.
+      for (let a = 0; a < 6.28; a += 0.5) {
+        const snowline = c.snow.height(p.x + arch.PAD * Math.cos(a), p.z + arch.PAD * Math.sin(a));
+        assert.ok(snowline > p.y - 0.44, slug + ': la funda no llega a la nieve');
+      }
+    }
+    for (const g of [c.gates[0], c.gates.at(-1)])
+      for (const side of [-1, 1]) {
+        const p = c.at(g.d, g.offset + side * g.r);
+        for (const h of [0.3, 0.6]) single(walls(b, p.x, p.y + h, p.z, 0.3), slug + ' palo');
+      }
+    // La tela: a 3,8 m en el centro, más alta en los extremos y suelta de los
+    // postes, a los que sólo llegan los atados.
+    const cloth = [];
+    for (let i = 0; i < b.n; i++) {
+      const dx = b.data[7 * i] - finish.x,
+        dz = b.data[7 * i + 2] - finish.z;
+      const x = dx * cos + dz * sin,
+        y = b.data[7 * i + 1] - top,
+        z = dz * cos - dx * sin;
+      if (gpu ? b.relief[RELIEF * i + 5] === BANNER : Math.abs(z) < 0.04 && y > 3 && Math.abs(x) < 14.8)
+        cloth.push([x, y]);
+    }
+    assert.ok(cloth.length > 30, slug + ': falta la pancarta');
+    for (const [x, y] of cloth) {
+      const up = rise(x, 15);
+      assert.ok(y > arch.LOW + up - 1e-3 && y < arch.HIGH + up + 1e-3, slug + ': pancarta a ' + y);
+      assert.ok(15 - Math.abs(x) > arch.POST + 0.1, 'la tela atraviesa el poste');
+    }
+    clearance = Math.min(clearance, ...cloth.map((p) => p[1]));
+    if (gpu)
+      for (const kind of [FOAM, STEEL])
+        assert.ok(b.relief.some((v, i) => i % RELIEF === 5 && v === kind));
+  }
+  // Con cada luz, la sombra de los dos postes nace en su pie y la de la
+  // pancarta es la que da el sol.
+  for (const light of LIGHTS) {
+    const b = markerShadows(c, light),
+      a = b.data,
+      { sun } = b;
+    const starts = [Infinity, Infinity];
+    let cloth = 0;
+    for (let i = 0; i < b.n; i++) {
+      const [x, y, z, lateral, far, h, kind] = a.subarray(7 * i, 7 * i + 7);
+      if (Math.abs(kind - LONE - arch.PAD) < 1e-4)
+        feet.forEach((p, k) => (starts[k] = Math.min(starts[k], Math.hypot(x - p.x, z - p.z))));
+      if (kind !== BANNER) continue;
+      cloth++;
+      const at = [finish.x + lateral * cos, finish.z + lateral * sin];
+      assert.ok(Math.hypot(x + sun.x * far - at[0], z + sun.z * far - at[1]) < 0.01);
+      const miss = top + h + rise(lateral, 15) - sun.y * far - (y - 0.022);
+      assert.ok(Math.abs(miss) < 0.01 || far > 39.9, slug + ': sombra de la meta a ' + miss);
+    }
+    assert.ok(cloth > 60 && Math.max(...starts) < 0.5, slug + ': la meta no da sombra');
+  }
+  checks++;
+}
+// El viento: la fórmula del sombreador, leída como JavaScript. En los postes no
+// se mueve y en ningún sitio se aparta más de lo previsto.
+{
+  const body = billow.match(/float billow\(vec2 t\)\{([\s\S]*?)\n\}/)[1];
+  const blow = new Function(
+    't',
+    'breeze',
+    'billowing',
+    'const {sin}=Math;' + body.replace(/\bfloat /g, 'let ')
+  );
+  const W = 15 - arch.GAP;
+  let widest = 0;
+  for (let time = 0; time < 40; time += 0.37)
+    for (let x = -W; x <= W + 1e-6; x += W / 40)
+      for (const y of [3.8, 4.1, 4.5, 4.9, 5.2]) widest = Math.max(widest, Math.abs(blow({ x, y }, time, 1)));
+  assert.ok(widest > 0.09 && widest < BILLOW, 'la pancarta se aparta ' + widest);
+  assert.ok(Math.abs(blow({ x: W, y: 4.5 }, 3, 1)) < 1e-9);
+  checks++;
+}
+
 console.log(
-  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · palos de 32 y 28 mm que giran a ras de su nieve · sombras de hasta ${longest.toFixed(1)} m, desde el pie y sin aplastarse · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más`
+  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · palos de 32 y 28 mm que giran a ras de su nieve · sombras de hasta ${longest.toFixed(1)} m, desde el pie y sin aplastarse · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más · la pancarta de meta, a ${clearance.toFixed(2)} m`
 );

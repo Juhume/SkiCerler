@@ -308,10 +308,13 @@ float disc(float x){
 // Parte del sol que tapa la pieza y la que ya tapaba la lona que tiene
 // debajo. El sol mide medio grado: a tres metros, un palo de 32 mm ya no lo
 // cubre entero y su sombra se ablanda y se aclara.
-vec2 casting(vec4 s){
+vec2 softness(vec4 s){
   float blur=${SUN}*s.y;
-  float wide=max(blur,.7*fwidth(s.x))+.0004;
-  float tall=max(blur/max(.2,length(sun.xz)),.7*fwidth(s.z))+.0004;
+  return max(vec2(blur,blur/max(.2,length(sun.xz))),.7*fwidth(s.xz))+.0004;
+}
+vec2 casting(vec4 s){
+  vec2 soft=softness(s);
+  float wide=soft.x,tall=soft.y;
   float cloth=${MESH}*disc((s.z-${GATE.low.toFixed(2)})/tall)*disc((${GATE.high.toFixed(2)}-s.z)/tall);
   if(s.w>2.5&&s.w<3.5)return vec2(cloth,0.);
   float r=s.w<1.5?${GAUGE[0]}:s.w<2.5?${GAUGE[1]}:s.w-${LONE.toFixed(1)};

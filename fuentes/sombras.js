@@ -1,6 +1,7 @@
 import { poseShader } from './articulacion.js';
 import { reflection, equipment } from './acabados.js';
 import { casting, fabric, stout } from './banderas.js';
+import { billow, overhead, printing } from './arco.js';
 import {
   CustomBlending,
   DepthTexture,
@@ -325,7 +326,8 @@ vec3 daylight(vec3 base,vec3 n,float through,float directional){
 }
 `;
 
-export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
+// signs: la textura de los rótulos y dónde está en ella el de la meta.
+export function lightSkier(mesh, uniforms, detailed = false, rig = null, signs = null) {
   const mat = mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms));
   if (detailed) {
@@ -373,7 +375,12 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   mat.uniforms.subject = { value: new Vector4() };
   mat.uniforms.subjectTop = { value: new Vector3() };
   mat.uniforms.screenPixel = uniforms.screenPixel;
-  mat.vertexShader = stout + `
+  // El rótulo de la meta y el viento de su pancarta (arco.js).
+  mat.uniforms.signs = signs?.texture ?? { value: null };
+  mat.uniforms.finishTile = { value: new Vector4(...(signs?.tile ?? [0, 0, 0, 0])) };
+  mat.uniforms.billowing = { value: 0 };
+  mat.uniforms.breeze = { value: 0 };
+  mat.vertexShader = stout + billow + `
  varying vec4 tone;
  varying vec3 siteWorld,screen;
  varying vec3 thread,facing;
@@ -384,6 +391,7 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
    facing=relief;
    thread=weave;
    vec3 p=stout(position,relief,weave);
+   if(weave.z>3.5&&weave.z<4.5)p=blown(p,relief,weave.xy,facing);
    siteWorld=p-cameraPosition;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    screen=gl_Position.xyw;
@@ -397,6 +405,7 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   mat.fragmentShader =
     receiveSun +
     fabric +
+    printing +
     `
  // Plástico liso: refleja el cielo de canto y el sol en una raya fina.
  vec3 gloss(vec3 color,vec3 n,vec3 eye){
@@ -423,7 +432,17 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
  void main(){
    vec3 n=geometricNormal(),base=tone.rgb;
    float through=0.;
-   if(thread.z>1.5){
+   vec2 alongX=dFdx(thread.xy),alongY=dFdy(thread.xy);
+   if(thread.z>4.5){
+     n=normalize(facing);
+     base=cover(base,thread.xy,abs(alongX)+abs(alongY));
+   }else if(thread.z>3.5){
+     float front=dot(facing,-siteWorld)<0.?-1.:1.;
+     n=normalize(facing)*front;
+     if(detailLevel>.5)n=crease(n,tension(thread.xy,max(length(alongX),length(alongY)))*front);
+     base=banner(base,thread.xy,alongX,alongY,front);
+     through=.2;
+   }else if(thread.z>1.5){
      // La lona. facing mira a quien llega; por detrás el estampado se
      // transparenta. La malla deja pasar algo de luz, menos en el dobladillo.
      float pixel=max(length(dFdx(thread.xy)),length(dFdy(thread.xy)));
@@ -434,10 +453,10 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
      through=hemmed(thread.xy)?.14:.34;
    }else if(thread.z>.5){
      n=normalize(facing);
-     base=enamel(base,thread);
+     if(thread.z>.9)base=enamel(base,thread);
    }
    vec3 color=daylight(base,n,through,0.);
-   if(thread.z>.5 && thread.z<1.5)color=gloss(color,n,normalize(-siteWorld));
+   if((thread.z>.5 && thread.z<1.5)||thread.z>4.5)color=gloss(color,n,normalize(-siteWorld));
    // Descartar al final: las derivadas necesitan a los píxeles vecinos.
    float keep=smoothstep(.34,.8,length(siteWorld))*clearing();
    if(keep<1.){
@@ -498,6 +517,7 @@ export function lightSnow(batch, uniforms) {
   mat.fragmentShader =
     sunMap +
     casting +
+    overhead +
     `
     varying vec4 pigment;
     varying vec3 local;
@@ -508,7 +528,7 @@ export function lightSnow(batch, uniforms) {
       if(effect==3){
         // Cuánto oscurece quitarle a la nieve el sol que tapa esta pieza. Si
         // debajo ya está la sombra de la lona, sólo lo que quedaba por tapar.
-        vec2 hidden=casting(pigment)*(1.-.93*cloudiness);
+        vec2 hidden=overhead(pigment)*(1.-.93*cloudiness);
         vec3 baked=normalMap(p.xz-.25);
         vec2 flatly=baked.rg*2.-1.;
         vec3 n=vec3(flatly.x,sqrt(max(.002,1.-dot(flatly,flatly))),flatly.y);

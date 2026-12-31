@@ -19,6 +19,7 @@ import { clamp, mix, smooth } from './dem.js';
 import { armKnock } from './palos.js';
 import { GATE } from './golpes.js';
 import { LONE, RELIEF, SHEET, flag, gauge, spread, tube } from './banderas.js';
+import { BANNER, arch, banner, feet, post, rise as lift } from './arco.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -242,6 +243,8 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
   b.mesh.material.transparent = true;
   b.mesh.material.depthWrite = false;
   const snow = course.snow;
+  // Hasta dónde se sigue el rayo de sol, en metros.
+  let reach = 16;
   const point = (p, h, lateral = 0) => {
     const x = p.x + lateral * Math.cos(p.yaw),
       z = p.z + lateral * Math.sin(p.yaw),
@@ -249,7 +252,7 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
     let lo = 0,
       hi = 0;
     const above = (t) => y - sy * t > snow.height(x - sx * t, z - sz * t);
-    while (hi < 16 && above(hi)) hi += 0.5;
+    while (hi < reach && above(hi)) hi += 0.5;
     lo = Math.max(0, hi - 0.5);
     for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) * 0.5;
@@ -319,6 +322,31 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
       // Cada franja va de abajo arriba, entre las alturas de spans.
       b.flags.push({ inner, outer, cloth, spans });
     }
+  // El arco de meta, tres veces más alto que una puerta.
+  reach = 40;
+  const { finish } = course,
+    { posts, top } = feet(course);
+  for (const p of posts) {
+    pole(p, 1, 0, 0, arch.PADDED, arch.PAD, LONE + arch.PAD);
+    pole(p, 1, 0, arch.PADDED, arch.TALL + top - p.y, arch.POST, LONE + arch.POST);
+  }
+  const p = { x: finish.x, y: top, z: finish.z, yaw: finish.yaw },
+    W = finish.r - arch.GAP + 2 * over,
+    columns = 24;
+  const from = arch.LOW - over,
+    to = arch.HIGH + over,
+    near = point(p, from),
+    far = point(p, to);
+  const rows = Math.max(2, Math.ceil(Math.hypot(near.x - far.x, near.z - far.z) / 0.8));
+  for (let j = 0; j <= rows; j++)
+    for (let k = 0; k <= columns; k++) {
+      const lateral = W * ((2 * k) / columns - 1),
+        h = from + ((to - from) * j) / rows,
+        o = point(p, h + lift(lateral, finish.r), lateral);
+      const i = b.n;
+      mark(o.x, o.z, lateral, o.far, h, BANNER, 0.42);
+      if (j && k) b.quad(i - columns - 2, i - columns - 1, i, i - 1);
+    }
   b.done();
   return b;
 }
@@ -353,84 +381,32 @@ export function markers(course, gpu = true) {
       5
     );
   });
-  for (const gate of [...course.gates, course.finish]) {
-    const finish = gate === course.finish;
-    const shade = finish ? ink : gate.i % 2 ? blue : red;
-    let top = -Infinity;
+  for (const gate of course.gates) {
+    const shade = gate.i % 2 ? blue : red;
     for (let side of [-1, 1]) {
-      const p = course.at(gate.d, (gate.offset || 0) + gate.r * side);
-      top = Math.max(top, p.y);
+      const p = course.at(gate.d, gate.offset + gate.r * side);
       b.frame(p.x, p.y, p.z, p.yaw);
-      if (!finish) {
-        // El exterior se clava en su propia nieve, más alta o más baja.
-        const w = GATE.width * side,
-          rise = course.snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
-        const inner = tube(b, 0, 0, 0, GATE.tops[0], shade),
-          outer = tube(b, 1, w, rise, GATE.tops[1], shade);
-        b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = {
-          inner: inner.range,
-          outer: outer.range,
-          sides: [inner.sides, outer.sides],
-        };
-        flag(b, p, side, shade);
-      } else {
-        const r = 0.19;
-        b.loft(
-          vec(0, -0.32, 0),
-          vec(0, 5, 0),
-          [
-            [0, r, r, shade],
-            [0.43, r, r, shade],
-            [0.44, r, r, white],
-            [0.5, r, r, white],
-            [0.51, r, r, shade],
-            [1, r, r, shade],
-          ],
-          7
-        );
-        b.loft(
-          vec(0, -0.45, 0),
-          vec(0, 2.15, 0),
-          [
-            [0, 0.33, 0.33, orange],
-            [0.36, 0.33, 0.33, orange],
-            [0.37, 0.337, 0.337, ink],
-            [0.39, 0.337, 0.337, ink],
-            [0.4, 0.33, 0.33, orange],
-            [0.84, 0.33, 0.33, orange],
-            [0.85, 0.337, 0.337, ink],
-            [0.87, 0.337, 0.337, ink],
-            [0.88, 0.33, 0.33, orange],
-            [0.975, 0.33, 0.33, orange],
-            [1, 0.293, 0.293, orange],
-          ],
-          10
-        );
-      }
-    }
-    if (finish) {
-      b.frame(gate.x, top, gate.z, gate.yaw);
-      for (const side of [-1, 1]) {
-        b.limb(vec(side * gate.r, -2, 0), vec(side * gate.r, 5.1, 0), 0.18, 0.18, orange);
-      }
-      b.panel(vec(-15, 3.8, 0), vec(15, 3.8, 0), vec(15, 5.2, 0), vec(-15, 5.2, 0), ink);
-      // El damero por las dos caras: la cámara de la llegada mira la meta desde abajo.
-      for (const z of [0.032, -0.032])
-        for (let m = -30; m < 30; m++)
-          for (let r = 0; r < 2; r++)
-            if ((m < -9 || m >= 9) && (m + r) & 1) {
-              const x = m * 0.5,
-                y = 3.98 + r * 0.5;
-              b.panel(
-                vec(x, y, z),
-                vec(x + 0.5, y, z),
-                vec(x + 0.5, y + 0.5, z),
-                vec(x, y + 0.5, z),
-                white
-              );
-            }
+      // El exterior se clava en su propia nieve, más alta o más baja.
+      const w = GATE.width * side,
+        rise = course.snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
+      const inner = tube(b, 0, 0, 0, GATE.tops[0], shade),
+        outer = tube(b, 1, w, rise, GATE.tops[1], shade);
+      b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = {
+        inner: inner.range,
+        outer: outer.range,
+        sides: [inner.sides, outer.sides],
+      };
+      flag(b, p, side, shade);
     }
   }
+  const { finish } = course,
+    { posts, top } = feet(course);
+  posts.forEach((p, i) => {
+    b.frame(p.x, p.y, p.z, p.yaw);
+    post(b, 2 * i - 1, top - p.y);
+  });
+  b.frame(finish.x, top, finish.z, finish.yaw);
+  banner(b, finish.r);
   b.done();
   return b;
 }
