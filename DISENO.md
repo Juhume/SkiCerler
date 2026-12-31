@@ -8,7 +8,7 @@ Para conocer la montaña, la portada muestra Cogulla con el relieve y la trazada
 
 En la meta aparecen los tres parciales, la velocidad máxima, el salto más largo y el resultado de las puertas. Saltarse una añade dos segundos. Volver a pista cuesta tres. Cada fallo deja margen para recuperar en la misma partida.
 
-La [portada](fuentes/vuelo.js) encaja el rótulo de Cerler detrás de la cresta del terreno. El vuelo se puede cortar con la primera interacción. Si el navegador pide menos movimiento, se abre directamente el encuadre final. **Ver trazados** despliega la red para situar la pista. Los nombres se colocan donde dejan libres el relieve de referencia, los controles y las etiquetas de salida y meta.
+La [portada](fuentes/vuelo.js) encaja el rótulo de Cerler detrás de la cresta del terreno. El vuelo se puede cortar con la primera interacción. Si el navegador pide menos movimiento, se abre directamente el encuadre final. **Trazados** despliega la red para situar la pista. Los nombres se colocan donde dejan libres el relieve de referencia, los controles y las etiquetas de salida y meta.
 
 Al llegar, [los parciales](fuentes/parciales.js) conservan por separado la mejor duración de cada tercio de una carrera limpia. La carrera más rápida conserva su propia repetición. Si falta una puerta se propone practicarla. Si todas han entrado y hay margen en un parcial, el objetivo recorta hasta medio segundo de la mayor pérdida respecto a tu mejor tramo. La consulta de otras categorías en **Mis marcas** mantiene la configuración de la próxima salida hasta que elijas competir.
 

@@ -109,9 +109,6 @@
   font-weight: 470;
   letter-spacing: 0;
 }
-#stage[data-view='home'] #bar #modes small span {
-  display: inline;
-}
 #stage[data-view='home'] #bar #modes kbd {
   display: inline-block;
   font:
@@ -196,20 +193,6 @@
   border: 1px solid #f4fbff66;
   border-radius: 50%;
   background: #061b3038;
-}
-#stage[data-view='home'] #landing .pisteIndex {
-  font: var(--rotulo);
-  font-size: clamp(16px, 1.25cqw, 25px);
-  color: var(--mist);
-  white-space: nowrap;
-}
-#stage[data-view='home'] #courseIndex {
-  display: inline;
-  padding: 0;
-  color: #fff;
-  background: none;
-  clip-path: none;
-  font: inherit;
 }
 #stage[data-view='home'] #landing #coursesBtn {
   font-size: clamp(13px, 1cqw, 19px);
@@ -398,14 +381,25 @@
   background: #ecf6ff;
   color: var(--navy);
 }
+/* El perfil se abre a petición, como en el móvil. Abierto, ocupa el rincón
+   para el que se encuadró cada pista. */
 #stage[data-view='home'] #landing #profileBtn {
-  display: none;
+  grid-area: profile;
+  display: flex;
+  margin: 0 0 0 clamp(18px, 1.7cqw, 40px);
+  width: clamp(50px, 3.6cqw, 72px);
+  height: clamp(46px, 5.2cqh, 66px);
+  border-radius: 12px;
+  font-size: clamp(11px, 0.78cqw, 15px);
 }
 #stage[data-view='home'] #landing #homeProfile {
-  display: block;
+  display: none;
   position: absolute;
   inset: auto 0 0 auto;
   width: clamp(276px, 24cqw, 495px);
+}
+#stage[data-view='home'] #landing #profileBtn[aria-expanded='true'] + #homeProfile {
+  display: block;
 }
 #stage[data-view='home'] #homeProfile .profileTitle,
 #stage[data-view='home'] #homeProfile .profileRead,
@@ -467,10 +461,6 @@
   font-size: clamp(12px, 0.98cqw, 19px);
   padding: 0.65em 0.8em;
 }
-#stage[data-view='home'] #endpoints .routepin b {
-  font-size: 0.92em;
-  padding-left: 0.6em;
-}
 #stage[data-view='home'] #endpoints .routepin svg {
   width: 1.1em;
   height: 1.1em;
@@ -519,10 +509,6 @@
     padding-inline: 3px;
   }
   #stage[data-view='home'] #bar #modes kbd {
-    display: none;
-  }
-  #stage[data-view='home'] #bar #modes small :is(.interactive),
-  #stage[data-view='home'] #bar #modes #descentDetail span {
     display: none;
   }
 }
@@ -813,10 +799,6 @@
     color: var(--navy);
   }
   #stage[data-view='home'] #landing #routesBtn span {
-    font-size: 0;
-  }
-  #stage[data-view='home'] #landing #routesBtn span::before {
-    content: 'Trazados';
     font-size: 10px;
   }
   #stage[data-view='home'] #landing .pisteFacts {
@@ -881,9 +863,6 @@
   }
 }
 @container (width <= 414px) {
-  #stage[data-view='home'] #landing .pisteIndex span {
-    display: none;
-  }
   #stage[data-view='home'] #landing #coursesBtn svg {
     display: none;
   }
@@ -893,9 +872,6 @@
   }
 }
 @container (width <= 346px) {
-  #stage[data-view='home'] #landing .pisteIndex {
-    display: none;
-  }
   #stage[data-view='home'] #landing #coursesBtn {
     padding-inline: 6px;
     gap: 6px;
@@ -1079,9 +1055,6 @@
   }
 }
 @container (height <= 555px) and (width < 620px) {
-  #stage[data-view='home'] #landing .pisteIndex span {
-    display: none;
-  }
   #stage[data-view='home'] #landing #coursesBtn {
     padding-inline: 6px;
   }
@@ -1134,11 +1107,6 @@
 
 @container (width < 480px) or (height <= 555px) {
   #stage[data-view='home'] #landing #homeProfile .profileFoot {
-    display: none;
-  }
-}
-@container (width < 550px) and (height < 730px) {
-  #stage[data-view='home'] #endpoints .routepin b {
     display: none;
   }
 }

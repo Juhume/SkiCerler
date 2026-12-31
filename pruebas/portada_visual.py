@@ -15,7 +15,7 @@ LAYOUT = """() => {
                     'coursesBtn','prevCourse','nextCourse','routesBtn','summitName']) {
     if (!document.getElementById(id).getClientRects().length) errors.push(id+' oculto');
   }
-  const selectors = '#brand,#modes button,#bar .tools>*,.pisteRail button,.pisteIndex,'+
+  const selectors = '#brand,#modes button,#bar .tools>*,.pisteRail button,'+
     '#courseTitle,.pisteFacts,#homeProfile .profileHead,#homeProfile .profileGraph,'+
     '#homeProfile .profileFoot,#profileBtn,#playBtn,#tune,#homeBest,'+
     '#dragHint,#routesBtn,#credits,#topPin span,#endPin span,#summitName';
@@ -111,7 +111,10 @@ def exercise(page, options):
         page.locator("#modes [aria-pressed=true]").get_attribute("id") == "descentBtn"
     )
     assert page.locator("#mountainBtn").get_attribute("aria-keyshortcuts") == "B"
-    assert "76 itinerarios y 9 remontes" in page.locator("#dayDetail").inner_text()
+    # Bajo cada modo, qué se hace. Sin cifras.
+    assert page.locator("#modes small").all_inner_texts() == [
+        "Contrarreloj", "Sin meta", "Sube y baja", "Vuela o camina", "Mira o esquía"
+    ]
     layout = "movil" if options.movil else "escritorio"
     seen = set()
     for _ in range(4):

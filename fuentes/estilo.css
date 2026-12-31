@@ -415,13 +415,6 @@ body {
   letter-spacing: 0.01em;
   font-weight: 660;
 }
-#stage .routepin b {
-  border-left: 1px solid #ffffff50;
-  font:
-    560 11px/1.25 Inter,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-}
 #stage .routepin svg {
   width: 15px;
   height: 15px;
@@ -1156,9 +1149,6 @@ body {
   #stage .routepin i {
     height: 13px;
   }
-  #stage .routepin b {
-    font-size: 10px;
-  }
   #stage #mapTools {
     top: calc(var(--top) + 105px);
   }
@@ -1232,9 +1222,6 @@ body {
   }
   #stage #minimap canvas {
     width: 124px;
-  }
-  #stage .routepin b {
-    display: none;
   }
 }
 @container (max-height:515px) and (min-width:516px) {
@@ -1634,11 +1621,6 @@ body {
   }
   #stage #topPin span {
     padding: 5px 9px;
-  }
-}
-@container (max-height:515px) and (min-width:516px) {
-  #stage .routepin b {
-    display: none;
   }
 }
 
@@ -2161,9 +2143,6 @@ body {
   #stage[data-view='home'] #modes small {
     font-size: 11.5px;
   }
-  #stage[data-view='home'] #modes small span {
-    display: none;
-  }
 }
 @container (width <= 990px) or (height <= 515px) {
   #stage #bar #brand {
@@ -2606,18 +2585,6 @@ body {
   min-height: 32px;
   gap: 6px;
 }
-#stage #courseIndex {
-  display: block;
-  padding: 0 12px 2px;
-  color: #071823;
-  background: var(--naranja);
-  font:
-    italic 800 24px/1.12 Barlow,
-    Impact,
-    sans-serif;
-  text-shadow: none;
-  clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%);
-}
 #stage #courseSkill {
   display: flex;
   align-items: center;
@@ -2650,10 +2617,6 @@ body {
   box-shadow:
     0 1px 0 #fff3,
     0 2px 12px #112c3b25;
-}
-#stage .routepin b {
-  padding-left: 6px;
-  color: #e4f2fb;
 }
 #stage #topPin span {
   color: #061d2a;
@@ -2827,9 +2790,6 @@ body {
     font-size: 14px;
     gap: 11px;
   }
-  #stage #courseIndex {
-    font-size: 21px;
-  }
   #stage #landing {
     --action-size: 48px;
     --dock-gap: 16px;
@@ -2901,10 +2861,6 @@ body {
   }
   #stage #courseSkill::before {
     width: 15px;
-  }
-  #stage #courseIndex {
-    font-size: 19px;
-    padding-inline: 10px;
   }
   #stage #landing #profileBtn {
     margin-left: 12px;
@@ -3000,10 +2956,6 @@ body {
   }
   #stage #courseSkill::before {
     width: 16px;
-  }
-  #stage #courseIndex {
-    font-size: 19px;
-    padding-inline: 10px;
   }
   #stage #homeBest {
     display: none;

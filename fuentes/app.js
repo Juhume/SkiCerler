@@ -271,21 +271,18 @@ class App {
     const start = prof.points[0] / 10,
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
-    $('#courseIndex').textContent = String(CIRCUITS.indexOf(def) + 1).padStart(2, '0');
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
     this.homeProfile.select(this.course, prof);
-    $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
+    $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;
     $('#courseDistance').innerHTML =
       prof.distance < 1000
         ? Math.round(prof.distance) + ' <small>m</small>'
         : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
-    $('#courseDrop').innerHTML = Math.round(start - end) + ' <small>m</small>';
-    $('#gateCount').textContent = gates.length;
+    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + Math.round(start - end) + ' <small>m</small>';
+    $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
     $('#gateScore small').textContent = '/ ' + gates.length;
-    $('#topPin b').textContent = Math.round(start) + ' m';
-    $('#endPin b').textContent = Math.round(end) + ' m';
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
     $('#trackSelect').value = def.id;
     $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
@@ -342,12 +339,8 @@ class App {
       this.day.settings();
       return;
     }
-    const badge = $('#gateCount');
-    const prof = this.data.profiles[this.course.def.id];
-    badge.textContent = this.freeSki
-      ? Math.round(prof.points[0] / 10) + ' m'
-      : String(this.course.gates.length);
-    badge.nextElementSibling.textContent = this.freeSki ? 'Salida' : 'Puertas';
+    // Sin reloj no hay puertas. Las cotas de salida y meta están en el perfil.
+    $('#gateFact').hidden = this.freeSki;
     $('#modeName').textContent = this.freeSki
       ? 'Esquí libre'
       : this.mode === 'guia'
@@ -360,11 +353,13 @@ class App {
       ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
       : snow && 'Nieve ' + snow.toLowerCase();
     snowName.hidden = !snowName.textContent;
-    // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
-    $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    // Quien aún no ha bajado ninguna pista tiene la verde a un clic. Mi
+    // temporada espera a la primera llegada: antes estaría a cero.
+    const arrived = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    $('#firstRun').hidden = arrived;
     const b = $('#homeBest');
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
-    b.hidden=false;
+    b.hidden = !arrived && !showRecord;
     b.dataset.action=showRecord?'records':'season';
     b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
         ? 'Mejor serie · ' + this.bestSeries + ' virajes'

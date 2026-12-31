@@ -363,7 +363,7 @@ def cover(saved=False):
     active = page.locator('#modes [aria-pressed="true"]')
     assert active.count() == 1 and active.get_attribute("id") == "descentBtn"
     assert page.locator("#dayDetail").is_visible()
-    assert "76 itinerarios y 9 remontes" in page.locator("#dayDetail").inner_text()
+    assert page.locator("#dayDetail").inner_text() == "Sube y baja"
     assert page.locator("#dayBtn .resumeDay").is_visible() == saved
     assert page.locator("#dayBtn").get_attribute("aria-keyshortcuts") == "J"
     shot("inicio-guardado" if saved else "inicio")
