@@ -120,7 +120,12 @@ def luminance(picture, box):
 def shade(with_body, without):
     """Fracción de luz que quita la sombra en el punto donde más se nota."""
     w, h = with_body.size
-    dark, clear = (p.convert("L").resize((w // 4, h // 4), Image.BOX) for p in (with_body, without))
+    # Sólo la nieve de la mitad inferior. Arriba, un cartel o una roca lejana
+    # puede terminar de cargar entre una toma y la otra.
+    near = (0, h // 2, w, h)
+    dark, clear = (
+        p.convert("L").crop(near).resize((w // 4, h // 8), Image.BOX) for p in (with_body, without)
+    )
     pairs = zip(dark.tobytes(), clear.tobytes())
     return max(1 - linear(a) / linear(b) for a, b in pairs if b > 150)
 
