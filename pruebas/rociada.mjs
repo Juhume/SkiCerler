@@ -1,9 +1,10 @@
-// La nieve que levantan los cantos: cuánto brilla y qué queda debajo de
-// ella. Sin GPU: la luz de la nube es aritmética pura.
+// La nieve que levantan los cantos: cuánto brilla, cuánta sale y qué queda
+// debajo de ella. Sin GPU: la luz de la nube es aritmética pura.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { clamp, mix } from '../fuentes/dem.js';
+import { SNOWS } from '../fuentes/dinamica.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { Plume } from '../fuentes/rociada.js';
 
@@ -78,6 +79,69 @@ for (const light of LIGHTS) {
 // brilla por la espalda.
 assert.equal(shader.vertexShader.match(/\(viewMatrix\*vec4\(sun,0\.\)\)\.z/g)?.length, 2);
 assert.ok(!/-\(viewMatrix\*vec4\(sun/.test(shader.vertexShader), 'el sol queda del revés');
+
+// --- Cantidad ---------------------------------------------------------------
+// Tres segundos de bajada sobre una ladera del 30 %.
+const ground = { height: (x, z) => 0.3 * z };
+const SHEET = 1;
+function ride(speed, condition, { slip = 0, edge = 0, brake = 0 } = {}) {
+  const cloud = plume();
+  cloud.reset(ground, 5);
+  const ski = (side) => ({ side, slip, edge, weight: 0.5, force: 0 });
+  const state = { yaw: 0, speed, grade: -0.3, cross: 0, load: 1, brake, impact: 0, airborne: false };
+  Object.assign(state, { condition, left: ski(-1), right: ski(1) });
+  for (let i = 0, z = 0; i < 180; i++) {
+    z -= speed / 60;
+    const at = (d) => [-0.12, 0.12].map((x) => new Vector3(x, 0.3 * (z + d), z + d));
+    cloud.step(state, 1 / 60, at(0), at(-1.7));
+  }
+  const heights = [];
+  for (let i = 0; i < cloud.count; i++) {
+    const [y, kind, floor] = [1, 10, 12].map((k) => cloud.pool[15 * i + k]);
+    if (kind === SHEET) heights.push(y - floor);
+  }
+  heights.sort((a, b) => a - b);
+  return {
+    count: cloud.count,
+    sheet: heights.length,
+    top: heights[Math.floor(0.95 * heights.length)] || 0,
+  };
+}
+const { pista, dura, suelta } = SNOWS;
+const report = {};
+for (const [name, condition] of Object.entries({ pista, dura, suelta })) {
+  // Un esquí recto nunca va del todo derecho: a 84 km/h cruza 1 m/s.
+  report[name] = {
+    lenta: ride(4, condition, { slip: 0.15, edge: 0.05 }),
+    recta: ride(23.4, condition, { slip: 1.1, edge: 0.08 }),
+    giro: ride(20, condition, { slip: 2.6, edge: 0.75 }),
+    frenada: ride(14, condition, { slip: 9, edge: 0.6, brake: 0.9 }),
+  };
+  console.log(
+    `${name}: ` +
+      Object.entries(report[name])
+        .map(([k, v]) => `${k} ${v.sheet} jirones hasta ${v.top.toFixed(2)} m`)
+        .join(', ')
+  );
+}
+for (const { lenta, recta, giro, frenada } of Object.values(report)) {
+  assert.ok(lenta.sheet < 12, 'yendo despacio y recto no se levanta nieve');
+  assert.ok(recta.sheet > 8, 'a gran velocidad queda un hilo tras cada cola');
+  assert.ok(
+    giro.sheet > 1.5 * recta.sheet && giro.top > 2 * recta.top,
+    'el giro no se distingue de la recta'
+  );
+  assert.ok(
+    frenada.sheet > 1.4 * recta.sheet && frenada.top > 2 * recta.top,
+    'la frenada no levanta nieve'
+  );
+}
+// Un hilo por debajo de la rodilla. Lo que toca la pista baja con ella.
+for (const { recta, giro } of [report.pista, report.dura]) {
+  assert.ok(recta.top < 0.35, 'yendo recto sale un penacho: ' + recta.top);
+  assert.ok(giro.sheet > 3.5 * recta.sheet, 'yendo recto se levanta casi tanta nieve como girando');
+}
+assert.ok(report.suelta.recta.sheet > 2 * report.pista.recta.sheet, 'en nieve suelta hay estela');
 
 // --- Orden de dibujo --------------------------------------------------------
 // La oclusión se aplica al acabar lo opaco. Sirve si es el primer transparente

@@ -306,7 +306,9 @@ export class Plume {
     a[k + 14] = crest;
   }
   move(dt) {
-    const a = this.pool;
+    const a = this.pool,
+      n = this.slope.value,
+      rest = Math.exp(-7 * dt);
     this.beat++;
     for (let i = this.count - 1; i >= 0; i--) {
       const k = FIELDS * i;
@@ -325,10 +327,16 @@ export class Plume {
       if (a[k + 10] === GRAIN) {
         if (low < -0.01) a[k + 6] = a[k + 7];
       } else if (low < 0.03) {
+        // Lo que toca la pista sigue su pendiente. Frenarlo en seco lo dejaba
+        // flotando, y yendo recto el hilo subía hasta la rodilla.
         a[k + 1] = a[k + 12] + 0.03;
-        a[k + 4] = Math.max(0, a[k + 4]);
+        a[k + 4] = Math.max(-(n.x * a[k + 3] + n.z * a[k + 5]) / n.y, a[k + 4]);
         // Lo que vuelve a la pista se posa. No resbala como una niebla.
-        if (a[k + 10] === SHEET) a[k + 6] += 1.1 * dt;
+        if (a[k + 10] === SHEET) {
+          a[k + 6] += 2.6 * dt;
+          a[k + 3] *= rest;
+          a[k + 5] *= rest;
+        }
       }
       if (a[k + 6] >= a[k + 7]) {
         const last = FIELDS * --this.count;
@@ -358,16 +366,27 @@ export class Plume {
         oldTip.copy(tip);
       }
       if (!s.airborne && dt > 0) {
-        const slip = Math.abs(k.slip),
-          edge = Math.abs(k.edge);
+        // Un esquí nunca va del todo derecho: a 84 km/h cruza un metro por
+        // segundo sin arrancar nieve. Hasta unos cuatro grados, el canto
+        // corta. Sólo lo que pasa de ahí la lanza.
+        const slip = Math.max(0, Math.abs(k.slip) - 0.075 * s.speed),
+          edge = Math.max(0, Math.abs(k.edge) - 0.1) / 0.9;
         const cut = Math.min(
           1.9,
-          slip * 0.3 + 1.22 * edge * smooth((s.speed - 2.4) / 10) + 0.7 * s.impact + 0.52 * s.brake
+          slip * 0.3 +
+            1.22 * edge * smooth((s.speed - 2.4) / 10) +
+            0.7 * s.impact +
+            0.7 * Math.max(0, s.brake - 0.28)
         );
         const weight = Math.sqrt(Math.max(0, k.weight)) * (0.5 + 0.5 * clamp(s.load, 0, 2));
         const pace = smooth((s.speed - 1.6) / 10.5);
-        const wake = 0.09 * smooth((s.speed - 7) / 16);
+        // Deslizando queda un hilo fino detrás de cada cola. En nieve suelta
+        // el esquí va hundido y abre estela siempre.
+        const loose = smooth(fluff - 1);
+        const wake = (0.3 + 0.14 * loose) * smooth((s.speed - 7) / 16);
         this.trail[j] += s.speed * dt;
+        // Recto, la nieve sale sólo de la cola y el hilo no se abre.
+        const spread = Math.min(1, cut + 0.7 * loose);
         // Dos escalas de tirones: el mordisco del canto y la presión del giro.
         const bite = chatter(this.trail[j] / 0.38, j + 1),
           press = chatter(this.trail[j] / 1.25, j + 5);
@@ -381,17 +400,18 @@ export class Plume {
         const side = Math.abs(k.force) < 0.65 ? k.side : -Math.sign(k.force);
         // Por fuerte que muerda el canto, la cortina rara vez pasa de la cintura.
         const lift =
-          4.9 * Math.tanh(((0.7 + 2.75 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
-        const throwing = (0.5 + 0.27 * s.speed) * (0.3 + 0.62 * cut);
+          4.9 *
+          Math.tanh(((1.9 + 0.6 * loose + 2.6 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
+        const throwing = (0.5 + 0.27 * s.speed) * (0.07 + 0.24 * loose + 0.85 * cut);
         const crest = clamp(0.12 + 0.045 * lift * lift, 0.16, 1.5);
-        const solid = clamp(0.36 + 0.7 * cut * weight + 0.06 * (fluff - 1), 0.25, 0.92);
+        const solid = clamp(0.6 + 0.7 * cut * weight + 0.2 * loose, 0.25, 0.92);
         for (const kind of [GRAIN, SHEET, VEIL]) {
           const slot = j + 2 * kind;
           const n = Math.min(90, Math.floor(this.debt[slot]));
           this.debt[slot] -= n;
           for (let m = 0; m < n; m++) {
             const t = (m + roll()) / n,
-              along = roll() ** 1.6;
+              along = roll() ** 1.6 * mix(0.2, 0.78, spread);
             // Repartir a lo largo del canto que trabaja, no sólo en la cola.
             const ax = mix(oldTail.x, tail.x, t),
               ay = mix(oldTail.y, tail.y, t),
@@ -400,9 +420,9 @@ export class Plume {
               by = mix(oldTip.y, tip.y, t),
               bz = mix(oldTip.z, tip.z, t);
             const lat = side * (0.03 + 0.07 * roll());
-            const x = mix(ax, bx, along * 0.78) + cs * lat,
-              y = mix(ay, by, along * 0.78) - 0.012,
-              z = mix(az, bz, along * 0.78) + sn * lat;
+            const x = mix(ax, bx, along) + cs * lat,
+              y = mix(ay, by, along) - 0.012,
+              z = mix(az, bz, along) + sn * lat;
             // Una sola energía para subir, abrirse y avanzar: lo que sale con
             // más fuerza llega más alto y más lejos, y juntos forman la lámina.
             const force = 0.18 + 0.82 * Math.sqrt(roll()),
@@ -441,7 +461,7 @@ export class Plume {
                 vz,
                 0.7 + 0.75 * roll() + 0.25 * Math.min(1, cut),
                 0.032 + 0.055 * tuft,
-                0.15 + 0.5 * tuft * (0.5 + 0.6 * cut),
+                (0.15 + 0.5 * tuft * (0.5 + 0.6 * cut)) * mix(0.55, 1, spread),
                 SHEET,
                 solid * (0.75 + 0.25 * gust),
                 crest
