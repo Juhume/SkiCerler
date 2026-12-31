@@ -203,41 +203,41 @@
     <div class="touch-only" id="elevator"><button data-key="KeyE" aria-label="Subir">{{ArrowUp}}</button><button data-key="KeyQ" aria-label="Bajar">{{ArrowDown}}</button></div>
     <div id="reticle" aria-hidden="true"></div>
   </section>
-  <section id="day" aria-label="Un día en Cerler" hidden>
+  <section id="day" aria-label="Un día en Cerler" data-t-aria="modo.jornadaTitulo" hidden>
     <div id="dayStation">
       <div id="dayPanel">
-        <div class="eyebrow" id="dayEyebrow"><span id="dayTrip">Un día en Cerler</span><i></i><span id="dayHeight"></span></div>
+        <div class="eyebrow" id="dayEyebrow"><span id="dayTrip" data-t="modo.jornadaTitulo">Un día en Cerler</span><i></i><span id="dayHeight"></span></div>
         <h2 id="dayTitle" aria-live="polite"></h2>
-        <div id="dayGates" aria-label="Elegir acceso" role="group">
+        <div id="dayGates" aria-label="Elegir acceso" data-t-aria="jornada.accesos" role="group">
           <button data-base="molino">El Molino</button><button data-base="ampriu">Ampriu</button>
         </div>
         <div id="dayArrival" hidden></div>
-        <div id="departures" role="group" aria-label="Salidas desde aquí"></div>
+        <div id="departures" role="group" aria-label="Salidas desde aquí" data-t-aria="jornada.salidas"></div>
         <div id="dayTransfer" hidden>{{Footprints}}<span></span></div>
         <div id="dayActions">
-          <button id="dayGo" class="primary" data-action="dayGo" aria-keyshortcuts="Enter"><span>Subir en telesilla</span>{{ArrowRight}}</button>
-          <button id="daySettings" class="glass" data-action="daySettings" title="Configurar la jornada" aria-label="Configurar la jornada">{{Settings2}}<span></span></button>
+          <button id="dayGo" class="primary" data-action="dayGo" aria-keyshortcuts="Enter"><span data-t="jornada.subir">Subir en telesilla</span>{{ArrowRight}}</button>
+          <button id="daySettings" class="glass" data-action="daySettings" title="Configurar la jornada" data-t-title="jornada.configurar" aria-label="Configurar la jornada" data-t-aria="jornada.configurar">{{Settings2}}<span></span></button>
         </div>
       </div>
       <aside id="daySide">
-        <button data-action="dayMap" id="dayMap" aria-label="Ampliar el mapa de la jornada">{{Map}}<span>Mapa</span><canvas id="dayCanvas" width="724" height="460"></canvas>{{Maximize2}}</button>
-        <button id="dayLog" class="glass" data-action="dayLog" aria-label="Resumen de mi jornada">{{Ticket}}<span><b>Mi jornada</b><span class="dayTotals"><small></small><em></em></span><span id="dayStamp"></span></span>{{ChevronRight}}</button>
+        <button data-action="dayMap" id="dayMap" aria-label="Ampliar el mapa de la jornada" data-t-aria="jornada.ampliarMapa">{{Map}}<span data-t="ayudas.mapa">Mapa</span><canvas id="dayCanvas" width="724" height="460"></canvas>{{Maximize2}}</button>
+        <button id="dayLog" class="glass" data-action="dayLog" aria-label="Resumen de mi jornada" data-t-aria="jornada.resumen">{{Ticket}}<span><b data-t="jornada.mia">Mi jornada</b><span class="dayTotals"><small></small><em></em></span><span id="dayStamp"></span></span>{{ChevronRight}}</button>
       </aside>
     </div>
     <div id="dayChair" hidden>
-      <button id="chairBack" class="glass" aria-label="Volver a la base" data-action="chairBack">{{ArrowLeft}}<span>Volver a la base</span></button>
+      <button id="chairBack" class="glass" aria-label="Volver a la base" data-t-aria="ayudas.base" data-action="chairBack">{{ArrowLeft}}<span data-t="ayudas.base">Volver a la base</span></button>
       <div id="chairTools">
         <button id="chairSound" class="glass" data-action="audio" aria-label="Activar sonido" data-t-aria="comun.activarSonido" title="Activar sonido" data-t-title="comun.activarSonido" aria-keyshortcuts="M">{{VolumeX}}</button>
-        <button id="chairCamera" class="glass" data-action="chairCamera" aria-keyshortcuts="C">{{Eye}}<span>A bordo</span></button>
+        <button id="chairCamera" class="glass" data-action="chairCamera" aria-keyshortcuts="C">{{Eye}}<span data-t="jornada.bordo">A bordo</span></button>
       </div>
       <div id="chairDeck" class="glass">
         <div id="chairCaption">{{CableCar}}<strong></strong><span></span></div>
         <div id="chairLine"><i></i></div>
         <div id="chairControls">
-          <button data-action="chairPause" id="chairPause" aria-keyshortcuts="P" aria-label="Pausar subida">{{Pause}}</button>
-          <button data-action="chairSpeed" id="chairSpeed" aria-label="Velocidad del viaje">1×</button>
+          <button data-action="chairPause" id="chairPause" aria-keyshortcuts="P" aria-label="Pausar subida" data-t-aria="jornada.pausar">{{Pause}}</button>
+          <button data-action="chairSpeed" id="chairSpeed" aria-label="Velocidad del viaje" data-t-aria="jornada.velocidad">1×</button>
           <small id="chairRemaining"></small>
-          <button data-action="chairEnd" id="chairEnd" aria-keyshortcuts="Enter">Ir a la llegada {{SkipForward}}</button>
+          <button data-action="chairEnd" id="chairEnd" aria-keyshortcuts="Enter" data-t="ayudas.llegada">Ir a la llegada {{SkipForward}}</button>
         </div>
       </div>
     </div>
@@ -254,7 +254,7 @@
       <div id="dayDirection" class="placa"><span class="grade"></span><div><strong></strong><small></small></div>{{Navigation2}}</div>
       <div id="dayTotal"></div>
       <div id="turnMarker" aria-hidden="true" hidden><span class="grade"></span><b></b></div>
-      <div id="fork" aria-label="Cruce de pistas" role="group" hidden>
+      <div id="fork" aria-label="Cruce de pistas" data-t-aria="jornada.crucePistas" role="group" hidden>
         <div id="forkDistance" class="placa"></div>
         <div id="forkDirections">
           <button data-turn="0" aria-keyshortcuts="Q 1">{{ArrowUpLeft}}<span><b></b><small></small></span><kbd>Q</kbd></button>

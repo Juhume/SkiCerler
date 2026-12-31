@@ -4,6 +4,7 @@ import { smooth, wrap } from './dem.js';
 import { gridFor, openGrid } from './nieve.js';
 import { localWorker } from './codec.js';
 import { readSnow } from './teselas_nieve.js';
+import { nombre } from './catalogo.js';
 import { t } from './idioma.js';
 
 const LEVELS = ['novice', 'easy', 'intermediate', 'advanced'];
@@ -59,7 +60,7 @@ export class SnowDepot {
   download() {
     if (this.url)
       return fetch(this.url).then(async (response) => {
-        if (!response.ok) throw Error('No se pudo cargar la nieve (' + response.status + ')');
+        if (!response.ok) throw Error(t('nieve.fallo', { codigo: response.status }));
         return readSnow(new Uint8Array(await response.arrayBuffer()));
       });
     return new Promise((ok, no) => {
@@ -72,7 +73,7 @@ export class SnowDepot {
         delete window.cerlerSnow;
         tag.remove();
         if (blocks) ok(blocks);
-        else no(Error('No se pudo cargar la nieve de la jornada.'));
+        else no(Error(t('nieve.falloJornada')));
       };
       tag.src = 'terreno/jornada.js';
       document.head.appendChild(tag);
@@ -152,17 +153,18 @@ function describe(item, index, paths) {
   }
   line[0] = item.entry;
   line[line.length - 1] = item.exit;
+  const name = nombre(item.name);
   const def = {
     id: 4000000000 + index,
     slug: 'dia-' + item.key,
-    name: item.name,
-    title: item.name,
+    name,
+    title: name,
     level: LEVEL[level],
     color: COLORS[level],
     splits: [],
     gates: [],
   };
-  return { ...item, id: def.id, def, line, level, widths, forks: [] };
+  return { ...item, name, id: def.id, def, line, level, widths, forks: [] };
 }
 
 function divergence(a, b) {

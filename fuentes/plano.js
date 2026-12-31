@@ -1,5 +1,6 @@
 import { clamp } from './dem.js';
 import { ruler } from './unidades.js';
+import { t } from './idioma.js';
 
 // Posiciones tipográficas en el plano completo (724 × 588). La línea
 // une cada nombre con su punto proyectado, que siempre procede del trazado.
@@ -187,8 +188,8 @@ export function openPlan(container, map, log, selected, back) {
       const returning = directions.open;
       const goal = log.network.stops[returning ? log.start : selected.to];
       container.querySelector('header .eyebrow').textContent = log.network.stops[log.stop] + ' · ' + goal;
-      container.querySelector('#dayLegend span').textContent = returning ? 'Vuelta' : 'Selección';
-      canvas.setAttribute('aria-label', 'Mapa del itinerario hacia ' + goal);
+      container.querySelector('#dayLegend span').textContent = t(returning ? 'jornada.regreso' : 'jornada.seleccion');
+      canvas.setAttribute('aria-label', t('jornada.planoVoz', { lugar: goal }));
       [x, y] = drawDayMap(canvas, map, log, returning ? back : selected, true);
       if (panel.classList.contains('zoom')) center();
       if (returning) directions.scrollIntoView({ block: 'nearest' });

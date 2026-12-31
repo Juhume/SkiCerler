@@ -27,6 +27,30 @@ export const grados = {
 };
 export const sectores = ['Cerler', 'Ampriu', 'Castanesa'];
 
+// Los datos llaman a los remontes y a los tramos sin nombre oficial por lo que
+// son: «Telesilla Cogulla», «Paso de Barranco a El Tubo». Eso se dice en el
+// idioma del juego. Los nombres propios salen como están.
+const descriptivos = [
+  ['telesilla', /^Telesilla (.+)$/],
+  ['enlacePie', /^Enlace al pie de (.+)$/],
+  ['enlace', /^Enlace de (.+)$/],
+  ['enlaza', /^Enlace (.+)$/],
+  ['acceso', /^Acceso a (.+)$/],
+  ['salida', /^Salida de (.+)$/],
+  ['pasoPie', /^Paso al pie de (.+)$/],
+  ['pasoEntre', /^Paso de (.+) a (.+)$/],
+  ['paso', /^Paso de (.+)$/],
+];
+export function nombre(texto) {
+  for (const [forma, patron] of descriptivos) {
+    const [, lugar, otro] = patron.exec(texto) ?? [];
+    if (!lugar) continue;
+    const dicho = t('via.' + forma, { lugar, otro });
+    return dicho[0].toUpperCase() + dicho.slice(1);
+  }
+  return texto;
+}
+
 export function precision(ruta) {
   if (ruta.status === 'ambigua') return t('precision.nombre');
   if (ruta.status === 'parcial') return t(ruta.shared?.length ? 'precision.compartido' : 'precision.tramo');

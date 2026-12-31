@@ -521,73 +521,75 @@ export class Dialogs {
         btn('dismiss', t('postal.volverMapa'), 'ArrowLeft');
     }
     if (name === 'daySettings') {
-      title = 'En pista';
-      eyebrow = 'Un día en Cerler';
+      title = t('jornada.ajustes');
+      eyebrow = t('modo.jornadaTitulo');
       content =
-        '<h3>Ayuda de giro y frenada</h3>' +
+        '<h3>' + t('jornada.ayudas') + '</h3>' +
         difficulty +
-        '<p>En los cruces elige con Q y E, pulsa el desvío o gira hacia ese lado. Sin ayudas tendrás que trazar tú la curva.</p>' +
+        '<p>' + t('jornada.cruces') + '</p>' +
         a.challenge.coaching(a.day.goal) +
-        '<h3>Nieve</h3>' +
+        '<h3>' + t('nieve.titulo') + '</h3>' +
         snow +
-        '<h3>Cámara</h3>' +
+        '<h3>' + t('camara.titulo') + '</h3>' +
         camera +
         preferences() +
-        btn('dismiss', 'Listo', 'Check', 'primary');
+        btn('dismiss', t('comun.listo'), 'Check', 'primary');
     }
     if (name === 'dayLog') {
-      title = 'Mi jornada';
-      if (a.day.log.descents) headerAction = btn('dayCard', 'Postal', 'Image', 'cardButton');
+      title = t('jornada.mia');
+      if (a.day.log.descents) headerAction = btn('dayCard', t('postal.boton'), 'Image', 'cardButton');
       eyebrow = a.day.network.stops[a.day.log.stop];
       content =
         a.day.summary() +
-        btn('dismiss', 'Continuar', 'Play', 'primary') +
-        btn('home', 'Guardar y salir', 'Home') +
-        (a.day.log.entries.length ? btn('dayConfirm', 'Terminar jornada', 'FlagTriangleRight') : '');
+        btn('dismiss', t('jornada.continuar'), 'Play', 'primary') +
+        btn('home', t('jornada.guardarSalir'), 'Home') +
+        (a.day.log.entries.length ? btn('dayConfirm', t('jornada.terminar'), 'FlagTriangleRight') : '');
     }
     if (name === 'dayCard') {
       const log = a.day.log;
-      title = 'Mi postal';
-      eyebrow = 'Un día en Cerler';
+      title = t('jornada.postal');
+      eyebrow = t('modo.jornadaTitulo');
       close = 'dayLog';
       content =
-        '<canvas id="dayPostcard" role="img" width="1600" height="1000" aria-label="Itinerarios desde ' +
-        log.network.stops[log.start] +
-        ' hasta ' +
-        log.network.stops[log.stop] +
-        ', ' +
-        log.descents +
-        ' bajadas y ' +
-        log.lifts +
-        ' subidas"></canvas>' +
-        '<p>La postal muestra los itinerarios terminados. Se crea aquí, en tu navegador.</p>' +
-        (a.data.frame ? '' : btn('dayDownload', 'Descargar PNG', 'Download', 'primary')) +
-        btn('dayLog', 'Volver a mi jornada', 'ArrowLeft');
+        '<canvas id="dayPostcard" role="img" width="1600" height="1000" aria-label="' +
+        t('jornada.postalVoz', {
+          salida: log.network.stops[log.start],
+          llegada: log.network.stops[log.stop],
+          bajadas: log.descents,
+          subidas: log.lifts,
+        }) +
+        '"></canvas>' +
+        '<p>' + t('jornada.postalNota') + '</p>' +
+        (a.data.frame ? '' : btn('dayDownload', t('comun.descargar'), 'Download', 'primary')) +
+        btn('dayLog', t('jornada.volverResumen'), 'ArrowLeft');
     }
     if (name === 'dayConfirm') {
-      title = '¿Terminar la jornada?';
-      eyebrow = 'Un día en Cerler';
+      title = t('jornada.terminarTitulo');
+      eyebrow = t('modo.jornadaTitulo');
       content =
-        '<p>Se borrarán el recorrido y los contadores de hoy. Se conservarán tus marcas de contrarreloj.</p>' +
-        btn('dismiss', 'Seguir esquiando', 'Play', 'primary') +
-        btn('dayFresh', 'Terminar y volver a la base', 'RotateCcw');
+        '<p>' + t('jornada.terminarAviso') + '</p>' +
+        btn('dismiss', t('comun.seguirEsquiando'), 'Play', 'primary') +
+        btn('dayFresh', t('jornada.terminarBase'), 'RotateCcw');
     }
     if (name === 'dayMap') {
-      title = 'Plano de la jornada';
+      title = t('jornada.plano');
       eyebrow = a.day.network.stops[a.day.log.stop] + ' · ' + a.day.network.stops[a.day.selected.to];
       headerAction =
-        '<button id="dayZoom" class="round" aria-pressed="false" aria-label="Ampliar plano" aria-controls="dayWindow">' +
+        '<button id="dayZoom" class="round" aria-pressed="false" aria-label="' + t('jornada.ampliarPlano') + '" aria-controls="dayWindow">' +
         i.ZoomIn +
         i.ZoomOut +
         '</button>';
       content =
-        '<div id="dayWindow" role="region" aria-label="Plano de pistas" tabindex="-1"><canvas id="dayWide" width="1152" height="936" aria-label="Mapa del itinerario hacia ' +
-        a.day.network.stops[a.day.selected.to] +
+        '<div id="dayWindow" role="region" aria-label="' +
+        t('jornada.planoPistas') +
+        '" tabindex="-1"><canvas id="dayWide" width="1152" height="936" aria-label="' +
+        t('jornada.planoVoz', { lugar: a.day.network.stops[a.day.selected.to] }) +
         '"></canvas></div>' +
-        '<div id="dayLegend"><span>Selección</span><span>Recorrido</span><span>Telesilla</span></div>' +
+        '<div id="dayLegend"><span>' + t('jornada.seleccion') + '</span><span>' + t('jornada.recorrido') +
+        '</span><span>' + t('comun.telesilla') + '</span></div>' +
         a.day.wayHome() +
-        '<p>Mapa de juego basado en los trazados cartografiados. Los enlaces a pie son aproximados.</p>' +
-        btn('dismiss', 'Volver a la nieve', 'ArrowLeft', 'primary');
+        '<p>' + t('jornada.planoNota') + '</p>' +
+        btn('dismiss', t('jornada.volverNieve'), 'ArrowLeft', 'primary');
     }
     if (name === 'courses') {
       title = t('pista.elige');

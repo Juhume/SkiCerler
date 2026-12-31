@@ -73,8 +73,8 @@ assert.equal(checkMarkup('<b data-t="modo.montana">Montaña<i>x</i> libre</b>').
 const written = ['levelLabel', 'courseTitle', 'gateCount', 'courseSkill', 'modeName'];
 // Por traducir: Explorar, Jornada, Montaña libre y Travesía. Al extraer una
 // zona, quitarla de aquí.
-const pending = ['explore', 'day', 'dayHUD', 'cinema'];
-assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h'], skip: [...written, ...pending] }), []);
+const pending = ['explore', 'cinema'];
+assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h', 'El Molino', 'Ampriu'], skip: [...written, ...pending] }), []);
 assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar">Cerrar</button><b>Luz</b></p>'), [
   'a · Volver',
   'a · Luz',
