@@ -54,6 +54,7 @@
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
+- Los pies de la silla seguida (`footing`, `reposapies.js`) son función de los metros a la estación, la hora y el `id`, y deben volver a peso 0 antes de 2,6 m: ahí `embarque.js` dibuja la postura de siempre. El cruce de la almohadilla con la parte delantera de la tabla es inevitable; con la bota, la pierna o el asiento, no. Al tocar el gesto, la barra, el asiento o las tablas, pasar `pruebas/reposapies.mjs`.
 - La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
 - El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
 - `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
@@ -65,3 +66,8 @@
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
 - La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.
+- En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
+- La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
+- Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
+- Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
+- `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.

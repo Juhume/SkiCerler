@@ -37,4 +37,16 @@ export default {
   'inicio.compartir': 'Tap <b>Share</b>',
   'inicio.compartir26': 'Tap <b>···</b>, then <b>Share</b>',
   'inicio.anadir': 'Choose <b>Add to Home Screen</b>',
+
+  'salto.atras': 'Leaning back',
+  'salto.puntas': 'Tips first',
+
+  // Controles: lo que hacen en el salto las teclas de siempre.
+  'ayuda.espacio': 'Space',
+  'ayuda.absorber': 'Absorb a roller',
+  'ayuda.mantener': 'Hold {jump} as you cross it',
+  'ayuda.aire': 'Lean in the air',
+  'ayuda.inclinar': '{up} forward, {down} back',
+  'ayuda.vuelo':
+    'Hold for up to half a second and release to jump. Keep holding over a roller and your legs absorb it, so you fly less. In the air, let go of the turn and aim to land with your skis parallel to the snow: {up} leans you forward and {down} leans you back.',
 };

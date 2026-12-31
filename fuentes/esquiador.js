@@ -1,4 +1,4 @@
-import { bootLift } from './cuerpo.js';
+import { bootLift, landing } from './cuerpo.js';
 import { Equipment } from './equipo.js';
 import { customBoard } from './tablas.js';
 import { DEFAULT_LIGHT } from './luz.js';
@@ -639,24 +639,35 @@ function boardProfile(accent, tip, side, fullBody, ghost) {
 // En un par ya vestido sólo varían las posiciones. Combinar el marco del
 // esquiador con el apoyo, el giro y la flexión deja cuatro términos por eje
 // (x, y, longitud y longitud²) y evita recalcular los colores en cada pose.
-function bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc) {
+function bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc, cp, sp) {
   const m = b.transform.elements,
     out = b.data;
   const rx = m[0] * cos + m[8] * sin,
     ry = m[1] * cos + m[9] * sin,
     rz = m[2] * cos + m[10] * sin;
-  const xx = rx * cr + m[4] * sr,
-    xy = ry * cr + m[5] * sr,
-    xz = rz * cr + m[6] * sr;
-  const yx = m[4] * cr - rx * sr,
-    yy = m[5] * cr - ry * sr,
-    yz = m[6] * cr - rz * sr;
-  const dx = m[0] * sin - m[8] * cos + m[4] * rise,
-    dy = m[1] * sin - m[9] * cos + m[5] * rise,
-    dz = m[2] * sin - m[10] * cos + m[6] * rise;
-  const ax = rx * arc + m[4] * bow,
-    ay = ry * arc + m[5] * bow,
-    az = rz * arc + m[6] * bow;
+  // El cabeceo gira la vertical y el eje largo de la tabla. Sin cabeceo
+  // los dos ejes son exactamente los del esquiador.
+  const fx = m[0] * sin - m[8] * cos,
+    fy = m[1] * sin - m[9] * cos,
+    fz = m[2] * sin - m[10] * cos;
+  const ux = m[4] * cp - fx * sp,
+    uy = m[5] * cp - fy * sp,
+    uz = m[6] * cp - fz * sp;
+  const lx = fx * cp + m[4] * sp,
+    ly = fy * cp + m[5] * sp,
+    lz = fz * cp + m[6] * sp;
+  const xx = rx * cr + ux * sr,
+    xy = ry * cr + uy * sr,
+    xz = rz * cr + uz * sr;
+  const yx = ux * cr - rx * sr,
+    yy = uy * cr - ry * sr,
+    yz = uz * cr - rz * sr;
+  const dx = lx + ux * rise,
+    dy = ly + uy * rise,
+    dz = lz + uz * rise;
+  const ax = rx * arc + ux * bow,
+    ay = ry * arc + uy * bow,
+    az = rz * arc + uz * bow;
   const ox = m[0] * at.x + m[4] * at.y + m[8] * at.z + m[12],
     oy = m[1] * at.x + m[5] * at.y + m[9] * at.z + m[13],
     oz = m[2] * at.x + m[6] * at.y + m[10] * at.z + m[14];
@@ -672,28 +683,86 @@ function bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc) {
   b.n += v.length / 5;
 }
 
-export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, withBoot = fullBody) {
+function boardFor(b, side, fullBody) {
+  const style = b.outfit?.boardStyle;
+  if (style) return customBoard(style, side, !!fullBody);
+  const id = ((b.outfit?.ski ?? -1) + 1) * 8 + (side > 0 ? 1 : 0) + (fullBody ? 2 : 0) + (b.ghost ? 4 : 0);
+  let board = boards.get(id);
+  if (!board) {
+    board = boardProfile(b.outfit?.ski ?? orange, b.outfit?.ski ?? red, side, fullBody, b.ghost);
+    boards.set(id, board);
+  }
+  return board;
+}
+
+// Suela de la tabla bajo la fijación: el punto más bajo entre `from` y `to`
+// (metros a lo largo de la tabla) con las espátulas levantadas `pitch`.
+// Cada tabla guarda una vez la altura mínima de sus caras cada centímetro
+// junto a la fijación. Las piezas de encima no bajan de la suela.
+const SOLE = { from: -0.3, step: 0.01, count: 61 };
+const soles = new WeakMap();
+function soleProfile(board) {
+  const { vertices: v, faces: f } = board,
+    { from, step, count } = SOLE;
+  const low = new Float64Array(count).fill(Infinity);
+  for (let k = 0; k < f.length; k += 3)
+    for (let e = 0; e < 3; e++) {
+      const a = f[k + e] * 5,
+        c = f[k + ((e + 1) % 3)] * 5;
+      const la = v[a + 2],
+        lc = v[c + 2];
+      const first = Math.max(0, Math.ceil((Math.min(la, lc) - from) / step - 1e-9)),
+        last = Math.min(count - 1, Math.floor((Math.max(la, lc) - from) / step + 1e-9));
+      for (let i = first; i <= last; i++) {
+        const t = lc !== la ? clamp((from + i * step - la) / (lc - la), 0, 1) : 0;
+        low[i] = Math.min(low[i], v[a + 1] + (v[c + 1] - v[a + 1]) * t);
+      }
+    }
+  return low;
+}
+export function soleUnder(b, side, from, to, pitch = 0) {
+  const board = boardFor(b, side, true);
+  let low = soles.get(board);
+  if (!low) soles.set(board, (low = soleProfile(board)));
+  const cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
+  const at = (len) => {
+    const k = clamp((len - SOLE.from) / SOLE.step, 0, SOLE.count - 1),
+      i = Math.min(SOLE.count - 2, Math.floor(k));
+    return mix(low[i], low[i + 1], k - i) * cp + len * sp;
+  };
+  let lowest = Math.min(at(from), at(to));
+  for (let len = Math.ceil(from / SOLE.step) * SOLE.step; len < to; len += SOLE.step) lowest = Math.min(lowest, at(len));
+  return lowest;
+}
+
+// `pitch` levanta las espátulas girando la tabla y la bota sobre `at`, en
+// el plano vertical del esquí. `rise` sólo cizalla la tabla.
+export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, withBoot = fullBody, pitch = 0) {
   const b = batch,
     cos = Math.cos(toeAngle),
     sin = Math.sin(toeAngle);
-  const accent = b.outfit?.ski ?? orange;
   const cr = Math.cos(roll),
     sr = Math.sin(roll);
-  const transform = (x, y, len) => {
-    const u = x * cr - y * sr + arc * len * len;
-    return vec(
-      at.x + u * cos + len * sin,
-      at.y + y * cr + x * sr + len * (rise + bow * len),
-      at.z + u * sin - len * cos
-    );
-  };
-  const id = ((b.outfit?.ski ?? -1) + 1) * 8 + (side > 0 ? 1 : 0) + (fullBody ? 2 : 0) + (b.ghost ? 4 : 0);
+  const cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
+  const transform = pitch
+    ? (x, y, len) => {
+        const u = x * cr - y * sr + arc * len * len;
+        const up = y * cr + x * sr + len * (rise + bow * len);
+        const along = len * cp - up * sp;
+        return vec(at.x + u * cos + along * sin, at.y + up * cp + len * sp, at.z + u * sin - along * cos);
+      }
+    : (x, y, len) => {
+        const u = x * cr - y * sr + arc * len * len;
+        return vec(
+          at.x + u * cos + len * sin,
+          at.y + y * cr + x * sr + len * (rise + bow * len),
+          at.z + u * sin - len * cos
+        );
+      };
   const style = b.outfit?.boardStyle;
-  let board = style ? customBoard(style, side, !!fullBody) : boards.get(id);
-  if (!board) {
-    board = boardProfile(accent, b.outfit?.ski ?? red, side, fullBody, b.ghost);
-    boards.set(id, board);
-  }
+  const board = boardFor(b, side, fullBody);
   const { vertices: v, faces, finish, normals } = board;
   const appearance = finish && b.appearance;
   const base = b.n;
@@ -703,20 +772,26 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, w
     rig.resetBody = true;
   }
   const same = b.castShadow && rig?.indices && !rig.resetBody;
-  if (same && appearance && !normals) bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc);
+  if (same && appearance && !normals) bendBoard(b, v, at, cos, sin, cr, sr, rise, bow, arc, cp, sp);
   else {
     for (let i = 0; i < v.length; i += 5) {
       const x = v[i],
         y = v[i + 1],
         len = v[i + 2];
       const u = x * cr - y * sr + arc * len * len;
-      const index = b.pt(
-        at.x + u * cos + len * sin,
-        at.y + y * cr + x * sr + len * (rise + bow * len),
-        at.z + u * sin - len * cos,
-        v[i + 3],
-        v[i + 4]
-      );
+      let index;
+      if (pitch) {
+        const up = y * cr + x * sr + len * (rise + bow * len),
+          along = len * cp - up * sp;
+        index = b.pt(at.x + u * cos + along * sin, at.y + up * cp + len * sp, at.z + u * sin - along * cos, v[i + 3], v[i + 4]);
+      } else
+        index = b.pt(
+          at.x + u * cos + len * sin,
+          at.y + y * cr + x * sr + len * (rise + bow * len),
+          at.z + u * sin - len * cos,
+          v[i + 3],
+          v[i + 4]
+        );
       if (appearance) {
         // Brillo por pieza y coordenadas locales incluso al cantear o flexar.
         const q = index * 7;
@@ -731,12 +806,17 @@ export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, w
             m = b.transform.elements;
           const nx = normals[k] * cr - normals[k + 1] * sr;
           const ny = normals[k] * sr + normals[k + 1] * cr;
-          const nd = normals[k + 2] - 2 * len * arc * nx - (rise + 2 * bow * len) * ny;
+          let nd = normals[k + 2] - 2 * len * arc * nx - (rise + 2 * bow * len) * ny,
+            nu = ny;
+          if (pitch) {
+            nu = ny * cp + nd * sp;
+            nd = nd * cp - ny * sp;
+          }
           const vx = nx * cos + nd * sin,
             vz = nx * sin - nd * cos;
-          appearance[q] = m[0] * vx + m[4] * ny + m[8] * vz;
-          appearance[q + 1] = m[1] * vx + m[5] * ny + m[9] * vz;
-          appearance[q + 2] = m[2] * vx + m[6] * ny + m[10] * vz;
+          appearance[q] = m[0] * vx + m[4] * nu + m[8] * vz;
+          appearance[q + 1] = m[1] * vx + m[5] * nu + m[9] * vz;
+          appearance[q + 2] = m[2] * vx + m[6] * nu + m[10] * vz;
         }
       }
     }
@@ -913,7 +993,8 @@ export class Athlete extends Batch {
     const a = s.skiAngle + (s.airTurn || 0),
       sin = Math.sin(a),
       cos = Math.cos(a);
-    const inFlight = s.airborne;
+    const inFlight = s.airborne,
+      fresh = landing(s);
     const tangent = Math.sin(pitch),
       sideRise = Math.cos(pitch) * Math.sin(roll);
     const ny = Math.cos(pitch) * Math.cos(roll);
@@ -939,10 +1020,10 @@ export class Athlete extends Batch {
         // Ajustar la suela a los triángulos visibles. La diferencia respecto
         // a la cota interpolada de la física suele ser de milímetros.
         const y = s.snow.height(x, z);
-        foot.set(x, y + 0.008, z).applyMatrix4(this.inverse);
+        if (fresh < 1) foot.lerp(vec(x, y + 0.008, z).applyMatrix4(this.inverse), 1 - fresh);
         const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
-        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105);
-        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052);
+        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105) * (1 - fresh);
+        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052) * (1 - fresh);
       } else if (inFlight && s.left) {
         // El cuerpo sigue a la nieve con retraso y la suela cubre la
         // diferencia. Al despegar, las tablas conservan la inclinación de la
@@ -1019,8 +1100,11 @@ export class Athlete extends Batch {
     const gesture = this.gesture;
     const swing = s.swing ?? smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
     const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
-    const flight = smooth((s.bootRise ?? 0) / 0.12),
-      spread = s.spread ?? 0;
+    // Con las piernas recogidas en el aire las manos suben. Junto a la nieve la
+    // bota también se levanta, pero porque la cola toca antes: ahí no cuenta.
+    const flight = s.airborne ? smooth((s.bootRise ?? 0) / 0.12) * smooth(s.height / 0.4) : 0,
+      spread = Math.min(1, s.spread ?? 0),
+      flail = Math.max(0, (s.spread ?? 0) - 1);
     const seat = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
     // Lo que se ve es más bajo que lo que se simula. En cuanto los esquís
     // corren, la cadera baja y se queda detrás de los pies. Hacerlo al
@@ -1147,6 +1231,12 @@ export class Athlete extends Batch {
         hand.x += side * 0.06 * knock;
         hand.y += 0.08 * knock;
         hand.z += 0.22 * knock;
+      }
+      // Desequilibrado, los brazos suben y bracean cada uno por su lado.
+      if (flail) {
+        hand.x += side * 0.17 * flail;
+        hand.y += flail * (0.3 + 0.13 * side * Math.sin(7.5 * clock));
+        hand.z += flail * (0.09 * side * Math.cos(7.5 * clock) - 0.03);
       }
       const reach = hand.clone().sub(root).clampLength(0, 0.596);
       hand.copy(root).add(reach);

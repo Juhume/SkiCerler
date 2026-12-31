@@ -45,11 +45,13 @@ function pilot(c, s, line = (d) => c.racingLine(d)) {
   const turn = err * 3.1 - s.turn * 0.26;
   const brake = s.speed > 20.3 || Math.abs(arc) * s.speed > 11;
   const jumpAt = c.def.jumpAt;
+  // En el aire ninguna de las dos frena ni acelera: inclinan el cuerpo.
+  const grounded = !s.airborne;
   return {
     steer: turn < -0.067 ? -1 : turn > 0.067 ? 1 : 0,
     digital: true,
-    brake,
-    tuck: !brake,
+    brake: brake && grounded,
+    tuck: !brake && grounded,
     jump: s.d > jumpAt && s.d < jumpAt + 10,
   };
 }
@@ -392,12 +394,13 @@ assert.ok(tearLoad(2, 15, 0.5, 20 * DEG) >= 70 && tearLoad(2, 15, 0.5, 60 * DEG)
 // hombros o el tronco entran fuerte en ella mientras sigue de pie. Un roce, la
 // mano, el brazo o un golpe contra el palo no la sueltan. A más de medio
 // metro, nunca. pruebas/golpes.mjs --frecuencia lo cuenta en cien bajadas.
+// Las semillas son bajadas en las que ocurre: si cambia la física, buscar otra.
 const turns = [];
 {
   const c = course('tempestades');
   for (const [mode, seed] of [
-    ['guia', 1],
-    ['libre', 5],
+    ['guia', 52],
+    ['libre', 36],
   ]) {
     const run = racer(c, mode, clearances(c, 'agresivo', seed));
     assert.ok(run.good, 'bajada buena ' + mode);
