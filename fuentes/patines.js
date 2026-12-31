@@ -17,8 +17,8 @@ function geometry(id) {
   return {length: (rows.at(-1)[0]-rows[0][0])/10, waist, tail, tip, radius};
 }
 
-// Ajustes de juego, no ensayos de laboratorio. Mu y agarre por nieve en
-// orden pisada, dura y suelta. El patín ancho reparte la carga en nieve
+// Ajustes de juego, no ensayos de laboratorio. Mu y agarre por nieve en el
+// orden de SNOWS: pista (polvo dura), dura y suelta (polvo). El patín ancho reparte la carga en nieve
 // blanda. La preparación de la suela favorece a la tabla de competición
 // en nieve compacta. El aire y el peso del esquiador no cambian.
 function pair(id, title, advice, mu, grip, flex, roll, pivot, impact) {
@@ -26,11 +26,11 @@ function pair(id, title, advice, mu, grip, flex, roll, pivot, impact) {
 }
 const original=pair('', 'Equilibrado', 'Respuesta clásica de Cerler.', [0.041,0.027,0.078],[1,1,1],1,1,1,1);
 export const pares=[
-  pair('arista','Nieve suelta','Flota mejor en nieve suelta. Necesita más tiempo para cambiar de canto.',
+  pair('arista','Polvo','Flota mejor en polvo. Necesita más tiempo para cambiar de canto.',
     [.044,.033,.052],[.96,.89,1.14],1.03,.86,.95,.93),
   pair('bruma','Giro corto','Entra fácil en curva. Cede velocidad en rectas de nieve compacta.',
     [.047,.032,.072],[1.055,1.05,1.025],1.34,1.14,1.27,1),
-  pair('umbra','Velocidad','Desliza más en pista pisada y dura. Anticipa las curvas cerradas.',
+  pair('umbra','Velocidad','Desliza más en nieve dura y en polvo dura. Anticipa las curvas cerradas.',
     [.025,.018,.093],[1.08,1.14,.91],.89,.94,.82,1.09),
   pair('ritmo','Cambios de canto','Pasa rápido de un canto al otro. Exige pivotar en los giros cerrados.',
     [.036,.025,.104],[1.035,1.09,.93],1.51,1.37,1.17,1.02),

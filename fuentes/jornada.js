@@ -151,9 +151,12 @@ export class DayMode {
         put(info, name + ' · ' + length(last.meters) + ' · ' + detail);
       }
     }
+    // Como en la portada, la nieve solo se nombra si no es la de siempre.
     put(
       $('#daySettings span'),
-      (a.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[a.surface].name
+      [a.mode === 'guia' ? 'Con guía' : 'Sin ayudas', a.surface !== 'pista' && SNOWS[a.surface].name]
+        .filter(Boolean)
+        .join(' · ')
     );
   }
   option(r) {

@@ -287,8 +287,8 @@ export class Flight {
     if (!this.air || a.view !== 'home') return;
     this.stop();
     this.mapped = show;
+    // «Trazados» no cambia: el botón pulsado ya se ve encendido.
     this.toggle.setAttribute('aria-pressed', String(show));
-    this.toggle.querySelector('span').textContent = show ? 'Ocultar trazados' : 'Ver trazados';
     this.air.id = (show ? 1 : -1) * a.course.def.id;
     this.air.tracks = show
       ? a.data.paths.filter(

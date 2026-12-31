@@ -122,7 +122,7 @@ export function carving(course, space) {
     const phase = d * 0.074 + shift + 0.78 * Math.sin(d * 0.018);
     turns[i] = roomAhead * (6.74 + 0.66 * Math.cos(0.047 * d)) * Math.sin(phase);
     // El eje de Perdiz pasa a 40 cm de la baliza de la bifurcación.
-    // Conservar un esquí de margen incluso al salir del giro con nieve suelta.
+    // Conservar un esquí de margen incluso al salir del giro en polvo.
     if (course.route.key === 'perdiz') turns[i] -= 2.27 * smooth(1 - Math.abs(d - 1139) / 43);
   }
   const path = Object.create(course);

@@ -29,8 +29,7 @@ function goals(a) {
         t.sector,'Ver en el mapa',i)).join('')+'</div>'+
     '<div class="sHead"><h3>Con tus esquís</h3><span>'+mastered+' / '+retos.length+'</span></div>'+
     '<div class="sCards sSkills">'+retos.map(t=>card(t,s.skills[t.id],'data-skill="'+t.id+'"',
-        modelo(t.id).name+(a.kit.skis===t.id?' · En uso':''),'Ver en el vestuario',i)).join('')+'</div>'+
-    '<div class="sHelp">Elige un sector para ver una salida o un par para probarlo. Cada reto de esquís se completa en una sola bajada.</div>';
+        modelo(t.id).name+(a.kit.skis===t.id?' · En uso':''),'Ver en el vestuario',i)).join('')+'</div>';
 }
 
 function mapPage(s,i){
@@ -42,8 +41,7 @@ function mapPage(s,i){
     '<div id="seasonPick" aria-live="polite"></div></section>'+
     '<section class="sInventory"><div class="sHead"><h3>Remontes usados</h3><span>'+count(s.lifts,s.done)+' / '+s.lifts.length+'</span></div>'+
     '<label class="sFind">'+i.Search+'<input type="search" id="seasonFind" autocomplete="off" placeholder="Buscar pista o remonte" aria-label="Buscar pista o remonte"></label>'+
-    '<div id="seasonList" role="group" aria-label="Pistas y remontes"></div></section></div>'+
-    '<div class="sHelp">Sigue la pista de arriba abajo para marcarla. En Jornada, algunas variantes comparten solo parte de la pista. Los trazados estimados son orientativos para el juego.</div>';
+    '<div id="seasonList" role="group" aria-label="Pistas y remontes"></div></section></div>';
 }
 
 export function enlacesTemporada(a) {
@@ -52,11 +50,13 @@ export function enlacesTemporada(a) {
     'Temporada</button><button data-action="personalMap">'+a.data.icons.Map+'Mi mapa</button></div>';
 }
 
+// En la meta solo se habla de la temporada si la bajada la ha movido. El
+// acceso de siempre está en la pausa.
 export function noticia(a) {
-  if(!a.season)return '';
-  const change=a.run?.season?.changes??[];
-  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>'+
-    (change.length?'Temporada · '+change.join(' · '):'Mi temporada')+'</span>'+a.data.icons.ChevronRight+'</button>';
+  const change=a.season?a.run?.season?.changes??[]:[];
+  if(!change.length)return '';
+  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>Temporada · '+
+    change.join(' · ')+'</span>'+a.data.icons.ChevronRight+'</button>';
 }
 
 export class MiTemporada {
@@ -122,7 +122,6 @@ export class MiTemporada {
     for (const b of this.tabs.children)b.setAttribute('aria-pressed',String(b.dataset.sview===mode));
     this.dialog.panel.scrollTop=0;
     root.innerHTML=mode==='map'?mapPage(s,i):goals(a);
-    if(!s.durable)root.insertAdjacentHTML('beforeend','<div class="sHelp">Esta vez, el progreso solo se conserva en esta ventana.</div>');
     if(mode!=='map')return;
     const canvas=this.canvas=root.querySelector('#seasonMap');
     this.list=root.querySelector('#seasonList');

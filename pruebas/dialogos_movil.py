@@ -39,17 +39,21 @@ MEASURE = """([view,top,side,bottom])=>{
     if(!safe(inner))issues.push('área segura');
     for(const target of [modal,...modal.querySelectorAll('.quickOptions,.rideOptions')])
       if(target.scrollWidth>target.clientWidth+1) issues.push('ancho '+target.className);
+    // El botón de la tarjeta de consejo cambia con la bajada: practicar la
+    // puerta, repetir el tramo o probar el paso siguiente.
+    const card=view==='libre'?[]:[...modal.querySelectorAll('#splitGoal button')].map(b=>b.dataset.action);
     const actions=modal.querySelectorAll('button:not(.close),select,.close,label:has([type=checkbox])');
     for(const item of actions){
       const r=box(item);
-      if(!r.width) continue;
+      // Lo que guarda un desplegable cerrado conserva su caja, pero no se ve.
+      if(!r.width||item.closest('details:not([open])')) continue;
       const name=item.classList.contains('close')?'cerrar':item.dataset.action||item.dataset.camera||
         item.querySelector('input')?.dataset.toggle||item.nodeName;
       const visible=safe(r)&&r.top>=rect.top-.5&&r.bottom<=rect.bottom+.5 &&
         [r.top+1,r.bottom-1].every(y=>item.contains(document.elementFromPoint(r.left+r.width/2,y)));
       if(name!=='SELECT')sizes[name]=[Math.round(r.width),Math.round(r.height),visible];
       const main=view==='pausa'?['cerrar','resume','restart','photo','recover','chase','pov']:
-        view==='libre'?['cerrar','restart','review']:['cerrar','restart','review','reviewGate'];
+        view==='libre'?['cerrar','restart','review']:['cerrar','restart','review',...card];
       if(main.includes(name)){
         if(!visible) issues.push(name+' oculto');
         if(r.width<43.95||r.height<43.95) issues.push(name+' pequeño');
@@ -58,7 +62,7 @@ MEASURE = """([view,top,side,bottom])=>{
       }
     }
     for(const key of (view==='pausa'?['resume','restart','photo','recover','chase','pov']:
-      view==='libre'?['review','restart']:['review','reviewGate','restart']))
+      view==='libre'?['review','restart']:['review','restart',...card]))
       if(!sizes[key])issues.push(key+' ausente');
     return {issues,sizes};
 }"""

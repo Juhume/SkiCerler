@@ -53,24 +53,30 @@ export class Replay {
     if (this.enabled && !this.app.day.active && !this.app.mountain.active)
       run.take = new Take(run, party, this.app.company);
   }
-  start(index) {
+  start() {
     const a = this.app;
     const take = a.run?.take;
     if (!take || a.dialog.opened !== 'finish' || !(take.end > take.start)) return;
-    this.gate = index === undefined ? null : take.gate(index, a.run);
-    if (index !== undefined && !this.gate) return;
-    this.index = index;
+    this.gate = null;
     this.take = take;
     this.active = true;
     this.rate = 1;
-    this.time = this.gate?.from ?? take.start;
+    this.time = take.start;
     this.moments = take.moments();
+    // La puerta de la meta, la del consejo o la elegida en «Parciales», es un
+    // momento más: primero si se falló y al final si se pasó.
+    const pick = Number($('practiceGate')?.value ?? NaN);
+    const studied = Number.isInteger(pick) && take.gate(pick, a.run);
+    if (studied) {
+      const moment = { kind: 'Puerta ' + (pick + 1), gate: pick, time: studied.time };
+      if (studied.ok) this.moments.push(moment);
+      else this.moments.unshift(moment);
+    }
     this.moment = this.moments[0];
     this.nextMoment = 0;
     this.highlight = false;
-    const button = $('replayMoment');
-    button.hidden = !!this.gate || !this.moment;
-    $('replayTrain').hidden = !this.gate;
+    $('replayMoment').hidden = !this.moment;
+    $('replayTrain').hidden = true;
     $('replayMeasure').setAttribute('hidden', '');
     if (this.moment) this.labelMoment();
     this.state = { ...a.state, guide: 0, company: null, seconds: 0 };
@@ -80,15 +86,11 @@ export class Replay {
     this.level = 0.12;
     this.scrub.min = take.start;
     this.scrub.max = take.end;
-    $('replayName').textContent = this.gate?.cue ?? a.course.def.name;
-    $('replayLabel').textContent = this.gate
-      ? 'Puerta ' + (index + 1) + (this.gate.ok ? ' · Paso' : ' · Fallo')
-      : take.first
-        ? 'Últimos minutos'
-        : 'Repetición';
+    $('replayName').textContent = a.course.def.name;
+    $('replayLabel').textContent = take.first ? 'Últimos minutos' : 'Repetición';
     $('replaySave').hidden = !!a.data.frame;
-    $('replayRate').textContent = this.gate ? 'Auto' : '1×';
-    this.camera(this.gate ? 3 : a.stable ? 1 : 0);
+    $('replayRate').textContent = '1×';
+    this.camera(a.stable ? 1 : 0);
     this.pause(false);
     this.scroll = a.dialog.panel.scrollTop;
     a.dialog.hide();
@@ -99,6 +101,23 @@ export class Replay {
     this.panel.hidden = false;
     $('replayPlay').focus({ preventScroll: true });
     a.lastFrame = performance.now();
+  }
+  // La vista aérea de una puerta, a cámara lenta y con su «Practicar». El
+  // botón de momentos sigue a la vista y lleva al siguiente.
+  study(index) {
+    const gate = this.take.gate(index, this.app.run);
+    if (!gate) return;
+    this.endHighlight();
+    this.duo = false;
+    this.gate = gate;
+    this.time = gate.from;
+    this.cut = true;
+    $('replayMoment').hidden = this.moments.length < 2;
+    $('replayTrain').hidden = false;
+    $('replayName').textContent = gate.cue;
+    $('replayLabel').textContent = 'Puerta ' + (index + 1) + (gate.ok ? ' · Paso' : ' · Fallo');
+    $('replayRate').textContent = 'Auto';
+    this.camera(3);
   }
   leave() {
     if (!this.active) return;
@@ -113,13 +132,8 @@ export class Replay {
     a.resort.skiers.arrivals.follow(a.run);
     a.resetCamera = true;
     a.dialog.show('finish');
-    if (this.index !== undefined && $('practiceGate')) {
-      $('practiceGate').value = String(this.index);
-      $('practiceGate').onchange?.();
-    }
     a.dialog.panel.scrollTop = this.scroll;
-    const button = this.index === undefined ? 'review' : 'reviewGate';
-    a.dialog.panel.querySelector('[data-action="' + button + '"]')?.focus({ preventScroll: true });
+    a.dialog.panel.querySelector('[data-action="review"]')?.focus({ preventScroll: true });
     a.lastFrame = performance.now();
     a.dirty = true;
   }
@@ -201,13 +215,19 @@ export class Replay {
     if (name === 'replayView') return this.camera((this.view + 1) % titles.length);
     if (name === 'replayPlay') return this.pause(!this.paused);
     if (name === 'replayTrain' && this.gate) {
+      const gate = String(this.gate.index);
       this.leave();
-      return this.app.action('practice');
+      return this.app.action('practice', { dataset: { gate } });
     }
     if (name === 'replayMoment' && this.moment) {
       this.moment = this.moments[this.nextMoment];
       this.nextMoment = (this.nextMoment + 1) % this.moments.length;
       this.labelMoment();
+      if (this.moment.gate !== undefined) {
+        this.study(this.moment.gate);
+        return this.pause(false);
+      }
+      this.endGate();
       this.time = this.moment.from;
       this.highlight = true;
       this.camera(this.app.stable ? 1 : 0);

@@ -274,21 +274,18 @@ class App {
     const start = prof.points[0] / 10,
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
-    $('#courseIndex').textContent = String(CIRCUITS.indexOf(def) + 1).padStart(2, '0');
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
     this.homeProfile.select(this.course, prof);
-    $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
+    $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;
     $('#courseDistance').innerHTML =
       prof.distance < 1000
         ? Math.round(prof.distance) + ' <small>m</small>'
         : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
-    $('#courseDrop').innerHTML = Math.round(start - end) + ' <small>m</small>';
-    $('#gateCount').textContent = gates.length;
+    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + Math.round(start - end) + ' <small>m</small>';
+    $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
     $('#gateScore small').textContent = '/ ' + gates.length;
-    $('#topPin b').textContent = Math.round(start) + ' m';
-    $('#endPin b').textContent = Math.round(end) + ' m';
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
     $('#trackSelect').value = def.id;
     $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
@@ -345,25 +342,27 @@ class App {
       this.day.settings();
       return;
     }
-    const badge = $('#gateCount');
-    const prof = this.data.profiles[this.course.def.id];
-    badge.textContent = this.freeSki
-      ? Math.round(prof.points[0] / 10) + ' m'
-      : String(this.course.gates.length);
-    badge.nextElementSibling.textContent = this.freeSki ? 'Salida' : 'Puertas';
+    // Sin reloj no hay puertas. Las cotas de salida y meta están en el perfil.
+    $('#gateFact').hidden = this.freeSki;
     $('#modeName').textContent = this.freeSki
       ? 'Esquí libre'
       : this.mode === 'guia'
         ? 'Con guía'
         : 'Sin ayudas';
-    $('#snowName').textContent = this.freeSki
-      ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
-      : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
-    // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
-    $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    // La nieve solo se nombra si no es la de siempre, como en la meta.
+    const snow = this.surface === 'pista' ? '' : SNOWS[this.surface].name;
+    const snowName = $('#snowName');
+    snowName.textContent = this.freeSki
+      ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
+      : snow && 'Nieve ' + snow.toLowerCase();
+    snowName.hidden = !snowName.textContent;
+    // Quien aún no ha bajado ninguna pista tiene la verde a un clic. Mi
+    // temporada espera a la primera llegada: antes estaría a cero.
+    const arrived = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    $('#firstRun').hidden = arrived;
     const b = $('#homeBest');
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
-    b.hidden=false;
+    b.hidden = !arrived && !showRecord;
     b.dataset.action=showRecord?'records':'season';
     b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
         ? 'Mejor serie · ' + this.bestSeries + ' virajes'
@@ -1130,7 +1129,7 @@ class App {
       b.setAttribute('aria-label', b.title);
     }
   }
-  async action(name) {
+  async action(name, source = null) {
     if (this.selection) {
       if (name === 'play') {
         this.selection.play = true;
@@ -1151,7 +1150,6 @@ class App {
     if (this.watch.active) return this.watch.action(name);
     if (this.replay.active) return this.replay.action(name);
     if (name === 'review') return this.replay.start();
-    if (name === 'reviewGate') return this.replay.start(Number($('#practiceGate').value));
     if (name === 'photo') return this.photo.enter();
     if (this.photo.active) {
       if (name === 'closePhoto' || name === 'dismiss') return this.photo.leave();
@@ -1194,7 +1192,7 @@ class App {
       d.seasonTab=name==='personalMap'?'map':'goals';
       return d.showChild('season');
     }
-    if (name === 'modes' && ['pause', 'finish', 'practiceEnd'].includes(d.opened))
+    if (name === 'modes' && ['pause', 'practiceEnd'].includes(d.opened))
       return d.showChild('modes');
     if (name === 'switchMode' && d.opened === 'modes') {
       const destination = d.panel.querySelector('#modeChoices [aria-pressed="true"]')?.dataset.destination;
@@ -1264,12 +1262,20 @@ class App {
       return;
     }
     if (name === 'practice') {
-      const index = Number($('#practiceGate').value);
+      const index = Number(source?.dataset.gate ?? $('#practiceGate').value);
       this.play(true, this.finishedRun.entries[index]);
     }
     if(name==='repeatSection' && d.opened==='finish') {
-      const entry=this.finishedRun?.sectors?.[this.splitReport?.goal.index];
+      const entry=this.finishedRun?.sectors?.[source?.dataset.section ?? this.splitReport?.goal.index];
       if(entry)return this.play(true,entry);
+    }
+    // El escalón que propone la meta: sin la guía o en otra pista.
+    if (name === 'nextStep' && d.opened === 'finish' && d.step) {
+      const { mode, course } = d.step;
+      if (course) return this.selectCourse(course.id, true);
+      this.mode = mode;
+      this.saveOptions();
+      return this.play(false);
     }
     if (d.opened === 'records' && (name === 'compete' || name === 'play')) {
       this.mode = d.category.mode;
@@ -1570,11 +1576,8 @@ class App {
       this.passGate(info.g.i, info.ok);
       this.input.pulse(info.ok ? 10 : 24);
       if (s.drill) return;
-      this.feedback(
-        info.ok ? 'Puerta ' + (info.g.i + 1) + ' ¡Bien!' : 'Puerta perdida +2 s',
-        info.ok ? 'good' : 'bad',
-        0.77
-      );
+      // El marcador ya cuenta las puertas: el aviso solo dice cómo ha ido.
+      this.feedback(info.ok ? '¡Bien!' : 'Puerta perdida +2 s', info.ok ? 'good' : 'bad', 0.77);
     }
     if (type === 'recover') {
       this.resetCamera = true;
@@ -1620,13 +1623,10 @@ class App {
         sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
-    if (type === 'split' && info.n < 2) {
-      const diff = this.prior ? timeGap(info.time, this.prior.splits[info.n]) : 0;
-      this.feedback(
-        'Parcial ' + (info.n + 1) + '  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
-        diff > 0 ? 'bad' : 'good',
-        2.2
-      );
+    // Un parcial solo dice algo frente a una bajada anterior.
+    if (type === 'split' && info.n < 2 && this.prior) {
+      const diff = timeGap(info.time, this.prior.splits[info.n]);
+      this.feedback('Parcial ' + (info.n + 1) + '  ' + deltaTime(diff), diff > 0 ? 'bad' : 'good', 2.2);
     }
     if (type === 'practiceEnd') {
       this.audio.update(null);
@@ -1675,6 +1675,9 @@ class App {
   }
   updateRide(dt) {
     const s = this.run;
+    // Terminada la bajada no queda nada que mandar. Al cerrar la meta, los
+    // mandos táctiles no se quedan sobre la imagen quieta.
+    (this.rideKeys ??= $('#rideKeys')).classList.toggle('retired', !!s.completed);
     // Jornada y Montaña libre no tienen la cuenta atrás de una carrera.
     // Con Auto, dejar al menos seis imágenes quietas para evaluar el coste de
     // la escena antes de soltar los esquís. En marcha se usa el dt completo.
@@ -1844,16 +1847,16 @@ class App {
         : this.touch
           ? 'Desliza sobre la nieve · Toca el mapa para elegir otra salida'
           : '← → Gira · ↓ Frena · B Mapa · E Subir al telesilla';
+    // Una sola indicación, la del gesto. Qué hace la guía se cuenta en Tu
+    // bajada, y el carril y el número de la puerta enseñan adónde ir.
     else if (s.freeSki && this.showTurns) text = this.challenge.hint();
-    else if (!s.freeSki && s.mode === 'guia' && s.clock < 1.6)
-      text = 'La guía sigue la pista · Tú buscas las puertas';
     else if (this.input.active)
       text = race
         ? 'Palanca para girar · LT Frena'
         : 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar';
     else
       text = this.touch
-        ? 'Desliza sobre la nieve o mantén una flecha'
+        ? 'Desliza el dedo para girar'
         : race
           ? '← → Gira · ↓ Frena'
           : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar';

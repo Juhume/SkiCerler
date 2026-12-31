@@ -105,8 +105,17 @@ def main(opts):
                 }""")
                 assert result[0] == i and all(x is not None for x in result[3]), result
                 print(result, flush=True)
+            # Una puerta fallada es el primer momento. Desde ella, el botón sigue
+            # a la vista y lleva al siguiente, que deja la vista de puerta.
+            if page.evaluate("cerler.replay.moments[0].gate !== undefined"):
+                tap("#replayMoment")
+                page.wait_for_function("cerler.replay.gate && cerler.replay.view===3")
+                assert page.locator("#replayTrain").is_visible()
+                assert page.locator("#replayMoment").is_visible()
             tap("#replayMoment")
             page.wait_for_function("cerler.replay.highlight && !cerler.replay.paused")
+            assert page.evaluate("!cerler.replay.gate")
+            assert not page.locator("#replayTrain").is_visible()
             page.wait_for_function(
                 "Math.abs(cerler.replay.time-cerler.replay.moment.time)<.18"
             )
@@ -139,10 +148,19 @@ def main(opts):
             if not opts.libre:
                 # La puerta usa el reloj de simulación, sin las penalizaciones.
                 idx = page.locator("#practiceGate").input_value()
-                tap('#dialog [data-action="reviewGate"]')
+                # La puerta elegida en «Parciales» es un momento más de la bajada.
+                tap('#dialog [data-action="review"]')
+                page.wait_for_function("cerler.replay.active")
+                for _ in range(8):
+                    if page.evaluate("!!cerler.replay.gate"):
+                        break
+                    tap("#replayMoment")
                 page.wait_for_function("cerler.replay.gate && cerler.replay.paused")
+                assert page.evaluate("cerler.replay.gate.index") == int(idx)
+                assert page.locator("#replayTrain").is_visible()
+                # Se para al pasar la puerta o, si se golpeó, cuando vuelve el palo.
                 assert page.evaluate(
-                    "cerler.replay.time===cerler.replay.gate.time && cerler.replay.view===3"
+                    "cerler.replay.time===cerler.replay.gate.end && cerler.replay.view===3"
                 )
                 verify_gate()
                 snap("puerta")

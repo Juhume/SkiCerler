@@ -11,11 +11,13 @@ const limit = (x, r) => clamp(x, -r, r);
 const sample = (s, x, z) => s.snow.contactHeight(x, z);
 
 // Presets de juego. El rozamiento de la suela y la resistencia transversal
-// del canto son propiedades diferentes. No representan un parte de nieve.
+// del canto son propiedades diferentes. Los nombres siguen el parte de nieve
+// de las estaciones; los coeficientes son de juego, no medidas. Los
+// identificadores (pista, dura, suelta) son los de las marcas guardadas.
 export const SNOWS = {
   pista: {
-    name: 'Pisada',
-    detail: 'Apoyo predecible y deslizamiento uniforme',
+    name: 'Polvo dura',
+    detail: 'La más fácil',
     mu: 0.041,
     grip: 1,
     bite: 1,
@@ -25,7 +27,7 @@ export const SNOWS = {
   },
   dura: {
     name: 'Dura',
-    detail: 'Más rápida, con menos margen de agarre',
+    detail: 'Rápida y con menos agarre',
     mu: 0.027,
     grip: 0.75,
     bite: 0.79,
@@ -34,8 +36,8 @@ export const SNOWS = {
     tone: 1.32,
   },
   suelta: {
-    name: 'Suelta',
-    detail: 'Más resistencia y giros más progresivos',
+    name: 'Polvo',
+    detail: 'Lenta y con giros suaves',
     mu: 0.078,
     grip: 0.91,
     bite: 0.8,
