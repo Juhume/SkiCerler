@@ -331,7 +331,11 @@ function palm(a,p) {
   }
 }
 function patch(a,p,at,color){
-  for(const polygon of emblema(p.design)){
+  a.imprint(flip=>sew(a,p,(u,w)=>at(flip*u,w),color,flip));
+}
+function sew(a,p,at,color,flip){
+  for(const shape of emblema(p.design)){
+    const polygon=flip<0?[...shape].reverse():shape;
     if(polygon.length===3){
       const [x,y,z]=polygon.map(([u,w])=>xyz(at(u,w)));
       a.face(x,y,z,null,color,1.04,.07);

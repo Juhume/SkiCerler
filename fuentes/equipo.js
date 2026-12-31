@@ -12,11 +12,17 @@ import { montarGafas, tinteGafas } from './gafas.js';
 import { restingHead } from './semblantes.js';
 import { clamp, mix, smooth } from './dem.js';
 
-function insignia(a, style, point, color) {
+// Con flip a -1 el dibujo sale del revés y sus caras siguen mirando hacia fuera.
+function stamp(a, style, point, color, flip) {
   for (const polygon of emblema(style.design)) {
-    const [p, q, r, s] = polygon.map(([u, v]) => point(u, v));
+    const corners = polygon.map(([u, v]) => point(flip * u, v));
+    if (flip < 0) corners.reverse();
+    const [p, q, r, s] = corners;
     a.face(p, q, r, s, color, 1.04, 0.07);
   }
+}
+function insignia(a, style, point, color) {
+  a.imprint((flip) => stamp(a, style, point, color, flip));
 }
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
@@ -203,11 +209,31 @@ class Garment {
     this.face(p(-0.51, -0.244), p(-0.071, 0.014), p(-0.279, -0.244), null, color, 1.08);
     this.face(p(-0.17, -0.244), p(0.23, 0.243), p(0.48, -0.244), p(0.26, -0.244), color, 1.08);
   }
+  // La pieza izquierda es la derecha reflejada, y con ella se reflejarían los
+  // nombres y los emblemas. Lo impreso se guarda también del revés, en los
+  // mismos vértices, para que se lea en las dos.
+  imprint(draw) {
+    const first = this.count;
+    draw(1);
+    const { count } = this,
+      faces = this.index.length;
+    draw(-1);
+    (this.prints ??= []).push([first, this.vertices.splice(10 * count)]);
+    this.count = count;
+    this.index.length = faces;
+  }
+  // Qué vértices escribir, y desde cuál: la pieza entera y, en la izquierda,
+  // sus rótulos encima.
+  layers(sign) {
+    const whole = [0, this.vertices];
+    return sign < 0 && this.prints ? [whole, ...this.prints] : [whole];
+  }
   lod() {
     this.coarse = [this.count, this.index.length];
   }
   done() {
     this.vertices = new Float32Array(this.vertices);
+    for (const print of this.prints ?? []) print[1] = new Float32Array(print[1]);
     this.index = new Uint16Array(this.index);
     this.coarse ??= [this.count, this.index.length];
     return this;
@@ -225,7 +251,6 @@ class Garment {
     const lx = b.light.dot(right) * sign,
       ly = b.light.dot(up),
       lz = b.light.dot(back);
-    const a = this.vertices;
     const compact = b.ghost || b.compact;
     const n = compact ? this.coarse[0] : this.count;
     const j = compact ? this.coarse[1] : this.index.length;
@@ -240,7 +265,7 @@ class Garment {
     const vx = v.dot(right) * sign,
       vy = v.dot(up),
       vz = v.dot(back);
-    for (let k = 0; k < n; k++) {
+    for (const [from, a] of this.layers(sign)) for (let k = 0, end = Math.min(n - from, a.length / 10); k < end; k++) {
       const i = k * 10,
         y = a[i + 1],
         bend = flex && y > flex.pivot ? y - flex.pivot : 0,
@@ -249,7 +274,7 @@ class Garment {
       const u = p.x + ax * x + ux * y + back.x * z,
         h = p.y + ay * x + uy * y + back.y * z,
         t = p.z + az * x + uz * y + back.z * z;
-      const o = (first + k) * 7;
+      const o = (first + from + k) * 7;
       out[o] = mat[0] * u + mat[4] * h + mat[8] * t + mat[12];
       out[o + 1] = mat[1] * u + mat[5] * h + mat[9] * t + mat[13];
       out[o + 2] = mat[2] * u + mat[6] * h + mat[10] * t + mat[14];
@@ -711,12 +736,13 @@ function label(a, style, at, deg, y, span, size, c, lift = 5) {
       previous = row;
     }
   }
-  insignia({
+  const press = {
     face(p, q, r, s, color, ao, gloss) {
       print(p, q, r, color, ao, gloss);
       if (s) print(p, r, s, color, ao, gloss);
     },
-  }, style, (u, v) => [u, v], c);
+  };
+  a.imprint((flip) => stamp(press, style, (u, v) => [u, v], c, flip));
 }
 
 function snap(a, at, deg, y, c, lift = 7) {
@@ -2944,6 +2970,9 @@ function gearBolt(a, p, normal, radius, color = steel, n = 10) {
 // Los nombres usan los mismos trazos que en las tablas. La función point
 // pliega la serigrafía sobre las superficies curvas de la bota y del tubo.
 function gearName(a, style, point, color, curve = false) {
+  a.imprint((flip) => brandName(a, style, (u, v) => point(flip * u, v), color, curve, flip));
+}
+function brandName(a, style, point, color, curve, flip) {
   const name = style.brand.toUpperCase();
   let pen = 1 - 5 * name.length;
   for (const glyph of name) {
@@ -2953,8 +2982,11 @@ function gearName(a, style, point, color, curve = false) {
       // Se subdividen sólo los palos largos de la tipografía.
       const count = curve ? Math.max(1, Math.ceil(Math.abs(y - v) / 4)) : 1;
       const edge = (s, i) => p(s + lean * i / count, mix(y, v, i / count));
-      for (let i = 0; i < count; i++)
-        a.face(edge(x, i), edge(x, i + 1), edge(u, i + 1), edge(u, i), color, 1.02, 0.15);
+      for (let i = 0; i < count; i++) {
+        const corners = [edge(x, i), edge(x, i + 1), edge(u, i + 1), edge(u, i)];
+        if (flip < 0) corners.reverse();
+        a.face(...corners, color, 1.02, 0.15);
+      }
     }
     pen += 10;
   }

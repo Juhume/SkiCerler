@@ -1,0 +1,9 @@
+
+> cerler-terreno@1.8.3 build:web
+> node herramientas/compilar.mjs --web --rapido
+
+index.html 19.79 MiB
+Cerler-ligero.html 30.77 MiB
+Travesia-Cerler.html 45.54 MiB
+datos/Vista.html 27.87 MiB
+Web en dist/. El detalle del terreno se descarga al entrar en la estación.

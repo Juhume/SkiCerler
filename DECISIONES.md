@@ -95,6 +95,7 @@ Registro de las elecciones que quedaron abiertas en el encargo de hacer Cerler m
 | --- | --- | --- |
 | Silueta de los acompañantes | Dos cortes de chaqueta, con paneles o acolchada, y ocho combinaciones de casco, pantalón, vivos y esquís. En el acolchado los canales de costura modifican la forma, así que las luces rasantes dibujan las cámaras de relleno. El protagonista conserva su chaqueta naranja. | Teñir la misma chaqueta al terminar de iluminarla, variar solo el casco o usar un uniforme de club para todo el grupo. |
 | Equipaje | Dejar la espalda libre en la cola y en el telesilla para que el abrigo descanse sobre el respaldo. En pista, dos de las ocho variantes de visitante llevan mochila. Las versiones lejanas conservan esa elección. | Una mochila idéntica en cada espalda, equipaje sobre las rodillas en la silla o retirar todas las mochilas. |
+| Rótulos en las piezas pares | Guantes, mangas, perneras, botas y bastones se modelan una vez, y la pieza izquierda es la derecha reflejada: los nombres y los emblemas de medio equipo se leían en un espejo. Cada rótulo se guarda también del revés sobre los mismos vértices (`Garment.imprint`) y se escribe encima al colocar la pieza izquierda. No añade vértices, memoria ni coste por imagen. En los bastones se lee derecho por fuera en los dos. | Modelar aparte la pieza izquierda, que duplica memoria y tiempo de confección. Guardar una copia entera girada: en el probador desalojaba prendas del límite de memoria. Quitar los rótulos del lado izquierdo. |
 
 ## Detalle durante el movimiento
 

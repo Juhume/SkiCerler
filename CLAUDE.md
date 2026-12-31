@@ -15,6 +15,7 @@
 - `servir.mjs` sirve `dist/`, que solo rehace `npm run build:web` (admite `--rapido`). `npm run build` no la toca.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
+- Un nombre o un emblema en una pieza par del equipo se dibuja con `insignia`, `gearName` o `Garment.imprint`: si no, en la izquierda sale en espejo. Lo vigila `pruebas/pares.mjs`.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
 - En recogido, manos y bastones se colocan en el marco del tronco. `pruebas/gesto.mjs` comprueba que el bastón no corta los triángulos del cuerpo: aplicar `transform` antes de medir.
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
