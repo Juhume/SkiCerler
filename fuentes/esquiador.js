@@ -1181,10 +1181,24 @@ export class Athlete extends Batch {
     const grounded = 1 - smooth(spread / 0.4);
     const crossed = smooth((Math.abs(angle) - 0.4) / 0.75) * grounded,
       across = angle * crossed;
-    const ahead = hip.x * Math.sin(angle) - hip.z * Math.cos(angle);
-    const excess = beyond(ahead, mix(-0.1, -0.17, crossed), 0.12) * smooth(Math.abs(angle) / 0.45) * grounded;
+    const toTips = hip.x * Math.sin(angle) - hip.z * Math.cos(angle);
+    const excess = beyond(toTips, mix(-0.1, -0.17, crossed), 0.12) * smooth(Math.abs(angle) / 0.45) * grounded;
     hip.x += 0.034 * sink * Math.sign(angle) - excess * Math.sin(angle);
     hip.z += excess * Math.cos(angle);
+    // Un giro largo no se aguanta quieto. La cadera baja hasta que las tablas
+    // miran al valle, donde más cargan, y sube al volver a cruzar la ladera: la
+    // pierna interior se pliega y se abre. El pecho apenas lo acusa. Sale de la
+    // postura y de la ladera, así que el fantasma hace el mismo gesto.
+    const beside = Math.tan(sideways) / Math.cos(pitch),
+      ahead = Math.tan(pitch);
+    const apex = 1 - smooth(Math.abs(Math.atan2(-beside, -ahead)) / 0.9);
+    const working = glide * (1 - crossed) * grounded;
+    const carve = working * smooth((Math.abs(bank) - 0.25) / 0.45) * smooth(Math.hypot(beside, ahead) / 0.16);
+    const deep = carve * (apex - 0.4);
+    // Y las rodillas acusan la nieve que pisan: milímetros, según dónde está.
+    const rough = working * smooth((pace - 5) / 11) * (0.45 + 0.55 * smooth(Math.abs(bank) / 0.7));
+    const grain = (k) => 0.6 * Math.sin(2.3 * s.x + 1.7 * s.z + 2.1 * k) + 0.4 * Math.sin(3.1 * s.z - 1.9 * s.x + 4.7 * k);
+    hip.y -= 0.058 * deep + 0.004 * rough * grain(0);
     // El tronco conserva el sentido en el que se bajaba (facing) mientras las
     // vértebras y la cadera den de sí, cerca de un radián.
     const facing = s.facing == null ? null : clamp(wrap(s.facing - s.yaw), angle - 1.02, angle + 1.02);
@@ -1195,10 +1209,10 @@ export class Athlete extends Batch {
     const twist = counter + (gesture?.twist ?? 0);
     const pelvis = vec(
       Math.cos(lowerTwist),
-      -0.21 * bank - 0.07 * sink * Math.sign(angle),
+      -(0.21 + 0.25 * deep) * bank - 0.07 * sink * Math.sign(angle),
       Math.sin(lowerTwist)
     ).normalize();
-    const incline = Math.min(fold + ride * (0.17 - 0.12 * smooth(Math.abs(bank) / 0.7) + 0.02 * tucked), 1.3);
+    const incline = Math.min(fold + ride * (0.17 - 0.12 * smooth(Math.abs(bank) / 0.7) + 0.02 * tucked) - 0.11 * deep, 1.3);
     // El tronco acompaña un tercio de la inclinación de las piernas. El resto
     // se reparte en la cadera, que es lo que mantiene el canto cargado.
     const along = vec(
@@ -1268,7 +1282,7 @@ export class Athlete extends Batch {
       const ankle = key[k];
       const upper = thigh(side);
       const knee = joint(ankle, upper, bend(side), 0.447, 0.461);
-      swivelKnee(knee, ankle, upper, -0.55 * lag[side < 0 ? 0 : 1]);
+      swivelKnee(knee, ankle, upper, -0.55 * lag[side < 0 ? 0 : 1] + 0.028 * rough * grain(side));
       key[k + 1].copy(knee);
       if (fullBody) {
         const hem = this.outfit.boot(this, side, this.feet[side < 0 ? 0 : 1], ankle, knee);

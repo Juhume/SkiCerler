@@ -361,6 +361,47 @@ for (const [v, slope, steer] of [
     }
 }
 
+// Con la tecla mantenida la figura se quedaba clavada a media curva. La pierna
+// interior se pliega hasta que las tablas miran al valle y se vuelve a abrir;
+// las rodillas acusan la nieve y el pecho no se balancea con ellas.
+{
+  const s = plane(16, 16),
+    ticks = 300;
+  const inner = [],
+    chest = [];
+  let still = 0;
+  const flexed = (side) => {
+    const [ankle, knee] = (side > 0 ? [10, 11] : [3, 4]).map((k) => rider.joints[k]);
+    const thigh = rider.joints[0].clone().sub(knee);
+    return (thigh.angleTo(ankle.clone().sub(knee)) * 180) / Math.PI;
+  };
+  let last = null;
+  for (let i = 0; i < 4 * ticks; i++) {
+    const side = Math.floor(i / ticks) % 2 ? 1 : -1;
+    s.step({ steer: side, digital: true });
+    joints(s);
+    // Con el giro ya asentado, del principio al final de la misma curva.
+    if (i < 3 * ticks + 90) continue;
+    const knee = rider.joints[side > 0 ? 11 : 4].clone();
+    inner.push(flexed(side));
+    chest.push(rider.joints[1].y);
+    if (last) {
+      const pace = knee.distanceTo(last) / STEP;
+      assert.ok(pace < 0.6, `La rodilla tiembla a ${pace.toFixed(2)} m/s en el giro largo`);
+      still += pace < 0.02;
+    }
+    last = knee;
+  }
+  const deep = Math.min(...inner),
+    where = inner.indexOf(deep) / inner.length;
+  assert.ok(where > 0.2 && where < 0.8, 'La pierna interior no se pliega a media curva');
+  assert.ok(inner[0] - deep > 6 && inner.at(-1) - deep > 4, 'La pierna interior no se pliega y se abre en el giro largo');
+  assert.ok(Math.max(...chest) - Math.min(...chest) < 0.045, 'El pecho se balancea en el giro largo');
+  assert.ok(still < 0.2 * inner.length, 'La figura se queda quieta en el giro largo');
+  rider.pose(ghostAt(s.history, (3 * ticks + 90 + where * inner.length) * STEP), true);
+  assert.ok(Math.abs(flexed(1) - deep) < 1.5, 'El fantasma no hace el mismo gesto en el giro largo');
+}
+
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
 // no puede cortar la ropa, las botas ni el casco: ni en marcha, ni con la
 // pierna exterior estirada en el giro, ni al entrar y salir del recogido. Se
