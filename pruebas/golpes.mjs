@@ -215,6 +215,9 @@ let checks = 0;
 // contrario: una mano dibujada por fuera cruzaría una lona sin golpearla. Se
 // mira desde 8,5 m/s, por debajo de la velocidad con la que se llega a la
 // primera puerta. Al entrar en recogido la dibujada tarda unas centésimas más.
+// Al cambiar de canto la pierna dibujada entra antes en el giro nuevo, hacia el
+// lado contrario al que cae el cuerpo. Hacia el que cae, que es el que roza la
+// lona, no se aparta, y con el canto asentado vuelve a su sitio.
 {
   const c = course('cogulla');
   const rider = new Athlete();
@@ -223,6 +226,10 @@ let checks = 0;
   const run = new SkiRun(c, 'guia');
   let keys = {},
     worst = 0,
+    swung = 0,
+    leaning = 0,
+    apartLegs = 0,
+    legs = 0,
     apart = 0,
     outside = -1,
     passing = -1;
@@ -257,11 +264,20 @@ let checks = 0;
     for (const [p, i] of pairs) {
       const a = body.world({ ...p }, {});
       const drawn = rider.joints[i].clone().applyMatrix4(rider.transform);
-      worst = Math.max(worst, drawn.distanceTo(new Vector3(a.x, a.y, a.z)));
+      const gap = drawn.distanceTo(new Vector3(a.x, a.y, a.z));
+      if (i > 2) {
+        swung = Math.max(swung, gap);
+        leaning = Math.max(leaning, Math.sign(run.bank) * (rider.joints[i].x - p.x));
+        apartLegs += gap > 0.04;
+        legs++;
+      } else worst = Math.max(worst, gap);
       checks++;
     }
   }
   assert.ok(worst < 0.04, 'cuerpo de contacto a ' + worst.toFixed(3) + ' m del dibujo');
+  assert.ok(swung < 0.15, 'al cambiar de canto la pierna de contacto a ' + swung.toFixed(3) + ' m de la dibujada');
+  assert.ok(leaning < 0.05, 'la pierna dibujada asoma ' + leaning.toFixed(3) + ' m por el lado que roza la lona');
+  assert.ok(apartLegs < 0.25 * legs, 'la pierna dibujada pasa ' + Math.round((100 * apartLegs) / legs) + ' % del tiempo lejos de la de contacto');
   assert.ok(apart < 0.27, 'la mano de contacto a ' + apart.toFixed(3) + ' m de la dibujada');
   assert.ok(outside < 0.03, 'la mano dibujada asoma ' + outside.toFixed(3) + ' m por fuera de la de contacto');
   assert.ok(passing < 0.18, 'al recogerse la mano dibujada asoma ' + passing.toFixed(3) + ' m');

@@ -311,6 +311,56 @@ for (const [v, slope, steer] of [
   assert.ok(widest > 1.05, 'La frenada no llega a cruzar las tablas');
 }
 
+// Al cambiar de canto la tabla pasa por plana cuando el cuerpo aún cae al
+// giro anterior: la tibia quedaba a 35° de lado dentro de una bota que cede 7.
+// La rodilla entra antes y el canto dibujado espera un poco, sin que se note
+// al pulsar: se mueve desde el primer instante y nunca va lejos del simulado.
+{
+  const deg = 180 / Math.PI;
+  const roll = (i) => {
+    const up = rider.feet[i](0, 1, 0).sub(rider.feet[i](0, 0, 0));
+    return Math.atan2(up.x, up.y) * deg;
+  };
+  for (const [v, slope] of [
+    [6, 8],
+    [14, 16],
+    [27, 27],
+  ])
+    for (const ticks of [30, 72, 120]) {
+      const s = plane(v, slope),
+        label = `a ${v} m/s con giros de ${(ticks / 120).toFixed(2)} s`;
+      const tilted = (what) => {
+        const side = Math.max(...shins(rider).map((shin) => Math.abs(shin.side)));
+        assert.ok(side < 11, `${what}: la tibia se vence ${side.toFixed(0)}° de lado ${label}`);
+      };
+      for (let i = 0; i < 6 * ticks; i++) {
+        const before = [roll(0), roll(1)],
+          edge = s.edge;
+        s.step({ steer: Math.floor(i / ticks) % 2 ? 1 : -1, digital: true });
+        joints(s);
+        if (i < 2 * ticks) continue;
+        tilted('En marcha');
+        for (const [k, foot] of [
+          [0, s.left],
+          [1, s.right],
+        ]) {
+          const wait = Math.abs(roll(k) - foot.edge * deg);
+          assert.ok(wait < 15, `El canto dibujado va a ${wait.toFixed(0)}° del simulado ${label}`);
+          // En los primeros 50 ms ya se ha movido al menos la mitad.
+          if (ticks > 40 && i % ticks < 6) {
+            const asked = Math.abs(s.edge - edge) * deg,
+              seen = Math.abs(roll(k) - before[k]);
+            assert.ok(asked < 0.3 || seen > 0.4 * asked, `El canto dibujado no responde al pulsar ${label}`);
+          }
+        }
+      }
+      for (let i = 2 * ticks; i < 6 * ticks; i += 3) {
+        rider.pose(ghostAt(s.history, i * STEP), true);
+        tilted('Fantasma');
+      }
+    }
+}
+
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
 // no puede cortar la ropa, las botas ni el casco: ni en marcha, ni con la
 // pierna exterior estirada en el giro, ni al entrar y salir del recogido. Se

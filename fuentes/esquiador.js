@@ -501,6 +501,30 @@ export function joint(a, b, bend, l1, l2) {
     .addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - reach * reach)));
 }
 
+// Canto y apoyo de cada tabla en el marco de la trayectoria. En el aire las dos
+// comparten el del cuerpo.
+const skiEdge = (s, side) =>
+  (s.airborne ? null : side < 0 ? s.left : s.right)?.edge ?? s.edge - side * s.wedge * 1.65;
+const footing = (s, side, sin, cos) =>
+  vec(side * (s.lead * sin + s.stance * cos), 0, side * (s.stance * sin - s.lead * cos));
+
+// Girar la rodilla alrededor de la pierna, del tobillo a la cadera, hasta que
+// la tibia se incline `tilt` hacia +x. No cambia el largo de ningún hueso.
+function swivelKnee(knee, ankle, hip, tilt) {
+  const line = hip.clone().sub(ankle).normalize(),
+    out = knee.clone().sub(ankle);
+  const foot = out.dot(line);
+  out.addScaledVector(line, -foot);
+  const radius = out.length(),
+    turn = line.clone().cross(out),
+    sine = clamp((0.447 * Math.sin(tilt)) / Math.max(0.05, radius), -0.6, 0.6) * Math.sign(turn.x);
+  knee
+    .copy(ankle)
+    .addScaledVector(line, foot)
+    .addScaledVector(out, Math.sqrt(1 - sine * sine))
+    .addScaledVector(turn, sine);
+}
+
 // Lo que x pasa de un límite, sin esquina al llegar a él.
 const beyond = (x, limit, soft) => {
   const t = x - limit;
@@ -1002,7 +1026,7 @@ export class Athlete extends Batch {
     mask.project(this);
     return mask;
   }
-  boots(s, pitch, roll, fullBody, cam) {
+  boots(s, pitch, roll, fullBody, cam, lag = [0, 0]) {
     const a = s.skiAngle + (s.airTurn || 0),
       sin = Math.sin(a),
       cos = Math.cos(a);
@@ -1023,8 +1047,8 @@ export class Athlete extends Batch {
       const k = i === -1 ? 3 : 10;
       const contact = inFlight ? null : i === -1 ? s.left : s.right;
       const angle = a - i * s.wedge;
-      const edge = contact?.edge ?? s.edge - i * s.wedge * 1.65;
-      const foot = vec(i * (s.lead * sin + s.stance * cos), 0, i * (s.stance * sin - s.lead * cos));
+      const edge = skiEdge(s, i) + 0.45 * lag[i < 0 ? 0 : 1];
+      const foot = footing(s, i, sin, cos);
       let rise = 0,
         bow = 0;
       if (contact) {
@@ -1103,11 +1127,8 @@ export class Athlete extends Batch {
     const pitch = s.pitch ?? s.slope;
     const sideways = s.roll ?? Math.atan(s.cross * Math.cos(pitch));
     this.frame(s.x, s.y + 0.017 + bootLift(s), s.z, s.yaw, pitch, sideways);
-    this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam);
-    this.skiFaces = this.j;
-    const skiVertices = this.n;
-    // Las suelas se fijan antes de resolver la cadera. La pierna exterior
-    // se alarga, la interior se recoge, el tronco mira hacia la salida.
+    // La cadera se resuelve antes que las suelas. La pierna exterior se
+    // alarga, la interior se recoge, el tronco mira hacia la salida.
     const key = this.joints,
       angle = s.skiAngle + (s.airTurn || 0),
       turn = s.edge;
@@ -1187,6 +1208,34 @@ export class Athlete extends Batch {
     ).normalize();
     const cross = vec(Math.cos(twist), -0.17 * bank, Math.sin(twist));
     cross.addScaledVector(along, -cross.dot(along)).normalize();
+    // Rodillas sobre las puntas y separadas, cada una siguiendo su esquí.
+    // En cuña se cierran y en el giro van las dos hacia dentro de la curva.
+    const open = ride * (0.19 - 0.07 * smooth(Math.abs(bank) / 0.7)) * (1 - smooth(s.wedge / 0.12));
+    const inward = (0.2 + 0.18 * ride) * turn;
+    const thigh = (i) => hip.clone().addScaledVector(pelvis, i * 0.098);
+    const bend = (i) => {
+      const yaw = angle - i * s.wedge + 0.33 * turn,
+        inner = inward + i * open;
+      return vec(Math.sin(yaw) + inner * Math.cos(across), 0, -Math.cos(yaw) + inner * Math.sin(across));
+    };
+    // En el cambio de canto las tablas pasan por planas cuando el cuerpo aún cae
+    // al giro anterior, y una bota no cede de lado lo que eso pide. Se reparte:
+    // la rodilla entra hacia el giro nuevo y el canto dibujado espera unos
+    // grados. Al pulsar no hay diferencia, así que la respuesta no se retrasa.
+    const share = (1 - crossed) * grounded;
+    const lag = [-1, 1].map((i) => {
+      const yaw = angle - i * s.wedge,
+        edge = skiEdge(s, i),
+        beside = vec(Math.cos(yaw), 0, Math.sin(yaw));
+      const ankle = footing(s, i, Math.sin(angle), Math.cos(angle)).addScaledVector(beside, 0.161 * Math.sin(edge));
+      ankle.y = 0.161 * Math.cos(edge);
+      const shin = joint(ankle, thigh(i), bend(i), 0.447, 0.461).sub(ankle);
+      const gap = Math.atan2(shin.dot(beside), shin.y) - edge;
+      return share * Math.sign(gap) * beyond(Math.abs(gap), 0.12, 0.08);
+    });
+    this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam, lag);
+    this.skiFaces = this.j;
+    const skiVertices = this.n;
     for (const i of [-1, 1]) {
       const ankle = key[i === -1 ? 3 : 10];
       const dx = hip.x + i * 0.098 * pelvis.x - ankle.x;
@@ -1201,9 +1250,6 @@ export class Athlete extends Batch {
     const headTurn = mix(s.gaze ?? twist, twist, facing === null ? 0 : 0.7);
     const settle = 0.011 * glide * (1 - 0.7 * tucked);
     const neck = 0.112 + 0.045 * flex + 0.045 * tucked;
-    // Rodillas sobre las puntas y separadas, cada una siguiendo su esquí.
-    // En cuña se cierran y en el giro van las dos hacia dentro de la curva.
-    const open = ride * (0.19 - 0.07 * smooth(Math.abs(bank) / 0.7)) * (1 - smooth(s.wedge / 0.12));
     key[2]
       .copy(shoulder)
       .add(vec(0.014 * bank + neck * Math.sin(headTurn), 0.215 - 0.05 * tucked, -neck * Math.cos(headTurn)));
@@ -1220,15 +1266,9 @@ export class Athlete extends Batch {
       const k = side < 0 ? 3 : 10,
         inside = clamp(0.5 + 1.6 * side * pressure, 0, 1);
       const ankle = key[k];
-      const upper = hip.clone().addScaledVector(pelvis, side * 0.098);
-      const kneeYaw = angle - side * s.wedge + 0.33 * turn;
-      const inward = (0.2 + 0.18 * ride) * turn + side * open;
-      const bend = vec(
-        Math.sin(kneeYaw) + inward * Math.cos(across),
-        0,
-        -Math.cos(kneeYaw) + inward * Math.sin(across)
-      );
-      const knee = joint(ankle, upper, bend, 0.447, 0.461);
+      const upper = thigh(side);
+      const knee = joint(ankle, upper, bend(side), 0.447, 0.461);
+      swivelKnee(knee, ankle, upper, -0.55 * lag[side < 0 ? 0 : 1]);
       key[k + 1].copy(knee);
       if (fullBody) {
         const hem = this.outfit.boot(this, side, this.feet[side < 0 ? 0 : 1], ankle, knee);
