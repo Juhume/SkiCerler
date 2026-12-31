@@ -157,6 +157,7 @@ function describe(item, index, paths) {
   const def = {
     id: 4000000000 + index,
     slug: 'dia-' + item.key,
+    photo: t('foto.jornada', { pista: item.key }),
     name,
     title: name,
     level: LEVEL[level],

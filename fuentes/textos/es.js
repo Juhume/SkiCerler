@@ -1208,4 +1208,10 @@ export default {
   'salto.vuelo': '{cuanto} de vuelo',
   'salto.maxima': 'Suelta · Carga máxima',
   'salto.suelta': 'Suelta para saltar',
+
+  // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
+  'sitio.descripcion':
+    'Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en {pistas} contrarrelojes desde tu navegador.',
+  'foto.montana': 'montana',
+  'foto.jornada': 'dia-{pista}',
 };

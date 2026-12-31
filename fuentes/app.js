@@ -1,4 +1,4 @@
-import { CIRCUITS, DEFAULT, challengeFrom, circuitById } from './circuitos.js';
+import { CIRCUITS, DEFAULT, challengeFrom, circuitById, circuitCount } from './circuitos.js';
 import { Survey, clamp, DEG } from './dem.js';
 import { nombre } from './catalogo.js';
 import { Rig, SPOTS } from './camara.js';
@@ -2164,6 +2164,7 @@ function restoredContext(gl, wait = 5000) {
 async function start() {
   // La carga ya se tradujo al pintarla. Lo demás sigue oculto debajo.
   translate($('#stage'));
+  $('meta[name="description"]').content = t('sitio.descripcion', { pistas: circuitCount() });
   const script = $('#dataset');
   const boot = script.boot ?? {};
   const options = { ...readData('options', {}) };

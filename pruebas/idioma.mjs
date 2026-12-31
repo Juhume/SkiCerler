@@ -78,6 +78,7 @@ assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar
   'a · Volver',
   'a · Luz',
 ]);
+assert.deepEqual(unmarked('<p>Hola<b lang="en">Hello</b></p>'), [' · Hola']);
 for (const texts of [es, en]) assert.ok(texts['portada.juego'].startsWith(siteName() + '.'), 'el nombre del juego');
 
 // Elección: ?lang= en la visita, luego lo guardado y luego el dispositivo.

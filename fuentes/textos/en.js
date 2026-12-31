@@ -1188,4 +1188,10 @@ export default {
   'salto.vuelo': '{cuanto} of air',
   'salto.maxima': 'Let go · Full load',
   'salto.suelta': 'Let go to jump',
+
+  // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
+  'sitio.descripcion':
+    'Spend a day skiing in Cerler. Link nine chairlifts, choose from 76 routes and race {pistas} time trials, right in your browser.',
+  'foto.montana': 'free-roam',
+  'foto.jornada': 'day-{pista}',
 };

@@ -1,6 +1,7 @@
 import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
 import { siteName, titleTag } from './sitio.mjs';
+import { t } from '../fuentes/idioma.js';
 import { loadingScreen, writeSample } from './carga.mjs';
 import { checkMarkup, languageScript, sharedTexts, textsScript } from './textos.mjs';
 import fs from 'node:fs';
@@ -126,7 +127,7 @@ if (unsaid.length) throw Error('Textos del HTML distintos de es.js:\n' + unsaid.
 const chooser = await languageScript();
 const base = read('fuentes/index.html')
   .replace('<!--IDIOMA-->', () => chooser)
-  .replace('<!--PISTAS-->', () => circuitCount())
+  .replace('<!--DESCRIPCION-->', () => t('sitio.descripcion', { pistas: circuitCount() }))
   .replace('<!--SITIO-->', () => titleTag())
   .replaceAll('<!--NOMBRE-->', () => siteName())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))

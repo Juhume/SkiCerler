@@ -18,7 +18,13 @@ export const onMap = (x, z, pad = 1) => Math.abs(x) <= BOUNDS[0] - pad && Math.a
 // calcula un progreso unidimensional ni decide cuándo termina una bajada.
 export class MountainCourse {
   constructor(data, snow) {
-    this.def = { id: 4100000000, slug: 'montana', title: t('modo.montana'), name: t('modo.montana') };
+    this.def = {
+      id: 4100000000,
+      slug: 'montana',
+      title: t('modo.montana'),
+      name: t('modo.montana'),
+      photo: t('foto.montana'),
+    };
     this.open = true;
     this.route = true;
     this.snow = snow;
