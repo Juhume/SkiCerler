@@ -1,8 +1,12 @@
 // Hornear fuera del hilo de juego las tres posturas que comparte toda la
-// estación. La silla elegida en el paseo conserva su animación articulada.
+// estación y la ropa de quien se mueve de cerca. La silla elegida en el paseo conserva su animación articulada.
 import { guest, jackets } from './visitantes.js';
 import { staticAttributes } from './mallas.js';
 import { visitor } from './accesos.js';
+import { foldClothes, tailorCrowd } from './equipo.js';
+
+// Este hilo sólo se abre en ordenador, donde la gente viste la colección.
+tailorCrowd(true);
 
 function send(id, pose, v, i) {
   const { normals, extent } = staticAttributes(v, i);
@@ -18,6 +22,10 @@ self.onmessage = () => {
   for (let id = 0; id < jackets.length; id++) {
     const model = visitor(id).freeze();
     send(id, 'acceso', model.data, model.index);
+  }
+  for (let id = 0; id < jackets.length; id++) {
+    const { parts, buffers } = foldClothes(id);
+    self.postMessage({ id, parts }, buffers);
   }
   self.close();
 };

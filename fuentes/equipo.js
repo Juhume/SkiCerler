@@ -403,7 +403,8 @@ function baffles(a) {
   rows.push([...profile.at(-1), deep]);
   a.rings(rows, 20, 0.058, (p, x, z, i, c) => {
     p[1] += 0.012 * Math.sin(2.94 * x + z + 0.072 * i) - Math.max(0, z) * Math.max(0, 0.05 - p[1] * 0.55);
-    return Math.abs(z) < 0.27 && i < 24 ? ink : c;
+    // El color se funde entre columnas. Un costado de otra tela se correría.
+    return Math.abs(z) < 0.27 && i && i < 24 ? red : c;
   });
 }
 
@@ -1197,7 +1198,8 @@ function tailoredShell(style, pack) {
     // El bajo se recoge por delante al apoyar el torso sobre los muslos.
     // Los lados mantienen la longitud, incluso con las caderas en flexión.
     if (!style.display && waist && z < 0) {
-      const gather = design === 'arista' ? 61 : race || design === 'ritmo' ? 65 : 56;
+      // Quien charla de pie sólo necesita que caiga recto.
+      const gather = style.cut ? 22 : design === 'arista' ? 61 : race || design === 'ritmo' ? 65 : 56;
       p[1] += hem * Math.min(1, -1.65 * z) * gather;
       p[2] += hem * z * 6;
     }
@@ -1310,7 +1312,7 @@ function shell(style, pack = true, display = false) {
         [0.145, 0.179, 0.137, ember, 0],
         [0.23, 0.177, 0.142, ember, 0.001],
         [0.318, 0.199, 0.155, vivid, 0.002],
-        [0.352, 0.204, 0.153, ember, 0.003],
+        [0.367, 0.208, 0.156, ember, 0.004],
         [0.375, 0.21, 0.157, ivory, 0.005],
         [0.395, 0.216, 0.158, ivory, 0.005],
         [0.404, 0.219, 0.154, red, 0.005],
@@ -1324,8 +1326,8 @@ function shell(style, pack = true, display = false) {
       (p, x, z, i, col) => {
         if (i < 5) p[1] += (1 - i * 0.2) * (0.032 * Math.max(0, -z) - 0.055 * Math.max(0, z));
         if (i > 2 && i < 10) p[1] += 0.008 * Math.sin(x * 3 + z * 2 + i * 0.49);
-        if (i < 11 && Math.abs(z) < 0.31) return i === 8 ? petrol : ink;
-        if (i < 16 && Math.abs(x) < 0.1 && z < 0) return red;
+        if (i < 11 && Math.abs(z) < 0.31) return style ? (i ? red : deep) : i === 8 ? petrol : ink;
+        if (i < 16 && Math.abs(x) < 0.1 && z < 0 && !(style && col === ivory)) return red;
         return col;
       }
     );
@@ -1824,7 +1826,7 @@ function leg(top, style) {
       ],
       14,
       0.025,
-      (p, x, z, i) => (x > 0.84 && i > 4 ? carbon : undefined)
+      (p, x, z, i) => (style && i > 9 ? ink : x > 0.84 && i > 4 ? (style ? petrol : carbon) : undefined)
     );
     a.lod();
     a.strip(
@@ -1862,8 +1864,9 @@ function leg(top, style) {
       0.036,
       (p, x, z, i) => {
         if (i > 3 && i < 13) p[1] += 0.009 * (i < 9 ? -x : z);
-        if (i < 6 && x < -0.65) return black;
-        if (i > 8 && z < -0.65) return carbon;
+        if (style && i < 4) return ink;
+        if (i < 6 && x < -0.65) return style ? ink : black;
+        if (i > 8 && z < -0.65) return style ? ink : carbon;
       }
     );
     a.lod();
@@ -1986,6 +1989,8 @@ function tailoredSleeve(upper, style) {
     if (x < -0.72) return design === 'arista' ? trim : shoulder;
     return coat;
   };
+  // Con el brazo en jarras el refuerzo interior asomaría por el codo a trozos.
+  const elbow = style.cut && technical ? coat : panel;
   let rows;
   if (down) {
     rows = upper ? downRows([
@@ -2016,8 +2021,8 @@ function tailoredSleeve(upper, style) {
     const crown = block ? coat : shoulder;
     const w = race ? 90 : loose || block ? 106 : 100;
     rows = [
-      [-49, 38, 43, panel], [-32, 57, 64, panel], [-12, 71, 77, panel], [18, 75, 79, panel],
-      [34, 73, 74, panel, 1, 0.84], [54, 82, 81, panel], [88, 79, 80, panel, 1, 0.9],
+      [-49, 38, 43, elbow], [-32, 57, 64, elbow], [-12, 71, 77, elbow], [18, 75, 79, elbow],
+      [34, 73, 74, elbow, 1, 0.84], [54, 82, 81, panel], [88, 79, 80, panel, 1, 0.9],
       ...bands, [304, w, w - 3, crown], [336, w - 9, w - 11, crown],
       [363, 68, 72, crown], [383, 26, 43, crown],
     ];
@@ -2031,8 +2036,8 @@ function tailoredSleeve(upper, style) {
       [151, w - 3, w - 5, wrist], [161, w - 7, w - 8, wrist, 0, 0.85],
       [178, w + 1, w - 2, wrist], [stripe(216), w, w - 4, loose ? accent : panel],
       [stripe(245), w - 1, w - 4, loose ? trim : panel], [stripe(260), w, w - 2, panel],
-      [298, w, w, panel], [319, w - 4, w - 5, panel, 0, 0.97],
-      [338, 56, 59, panel], [352, 32, 35, panel],
+      [298, w, w, elbow], [319, w - 4, w - 5, elbow, 0, 0.97],
+      [338, 56, 59, elbow], [352, 32, 35, elbow],
     ];
   }
   const gloss = style.detail ? race || style.retro ? 0.057 : 0.033 : race ? 0.083 : down ? 0.057 : 0.033;
@@ -2107,7 +2112,7 @@ function sleeve(upper, style) {
     : [
         [0.072, 0.066, 0.062, black],
         [0.092, 0.069, 0.065, ink],
-        [0.114, 0.07, 0.07, red],
+        [0.1, 0.07, 0.068, red],
         [0.133, 0.076, 0.072, vivid],
         [0.152, 0.073, 0.073, ember],
         [0.163, 0.075, 0.069, rust, 0, 0.88],
@@ -2122,7 +2127,7 @@ function sleeve(upper, style) {
       ];
   a.rings(rows, 14, 0.034, (p, x, z, i) => {
     p[1] += 0.009 * z;
-    if (!upper && i > 2 && i < 11 && x < -0.61) return ink;
+    if (!upper && i > 2 && i < 11 && x < -0.61) return style ? red : ink;
     return undefined;
   });
   a.lod();
@@ -2771,7 +2776,10 @@ function boot(style, withBindings = true) {
       [0.32, 0.072, 0.089, ink, -0.005],
     ],
     16,
-    0.135
+    0.135,
+    // De un solo color y con la suela negra. Las franjas del par clásico se
+    // funden en un degradado cuando no se ven los ganchos.
+    style && ((p, x, z, i) => (i < 2 ? black : i > 11 ? ink : shade(style.ski, [0.86, 0.8][[3, 9].indexOf(i)] ?? 1)))
   );
   if (withBindings) classicBindings(a);
   a.lod();
@@ -4238,6 +4246,13 @@ function bootDial(a, style, w, side) {
 function glovePaint(style) {
   if (!style) return;
   const { coat, shoulder, trim, accent, dark, light } = style;
+  // Los tonos de la palma se funden entre filas. En la gente, una sola piel con
+  // el puño oscuro; sólo cambian el ribete y los parches cosidos encima.
+  if (style.cut) {
+    const skin = style.quilt ? 0xa9683a : shade(dark, 1.25);
+    const tones = new Map([[deep, 0.88], [ink, 1], [carbon, 1.05], [navy, 1], [petrol, 0.8], [black, 0.72], [grey, 0.72]]);
+    return (c) => (tones.has(c) ? shade(skin, tones.get(c)) : c === vivid ? coat : c === ember ? shade(coat, 0.8) : c);
+  }
   const tones = {
     arista: [0x171f2b, dark, 0x343b44, coat, shoulder, 0xa92d15],
     bruma: [0x151d23, dark, 0x315454, 0x234340, trim, coat],
@@ -4920,6 +4935,82 @@ function poleStrap(a, style) {
 let kit, binding;
 const sets = new Map(),
   heads = new Map();
+// En ordenador la gente viste los mismos cortes que quien juega, con los
+// colores de cada cual. Cuestan casi lo mismo que la ropa sencilla, que se
+// conserva en móvil y sin tarjeta gráfica.
+const tailored = new Map();
+let fitting = false;
+export const tailorCrowd = (on) => (fitting = on);
+export const crowdTailored = () => fitting;
+function worn(id) {
+  const look = clothes(id);
+  if (!fitting) return look;
+  let style = tailored.get(look);
+  if (!style) {
+    const { trim, pants, shoulder, helmet, ski } = look;
+    // Cuello, puños y remates salen del tono más oscuro que lleve cada cual.
+    const glow = (c) => (c >> 16) + 2 * ((c >> 8) & 255) + (c & 255);
+    const dark = shade([pants, shoulder, helmet].sort((a, b) => glow(a) - glow(b))[0], 0.7);
+    style = { ...modelo(look.cut), ...look, accent: trim, boot: ski, dark, light: 0xf4f1e8 };
+    tailored.set(look, style);
+  }
+  return style;
+}
+// Coser cada prenda la primera vez que alguien se la pone.
+function wardrobe(style) {
+  let set = sets.get(style);
+  if (!set) {
+    set = { ...kit };
+    for (const [name, sew] of Object.entries({
+      shell: () => shell(style, false),
+      loaded: () => shell(style, true),
+      shin: () => leg(false, style),
+      thigh: () => leg(true, style),
+      sleeve: () => sleeve(true, style),
+      arm: () => sleeve(false, style),
+      // Con plumífero, el casco de hoy: la máscara de dos lunas es de 1977.
+      helmet: () => helmet(style.design === 'duna' ? { ...style, design: 'arista' } : style),
+      boot: () => boot(style),
+      // Para andar, sin la puntera ni la talonera.
+      shoe: () => boot(style, false),
+      ...(style.design && { glove: () => mitten(style, 'glove'), cuff: () => cuff(style) }),
+    })) {
+      let part;
+      Object.defineProperty(set, name, { get: () => (part ??= sew()), set: (made) => (part ??= made) });
+    }
+    sets.set(style, set);
+  }
+  return set;
+}
+// El hilo auxiliar cose la ropa de cada persona y la manda doblada. Así nadie
+// se viste a costa de un fotograma. Lo que ya se haya cosido aquí se queda.
+export function foldClothes(id) {
+  const style = worn(id),
+    set = wardrobe(style),
+    parts = {},
+    buffers = [];
+  const copy = (data) => {
+    const own = data.slice();
+    buffers.push(own.buffer);
+    return own;
+  };
+  for (const name of ['shell', 'loaded', 'shin', 'thigh', 'sleeve', 'arm', 'glove', 'cuff', 'helmet', 'boot', 'shoe']) {
+    if (name === 'loaded' && !style.pack) continue;
+    const { vertices, index, count, coarse, prints } = set[name];
+    parts[name] = {
+      count,
+      coarse,
+      vertices: copy(vertices),
+      index: copy(index),
+      prints: prints?.map(([first, print]) => [first, copy(print)]),
+    };
+  }
+  return { parts, buffers };
+}
+export function hangClothes(id, parts) {
+  const set = wardrobe(worn(id));
+  for (const [name, part] of Object.entries(parts)) set[name] = Object.assign(Object.create(Garment.prototype), part);
+}
 // Una percha por diseño y prenda. Nunca se almacenan las combinaciones
 // completas de siete piezas, que crecen exponencialmente.
 const perchas = new Map();
@@ -5069,30 +5160,13 @@ export class Equipment {
     if(!display)this.kit={...this.kit};
   }
   dress(id, skiing = false) {
-    this.boardStyle = this.style = undefined;
-    const style = clothes(id);
-    let set = sets.get(style);
-    if (!set) {
-      let shoe;
-      set = {
-        ...kit,
-        shell: shell(style, false),
-        shin: leg(false, style),
-        thigh: leg(true, style),
-        sleeve: sleeve(true, style),
-        arm: sleeve(false, style),
-        helmet: helmet(style),
-        boot: boot(style),
-        // Para andar, sin la puntera ni la talonera. Se cose al hacer falta.
-        get shoe() {
-          return (shoe ??= boot(style, false));
-        },
-      };
-      sets.set(style, set);
-    }
-    this.kit = set;
+    const style = worn(id);
+    this.boardStyle = undefined;
+    this.style = style.design ? style : undefined;
+    this.bootProfile = bootAxis(style);
+    this.kit = wardrobe(style);
     this.ski = style.ski;
-    this.jacketMesh = skiing && style.pack ? (set.loaded ??= shell(style, true)) : set.shell;
+    this.jacketMesh = skiing && style.pack ? this.kit.loaded : this.kit.shell;
   }
   // La espalda se curva por encima de la cintura. La recta entre la cadera y
   // los hombros no cambia: las lumbares se enderezan lo que el pecho avanza.

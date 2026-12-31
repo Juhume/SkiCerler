@@ -33,6 +33,7 @@ import { controls } from './control.js';
 import { RideInput } from './mando.js';
 import { SNOWS } from './dinamica.js';
 import { conjunto, seleccion } from './coleccion.js';
+import { tailorCrowd } from './equipo.js';
 import { Dialogs } from './dialogos.js';
 import { HomeProfile } from './perfil_pista.js';
 import { readPack, localTerrain } from './descarga.js';
@@ -472,6 +473,7 @@ class App {
       this.render.contextMap(horizon);
       this.stage.classList.add('cpu');
     }
+    tailorCrowd(hardware && !this.render.compact);
     this.data.materials = null;
     this.render.materialMaps(Object.fromEntries(materials));
     if (this.data.cinema && this.render.compact) {

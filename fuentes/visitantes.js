@@ -5,6 +5,7 @@ import { Athlete, ski } from './esquiador.js';
 import { chairGlance } from './gestos.js';
 import { standingArm, waitingGesture } from './espera.js';
 import { localWorker } from './codec.js';
+import { hangClothes } from './equipo.js';
 
 export { jackets } from './vestuario.js';
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -68,7 +69,7 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
     );
     const angle = wedge ? -sign * 0.098 : rest * 0.95;
     let ankle;
-    if(kit){
+    if (b.outfit.style || kit) {
       const {ankle:footJoint,transform}=ski(b,foot,0,angle,0,0,0,sign,true,false);
       ankle=b.outfit.boot(b,sign,transform,footJoint,knee);
     } else {
@@ -147,7 +148,8 @@ export function preparePassengers(code) {
   const worker = localWorker(code);
   if (!worker) return;
   const ready = new Map();
-  worker.onmessage = ({ data: { id, pose, v, i, normals, extent } }) => {
+  worker.onmessage = ({ data: { id, parts, pose, v, i, normals, extent } }) => {
+    if (parts) return hangClothes(id, parts);
     const key = id + '/' + pose;
     if (!ready.has(key)) ready.set(key, Object.assign(new Model(), { v, i, normals, extent }));
   };

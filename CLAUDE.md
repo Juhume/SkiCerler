@@ -20,6 +20,7 @@
 - En recogido, manos y bastones se colocan en el marco del tronco. `pruebas/gesto.mjs` comprueba que el bastón no corta los triángulos del cuerpo: aplicar `transform` antes de medir.
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
 - La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
+- La gente viste con `outfit.dress(id)`: en ordenador, los cortes de la colección (`tailorCrowd`); en móvil y CPU, la ropa sencilla, cuyos vértices no pueden cambiar. En `Garment.rings` el color se funde entre filas: cambiarlo sólo entre filas juntas. Lo vigila `pruebas/gente.mjs`.
 - `selectCourse` espera el id numérico. Con un nombre o una cadena abre Cogulla sin avisar.
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
