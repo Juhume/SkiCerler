@@ -11,7 +11,8 @@
 - Elección: el idioma del dispositivo, `?lang=` y lo guardado, también con
   el almacenamiento bloqueado y junto a `?reto=`.
 - Unidades: elegir Imperiales en Tu bajada no recarga, se guarda y deja la
-  portada, las pistas y la meta sin una sola cifra en km/h, km ni m.
+  portada, las pistas y la meta sin una sola cifra en km/h, km ni m. El
+  idioma sólo se elige en la portada: la pausa conserva sólo las unidades.
 
   npm run build:web
   uv run --no-project --with playwright==1.66.0 python pruebas/idiomas.py
@@ -307,6 +308,8 @@ def imperial(site, browser):
     page.evaluate("document.querySelector('#dialog details.prefs').open=true")
     page.select_option("#dialog [data-units]", "imperial")
     problems = []
+    if not page.evaluate("!!document.querySelector('#dialog [data-lang]')"):
+        problems.append("Tu bajada sin selector de idioma")
     if not page.evaluate("window.sinRecargar===true"):
         problems.append("la página se recargó")
     stored = page.evaluate("localStorage.getItem('cerler.v1.unidades')")
@@ -317,6 +320,10 @@ def imperial(site, browser):
     page.evaluate("cerler.action('courses')")
     out["pistas"] = visible(page, "#dialog")
     page.evaluate("cerler.action('dismiss')")
+    page.evaluate(RUN, "pausa")
+    chosen = page.evaluate("['lang','units'].map(k=>!!document.querySelector('#dialog [data-'+k+']'))")
+    if chosen != [False, True]:
+        problems.append(f"pausa con idioma y unidades {chosen}, se esperaba [False, True]")
     page.evaluate(RUN, "meta")
     out["meta"] = visible(page, "#dialog")
     out["marcador"] = visible(page, "#ride")
