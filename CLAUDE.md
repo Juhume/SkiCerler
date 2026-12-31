@@ -73,3 +73,6 @@
 - Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
 - Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
 - `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.
+- `npm run test:gesto -- [pistas]` salta en las pistas reales y no entra en `npm test`: pasarlo al tocar el salto, la recepción, `boots`, `settle` o los brazos (`esquiador.js`). Sus límites no se suben; el fallo dice dónde ir a mirar.
+- `landing` y `bootRise` (`cuerpo.js`) también colocan el cuerpo de los golpes. Cómo se apoya la tabla se ajusta en `Athlete.settle`, que sólo dibuja.
+- El giro del rumbo al despegar y al caer pasa por `reorient` (`cuerpo.js`), que lo apunta en `veer` para que los brazos no salten.
