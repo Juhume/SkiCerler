@@ -16,7 +16,7 @@ const study = {};
 const profiles = get('perfiles');
 // Puertas que pasa la guía sola en nieve pisada. Cada pista nueva necesita
 // su cifra: si cambia, han cambiado el terreno, las puertas o la física.
-const predictable = { ampriu: 4, labert: 8, cogulla: 6, marmotas: 3 };
+const predictable = { ampriu: 4, labert: 8, cogulla: 6, tempestades: 6, marmotas: 3, quebrantahuesos: 1 };
 const courses = new Map();
 // Como en el juego, la contrarreloj choca con lo construido: pilonas,
 // casetas, carteles, cañones y redes. Ninguna bajada de prueba debe tocarlo.

@@ -276,6 +276,8 @@ class App {
     if (count) count.textContent = ' / ' + String(CIRCUITS.length).padStart(2, '0');
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
+    // El tamaño del título se ajusta a su longitud en portada.css.
+    $('#landing').style.setProperty('--letras', def.title.length);
     this.homeProfile.select(this.course, prof);
     $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
     $('#coursesBtn .red').style.background = def.color;

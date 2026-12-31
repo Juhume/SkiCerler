@@ -127,7 +127,7 @@ for (const def of CIRCUITS)
       assert.equal(report.gains, null);
       assert.ok(s.course.gates[report.goal.gate].d <= s.course.splits[report.goal.index]);
     }
-assert.equal(values.size, 24);
+assert.equal(values.size, CIRCUITS.length * 2 * Object.keys(SNOWS).length);
 
 // Importar solo la marca anterior de la misma categoría y validar la caché.
 for (const damaged of [null, {}, '123', [900], [0, 1, 2], [900, 600, NaN], [900, '600', 1000]]) {

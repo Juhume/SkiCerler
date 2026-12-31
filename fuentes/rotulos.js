@@ -13,6 +13,8 @@ export const sectors = {
   labert: 'Rincón del Cielo',
   cogulla: 'Cota 2000',
   marmotas: 'Gallinero',
+  tempestades: 'Gallinero',
+  quebrantahuesos: 'Cogulla',
 };
 export const places = {
   30820634: 'Colladeta Burger',
@@ -50,12 +52,12 @@ function arrow(c, x, y, size, angle, color = white) {
   c.stroke();
   c.restore();
 }
-// Placa apaisada de cruce. Las dos casillas son independientes del texto
-// para mantener su proporción incluso en «Diagonal del Royero».
+// Placa apaisada de cruce, dibujada en unidades de 450 × 60. Las dos
+// casillas son independientes del texto para mantener su proporción
+// incluso en «Diagonal del Royero».
 function board(name, level, turn) {
   return (c) => {
     const ink = levels[level] ?? navy;
-    c.scale(390 / 450, 51 / 60);
     const h = 60, w = 450;
     c.fillStyle = ink;
     c.fillRect(0, 0, w, h);
@@ -121,17 +123,37 @@ function finish(c) {
   }
 }
 
-export const panelKey = (name, turn) => 'cruce-' + name + '-' + turn;
+// Cada cara de cartel son dos piezas contiguas del mismo plano. La flecha
+// depende sólo del color y del giro; el rótulo, del nombre y la dificultad.
+// Un nombre con varias flechas ocupa así una sola pieza: con una cara por
+// giro, seis contrarrelojes ya no cabían en la mitad del atlas. El corte
+// cae en la franja de color entre la flecha y la casilla de dificultad.
+const CUT = 61,
+  ARROW = 53,
+  NAME = 390 - ARROW;
+export const arrowKey = (level, turn) => 'flecha-' + (levels[level] ?? navy) + '-' + turn;
+export const faceKey = (name, level) => 'cara-' + name + '-' + (level ?? '');
+export const sectorKey = (sector) => 'sector-' + (sectors[sector] ?? 'Cerler');
+const piece = (draw, from, to, width) => (c) => {
+  c.scale(width / (to - from), 51 / 60);
+  c.translate(-from, 0);
+  draw(c);
+};
 
 export function paintLabels(c, data) {
   const tiles = [];
   const printed = new Set();
-  for (const [, , , sector, name, level, turn] of plan.boards) {
-    const key = panelKey(name, turn);
-    if (printed.has(key)) continue;
+  const once = (key, width, draw) => {
+    if (printed.has(key)) return;
     printed.add(key);
-    tiles.push([key, 390, 51, board(name, level, turn)]);
-    if (sector) tiles.push([key + '-sector', 390, 51, board(sectors[sector] ?? 'Cerler', null, turn)]);
+    tiles.push([key, width, 51, draw]);
+  };
+  for (const [, , , sector, name, level, turn] of plan.boards) {
+    once(arrowKey(level, turn), ARROW, piece(board('', level, turn), 0, CUT, ARROW));
+    once(faceKey(name, level), NAME, piece(board(name, level, 0), CUT, 450, NAME));
+    if (!sector) continue;
+    once(arrowKey(null, turn), ARROW, piece(board('', null, turn), 0, CUT, ARROW));
+    once(sectorKey(sector), NAME, piece(board(sectors[sector] ?? 'Cerler', null, 0), CUT, 450, NAME));
   }
   // Sólo la tinta de los hitos. Un mismo número sirve en toda la estación
   // y el nombre se repite sin volver a reservar una cara completa.
@@ -440,6 +462,18 @@ export class Labels {
         false
       )
       .add(x, y, z, yaw, scale);
+  }
+  // Cara de cartel de 3,156 × 0,414 m: la flecha a la izquierda y el
+  // rótulo a la derecha, con el mismo reparto que en board().
+  panel(arrow, face, x, y, z, yaw) {
+    const w = 3.156,
+      left = (w * CUT) / 450,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    const a = (left - w) / 2,
+      b = left / 2;
+    this.add(arrow, x + a * c, y, z + a * s, yaw, left, 0.414);
+    this.add(face, x + b * c, y, z + b * s, yaw, w - left, 0.414);
   }
   add(key, x, y, z, yaw, w, h) {
     const rect = this.tiles.get(key);

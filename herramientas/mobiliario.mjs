@@ -25,7 +25,6 @@ const junctions = [
   'Canal de Gallinero',
   'Les Pllanes',
   'Las Codornices',
-  'Quebrantahuesos',
   'El Tubo',
   'Tubo del Cogulla',
   'Diagonal del Royero',
@@ -75,6 +74,29 @@ export const sectores = {
       [1126, 1202, 1],
     ],
     guns: [-94, 327, -558, 782, -1023],
+  },
+  // Las pistas nuevas van al final: el mobiliario se coloca en este orden y
+  // lo ya situado conserva su sitio. Ni red ni cartel donde se sale quien
+  // se pasa de frenada: fuera de la horquilla izquierda de Tempestades, al
+  // pie de la pala de Quebrantahuesos y en su rellano. Lo construido rescata
+  // con 3 s, y la red de la horquilla rescataba a media bajada sin ayudas.
+  // Quebrantahuesos, a 2350 m y sin innivación prevista, no lleva cañones.
+  tempestades: {
+    boards: [-20, -355, -640],
+    nets: [
+      [150, 215, 1],
+      [520, 600, -1],
+      [715, 790, 1],
+    ],
+    guns: [-560, 660, 750],
+  },
+  quebrantahuesos: {
+    boards: [-23],
+    nets: [
+      [225, 266, 1],
+      [320, 420, -1],
+    ],
+    guns: [],
   },
 };
 
@@ -157,10 +179,14 @@ export function colocarMobiliario(routes, paths, medir, { libre, reservar }, fic
     reservar(p.x, p.z, 5.25);
     return true;
   }
-  for (const route of routes) {
+  for (const route of routes)
+    if (!sectores[route.def.slug])
+      throw Error('Falta el mobiliario de ' + route.def.slug + ' en herramientas/mobiliario.mjs');
+  // El orden de `sectores`, no el de las flechas de la portada.
+  const ordered = Object.keys(sectores).flatMap((slug) => routes.filter((r) => r.def.slug === slug));
+  for (const route of ordered) {
     const { id, slug } = route.def;
     const source = sectores[slug];
-    if (!source) throw Error('Falta el mobiliario de ' + slug + ' en herramientas/mobiliario.mjs');
     for (const d of source.boards) {
       const path = paths.find((p) => p.id === id);
       if (!cartel(route, { ...path, name: route.def.name }, d, slug))
@@ -174,7 +200,7 @@ export function colocarMobiliario(routes, paths, medir, { libre, reservar }, fic
       reservar(p.x, p.z, 4.2);
     }
   }
-  for (const route of routes) {
+  for (const route of ordered) {
     for (const [a, b, preferida] of sectores[route.def.slug].nets) {
       // Si una bifurcación atraviesa casi todo el tramo, probar el otro lado.
       const options = [preferida, -preferida].map((side) => {

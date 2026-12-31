@@ -41,7 +41,7 @@ export function checkSigns(signs, courses, survey) {
       probes++;
       return Resort.prototype.distanceAtGround.call(this, ...args);
     },
-    cards: { add() {} },
+    cards: { add() {}, panel() {} },
     batches: {
       use(key) {
         return {

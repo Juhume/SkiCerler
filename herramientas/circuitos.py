@@ -29,10 +29,12 @@ def prepare(terrain, line, name, remontes):
     w, l = x1 - x0, z1 - z0
     win = terrain.window(E + x0 - 8, N - z1 - 8.5, E + x1 + 8.5, N - z0 + 8)
     native = terrain.read(1, window=win)
-    # El CSV conserva el dato nativo. Sólo se corrige la superficie jugable.
+    # El CSV conserva el dato nativo salvo los retornos de cables e
+    # instalaciones, igual que perfiles.json. El cable del Gallinero cruza
+    # Tempestades y en bruto dibujaba un escalón de 13 m en el metro 165.
+    limpiar(native, remontes, x0 - 7.75, z0 - 7.75)
     raw = native[16:-16, 16:-16].copy()
     assert raw.shape == (2 * l + 1, 2 * w + 1)
-    limpiar(native, remontes, x0 - 7.75, z0 - 7.75)
     snow = preparar_nieve(native)[16:-16:2, 16:-16:2]
     base = int(snow.min() // 128) * 128
     pack = {
