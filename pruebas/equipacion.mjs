@@ -205,7 +205,9 @@ for (const [speed,pitch,roll,inputs] of scenarios) {
      maxError=Math.max(maxError,rim.sub(local).cross(axis).length());
      const k=side<0?3:10,elbow=b.joints[k+2],hand=b.joints[k+3],tip=b.joints[k+4];
      const dot=local.subVectors(elbow,hand).normalize().dot(axis.subVectors(tip,hand).normalize());
-     // Bajo la axila la mano afloja el puño y el bastón se acerca al antebrazo.
+     // En marcha la mano deja unos 45° entre la vara y el antebrazo: es cuando
+     // sale del guante sin tocar la manga, que comprueba gesto.mjs con los
+     // triángulos. Al rematar la remada afloja el puño y se acercan más.
      const grip=Math.acos(Math.abs(dot))*180/Math.PI;
      if(s.tuck<.02)minAngle=Math.min(minAngle,grip);
      else tuckAngle=Math.min(tuckAngle,grip);
@@ -216,5 +218,5 @@ for (const [speed,pitch,roll,inputs] of scenarios) {
 }
 console.log(cases+' apoyos · desviación máxima en mm y ángulo mínimo en grados',maxError*1000,minAngle,tuckAngle);
 assert(maxError<.0002);
-assert(minAngle>54);
-assert(tuckAngle>16);
+assert(minAngle>45);
+assert(tuckAngle>24);
