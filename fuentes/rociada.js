@@ -91,7 +91,7 @@ void main(){
     float climb=max(0.,p.y-trait.z);
     p=vec3(p.x,trait.z,p.z)-climb*(sun-slope*dot(sun,slope))/max(.2,dot(sun,slope));
     p+=slope*.035;
-    fade=1.-smoothstep(.45,1.,t);
+    fade=(1.-smoothstep(.45,1.,t))*mix(.4,1.,smoothstep(.25,1.1,crest));
     right=side;up=along;
     offset=corner*(.09+place.w*1.45+.12*climb);
   }else if(kind>1.5){
@@ -140,6 +140,10 @@ void main(){
     // La densidad aquí y un palmo más cerca del sol: su diferencia dice qué
     // cara del bulto recibe la luz.
     float here=swelling(world);
+    // Vista desde arriba, una estela rasa es una capa fina y deja ver la pista.
+    // De lado se atraviesan metros de ella.
+    float over=abs(dot(normalize(world-cameraPosition),slope));
+    look.z*=mix(1.,mix(.22,.85,smoothstep(.25,1.1,crest)),smoothstep(.58,.92,over));
     // Un hilo bajo es tan fino que la luz lo cruza y no guarda sombra dentro.
     fold=vec3(here,here-swelling(world+sun*.21),1.-smoothstep(.22,.6,crest));
     // La misma esquina en metros: el terrón mide lo mismo en un jirón que en
@@ -333,7 +337,7 @@ export class Plume {
         a[k + 4] = Math.max(-(n.x * a[k + 3] + n.z * a[k + 5]) / n.y, a[k + 4]);
         // Lo que vuelve a la pista se posa. No resbala como una niebla.
         if (a[k + 10] === SHEET) {
-          a[k + 6] += 2.6 * dt;
+          a[k + 6] += 3.2 * dt;
           a[k + 3] *= rest;
           a[k + 5] *= rest;
         }
