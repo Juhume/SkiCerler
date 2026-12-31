@@ -376,6 +376,11 @@ export class Dialogs {
         : a.view === 'explore'
           ? 'explore'
           : 'ride';
+    // Lo mismo que carga el salto absorbe una rasante, y lo que agacha o
+    // frena en la nieve inclina el cuerpo en el aire.
+    const airRows = (jump, up, down) =>
+      row(t('ayuda.absorber'), t('ayuda.mantener', { jump })) +
+      row(t('ayuda.aire'), t('ayuda.inclinar', { up, down }));
     const controlBlocks = () =>
       a.touch
         ? chapter(
@@ -385,6 +390,7 @@ export class Dialogs {
               row('Inclinar poco a poco', 'Desliza a los lados') +
               row('Agacharse o frenar', 'Impulso o Freno') +
               row('Saltar', 'Mantén Salto y suelta') +
+              airRows('Salto', 'Impulso', 'Freno') +
               row('Mirar al esquiar', 'Gira y desliza otro dedo en la nieve')
           ) +
           chapter(
@@ -414,6 +420,7 @@ export class Dialogs {
               row('Frenar', keys('↓') + ' o ' + keys('S')) +
               row('Bastones o posición baja', keys('↑') + ' o ' + keys('W')) +
               row('Saltar', 'Mantén ' + keys('Espacio') + ' y suelta') +
+              airRows(keys(t('ayuda.espacio')), keys('↑'), keys('↓')) +
               row('Dosificar giro o freno', keys('Mayús') + ' y flechas') +
               row('Cámara', keys('C')) +
               row('Pausa', keys('Esc')) +
@@ -428,6 +435,7 @@ export class Dialogs {
               row('Frenar', 'LT') +
               row('Agacharse', 'RT') +
               row('Saltar', 'A') +
+              airRows('A', 'RT', 'LT') +
               row('Cámara', 'X') +
               row('Pausa', 'Menú')
           ) +
@@ -723,7 +731,9 @@ export class Dialogs {
           'Cómo sentir el giro',
           '<p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
             '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
-            '<p>Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.</p>' +
+            '<p>' +
+            t('ayuda.vuelo', a.touch ? { up: 'Impulso', down: 'Freno' } : { up: keys('↑'), down: keys('↓') }) +
+            '</p>' +
             '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>'
         ) +
         chapter(

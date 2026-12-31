@@ -157,7 +157,7 @@ export class ContactBody {
       turn = s.edge;
     const swing = s.swing,
       push = s.sweep,
-      flight = s.airborne ? smooth(s.bootRise / 0.12) * smooth(s.height / 0.14) : 0,
+      flight = s.airborne ? smooth(s.bootRise / 0.12) * smooth(s.height / 0.4) : 0,
       spread = Math.min(1, s.spread),
       flail = Math.max(0, s.spread - 1),
       seat = s.seat;

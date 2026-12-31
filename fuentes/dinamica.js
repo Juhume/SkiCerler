@@ -104,11 +104,12 @@ const INITIAL = {
   lead: 0,
   rawLoad: 1,
   acceleration: 0,
-  // Absorción de una rasante: cota y velocidad vertical del cuerpo en caída
-  // libre, y lo que las piernas llevan estirado por debajo, en m. Una vez
-  // gastado el recorrido hay que soltar y volver a flexionar. Lo último es
-  // el tiempo que se lleva flexionado, en s.
+  // Absorción de una rasante: cota y velocidad del cuerpo en caída libre, y
+  // lo que las piernas llevan estirado por debajo, en m. Una vez gastado el
+  // recorrido hay que soltar y volver a flexionar. Lo último es el tiempo que
+  // se lleva flexionado, en s.
   hipHeight: 0,
+  hipForward: 0,
   hipUp: 0,
   stretch: 0,
   spent: false,
@@ -358,12 +359,14 @@ function launch(s, impulse) {
   // A baja velocidad se salta sobre los dos pies y casi en vertical.
   // Al deslizar, la extensión se dirige hacia la normal de la ladera.
   // Normalizar después de orientar conserva el módulo del impulso.
-  const horizontal = s.speed * Math.cos(s.slope);
+  // Quien estaba absorbiendo sale con la velocidad del cuerpo, que caía más
+  // despacio que la nieve y no había cambiado la que lleva hacia delante.
+  const horizontal = s.hipHeight ? s.hipForward : s.speed * Math.cos(s.slope);
+  const base = s.hipHeight ? s.hipUp : horizontal * s.grade;
   const moving = smooth((horizontal - 0.9) / 7);
-  // Si se estaba absorbiendo, el cuerpo ya caía más despacio que la nieve.
-  const base = s.hipUp || horizontal * s.grade;
   const norm = impulse / Math.hypot(1, moving * s.grade, moving * s.cross);
-  const f = horizontal - moving * norm * s.grade,
+  // El empuje aprieta los esquís contra la nieve y también roza.
+  const f = horizontal - moving * (norm * s.grade + s.friction * impulse),
     r = -moving * norm * s.cross;
   const delta = Math.atan2(r, f);
   s.yaw = wrap(s.yaw + delta);
@@ -372,7 +375,7 @@ function launch(s, impulse) {
   s.speed = Math.hypot(s.forward, s.up);
   s.airborne = true;
   s.airTime = s.airDistance = s.height = 0;
-  s.stretch = s.hipHeight = s.hipUp = 0;
+  s.stretch = s.hipHeight = s.hipForward = s.hipUp = 0;
   s.airTurn = -delta;
   s.angular = limit(s.turn * 0.4, 0.65);
   s.wasJump = impulse > 0;
@@ -419,6 +422,9 @@ function land(s, h) {
   const tangent = Math.sqrt(Math.max(0, s.speed ** 2 - normal ** 2));
   s.flight.loss = loss;
   s.speed = Math.min(tangent, Math.hypot(f, r, f * s.grade + r * s.cross)) * (1 - loss);
+  // La caída devuelve de golpe el roce que se ahorró en el aire. Sin esto,
+  // encadenar saltitos en una ladera lisa corría más que deslizarse.
+  s.speed = Math.max(0, s.speed - moving * s.friction * normal);
   s.yaw = wrap(s.yaw + yawChange);
   s.skiAngle = off;
   s.pivotRate = s.angular;
@@ -626,6 +632,7 @@ function support(s, cf, n) {
   }
   if (!reserve(s)) return true;
   s.hipHeight = s.y;
+  s.hipForward = v;
   s.hipUp = v * s.grade;
   return false;
 }
@@ -647,6 +654,7 @@ function reserve(s) {
 function absorb(s) {
   s.hipHeight += s.hipUp * STEP - 0.5 * G * STEP * STEP;
   s.hipUp -= G * STEP;
+  s.hipForward -= drag(s) * STEP;
   s.stretch = Math.max(0, s.hipHeight - s.y);
   // Un resalte de centímetros no gasta la flexión. Una rasante sí: al soltar
   // después las piernas ya están estiradas y no hay salto.
@@ -654,7 +662,7 @@ function absorb(s) {
   if (s.stretch > reserve(s)) return true;
   if (s.hipHeight < s.y - 0.002) {
     settle(s, s.speed * Math.sin(s.slope) - s.hipUp);
-    s.stretch = s.hipHeight = s.hipUp = 0;
+    s.stretch = s.hipHeight = s.hipForward = s.hipUp = 0;
     if (s.spent) s.charge = 0;
   }
   return false;

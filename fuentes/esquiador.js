@@ -1020,7 +1020,9 @@ export class Athlete extends Batch {
     const gesture = this.gesture;
     const swing = s.swing ?? smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
     const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
-    const flight = s.airborne ? smooth((s.bootRise ?? 0) / 0.12) * smooth(s.height / 0.14) : 0,
+    // Con las piernas recogidas en el aire las manos suben. Junto a la nieve la
+    // bota también se levanta, pero porque la cola toca antes: ahí no cuenta.
+    const flight = s.airborne ? smooth((s.bootRise ?? 0) / 0.12) * smooth(s.height / 0.4) : 0,
       spread = Math.min(1, s.spread ?? 0),
       flail = Math.max(0, (s.spread ?? 0) - 1);
     const seat = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
