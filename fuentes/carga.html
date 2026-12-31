@@ -1,4 +1,4 @@
-<div id="splash" data-phase="terrain" role="group" aria-label="Cargando Cerler">
+<div id="splash" data-phase="terrain" role="group" aria-label="Cargando Cerler" data-t-aria="carga.nombre">
   <div id="modelSky" aria-hidden="true"></div>
   <!-- El mismo rótulo de la portada, para que la montaña cambie y el nombre no. -->
   <svg id="modelWord" viewBox="0 0 817 164" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
@@ -16,30 +16,30 @@
   <!-- Las láminas del relieve se recortan al abrir la página. -->
   <div id="modelTable" aria-hidden="true"><div id="modelSpin"><i id="modelFloor"></i></div></div>
   <div class="bootFoot">
-    <div id="modelHeight" aria-hidden="true"><b><i id="modelDrum"></i></b> m</div>
+    <div id="modelHeight" aria-hidden="true"><b><i id="modelDrum"></i></b> <span id="modelUnit">m</span></div>
     <div class="bootStage">
-      <span id="boot" role="status" aria-atomic="true">Preparando el relieve</span>
+      <span id="boot" role="status" aria-atomic="true" data-t="carga.relieve">Preparando el relieve</span>
       <span id="bootCount" aria-hidden="true"></span>
-      <button id="bootSkip" hidden aria-label="Omitir la llegada" title="Omitir la llegada"><svg viewBox="0 0 18 16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m3 2 6 6-6 6m6-12 6 6-6 6"/></svg></button>
+      <button id="bootSkip" hidden aria-label="Omitir la llegada" title="Omitir la llegada" data-t-aria="carga.omitir" data-t-title="carga.omitir"><svg viewBox="0 0 18 16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m3 2 6 6-6 6m6-12 6 6-6 6"/></svg></button>
     </div>
     <div id="bootMeter" role="progressbar" aria-labelledby="boot" aria-valuemin="0"></div>
     <!--DEMO_SEEK-->
-    <button id="bootPlay" hidden>Esquiar en cuanto esté listo</button>
-    <button id="bootRetry" hidden>Volver a intentar</button>
+    <button id="bootPlay" hidden data-t="carga.esquiarListo">Esquiar en cuanto esté listo</button>
+    <button id="bootRetry" hidden data-t="carga.reintentar">Volver a intentar</button>
   </div>
   <!-- Sólo en táctil: consejos para jugar mejor, cada uno una vez, sin parar la carga. -->
   <aside id="bootDesk" hidden aria-labelledby="bootDeskTitle">
     <div class="tipHead">
       <span class="tipIcon" id="bootDeskIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.75 5.25h12.5a1.25 1.25 0 0 1 1.25 1.25v8.75h-15V6.5a1.25 1.25 0 0 1 1.25-1.25zM2.75 18.25h18.5M10.5 18.25l.5-1h2l.5 1"/></svg></span>
       <div>
-        <h2 id="bootDeskTitle">Juega en el ordenador</h2>
-        <p class="tipEyebrow" id="bootDeskEyebrow">Para una mejor experiencia</p>
+        <h2 id="bootDeskTitle" data-t="consejo.ordenador">Juega en el ordenador</h2>
+        <p class="tipEyebrow" id="bootDeskEyebrow" data-t="consejo.experiencia">Para una mejor experiencia</p>
       </div>
     </div>
     <p id="bootDeskText" hidden></p>
     <div class="bootDeskActions">
-      <button id="bootDeskStay" type="button"><svg class="tipClose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>Seguir aquí</span></button>
-      <button id="bootDeskSend" type="button">Copiar enlace</button>
+      <button id="bootDeskStay" type="button"><svg class="tipClose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span data-t="consejo.seguir">Seguir aquí</span></button>
+      <button id="bootDeskSend" type="button" data-t="consejo.copiar">Copiar enlace</button>
     </div>
   </aside>
   <!--DEMO_CONTROL-->

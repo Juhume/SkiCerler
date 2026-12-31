@@ -2,6 +2,12 @@
 #stage:not(.ready) > :not(#splash, noscript) * {
   visibility: hidden !important;
 }
+/* En inglés, cada texto de la carga espera a su traducción, que llega con el
+   primer guion tras la carga. Aunque el navegador pintase antes, no se vería
+   ni un fotograma en español. */
+:root:not([lang='es']) #splash:not([data-translated]) [data-t] {
+  visibility: hidden;
+}
 #stage #splash {
   position: absolute;
   inset: 0;

@@ -19,7 +19,8 @@ import { Replay } from './repeticion.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
-import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, needsHomeScreen } from './pantalla_inicio.js';
+import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
+import { t } from './idioma.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
@@ -1100,10 +1101,12 @@ class App {
       '<header class="tipHead"><span class="tipIcon app">' +
       homeIcon(46) +
       '</span><div><h2 id="homePopTitle">' +
-      HOME_TITLE +
+      homeTitle() +
       '</h2><p class="tipEyebrow">' +
-      HOME_EYEBROW +
-      '</p></div><button class="close" data-action="dismiss" aria-label="Cerrar">' +
+      homeEyebrow() +
+      '</p></div><button class="close" data-action="dismiss" aria-label="' +
+      t('comun.cerrar') +
+      '">' +
       this.data.icons.X +
       '</button></header>' +
       homeSteps();

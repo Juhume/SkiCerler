@@ -69,6 +69,9 @@ def leaks(texts):
     """Frases que delatan español. Devuelve (frase, motivo)."""
     found = []
     for text in texts:
+        if re.fullmatch(r"[a-z]+(\.[A-Za-z0-9]+)+", text):
+            found.append((text, "clave sin texto"))
+            continue
         clean = text
         for name in PROPIOS:
             clean = clean.replace(name, "")
@@ -107,10 +110,11 @@ OBSERVE = """
 addEventListener('DOMContentLoaded', () => {
   const seen = window.splashTexts = new Set();
   // Sólo los elementos con texto propio: un contenedor juntaría frases
-  // distintas según el momento. Las cifras de la cota y la cuenta no cuentan.
+  // distintas según el momento. La cota ya sale en la carga, y la cuenta
+  // de texturas depende del momento.
   const note = (el) => {
     const host = el?.nodeType === 3 ? el.parentElement : el;
-    if (!host?.closest?.('#splash') || host.closest('#modelDrum, #bootCount')) return;
+    if (!host?.closest?.('#splash') || host.closest('#modelHeight, #bootCount')) return;
     const own = [...host.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const text = host.textContent.replace(/\\s+/g, ' ').trim();
     if (own && text) seen.add(text);

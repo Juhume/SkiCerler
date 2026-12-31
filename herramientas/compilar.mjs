@@ -2,6 +2,7 @@ import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
 import { titleTag } from './sitio.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
+import { checkMarkup, languageScript, sharedTexts, textsScript } from './textos.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -115,11 +116,19 @@ const libraries = [
 ];
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
+const pages = read('fuentes/index.html')
+  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
+  .replace('<!--CARGA-->', () => read('fuentes/carga.html'));
+const unsaid = checkMarkup(pages);
+if (unsaid.length) throw Error('Textos del HTML distintos de es.js:\n' + unsaid.join('\n'));
+// Los dos idiomas: la decisión en la cabecera y los textos delante de la carga.
+const chooser = await languageScript();
 const base = read('fuentes/index.html')
+  .replace('<!--IDIOMA-->', () => chooser)
   .replace('<!--PISTAS-->', () => circuitCount())
   .replace('<!--SITIO-->', () => titleTag())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
-  .replace('<!--CARGA-->', () => ascent.html)
+  .replace('<!--CARGA-->', () => textsScript() + ascent.html)
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
   .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({
@@ -131,6 +140,7 @@ const out = await build({
   legalComments: 'inline',
   write: false,
   loader: { '.glsl': 'text' },
+  plugins: [sharedTexts],
 });
 const observer = await transform(read('fuentes/diagnostico.js') + '\n' + read('fuentes/panel_medida.js'), {
   minify: true,

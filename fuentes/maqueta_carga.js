@@ -1,7 +1,9 @@
 import model from './laminas.js';
 import { clamp, ease, lens, mix, still, travel, unpack } from './maqueta.js';
 import { touchControls } from './tactil.js';
-import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, installed, needsHomeScreen } from './pantalla_inicio.js';
+import { homeEyebrow, homeIcon, homeSteps, homeTitle, installed, needsHomeScreen } from './pantalla_inicio.js';
+import { t, translate } from './idioma.js';
+import { heightParts, heightUnit } from './medidas.js';
 
 // Cerler se levanta en papel mientras carga. Cada imagen recibida coloca una
 // lámina recortada por su curva de nivel, del valle a la cumbre. Al terminar,
@@ -13,6 +15,9 @@ const root = get('splash'),
   spin = get('modelSpin'),
   word = get('modelWord'),
   drum = get('modelDrum');
+// Lo primero, el idioma: el texto de la carga espera oculto hasta aquí.
+translate(root);
+root.dataset.translated = '';
 const demo = !!get('demoButton');
 const compact = !demo && (touchControls() || !!get('dataset')?.boot?.limit);
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -271,10 +276,11 @@ const rolled = (i) => ({ transform: 'translateY(' + -i + 'em)' });
 drum.append(
   ...cuts.map((_, i) => {
     const row = document.createElement('span');
-    row.textContent = (floor + i * step).toLocaleString('es-ES', { useGrouping: 'always' });
+    row.textContent = heightParts(floor + i * step, 0, true)[0];
     return row;
   })
 );
+get('modelUnit').textContent = heightUnit();
 function wind(to, duration) {
   const from = roll ? mix(roll.from, roll.to, roll.effect.effect.getComputedTiming().progress) : 0;
   const effect = drum.animate([rolled(from), rolled(to)], { duration, fill: 'both' });
@@ -577,8 +583,8 @@ function suggest() {
     calm = matchMedia('(prefers-reduced-motion: reduce)');
   const tips = [
     ['ordenador', () => true],
-    ['girar', () => portrait.matches && innerWidth < 600, TURN, 'Para una mejor experiencia', 'Gira el móvil', 'Vale'],
-    ['inicio', () => needsHomeScreen(), homeIcon(46), HOME_EYEBROW, HOME_TITLE, 'Entendido'],
+    ['girar', () => portrait.matches && innerWidth < 600, TURN, t('consejo.experiencia'), t('consejo.girar'), t('consejo.vale')],
+    ['inicio', () => needsHomeScreen(), homeIcon(46), homeEyebrow(), homeTitle(), t('consejo.entendido')],
   ];
   // Se marca al enseñarlo. Si no se puede guardar, no sale.
   const fresh = (key) => {
@@ -641,7 +647,7 @@ function suggest() {
 
   const url = location.origin + location.pathname + location.search;
   const share = typeof navigator.share === 'function';
-  if (share) send.textContent = 'Enviármelo';
+  if (share) send.textContent = t('consejo.enviar');
   else if (!navigator.clipboard?.writeText) send.hidden = true;
   send.addEventListener('click', async () => {
     try {
@@ -658,7 +664,7 @@ function suggest() {
       return;
     }
     if (share) return next();
-    send.textContent = 'Enlace copiado';
+    send.textContent = t('consejo.copiado');
     send.disabled = true;
     setTimeout(() => card.dataset.step === 'ordenador' && next(), 1400);
   });
@@ -708,12 +714,12 @@ if (demo) {
   if (web) suggest();
   if (quick || location.hash === '#libre') {
     const play = get('bootPlay');
-    if (quick) play.textContent = 'Salida rápida · Esquí libre';
+    if (quick) play.textContent = t('carga.salidaRapida');
     play.hidden = false;
     play.addEventListener('click', (e) => {
       e.stopPropagation();
       play.disabled = true;
-      play.textContent = 'Salida preparada';
+      play.textContent = t('carga.salidaPreparada');
       root.dataset.play = 'free';
       if (landing) end('quickSki');
     });
