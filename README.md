@@ -9,7 +9,7 @@ Sin instalar nada. Se disfruta más en el ordenador, pero también se juega en e
 ![Esquiador de espaldas en Perdiz Blanca, con la luz de la mañana sobre las cumbres de Cerler](docs/cerler-perdiz-blanca.jpg)
 
 - **La montaña existe.** El relieve de 8 × 6,5 km sale de los vuelos láser del IGN, con detalle de hasta 50 cm y sin exagerar las alturas.
-- **Cuatro pistas contra el reloj.** La verde se baja en veinte segundos. Mira la repetición desde cinco cámaras y vuelve a por unas décimas.
+- **Seis pistas contra el reloj.** La verde se baja en veinte segundos. Mira la repetición desde cinco cámaras y vuelve a por unas décimas.
 - **O sin reloj.** Sube en telesilla, baja de Gallinero a El Molino o deja que la Travesía te enseñe Cerler de la mañana al atardecer.
 
 ← → para girar, ↓ para frenar y ↑ para impulsarte. En el móvil, desliza el dedo por la nieve.
