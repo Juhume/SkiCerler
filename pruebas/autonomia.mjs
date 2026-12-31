@@ -111,11 +111,16 @@ try {
     value: { getGamepads: () => devices },
   });
   // Desde 9 m a un lado del eje, pedir más giro hacia ese lado. La guía
-  // debe respetar el gesto y empezar a recentrar solo al soltarlo.
+  // debe respetar el gesto y empezar a recentrar solo al soltarlo. En la
+  // contrarreloj, si el gesto va hacia la puerta, corrige lo justo para pasarla.
   for (const side of [-1, 1]) {
     for (const kind of ['toque', 'Mayús', 'arrastre', 'mando']) {
-      for (const mode of ['libre', 'guia']) {
-        const run = new SkiRun(straight, mode);
+      for (const [mode, free] of [
+        ['libre', false],
+        ['guia', false],
+        ['guia', true],
+      ]) {
+        const run = new SkiRun(straight, mode, undefined, 'pista', free);
         run.place(30, 20);
         run.x = side * 9;
         run.p = straight.locate(run.x, run.z, run.d);
@@ -133,7 +138,8 @@ try {
           input.capture(event);
         }
         const drive = (dt) => input.advance(run, dt, 1 + 1000 * (run.clock + dt));
-        const label = [kind, mode, side].join(' · ');
+        const label = [kind, mode, side, free].join(' · ');
+        const toGate = mode === 'guia' && !free && side > 0;
         drive(kind === 'toque' ? 11 * STEP : 0.35);
         assert.ok(side * run.steer > 0 && side * run.edge > 0 && side * run.yaw > 0, label);
         if (kind === 'mando') {
@@ -148,7 +154,10 @@ try {
         assert.ok(side * run.edge > 0 && side * run.turn > 0, label);
         drive(2);
         assert.equal(run.recovered, 0, label);
-        if (mode === 'guia') assert.ok(side * run.yaw < 0 && run.p.error < 9, label);
+        if (toGate) {
+          drive(3);
+          assert.ok(run.outcomes[0]?.ok, label);
+        } else if (mode === 'guia') assert.ok(side * run.yaw < 0 && run.p.error < 9, label);
         else assert.ok(side * run.yaw > 0 && run.p.error > 9, label);
       }
     }
