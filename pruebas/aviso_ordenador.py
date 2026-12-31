@@ -36,9 +36,10 @@ IPHONE = (
 # Sin GPU: la carga sigue su curso por el camino del procesador.
 ARGS = ["--disable-gpu", "--disable-webgl"]
 READY = "window.cerler?.stage.classList.contains('ready')"
-SHOWN = "!document.getElementById('bootDesk').hidden"
+# Recién abierta la página, la tarjeta puede no estar todavía en el documento.
+SHOWN = "document.getElementById('bootDesk')?.hidden===false"
 CLOSED = "document.getElementById('bootDesk').hidden"
-STEP = "document.getElementById('bootDesk').dataset.step"
+STEP = "document.getElementById('bootDesk')?.dataset.step"
 TITLE = "#bootDeskTitle"
 # La tarjeta entra con un pequeño salto, o se desliza hasta la portada: se
 # mide cuando ya ha llegado. El icono de girar se mueve sin fin y no cuenta.
