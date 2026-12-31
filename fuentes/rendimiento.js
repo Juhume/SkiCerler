@@ -16,14 +16,40 @@ export const levels = [
   { quality: 'baja', cap: 245000, slow: 2, constrained: true },
 ];
 
+// Distingue la lentitud sostenida del vuelo de portada de los tirones de una
+// carga. Seis imágenes lentas de las ocho últimas aligeran el vuelo. Si la
+// causa era pasajera y llegan 16 rápidas seguidas, se recupera una vez la
+// versión completa para medirla.
+export class FlightLoad {
+  constructor() {
+    this.trace = this.fast = 0;
+    this.lite = this.relieved = false;
+  }
+  update(dt) {
+    const slow = dt > 0.031;
+    this.trace = ((this.trace << 1) | slow) & 255;
+    this.fast = slow ? 0 : this.fast + 1;
+    let late = 0;
+    for (let bits = this.trace; bits; bits &= bits - 1) late++;
+    if (!this.lite && late >= 6) this.lite = true;
+    else if (this.lite && !this.relieved && this.fast >= 16) {
+      this.lite = false;
+      this.relieved = true;
+      this.trace = 0;
+    }
+    return this.lite;
+  }
+}
+
 export class FrameBudget {
   constructor(compact) {
     this.best = compact ? 3 : 0;
     this.tryDetail = this.triedDetail = false;
     this.level = this.best;
     this.entry = 5;
+    // Imágenes del vuelo vistas, y las que miden su cadencia.
     this.flightFrames = 0;
-    this.flightTime = 0;
+    this.rateFrames = this.rateTime = 0;
     this.target = 60;
     this.fresh = true;
     this.starting = false;
@@ -32,7 +58,26 @@ export class FrameBudget {
     this.retry = 12;
     this.lock = 0;
     this.floorRate = 0;
+    this.busy = 0;
+    this.holdTime = 0;
     this.reset();
+  }
+  // Instalar el relieve, la luz, los modelos o los programas ocupa el hilo,
+  // y las imágenes siguientes suben texturas a la GPU. No dicen nada de lo
+  // que cuesta dibujar: mientras dura (busy) y un rato después, no se aprende.
+  hold(seconds = 0.3) {
+    this.holdTime = Math.max(this.holdTime, seconds);
+  }
+  // Una imagen larga sólo gasta 50 ms de la espera: el tirón de una
+  // instalación no se come el margen pensado para las subidas que le siguen.
+  holding(dt) {
+    if (this.busy > 0) {
+      this.hold(0.4);
+      return true;
+    }
+    if (!(this.holdTime > 1e-6)) return false;
+    this.holdTime -= Math.min(dt, 0.05);
+    return true;
   }
   get active() {
     return levels[this.level];
@@ -57,14 +102,19 @@ export class FrameBudget {
   // materiales y cielo en movimiento. No hace falta dibujar otra escena.
   flight(dt, lite) {
     if (!this.fresh || !(dt > 0)) return false;
+    this.flightFrames++;
     const previous = this.entry;
     if (lite) {
       this.entry = 5;
+      // Si el vuelo recupera la versión completa, medirla desde cero.
+      this.rateFrames = this.rateTime = 0;
     } else {
-      this.flightTime += Math.min(dt, 0.12);
-      this.flightFrames++;
-      if (this.flightTime < 0.46) return false;
-      const rate = this.flightFrames / this.flightTime;
+      // Un tirón suelto es una carga, no la cadencia del equipo.
+      if (dt > 0.1) return false;
+      this.rateTime += dt;
+      this.rateFrames++;
+      if (this.rateTime < 0.46) return false;
+      const rate = this.rateFrames / this.rateTime;
       // Evitar reanudar la precarga en cada oscilación de un solo cuadro.
       const good = this.target * (previous === this.best ? 0.92 : 0.958);
       const fair = this.target * (previous <= 3 ? 0.78 : 0.81);
@@ -135,6 +185,11 @@ export class FrameBudget {
     }
   }
   sample(dt, pixels, countdown = false) {
+    // Que los tirones de una instalación no se encadenen con los de después.
+    if (this.holding(dt)) {
+      this.stalled = this.slowStart = this.extreme = 0;
+      return false;
+    }
     // Mismo objetivo en bajada manual, visita guiada y telesilla.
     // Al pulsar una tecla no se descarta la medición del tramo anterior.
     const target = this.target;

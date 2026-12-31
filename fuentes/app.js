@@ -585,6 +585,7 @@ class App {
     if (this.render.gpu && !this.render.compact) {
       this.resort.models?.prepare(this.data.worker);
       this.resort.passengers = preparePassengers(this.data.passengers);
+      this.render.budget?.hold();
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
@@ -646,6 +647,7 @@ class App {
     try {
       const img = await image(this.data.terrain.light);
       this.render.lightMap(img, await this.render.compactLight(img));
+      this.render.budget?.hold();
       this.mobileLight = false;
       this.fineLight = true;
       this.dirty = true;
@@ -664,6 +666,7 @@ class App {
       jobs.push(
         readPack(this.data.modelUrl).then(({ models }) => {
           this.resort.installModels(models);
+          this.render.budget?.hold();
           this.dirty = true;
         })
       );
@@ -674,6 +677,7 @@ class App {
         image(url).then((img) => {
           // El atlas del valle puede haber llegado antes que el de la pista.
           if (key !== 'light' || !this.full) this.render.upgradeMap(key, img);
+          this.render.budget?.hold();
           delete this.details[key];
           this.dirty = true;
         })
@@ -699,6 +703,7 @@ class App {
   async loadTerrain(valley) {
     this.loadingTerrain = true;
     this.loadingValley = valley;
+    let budget;
     try {
       // Instalar en bloque. Un fallo de red conserva el nivel anterior.
       const pack = this.data.terrain ?? (await localTerrain());
@@ -717,6 +722,10 @@ class App {
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
       ]);
+      // Descodificar, instalar y subir la luz alarga varias imágenes en
+      // plena cuenta atrás. La calidad automática no debe aprender de ellas.
+      budget = this.render.budget;
+      if (budget) budget.busy++;
       await this.dem.upgrade(core.concat(outer), this.data.worker);
       this.dem.localDetail = !valley && !!this.details && !this.continuousDetail;
       this.data.worker = null;
@@ -737,6 +746,7 @@ class App {
       this.change('missing');
       console.error(e);
     } finally {
+      if (budget) budget.busy--;
       this.loadingTerrain = false;
     }
   }
@@ -931,6 +941,8 @@ class App {
         rig.resize(this.w, this.h);
         rig.ski(ride, 0, this.chase, true, this.stable);
         this.render.prepareMaterials(rig.cam, this.sports.player);
+        // Compilar los programas de la bajada no es coste de dibujo.
+        this.render.budget?.hold();
         const ground = this.render.raceGround();
         const { arrivals } = this.resort.skiers;
         work = (function* () {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { FrameBudget, RideMeter, levels } from '../fuentes/rendimiento.js';
+import { FlightLoad, FrameBudget, RideMeter, levels } from '../fuentes/rendimiento.js';
 import { SurfaceFilter } from '../fuentes/filtro.js';
 import { Texture } from 'three';
 
@@ -130,6 +130,54 @@ for (const touch of [false, true]) {
   for (let i = 0; i < 32; i++) heavy.flight(1 / 24, i > 12);
   heavy.begin();
   assert.equal(heavy.level, 5, 'La portada aligerada no justifica volver a Alta');
+  // Tres tirones de 200 ms al instalar modelos y programas, cada uno con
+  // dos imágenes de subida detrás. El equipo sigue dibujando a 60.
+  const loaded = new FrameBudget(touch);
+  for (let i = 0; i < 220; i++) loaded.flight([34, 110, 190].some((k) => i - k >= 0 && i - k < 3) ? [0.2, 0.04, 0.035][i % 3] : 1 / 60, false);
+  assert.equal(loaded.entry, loaded.best, 'Los tirones de una carga no son la cadencia del vuelo');
+}
+{
+  // Una carga suelta no aligera el vuelo; la lentitud sostenida, sí.
+  const load = new FlightLoad();
+  const run = (frames) => frames.map((dt) => load.update(dt));
+  assert.ok(!run([0.2, 0.04, 0.035, 0.04, 1 / 60, 1 / 60]).some(Boolean), 'Cuatro imágenes lentas son un tirón');
+  assert.ok(run(Array(6).fill(0.04)).at(-1), 'Seis de ocho lentas aligeran el vuelo');
+  // Pasado el tirón, el vuelo ligero va sobrado: probar otra vez el completo.
+  const relief = run(Array(16).fill(1 / 60));
+  assert.ok(relief.at(-2) && !relief.at(-1), 'Recuperar la versión completa tras 16 imágenes rápidas');
+  // Si vuelve a ir lento, se queda ligero hasta el final del vuelo.
+  run(Array(6).fill(0.04));
+  assert.ok(run(Array(64).fill(1 / 60)).every(Boolean), 'Sólo una recuperación por vuelo');
+  // Al recuperar, la cadencia se mide de nuevo sin arrastrar lo ligero.
+  const budget = new FrameBudget(false);
+  for (let i = 0; i < 40; i++) budget.flight(0.04, i > 6);
+  assert.equal(budget.entry, 5);
+  for (let i = 0; i < 40; i++) budget.flight(1 / 60, false);
+  assert.equal(budget.entry, budget.best, 'El vuelo recuperado vuelve a Alta');
+}
+{
+  // Instalar el relieve y la luz en plena cuenta atrás produce imágenes de
+  // 150 a 300 ms. Sin la espera, la primera bajada caería al último perfil.
+  const ride = (hold) => {
+    const b = new FrameBudget(false);
+    for (let i = 0; i < 60; i++) b.flight(1 / 60, false);
+    b.begin();
+    if (hold) b.busy++;
+    const changes = [];
+    for (const dt of [0.3, 0.16, 0.22, 0.15, 0.3, 0.12]) if (b.sample(dt, native, true)) changes.push(b.level);
+    if (hold) b.busy--;
+    // La subida de la luz a la GPU alarga aún las dos imágenes siguientes.
+    for (const dt of [0.18, 0.12]) if (b.sample(dt, native, true)) changes.push(b.level);
+    changes.push(...play(b, 2, 60, native, true));
+    return [b.level, changes];
+  };
+  assert.notDeepEqual(ride(false)[1], [], 'Sin espera, los tirones de la instalación hunden la calidad');
+  assert.deepEqual(ride(true), [0, []], 'La instalación del relieve no cuenta para la calidad automática');
+  const tail = new FrameBudget(false);
+  tail.hold(0.4);
+  let held = 0;
+  while (tail.holding(0.5)) held++;
+  assert.equal(held, 8, 'Un tirón sólo gasta 50 ms de la espera');
 }
 assert.equal(current.active.cap, native);
 for (const hz of [30, 48, 50, 60, 90, 120, 144, 240]) {
