@@ -1,6 +1,7 @@
-// La nieve que levantan los cantos. Sin GPU: la luz de la nube es aritmética
-// pura.
+// La nieve que levantan los cantos: cuánto brilla y qué queda debajo de
+// ella. Sin GPU: la luz de la nube es aritmética pura.
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { clamp, mix } from '../fuentes/dem.js';
 import { LIGHTS } from '../fuentes/luz.js';
@@ -78,4 +79,29 @@ for (const light of LIGHTS) {
 assert.equal(shader.vertexShader.match(/\(viewMatrix\*vec4\(sun,0\.\)\)\.z/g)?.length, 2);
 assert.ok(!/-\(viewMatrix\*vec4\(sun/.test(shader.vertexShader), 'el sol queda del revés');
 
-console.log('Rociada correcta.');
+// --- Orden de dibujo --------------------------------------------------------
+// La oclusión se aplica al acabar lo opaco. Sirve si es el primer transparente
+// y si ninguno escribe profundidad: la suya ya no llegaría a resolverse.
+const folder = new URL('../fuentes/', import.meta.url);
+const sources = readdirSync(folder)
+  .filter((name) => name.endsWith('.js'))
+  .map((name) => [name, readFileSync(new URL(name, folder), 'utf8')]);
+const all = Object.fromEntries(sources);
+const first = Number(all['contacto.js'].match(/creases\.renderOrder = (-?\d+)/)[1]);
+const layers = [...all['webgl.js'].matchAll(/new ViewLayer\([^,]+, (-?[\d.]+)\)/g)].map((m) =>
+  Number(m[1])
+);
+assert.ok(
+  layers.length >= 4 && Math.min(...layers) > first,
+  'algo transparente se dibuja antes de la oclusión'
+);
+let checked = 0;
+for (const [name, text] of sources) {
+  for (const { index } of text.matchAll(/transparent(: | = )true/g)) {
+    const near = text.slice(Math.max(0, index - 420), index + 420);
+    assert.match(near, /depth(Write|Test)(: | = )false/, `${name}: un transparente escribe profundidad`);
+    checked++;
+  }
+}
+assert.ok(checked >= 6, 'no se han encontrado los materiales transparentes');
+console.log(`Rociada correcta: ${checked} materiales transparentes tras la oclusión.`);

@@ -40,6 +40,7 @@ ${sunMap}
 attribute vec4 place,motion,trait;
 attribute float crest;
 uniform vec3 slope;
+uniform vec4 rider;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
@@ -109,6 +110,15 @@ void main(){
   // Lo que recibe la nieve de esta ladera, y algo más: un grano en el aire no
   // está tumbado con ella. En una pista de espaldas al sol la nube clarea.
   level=mix(clamp(dot(slope,sun),.3,1.),1.,.35);
+  if(kind<2.5){
+    // Quien juega ve siempre a su esquiador y la puerta siguiente. La nube se
+    // aclara al acercarse al visor y se abre entre la cámara y la figura.
+    look.z*=mix(.12,1.,smoothstep(.8,3.1,depth));
+    vec3 axis=vec3(rider.x,rider.z+.85,rider.y)-cameraPosition,gap=world-cameraPosition;
+    float far=length(axis),along=dot(gap,axis)/far;
+    float aside=length(gap-axis*along/far)*far/max(.4,along);
+    look.z*=1.-.66*smoothstep(.15,1.1,far-along)*(1.-smoothstep(.4,1.25,aside));
+  }
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 
@@ -210,7 +220,11 @@ export class Plume {
     this.mesh = new Mesh(
       geo,
       new ShaderMaterial({
-        uniforms: { ...lightUniforms(render.u), slope: (this.slope = { value: new Vector3(0, 1, 0) }) },
+        uniforms: {
+          ...lightUniforms(render.u),
+          slope: (this.slope = { value: new Vector3(0, 1, 0) }),
+          rider: render.u.rider,
+        },
         vertexShader,
         fragmentShader,
         transparent: true,
