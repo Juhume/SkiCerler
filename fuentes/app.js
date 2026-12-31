@@ -102,7 +102,10 @@ class App {
     if (params.get('fps')) this.pacer.set(params.get('fps'));
     this.showMeter = this.options.showMeter === true;
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
-    this.chase = !!this.options.chase;
+    // Sin preferencias guardadas se empieza en Seguimiento: las puertas se leen
+    // desde atrás. Cada visita guarda la cámara al cargar, así que quien ya
+    // tenía la primera persona la conserva.
+    this.chase = !!(this.options.chase ?? true);
     this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     // La etiqueta de apoyo cambia cada segundo y habla en jerga: es una
     // opción para quien la busca. Quien ya la tenía guardada la conserva.
