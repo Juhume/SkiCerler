@@ -17,6 +17,7 @@
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
 - Un nombre o un emblema en una pieza par del equipo se dibuja con `insignia`, `gearName` o `Garment.imprint`: si no, en la izquierda sale en espejo. Lo vigila `pruebas/pares.mjs`.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
+- Los gestos de `Athlete.pose` salen de lo que guarda la toma (`bank`, `edge`, `reach`, `pitch`, `roll`…) o del sitio que se pisa. Con memoria o con un dato que sólo tiene la bajada en marcha, el fantasma no los repite. `pruebas/gesto.mjs` compara los dos.
 - En recogido, manos y bastones se colocan en el marco del tronco. `pruebas/gesto.mjs` comprueba que el bastón no corta los triángulos del cuerpo: aplicar `transform` antes de medir.
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
 - La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
