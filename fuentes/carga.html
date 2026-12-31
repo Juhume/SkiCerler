@@ -27,13 +27,19 @@
     <button id="bootPlay" hidden>Esquiar en cuanto esté listo</button>
     <button id="bootRetry" hidden>Volver a intentar</button>
   </div>
-  <!-- Sólo en táctil y una vez: recomendar el ordenador sin parar la carga. -->
-  <aside id="bootDesk" hidden aria-labelledby="bootDeskText">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14v9.5H5zM2.5 18.5h19"/></svg>
-    <p id="bootDeskText">Se disfruta más en el ordenador.</p>
+  <!-- Sólo en táctil: consejos para jugar mejor, cada uno una vez, sin parar la carga. -->
+  <aside id="bootDesk" hidden aria-labelledby="bootDeskTitle">
+    <div class="tipHead">
+      <span class="tipIcon" id="bootDeskIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.75 5.25h12.5a1.25 1.25 0 0 1 1.25 1.25v8.75h-15V6.5a1.25 1.25 0 0 1 1.25-1.25zM2.75 18.25h18.5M10.5 18.25l.5-1h2l.5 1"/></svg></span>
+      <div>
+        <h2 id="bootDeskTitle">Juega en el ordenador</h2>
+        <p class="tipEyebrow" id="bootDeskEyebrow">Para una mejor experiencia</p>
+      </div>
+    </div>
+    <p id="bootDeskText" hidden></p>
     <div class="bootDeskActions">
+      <button id="bootDeskStay" type="button"><svg class="tipClose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>Seguir aquí</span></button>
       <button id="bootDeskSend" type="button">Copiar enlace</button>
-      <button id="bootDeskStay" type="button">Seguir aquí</button>
     </div>
   </aside>
   <!--DEMO_CONTROL-->

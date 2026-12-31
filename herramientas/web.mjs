@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import { transform } from 'esbuild';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 import { makePreviews, makeValleyLight } from './mipmaps.mjs';
 import { packSnow } from './nieve.mjs';
 import { CIRCUITS, DEFAULT } from '../fuentes/circuitos.js';
 import { touchControls } from '../fuentes/tactil.js';
+import { appIcon as iconSvg } from '../fuentes/pantalla_inicio.js';
 
 // Se ejecuta al leer la cabecera. La primera pista viaja junto a la estación
 // y el programa consume ambas respuestas, también con la caché desactivada.
@@ -101,6 +103,15 @@ function meshDeltas(part) {
   return { ...part, delta: true, mesh: deflateSync(data, { level: 9 }).toString('base64') };
 }
 
+// El icono de la pantalla de inicio es la montaña de la pestaña, sin
+// esquinas: iOS y Android ponen las suyas. `scale` deja la montaña dentro de
+// lo que no recortan. Para la máscara adaptable de Android cabe en el
+// círculo central.
+const appIcon = (size, scale) =>
+  sharp(Buffer.from(iconSvg({ size, scale })))
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+
 // El ejecutable local se sigue pudiendo abrir con doble clic. Al servirlo
 // por HTTP, el navegador puede guardar en caché y descodificar cada imagen por separado.
 export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow }) {
@@ -174,13 +185,44 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     '">' +
     preload.code +
     '</script>';
+  // Añadida a la pantalla de inicio, la web se abre sin las barras del
+  // navegador. En iOS el título lo pone apple-mobile-web-app-title (index.html).
+  // El manifiesto vive en recursos/ como todo lo versionado: sus rutas son
+  // relativas a esa carpeta.
+  const touchIcon = put('recursos/icono-180.png', await appIcon(180, 0.85));
+  const inside = (src) => src.replace(/^recursos\//, '');
+  const manifest = put(
+    'recursos/manifiesto.webmanifest',
+    JSON.stringify({
+      name: 'Cerler en pista',
+      short_name: 'Cerler',
+      lang: 'es',
+      start_url: '../',
+      scope: '../',
+      display: 'fullscreen',
+      orientation: 'any',
+      background_color: '#0a2740',
+      theme_color: '#0a2740',
+      icons: [
+        { src: inside(put('recursos/icono-192.png', await appIcon(192, 0.85))), sizes: '192x192', type: 'image/png' },
+        { src: inside(put('recursos/icono-512.png', await appIcon(512, 0.85))), sizes: '512x512', type: 'image/png' },
+        {
+          src: inside(put('recursos/icono-adaptable.png', await appIcon(512, 0.72))),
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+      ],
+    })
+  );
+  const install = '<link rel="manifest" href="' + manifest + '"><link rel="apple-touch-icon" href="' + touchIcon + '">';
   const css = styleTemplate.replace(/@(inter|barlow|mono)\b/g, (_, name) =>
     put('recursos/' + name + '.woff2', fs.readFileSync('node_modules/' + fonts[name]))
   );
   const compact = await transform(css, { loader: 'css', minify: true, target: 'es2020' });
   const html = template
     .replace('/*STYLE*/', () => compact.code)
-    .replace('</head>', preloads + '\n</head>')
+    .replace('</head>', install + preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', html);
   // El informe tiene el juego a su lado tanto en disco como en la web.

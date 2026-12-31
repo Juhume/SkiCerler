@@ -6,6 +6,8 @@ Este juego independiente recrea el entorno de Cerler a escala real. Puedes encad
 
 Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos minutos siguientes se puede activar el modo compatible. También puedes [abrirlo directamente](https://skicerler.vercel.app/?seguro=1), incluso con el almacenamiento bloqueado. Usa el procesador para dibujar la estación. El [enlace habitual](https://skicerler.vercel.app/) permite volver a la aceleración gráfica. El modo compatible conserva tus marcas, tu equipo y tus preferencias.
 
+**Sin las barras de Safari.** En el iPhone, Safari no deja poner la página a pantalla completa y en horizontal sus barras se comen parte del juego. Desde Safari, toca **Compartir** y elige **Añadir a pantalla de inicio**: se abrirá como una app, sin barras. En Safari 26, Compartir está dentro de **···**. En la primera visita lo explica la carga, y el botón de pantalla completa de la portada lo recuerda. La copia de la pantalla de inicio guarda sus marcas y su equipo aparte de los de Safari.
+
 ## Novedades de la 1.8
 
 - En **Montaña libre**, toca **Ampriu** y pulsa la lupa. Las pistas cercanas aparecen por nombre. La brújula cambia la panorámica del valle por un plano a escala sin perder la salida ni la huella.
@@ -47,7 +49,7 @@ Si se mueve solo el `index.html` de la edición local, seguirá funcionando con 
 
 **Calidad.** En ajustes o en pausa, **Automática** usa el vuelo de portada y los primeros giros para adaptar la escena. Elige el detalle y la resolución por ventanas de rendimiento. Conserva el último ajuste útil al pasar de pista a remonte. Con buen margen en pantalla táctil prueba la malla de Alta en una salida posterior. Si pierde fluidez, desiste durante el resto de la sesión. Puedes fijar **Fluida**, **Equilibrada**, **Alta** o **Ultra** en WebGL 2. Ultra eleva la distancia de detalle y el tope de resolución. El tamaño y la frecuencia de la pantalla condicionan lo que se aprecia. El paso de la simulación sigue siendo de 1/120 s.
 
-**Cadencia.** Automática busca un divisor estable del refresco del navegador, hasta 60 FPS. Si la carga persiste tras reducir detalle, prueba un tope de 30. Para alargar la batería puedes fijar **30 FPS · Ahorro**. Con **Nativa** el juego puede superar los 60 FPS si el navegador lo permite. Si se pierden demasiados fotogramas, baja el objetivo. La interfaz mantiene la resolución de la pantalla.
+**Cadencia.** Automática busca un divisor estable del refresco del navegador. En un ordenador con GPU elige la cadencia entera más baja que no baje de 60, como 90 FPS en una pantalla de 90 Hz o 72 en una de 144, mientras la calidad se mantenga en Alta. En el móvil y en calidad Baja se queda en 60 como mucho. Si la carga persiste tras reducir detalle, prueba un tope de 30. Para alargar la batería puedes fijar **30 FPS · Ahorro**. Con **Nativa** el juego puede superar los 60 FPS si el navegador lo permite. Si se pierden demasiados fotogramas, baja el objetivo. La interfaz mantiene la resolución de la pantalla.
 
 En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada antes y después de los cambios de cámara, nieve y sonido. El [informe de las cuatro pistas](Mediciones-Cerler.html) detalla cómo se midieron el desnivel, la velocidad y la fluidez. En [Versiones](VERSIONES.md) se explica cómo recuperar cada entrega con Git. Desde una versión etiquetada, `npm run historial` genera una copia portátil con todas las ramas locales y sus etiquetas.
 

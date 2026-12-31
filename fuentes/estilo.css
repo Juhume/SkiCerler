@@ -561,6 +561,41 @@ body {
   right: calc(var(--space) + 56px);
   padding: 19px 21px;
 }
+/* Instalar como app, bajo el botón de pantalla completa del iPhone. app.js
+   la cuelga del botón y carga.css pone la cabecera y los pasos. */
+#stage #homePop {
+  width: min(320px, calc(100cqw - 20px));
+  padding: 15px 15px 17px;
+  border-radius: 20px;
+  animation: homePopIn 0.32s var(--salida);
+}
+@keyframes homePopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+#stage #homePop .close {
+  align-self: flex-start;
+  width: 44px;
+  height: 44px;
+  margin: -5px -5px 0 0;
+  border-radius: var(--radio);
+  color: #fff;
+  background: var(--velo);
+}
+#stage #homePop .close:hover {
+  background: #ffffff30;
+}
+#stage #homePop .close svg {
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage #homePop {
+    animation: none;
+  }
+}
 #stage #placeList button:hover {
   background: #ffffff26;
 }

@@ -19,6 +19,7 @@ import { Replay } from './repeticion.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
+import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, needsHomeScreen } from './pantalla_inicio.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
@@ -477,8 +478,12 @@ class App {
     await painting(this.data);
     this.setupCourse();
     controls(this);
-    if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
-      $$('.fs').forEach((el) => (el.hidden = true));
+    // En el iPhone no hay pantalla completa: el botón de la portada enseña
+    // cómo instalar la web, que así se abre sin barras. El de la travesía
+    // se oculta, como en cualquier navegador sin pantalla completa.
+    const full = !!(this.stage.requestFullscreen || this.stage.webkitRequestFullscreen);
+    if (!full && needsHomeScreen()) this.homePop = this.initHomePop();
+    for (const b of $$('.fs')) b.hidden = !full && !(this.homePop && b.closest('#bar'));
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
     let preferred = this.options.quality;
@@ -740,6 +745,7 @@ class App {
     this.render.resize(w, h);
     this.rig.resize(w, h);
     if (changed) this.placeNotice();
+    if (changed && this.pop === 'homePop') this.placeHomePop();
     if (changed && this.dialog.opened === 'mountain') this.mountain.refresh();
     if (this.view === 'home' && changed) {
       this.flight?.clear();
@@ -1048,6 +1054,42 @@ class App {
       if (button.matches(':focus-visible')) panel.querySelector('button').focus();
     }
   }
+  // Hoja del botón de pantalla completa en el iPhone, con las piezas del
+  // consejo de la carga (carga.css).
+  initHomePop() {
+    const pop = document.createElement('div');
+    pop.id = 'homePop';
+    pop.className = 'sheet popover';
+    pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-labelledby', 'homePopTitle');
+    pop.innerHTML =
+      '<header class="tipHead"><span class="tipIcon app">' +
+      homeIcon(46) +
+      '</span><div><h2 id="homePopTitle">' +
+      HOME_TITLE +
+      '</h2><p class="tipEyebrow">' +
+      HOME_EYEBROW +
+      '</p></div><button class="close" data-action="dismiss" aria-label="Cerrar">' +
+      this.data.icons.X +
+      '</button></header>' +
+      homeSteps();
+    $('#bar').after(pop);
+    const button = $('#bar .fs');
+    button.setAttribute('aria-controls', 'homePop');
+    button.setAttribute('aria-expanded', 'false');
+    return pop;
+  }
+  // Cuelga bajo su botón, que cambia de sitio con el tamaño de la barra.
+  placeHomePop() {
+    const stage = this.stage.getBoundingClientRect(),
+      button = $('#bar .fs').getBoundingClientRect(),
+      s = this.homePop.style;
+    const top = button.bottom - stage.top + 10;
+    s.top = top + 'px';
+    s.right = Math.max(stage.right - button.right, 10) + 'px';
+    s.maxHeight = stage.height - top - 10 + 'px';
+  }
   syncFull() {
     const yes = !!(document.fullscreenElement || document.webkitFullscreenElement);
     for (const b of $$('.fs')) {
@@ -1292,7 +1334,10 @@ class App {
       }
       this.message(active ? 'Sonido activado' : 'Sonido desactivado', 1450);
     }
-    if (name === 'full') {
+    if (name === 'full' && this.homePop) {
+      this.placeHomePop();
+      this.togglePop('homePop');
+    } else if (name === 'full') {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
         else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
@@ -1303,7 +1348,8 @@ class App {
       }
     }
     this.dirty = true;
-    if (!d.opened && name !== 'places' && name !== 'layers') this.stage.focus({ preventScroll: true });
+    const popped = name === 'places' || name === 'layers' || (name === 'full' && this.homePop);
+    if (!d.opened && !popped) this.stage.focus({ preventScroll: true });
   }
   message(text, delay = 2400) {
     const m = $('#notice');
