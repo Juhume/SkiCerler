@@ -372,6 +372,11 @@ export class Dialogs {
           ? 'explore'
           : 'ride';
     const paragraphs = (...ids) => ids.map((id) => '<p>' + t(id) + '</p>').join('');
+    // Lo mismo que carga el salto absorbe una rasante, y lo que agacha o
+    // frena en la nieve inclina el cuerpo en el aire.
+    const airRows = (jump, up, down) =>
+      row(t('ayudas.absorber'), t('ayudas.conCarga', { jump })) +
+      row(t('ayudas.aire'), t('ayudas.conCuerpo', { up, down }));
     const controlBlocks = () =>
       a.touch
         ? chapter(
@@ -381,6 +386,7 @@ export class Dialogs {
               row(t('ayudas.poco'), t('ayudas.conDeslizar')) +
               row(t('ayudas.agacharseFrenar'), t('ayudas.conBotones')) +
               row(t('ayudas.saltar'), t('ayudas.conSalto')) +
+              airRows(t('carrera.salto'), t('carrera.impulso'), t('carrera.freno')) +
               row(t('ayudas.mirar'), t('ayudas.conOtroDedo'))
           ) +
           chapter(
@@ -410,6 +416,7 @@ export class Dialogs {
               row(t('ayudas.frenar'), t('ayudas.dosFormas', { a: keys('↓'), b: keys('S') })) +
               row(t('ayudas.bastones'), t('ayudas.dosFormas', { a: keys('↑'), b: keys('W') })) +
               row(t('ayudas.saltar'), t('ayudas.conEspacio', { tecla: keys(t('tecla.espacio')) })) +
+              airRows(keys(t('tecla.espacio')), keys('↑'), keys('↓')) +
               row(t('ayudas.dosificar'), t('ayudas.conMayus', { tecla: keys(t('tecla.mayus')) })) +
               row(t('ayudas.camara'), keys('C')) +
               row(t('ayudas.pausa'), keys('Esc')) +
@@ -424,6 +431,7 @@ export class Dialogs {
               row(t('ayudas.frenar'), 'LT') +
               row(t('ayudas.agacharse'), 'RT') +
               row(t('ayudas.saltar'), 'A') +
+              airRows('A', 'RT', 'LT') +
               row(t('ayudas.camara'), 'X') +
               row(t('ayudas.pausa'), t('ayudas.conMenu'))
           ) +
@@ -675,7 +683,7 @@ export class Dialogs {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
       content = enlacesTemporada(a) + difficulty + snow;
-      const { record: best, turns, prior, earlier, rolling, legacy: previous } = this.category;
+      const { record: best, turns, priors, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
       if (series)
@@ -700,10 +708,10 @@ export class Dialogs {
           '<p>Completa ' +
           course.name +
           ' para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.</p>';
-      if (Number.isFinite(prior))
+      if (priors.length)
         content +=
           '<p class="fine">Física anterior · ' +
-          raceTime(prior) +
+          priors.map((time) => raceTime(time)).join(' · ') +
           '. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.</p>';
       if (Number.isFinite(earlier))
         content += '<p class="fine">Giros anteriores · ' + raceTime(earlier) + '</p>';
@@ -726,7 +734,16 @@ export class Dialogs {
         chapter(
           'feel',
           t('ayudas.sentir'),
-          paragraphs('ayudas.sentir1', 'ayudas.sentir2', 'ayudas.sentir3', 'ayudas.sentir4')
+          paragraphs('ayudas.sentir1', 'ayudas.sentir2') +
+            '<p>' +
+            t(
+              'ayudas.sentir3',
+              a.touch
+                ? { up: t('carrera.impulso'), down: t('carrera.freno') }
+                : { up: keys('↑'), down: keys('↓') }
+            ) +
+            '</p>' +
+            paragraphs('ayudas.sentir4')
         ) +
         chapter(
           'more',

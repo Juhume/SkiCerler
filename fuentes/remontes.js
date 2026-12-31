@@ -8,6 +8,7 @@ import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } fr
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
 import { chairGuest, SeatedRider } from './visitantes.js';
+import { footrest } from './reposapies.js';
 import { jackets, clothes } from './vestuario.js';
 
 const graphite = 0x202c38,
@@ -110,6 +111,8 @@ export function armAngle(b, t, occupied) {
   const closed = occupied && b.up && !b.turn ? smooth((metres - 3.1) / 7.6) : 0;
   return 2.606 * (1 - closed);
 }
+// Metros a la estación y sentido para los pies de la silla seguida.
+const feet = {};
 const align = (a, b) => Math.atan2(b[0] - a[0], a[1] - b[1]);
 const beam = (color) => {
   const m = new Model();
@@ -1058,7 +1061,8 @@ export class SkiLifts {
                 armAngle(b, t, load),
                 1,
                 pitch,
-                kit
+                kit,
+                footrest(b, t, feet)
               );
               rider.add(0, 0, 0);
             } else {

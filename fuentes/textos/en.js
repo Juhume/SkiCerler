@@ -273,6 +273,9 @@ export default {
   'aviso.duro': 'Hard landing',
   'aviso.limpio': 'Clean landing',
   'aviso.salto': 'Jump',
+  // Una mala recepción, sólo en Esquí libre.
+  'salto.atras': 'Leaning back',
+  'salto.puntas': 'Tips first',
   'aviso.vuelo': '{tiempo} s in the air',
   'aviso.parcial': 'Split {n}  {tiempo}',
   'aviso.camaraSeguimiento': 'Chase camera',
@@ -520,6 +523,8 @@ export default {
   'ayudas.caminar': 'Walk or fly',
   'ayudas.frenar': 'Brake',
   'ayudas.bastones': 'Pole or tuck',
+  'ayudas.absorber': 'Absorb a roller',
+  'ayudas.aire': 'Lean in the air',
   'ayudas.dosificar': 'Softer turns or braking',
   'ayudas.camara': 'Camera',
   'ayudas.pausa': 'Pause',
@@ -563,6 +568,8 @@ export default {
   'ayudas.conDosDedos': 'Two fingers',
   'ayudas.conPalanca': 'Left stick',
   'ayudas.conEspacio': 'Hold {tecla} and let go',
+  'ayudas.conCarga': 'Hold {jump} as you cross it',
+  'ayudas.conCuerpo': '{up}: forward · {down}: back',
   'ayudas.conMayus': '{tecla} and arrows',
   'ayudas.conArrastrar': 'Drag on the snow',
   'ayudas.conMenu': 'Menu',
@@ -580,7 +587,7 @@ export default {
   'ayudas.sentir2':
     'On the flats, Push poles you along. At speed, it drops you into a tuck. You can also drag up to tuck or down to brake.',
   'ayudas.sentir3':
-    'Load for up to half a second and let go to jump. In the air, stop turning and tuck with ↑, Push or the right trigger to line up your skis and soften the landing.',
+    'Load for up to half a second and let go to jump. Keep holding over a roller and your legs soak it up, so you fly less. In the air, stop turning and land with your skis parallel to the snow: {up} leans you forward, {down} leans you back.',
   'ayudas.sentir4':
     'In a time trial, pass between the two flags of every gate. A missed gate adds 2 s. Getting put back on course adds 3 s.',
   'ayudas.modos': 'Modes, light and photos',

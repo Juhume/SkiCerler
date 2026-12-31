@@ -250,7 +250,7 @@ export class Journey {
       this.ui.error(error);
     }
   }
-  event(type) {
+  event(type, info) {
     const a = this.app;
     if (type === 'recover') {
       a.sports.reset();
@@ -260,8 +260,9 @@ export class Journey {
     }
     if (type === 'pole') a.audio.hit(type, true);
     if (type === 'land') {
-      a.audio.hit(type, true, this.run.impact);
-      a.input.buzz(this.run.impact, true);
+      const rough = Math.max(info.sit, info.nose);
+      a.audio.hit(type, true, this.run.impact, rough);
+      a.input.buzz(this.run.impact + 0.35 * rough, true);
     }
   }
   pause(value = !this.paused) {

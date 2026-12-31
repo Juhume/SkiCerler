@@ -86,6 +86,7 @@ export class RideMotion {
     out.freeSki = s.freeSki;
     out.forward = s.forward;
     out.wasJump = s.wasJump;
+    out.stretch = s.stretch;
     out.next = s.next;
     out.snow = s.snow;
     out.condition = s.condition;

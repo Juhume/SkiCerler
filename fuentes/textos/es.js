@@ -280,6 +280,9 @@ export default {
   'aviso.duro': 'Aterrizaje duro',
   'aviso.limpio': 'Recepción limpia',
   'aviso.salto': 'Salto',
+  // Una mala recepción, sólo en Esquí libre.
+  'salto.atras': 'Peso atrás',
+  'salto.puntas': 'De puntas',
   'aviso.vuelo': '{tiempo} s de vuelo',
   'aviso.parcial': 'Parcial {n}  {tiempo}',
   'aviso.camaraSeguimiento': 'Cámara de seguimiento',
@@ -535,6 +538,8 @@ export default {
   'ayudas.caminar': 'Caminar o volar',
   'ayudas.frenar': 'Frenar',
   'ayudas.bastones': 'Bastones o posición baja',
+  'ayudas.absorber': 'Absorber una rasante',
+  'ayudas.aire': 'Inclinarte en el aire',
   'ayudas.dosificar': 'Dosificar giro o freno',
   'ayudas.camara': 'Cámara',
   'ayudas.pausa': 'Pausa',
@@ -578,6 +583,8 @@ export default {
   'ayudas.conDosDedos': 'Dos dedos',
   'ayudas.conPalanca': 'Palanca izquierda',
   'ayudas.conEspacio': 'Mantén {tecla} y suelta',
+  'ayudas.conCarga': 'Mantén {jump} al pasarla',
+  'ayudas.conCuerpo': '{up} adelante, {down} atrás',
   'ayudas.conMayus': '{tecla} y flechas',
   'ayudas.conArrastrar': 'Arrastra en la nieve',
   'ayudas.conMenu': 'Menú',
@@ -595,7 +602,7 @@ export default {
   'ayudas.sentir2':
     'En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.',
   'ayudas.sentir3':
-    'Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.',
+    'Carga hasta medio segundo y suelta para saltar. Si mantienes al pasar una rasante, las piernas la absorben y vuelas menos. En el aire, suelta el giro y busca caer con las tablas paralelas a la nieve: {up} adelanta el cuerpo y {down} lo echa atrás.',
   'ayudas.sentir4':
     'En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.',
   'ayudas.modos': 'Modos, luz y foto',

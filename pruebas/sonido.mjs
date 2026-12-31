@@ -6,7 +6,7 @@ import { TrailSigns } from '../fuentes/balizas.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { clamp, smooth } from '../fuentes/dem.js';
-import { MountainAudio, rollerContacts } from '../fuentes/sonido.js';
+import { MountainAudio, rollerContacts, footrestContacts } from '../fuentes/sonido.js';
 import { snowMarks, snowTextureSampler } from '../fuentes/huellas.js';
 import { SNOWS } from '../fuentes/dinamica.js';
 
@@ -338,6 +338,27 @@ for (const def of station.lifts.filter((l) => l.seats)) {
   audio.chair(ride, (0.5 * (events[11] + events[12]) - ride.start) / line.speed);
   assert.ok(gain(audio.powder) < stationGain);
   assert.equal(gain(audio.left), 0);
+  // Cada tabla del jugador suena al apoyarse en el reposapiés, más floja que
+  // un rodillo, igual al rebobinar y amortiguada al acelerar.
+  const touches = footrestContacts(line);
+  assert.equal(touches.length, 2);
+  // Lo que añade el apoyo a ese mismo instante sin él.
+  const added = (phase, rate = 1) => {
+    const heard = () => (audio.chair(ride, (phase - ride.start) / line.speed, rate), gain(audio.left));
+    const all = heard(),
+      landings = audio.landings;
+    audio.landings = [];
+    const bare = heard();
+    audio.landings = landings;
+    return all - bare;
+  };
+  for (const phase of touches) {
+    assert.ok(phase > line.mount && phase - line.mount < 40);
+    assert.ok(added(phase) > 0.16 && added(phase) < 0.21);
+    assert.equal(added(phase), added(phase));
+    assert.ok(added(phase, 12) < 0.06);
+  }
+  assert.equal(added(line.mount + 60), 0);
   audio.update(null);
   assert.ok(silent());
   audio.set(false);
