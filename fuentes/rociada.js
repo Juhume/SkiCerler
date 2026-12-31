@@ -45,6 +45,21 @@ varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
 varying float relief,back,level;
+varying vec3 fold;
+varying vec2 cloth;
+// Bultos de la cortina, anclados al aire y no a cada jirón: los vecinos
+// comparten pliegue y la nube se lee como un solo cuerpo.
+float knot(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+float billow(vec3 p){
+  p=vec3(mod(p.xz,vec2(211.)),p.y).xzy;
+  vec3 i=floor(p),f=p-i;
+  f*=f*(3.-2.*f);
+  vec2 e=vec2(0.,1.);
+  return mix(
+    mix(mix(knot(i),knot(i+e.yxx),f.x),mix(knot(i+e.xyx),knot(i+e.yyx),f.x),f.y),
+    mix(mix(knot(i+e.xxy),knot(i+e.yxy),f.x),mix(knot(i+e.xyy),knot(i+e.yyy),f.x),f.y),f.z);
+}
+float swelling(vec3 p){return .66*billow(p*1.7)+.34*billow(p*4.3+3.7);}
 void main(){
   vec3 p=place.xyz;
   vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
@@ -91,7 +106,7 @@ void main(){
     // Cada jirón se estira en la dirección en la que vuela la nieve.
     float pull=min(1.,speed*.22)*(1.-.75*t);
     vec2 across=vec2(dir.y,-dir.x);
-    offset=(dir*corner.y*(1.+.8*pull)+across*corner.x*(1.-.22*pull))*place.w;
+    offset=(dir*corner.y*(1.+.55*pull)+across*corner.x*(1.-.15*pull))*place.w;
     vec2 s=vec2(dot(sun,right),dot(sun,up));
     sunSide=vec3(dot(s,across),dot(s,dir),(viewMatrix*vec4(sun,0.)).z);
     fade=1.-smoothstep(.42,1.,t);
@@ -119,6 +134,18 @@ void main(){
     float aside=length(gap-axis*along/far)*far/max(.4,along);
     look.z*=1.-.66*smoothstep(.15,1.1,far-along)*(1.-smoothstep(.4,1.25,aside));
   }
+  fold=vec3(.5);
+  cloth=vec2(0.);
+  if(kind>.5&&kind<1.5){
+    // La densidad aquí y un palmo más cerca del sol: su diferencia dice qué
+    // cara del bulto recibe la luz.
+    float here=swelling(world);
+    // Un hilo bajo es tan fino que la luz lo cruza y no guarda sombra dentro.
+    fold=vec3(here,here-swelling(world+sun*.21),1.-smoothstep(.22,.6,crest));
+    // La misma esquina en metros: el terrón mide lo mismo en un jirón que en
+    // otro, y estirado en la dirección del vuelo.
+    cloth=corner*place.w*vec2(1.,.8);
+  }
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 
@@ -129,6 +156,8 @@ varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
 varying float relief,back,level;
+varying vec3 fold;
+varying vec2 cloth;
 // Cuánto cielo y cuánto sol devuelve la cortina. «level» es lo que recibe la
 // nieve de esta ladera. De frente la nube se parece a ella, y ni siquiera a
 // contraluz pasa de lo que brilla la nieve que mira al sol de cara.
@@ -144,7 +173,7 @@ void main(){
   vec3 light;
   float sunny=min(1.,dot(sunFlux,vec3(.36)));
   // Los cristales en suspensión reenvían la luz hacia delante: a contraluz
-  // la nieve en el aire brilla mucho más que la del suelo.
+  // la nieve en el aire brilla más que la ladera, que queda de espaldas.
   float forward=back*back;
   if(look.w>2.5){
     alpha*=(1.-r2)*(1.-r2)*.46*min(1.,1.15*sunny)*(1.-cloudiness);
@@ -164,22 +193,25 @@ void main(){
     vec2 share=airlight(1.,.85,min(1.,1.6*forward),1.,level);
     light=skyFlux*share.x+sunFlux*share.y;
   }else{
-    // Hebras finas a lo largo del vuelo y grumos que se abren con la edad.
-    vec2 q=vec2(spot.x*.103,spot.y*.066)+vec2(fract(seed*7.13),fract(seed*3.71));
-    float n=.56*texture2D(grain,q).r+.44*texture2D(grain,q*2.9+vec2(.31,.17-.07*t)).r;
-    float fine=texture2D(grain,q*8.7+.63).r;
-    float dense=(1.-r2)*1.3-(1.-n)*(.8+1.05*t);
-    float body=smoothstep(0.,mix(.36,.68,t),dense);
+    float rise=smoothstep(0.,.8,relief);
+    // Terrones de un palmo, grumos de dos dedos y granos sueltos.
+    vec2 q=vec2(fract(seed*7.13),fract(seed*3.71));
+    float n=.55*texture2D(grain,cloth*.052+q).r+.45*texture2D(grain,cloth*.16+q.yx).r;
+    float fine=texture2D(grain,cloth*.55+q+.37).r;
+    // El pie es compacto. La cresta se rasga por donde el bulto es más flojo.
+    float torn=max(t,rise);
+    float dense=(1.-r2)*2.1-(1.-n)*(1.2+.8*t)-(1.-fine)*.5-(1.-fold.x)*.7*torn;
+    float body=smoothstep(0.,mix(.34,.6,t),dense);
     // De cerca se ve que está hecha de granos.
-    alpha*=body*mix(smoothstep(.24,.66,fine),1.,.35+.65*t);
+    alpha*=body*mix(smoothstep(.1,.7,fine),1.,.5+.5*t);
+    float face=smoothstep(-.24,.02,fold.y+.04*sunSide.z+.34*(n-.5));
     // El sol llega a la cresta y se pierde hacia la base. Ese núcleo gris
     // azulado es lo que distingue la nieve en el aire de un desenfoque.
-    float rise=smoothstep(0.,1.,relief);
-    vec3 normal=normalize(vec3(spot*(.85+.5*n),sqrt(max(.02,1.-r2))));
-    float side=.5+.5*dot(normal,sunSide);
-    vec2 share=airlight(max(rise,smoothstep(.04,.5,t)),side*side,min(1.,forward*(2.9-1.5*body)),
+    vec2 share=airlight(max(max(rise,fold.z),smoothstep(.04,.5,t)),max(face,fold.z),min(1.,forward*(2.9-1.5*body)),
                         smoothstep(-.1,.7,sunSide.z),level);
     light=(skyFlux*share.x+sunFlux*share.y)*mix(vec3(1.),vec3(.92,1.,1.09),sunny);
+    // Terrón y grano se ven también de frente, cuando el sol borra los pliegues.
+    light*=mix(mix(vec3(.87,.89,.93),vec3(.7,.75,.84),sunny),vec3(1.),smoothstep(.28,.66,.5*n+.5*fine));
     alpha*=smoothstep(-.12,.2,relief);
   }
   if(alpha<.004)discard;
@@ -397,7 +429,9 @@ export class Plume {
                 GRAIN,
                 1
               );
-            } else if (kind === SHEET)
+            } else if (kind === SHEET) {
+              // Muchos jirones pequeños y pocos grandes, como se rompe la nieve.
+              const tuft = roll() ** 1.35;
               this.add(
                 x,
                 y + 0.02,
@@ -406,13 +440,13 @@ export class Plume {
                 rise,
                 vz,
                 0.7 + 0.75 * roll() + 0.25 * Math.min(1, cut),
-                0.035 + 0.05 * roll(),
-                0.17 + 0.4 * roll() * (0.5 + 0.6 * cut),
+                0.032 + 0.055 * tuft,
+                0.15 + 0.5 * tuft * (0.5 + 0.6 * cut),
                 SHEET,
                 solid * (0.75 + 0.25 * gust),
                 crest
               );
-            else
+            } else
               this.add(
                 x,
                 y + 0.07,
