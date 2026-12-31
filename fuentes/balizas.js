@@ -1,6 +1,6 @@
 import plan from '../datos/balizas.json' with { type: 'json' };
 import fichas from '../datos/catalogo.json' with { type: 'json' };
-import { levels, panelKey } from './rotulos.js';
+import { arrowKey, faceKey, levels, sectorKey } from './rotulos.js';
 import { Model, carbon, steel, iron, ember, ice } from './mallas.js';
 
 const warn = 0xf6bd28;
@@ -162,11 +162,14 @@ export class TrailSigns {
   constructor() {
     // Cada escena conserva su propia caché de cotas, también si se reinicia
     // con otra superficie o se abre el juego desde el archivo local.
-    this.boards = plan.boards.map(([x, z, yaw, sector, name, , turn]) => ({
+    this.boards = plan.boards.map(([x, z, yaw, sector, name, level, turn]) => ({
       x: x / 100,
       z: z / 100,
       yaw: yaw / 1000,
-      key: panelKey(name, turn),
+      arrow: arrowKey(level, turn),
+      face: faceKey(name, level),
+      sector: sector && sectorKey(sector),
+      sectorArrow: arrowKey(null, turn),
       pair: !!sector,
     }));
     this.guns = plan.guns.map(([x, z, yaw, fan]) => ({
@@ -242,8 +245,8 @@ export class TrailSigns {
       if (d < range * 0.64) {
         const u = x - 0.029 * Math.sin(yaw),
           v = z + 0.029 * Math.cos(yaw);
-        cards.add(p.key, u, y + (pair ? upper : lower), v, yaw, 3.156, 0.414);
-        if (pair) cards.add(p.key + '-sector', u, y + lower, v, yaw, 3.156, 0.414);
+        cards.panel(p.arrow, p.face, u, y + (pair ? upper : lower), v, yaw);
+        if (pair) cards.panel(p.sectorArrow, p.sector, u, y + lower, v, yaw);
       }
       stats.signs++;
     }

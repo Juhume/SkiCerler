@@ -3,14 +3,32 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { PreparedSnow, Course } from '../fuentes/pista.js';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
-import { wrap } from '../fuentes/dem.js';
+import { wrap, Survey } from '../fuentes/dem.js';
+import { Walkways } from '../fuentes/paseo.js';
+import { Forest } from '../fuentes/bosque.js';
+import { TrailSigns } from '../fuentes/balizas.js';
+import { SkiLifts } from '../fuentes/remontes.js';
+import { Lodges } from '../fuentes/refugios.js';
 const get = (name) => JSON.parse(fs.readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const paths = get('referencias').paths;
 const snow = get('circuitos');
 const study = {};
 const profiles = get('perfiles');
-const predictable = { ampriu: 4, labert: 8, cogulla: 6, marmotas: 3 };
+// Puertas que pasa la guía sola en polvo dura. Cada pista nueva necesita
+// su cifra: si cambia, han cambiado el terreno, las puertas o la física.
+const predictable = { ampriu: 4, labert: 8, cogulla: 6, tempestades: 6, marmotas: 3, quebrantahuesos: 1 };
 const courses = new Map();
+// Como en el juego, la contrarreloj choca con lo construido: pilonas,
+// casetas, carteles, cañones y redes. Ninguna bajada de prueba debe tocarlo.
+const resort = get('estacion');
+const space = new Walkways({
+  dem: new Survey(get('ligero')),
+  data: resort,
+  forest: new Forest(get('copas')),
+  trails: new TrailSigns({ paths, resort }),
+  lifts: new SkiLifts(resort.lifts, resort.houses),
+  lodges: new Lodges(resort.houses),
+});
 
 function command(course, s, options = {}) {
   const d = s.d,
@@ -28,6 +46,7 @@ function command(course, s, options = {}) {
 }
 function raceTest(course, mode, kind, surface = 'pista') {
   const run = new SkiRun(course, mode, undefined, surface);
+  run.collision = () => (space.fixed(run.x, run.z, run.height) ? null : 'fixed');
   const inputs = [];
   const passed = [];
   let keys = {};
@@ -66,6 +85,7 @@ function raceTest(course, mode, kind, surface = 'pista') {
         },
         surface
       );
+      retry.collision = () => (space.fixed(retry.x, retry.z, retry.height) ? null : 'fixed');
       retry.startDrill(entry);
       assert.notEqual(retry.left, entry.motion.left);
       assert.notEqual(retry.right, entry.motion.right);
@@ -91,6 +111,7 @@ function raceTest(course, mode, kind, surface = 'pista') {
 }
 
 for (const def of CIRCUITS) {
+  assert.ok(Number.isInteger(predictable[def.slug]), 'Falta la guía sola de ' + def.slug + ' en predictable');
   const course = new Course(paths, new PreparedSnow(snow[def.id]), def);
   courses.set(def.slug, course);
   const prof = profiles[def.id];

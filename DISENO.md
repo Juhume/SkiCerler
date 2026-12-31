@@ -22,7 +22,7 @@ La progresión propuesta consiste en completar el recorrido sin rescate, cruzar 
 
 **Elegir la siguiente bajada.** La primera decisión se toma a pie de pista. Desde El Molino, la llegada a El Mirador abre una bajada corta a Cota 2000. Desde Ampriu se puede subir a Basibé y buscar el enlace a Castanesa. El plano recuerda qué parte de la estación se ha recorrido. La progresión consiste en encontrar un circuito propio y volver a la base por otro camino. El cronómetro de competición, el rival grabado y la práctica siguen en Descenso.
 
-**Del perfil a la nieve.** El [perfil de portada](fuentes/perfil_pista.js) cruza distancia sobre el relieve, longitud en planta y altitud de los cuatro CSV. El cursor parte del centro del máximo sostenido en 50 m horizontales. Al recorrer el gráfico se interpola la distancia en planta antes de situar la marca sobre el eje de pista. La [prueba de correspondencia](pruebas/portada.mjs) compara la proyección con los 4.468 registros originales. El error inferior al centímetro describe esa conversión interna. La precisión del levantamiento y del trazado es otra cuestión.
+**Del perfil a la nieve.** El [perfil de portada](fuentes/perfil_pista.js) cruza distancia sobre el relieve, longitud en planta y altitud de los seis CSV. El cursor parte del centro del máximo sostenido en 50 m horizontales. Al recorrer el gráfico se interpola la distancia en planta antes de situar la marca sobre el eje de pista. La [prueba de correspondencia](pruebas/portada.mjs) compara la proyección con los 4.468 registros originales. El error inferior al centímetro describe esa conversión interna. La precisión del levantamiento y del trazado es otra cuestión.
 
 **El apoyo del esquiador.** Una orden de giro o freno en Jornada activa el [control de cantos](fuentes/dinamica.js) antes de aplicar la guía. Al cambiar de dirección las piernas se recogen y vuelven a extenderse. Cada esquí gana agarre según la carga, la inclinación, la distancia recorrida y el deslizamiento lateral. Al cambiar de canto se reinicia el apoyo. La distancia característica de 2,5 m es un parámetro de la simulación. La mano interior anticipa el siguiente movimiento y la carga de cada esquí regula el surco. Frenando recto se abre la cuña. Con velocidad y giro decidido se pasa al derrape en paralelo. Las contrarrelojes conservan sus condiciones de récord.
 
@@ -74,14 +74,16 @@ La flecha de remonte marca el rumbo directo al embarque. A un máximo de 88 m, c
 
 La dificultad es el margen disponible para elegir una trayectoria y corregirla. En una curva que empieza a 30 m, a 36 km/h hay tres segundos para prepararse. A 72 km/h hay uno y medio. Si el radio es 25 m, la aceleración lateral necesaria aumenta de 4 a 16 m/s². En el modelo del juego ese segundo giro ya exige reducir velocidad o abrir la curva.
 
-Las cuatro bajadas comparten gravedad, resistencia del aire, fricción y límite de giro. El color informa. La dificultad se siente por la forma del terreno y por las decisiones que exige el circuito.
+Las seis contrarrelojes comparten gravedad, resistencia del aire, fricción y límite de giro. El color informa. La dificultad se siente por la forma del terreno y por las decisiones que exige el circuito.
 
 | Circuito de referencia | Longitud sobre el MDT | Desnivel neto | Máx. en 50 m | Puertas | Decisión que se practica |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Debutante Ampriu · verde | 239 m | 37 m | 14,5° | 5 | Iniciar un giro corto y volver al centro |
 | Labert · azul | 1.800 m | 483 m | 21,9° | 13 | Conservar la velocidad durante una diagonal larga |
 | Cogulla · roja | 1.341 m | 372 m | 22,3° | 14 | Cambiar de canto antes de la siguiente puerta |
+| Tempestades · roja | 873 m | 289 m | 30,0° | 10 | Frenar antes de dos horquillas y entrar cerrando el giro |
 | Marmotas · negra | 1.308 m | 435 m | 32,1° | 17 | Llegar con impulso al rellano y frenar antes de una combinación cerrada |
+| Quebrantahuesos · negra | 557 m | 177 m | 36,2° | 8 | Marcar el ritmo en una pala de 35–39° sin tiempo para corregir |
 
 Labert tiene más desnivel y longitud que Cogulla. Sus máximas inclinaciones medias en una ventana horizontal de 50 m solo difieren en 0,4°. En el tramo final de Labert, varias puertas están separadas por unos 130 m. En Cogulla esa separación ronda los 90 m y hay menos margen lateral. En la combinación de Marmotas se reduce a 53–56 m, con unos 9,4 m de abertura. A 72 km/h sobre una superficie plana, 54 m se recorren en 2,7 s. Con pendiente cambia la relación entre velocidad sobre la nieve y distancia horizontal.
 
@@ -95,16 +97,16 @@ En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se
 
 Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre polvo dura. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
 
-| Entrada simulada | Ampriu | Labert | Cogulla | Marmotas |
-| --- | ---: | ---: | ---: | ---: |
-| Guía sola, sin tocar los controles | 4/5 | 8/13 | 6/14 | 3/17 |
-| Guía con giros y frenadas | 5/5 | 13/13 | 14/14 | 17/17 |
-| Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 17/17 |
-| Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 13/17 |
+| Entrada simulada | Ampriu | Labert | Cogulla | Tempestades | Marmotas | Quebrantahuesos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Guía sola, sin tocar los controles | 4/5 | 8/13 | 6/14 | 6/10 | 3/17 | 1/8 |
+| Guía con giros y frenadas | 5/5 | 13/13 | 14/14 | 10/10 | 17/17 | 8/8 |
+| Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 10/10 | 17/17 | 8/8 |
+| Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 9/10 | 13/17 | 6/8 |
 
-Con anticipación y frenada, el piloto cruza las 49 puertas con y sin guía en cada uno de los tres tipos de nieve. Al girar tarde en Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo. En polvo dura tarda 64,87 s y suma 8 s por fallos. Los 72,87 s finales mejoran los 73,25 s de la bajada manual limpia de referencia. Sigue siendo posible ganar tiempo arriesgando. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+Con anticipación y frenada, el piloto cruza las 67 puertas con y sin guía en cada uno de los tres tipos de nieve. Girar tarde y a fondo es más rápido en Labert y Cogulla, donde no se pierde ninguna puerta, y por poco en Tempestades: 49,58 s y 2 s por la puerta fallada frente a los 51,84 s de la bajada manual limpia. En las negras ya no compensa. En Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo, y 66,47 s más 8 s superan los 73,66 s de la bajada limpia. En Quebrantahuesos, 33,33 s más 4 s quedan por detrás de 35,34 s. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
 
-Las referencias para proponer el siguiente objetivo son 20 s, 1 min 38 s, 1 min 15 s y 1 min 14 s. Son metas provisionales de diseño. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
+Los objetivos de tiempo son 20 s, 1 min 38 s, 1 min 15 s, 52 s, 1 min 14 s y 35 s. Dejan entre un 7 y un 9 % sobre la mejor bajada agachada, con guía y sin fallos, en cualquiera de las tres nieves. Ampriu, la verde, deja un 10 %. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
 
 ## Cómo se siente el movimiento
 
@@ -185,7 +187,7 @@ En Labert se estrecha la franja derecha de nieve pisada donde se aproxima la arb
 
 El terreno central procede de la malla de 50 cm. Para las crestas se han reproyectado [16 recortes MDT05](datos/origen_sierra.json) a ETRS89 / UTM 31 N. La superficie lejana se enlaza con Copernicus GLO-30. En [50.250 muestras comunes](datos/control_sierra.json) la mediana de la diferencia absoluta de altura entre los dos modelos del IGN es de 0,41 m y el percentil 95 de 1,48 m. Se trata de una comprobación de registro entre fuentes con resolución y antigüedad distintas.
 
-Durante la exploración invernal, [43 esquiadores](fuentes/bajadas.js) se reparten entre las cuatro pistas, además de los principiantes de las cintas. En la compilación se [simulan dos trazadas por pista](herramientas/trazadas.mjs) con la misma dinámica a 120 Hz que utiliza el jugador. Se guardan muestras a 5 Hz de posición, orientación, flexión, derrape y reparto de carga. El navegador interpola las trayectorias y ajusta cada postura al relieve local. Las contrarrelojes quedan libres de este tráfico.
+Durante la exploración invernal, [55 esquiadores](fuentes/bajadas.js) se reparten entre las seis pistas, además de los principiantes de las cintas. En la compilación se [simulan dos trazadas por pista](herramientas/trazadas.mjs) con la misma dinámica a 120 Hz que utiliza el jugador. Se guardan muestras a 5 Hz de posición, orientación, flexión, derrape y reparto de carga. El navegador interpola las trayectorias y ajusta cada postura al relieve local. Las contrarrelojes quedan libres de este tráfico.
 
 La [cámara de seguimiento](fuentes/espectador.js) recorre las mismas muestras y se puede detener o desplazar en el tiempo. Al saltar a un instante se reconstruye únicamente la [estela visible](fuentes/estela.js) con la presión y el deslizamiento de ambos esquís. La [prueba de visitantes](pruebas/visitantes.mjs) verifica la separación entre esquiadores cada 50 ms y la distancia a los obstáculos de la escena.
 

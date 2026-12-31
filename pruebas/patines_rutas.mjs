@@ -181,7 +181,7 @@ function recorrer({ casos, rutas }) {
   const etapas = circuit(red, lifts.lines).legs.filter((leg) => !leg.route.lift);
   const descensos = new Set(etapas.map((leg) => leg.route.key));
   assert.equal(descensos.size, etapas.length);
-  assert.equal(CIRCUITS.length, 4);
+  assert.equal(CIRCUITS.length, 6);
   assert.equal(red.routes.length, 76);
   assert.equal(red.byKey.get('boardercross').def.level, 'Roja');
   assert.equal(descensos.size, 12);

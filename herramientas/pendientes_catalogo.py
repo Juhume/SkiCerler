@@ -19,6 +19,7 @@ from scipy.ndimage import map_coordinates
 
 from comun import CORE, DATA, E, N, ROOT, dumps
 from depurar_nieve import limpiar
+from rellanos import leer as abrir_parche
 
 
 def leer(name):
@@ -38,6 +39,14 @@ def angulos(d, alturas, metros):
     ini = np.r_[np.arange(0, d[-1] - metros), d[-1] - metros]
     caidas = [np.interp(ini, d, h) - np.interp(ini + metros, d, h) for h in alturas]
     return ini, np.rad2deg(np.arctan2(caidas, metros))
+
+
+def rellenos(x, z):
+    """Nieve añadida a propósito en los rellanos (rellanos.py) bajo cada punto."""
+    total = np.zeros_like(x)
+    for px, pz, falta in map(abrir_parche, leer("rellanos").values()):
+        total += map_coordinates(falta, [z - pz - 0.25, x - px - 0.25], order=1, cval=0)
+    return total
 
 
 def redondear(n):
@@ -107,6 +116,9 @@ def medir(mdt, anterior=None, controles=None):
             np.testing.assert_array_equal(todas[k][:3], viejas[k][:3])
             alturas.append(viejas[k][4])
         ajustes = np.count_nonzero(h != orig)
+        # Las columnas comparan lo que pisa el esquí con el MDT. Los límites,
+        # con el MDT más los rellanos: así solo miden lo que hace el filtro.
+        objetivo = h + rellenos(x, z)
         neto = (contacto[0] - contacto[-1]) - (float(h[0]) - float(h[-1]))
         errores["desnivel_m"].append([neto])
         errores["malla_contacto_m"].append(malla - contacto)
@@ -124,19 +136,20 @@ def medir(mdt, anterior=None, controles=None):
         for n in (50, 10):
             ini, medidas = angulos(d, alturas, n)
             ref, bruto, vis, real = medidas[:4]
+            nieve = angulos(d, [objetivo], n)[1][0]
             i = np.argmax(ref)
             indices[str(n)] = int(i)
             delta = real - ref
             j = np.argmax(abs(delta))
-            errores[f"contacto_{n}m"].append(delta)
-            errores[f"malla_{n}m"].append(vis - ref)
+            errores[f"contacto_{n}m"].append(real - nieve)
+            errores[f"malla_{n}m"].append(vis - nieve)
             if anterior:
                 errores[f"anterior_{n}m"].append(medidas[4] - ref)
             if n == 50:
                 if (ficha["peak"] != round(float(ref[i]), 1)
                         or ficha["where"] != round(float(ini[i]), 1)):
                     raise ValueError(f"{k} · la pala del plano no coincide con el MDT")
-                errores["contacto_pala_50m"].append([delta[i]])
+                errores["contacto_pala_50m"].append([real[i] - nieve[i]])
                 fila.update({
                     "pala_inicio_m": redondear(ini[i]), "pala_fin_m": redondear(ini[i] + n),
                     "mdt_original_50m_grados": redondear(bruto[i]),

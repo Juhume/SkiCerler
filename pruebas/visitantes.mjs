@@ -19,7 +19,7 @@ export function checkVisitors(world, paths, snow, courses) {
   ];
   const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
   const total = skiers.routes.reduce((sum, t) => sum + t.count, 0);
-  assert.equal(total, 43);
+  assert.equal(total, 55);
   let person = Infinity,
     obstacle = Infinity;
   for (const trail of skiers.routes) {

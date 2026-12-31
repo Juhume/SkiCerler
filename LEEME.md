@@ -1,6 +1,6 @@
 # Cerler 3D · Descenso, montaña libre, jornada, exploración y travesía
 
-Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar cuatro pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
+Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar seis pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 
 ## Arranque en iPhone y iPad
 
@@ -13,7 +13,7 @@ Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos
 - En **Montaña libre**, toca **Ampriu** y pulsa la lupa. Las pistas cercanas aparecen por nombre. La brújula cambia la panorámica del valle por un plano a escala sin perder la salida ni la huella.
 - Elige **Quebrantahuesos → Perfil** para medir una pala y probarla. En la bajada, las balizas siguen el color de la pista. Con **I** puedes comparar la pendiente según la dirección de los esquís con la de la ladera.
 - Prueba **Marmotas** para ver la postura de descenso, los bastones y la nieve que levantan los cantos. En Cota 2000 hay esquiadores que desembarcan y grupos que conversan en la terraza.
-- En el móvil, **Salida rápida** permite entrar directamente en la nieve. Al terminar una de las cuatro contrarrelojes, **Ver bajada** permite recorrer los últimos tres minutos desde cinco cámaras.
+- En el móvil, **Salida rápida** permite entrar directamente en la nieve. Al terminar una de las seis contrarrelojes, **Ver bajada** permite recorrer los últimos tres minutos desde cinco cámaras.
 
 [Plano e informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) · [Qué cambia en la 1.8](VERSIONES.md#v180) · [Decisiones y alternativas](DECISIONES.md#plano-de-montaña-libre)
 
@@ -33,7 +33,7 @@ Abre **index.html** con la carpeta de terreno al lado o **Cerler-ligero.html** p
 [Jugar en la web](https://skicerler.vercel.app/) · [Montaña libre](https://skicerler.vercel.app/#montana) · [Jornada](https://skicerler.vercel.app/#jornada) · [Travesía](https://skicerler.vercel.app/#travesia)
 
 1. Si has recibido el ZIP, extrae su contenido. Abre [index.html](index.html) con un navegador moderno y conserva a su lado la carpeta `terreno`. Al acercarte al suelo, el visor carga el detalle de 50 cm alrededor de la cámara.
-2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye la jornada, las cuatro contrarrelojes, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
+2. Para enviar un único archivo o empezar con menos memoria, abre [Cerler-ligero.html](Cerler-ligero.html). Incluye la jornada, las seis contrarrelojes, la práctica, la estación animada, el modo foto, el mapa y los perfiles. En exploración usa trece recortes a 1 m para las bases y terminales, con una vista general central a 16 m.
 3. Para iniciar la vuelta panorámica sin conexión abre [Travesia-Cerler.html](Travesia-Cerler.html). Incluye los datos generales a 4, 8 y 32 m, la nieve preparada de las pistas, la iluminación de detalle y la música. Las teselas locales de 50 cm se reservan para la edición con carpeta `terreno`.
 4. En **Cambiar pista** elige Debutante Ampriu, Labert, Cogulla o Marmotas. El botón junto a **Esquiar** abre la configuración de bajada. Elige contrarreloj o esquí libre, conducción, nieve y cámara. **Esquiar** inicia la bajada. El altavoz activa el viento y el roce de los dos esquís.
 
@@ -55,7 +55,7 @@ En [Labert a 70 km/h](Velocidad-Cerler.html) puedes comparar la misma bajada ant
 
 Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, prueba **Embarque Castanesa** y después **Subir en telesilla**. Usa **C** para sentarte y **T** para cambiar la luz. Para ver los pinos próximos a la pista, elige **Bosque de Labert** o baja Labert en **Esquí libre**.
 
-En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las cuatro. **Trazados** sitúa las pistas en el paisaje y **Perfil** abre la gráfica de la pista. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
+En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las seis. **Trazados** sitúa las pistas en el paisaje y **Perfil** abre la gráfica de la pista. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
 
 ## Montaña libre
 
@@ -155,7 +155,7 @@ Los 76 itinerarios de Jornada combinan tramos que pueden solaparse. Hay 15 zonas
 
 **Desde el móvil.** En la web, durante la carga puedes elegir **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Desliza un dedo lateralmente para dosificar los cantos. Llévalo hacia arriba para impulsarte o hacia abajo para frenar. Si estás girando con una flecha o con ese dedo, desliza otro dedo sobre la pista para mirar alrededor. Al soltarlo vuelves al frente. Puedes mantener Salto al mismo tiempo. En pausa cambia **Giro al deslizar** y **Flechas a la derecha**. En dispositivos compatibles puedes activar vibración breve en puertas e impactos. Tras cambiar de aplicación, vuelve a pulsar Reanudar.
 
-**Revive la bajada.** La meta de las cuatro pistas de Descenso permite ver los últimos tres minutos desde cinco cámaras. Alterna entre **Órbita**, **Seguimiento**, **Primera persona**, **Aérea** y **Cine**. Cine monta los planos durante la reproducción. Arrastra la imagen para orbitar o usa el cursor para retroceder. Toca la estrella para ver a cámara lenta un salto, un cruce en Esquí libre, un viraje o el tramo más rápido. Cuando hay varios momentos puedes pasar al siguiente con otro toque. La cámara guarda una foto en PNG. En la contrarreloj, la puerta fallada es el primer momento. Si las pasaste todas, la que elijas en **Parciales** queda al final. La línea discontinua une los banderines y el círculo señala tu paso. La indicación de un fallo muestra la corrección necesaria. **Practicar** retoma la entrada original. La repetición se queda en memoria hasta cambiar de bajada y es independiente del fantasma guardado.
+**Revive la bajada.** La meta de las seis pistas de Descenso permite ver los últimos tres minutos desde cinco cámaras. Alterna entre **Órbita**, **Seguimiento**, **Primera persona**, **Aérea** y **Cine**. Cine monta los planos durante la reproducción. Arrastra la imagen para orbitar o usa el cursor para retroceder. Toca la estrella para ver a cámara lenta un salto, un cruce en Esquí libre, un viraje o el tramo más rápido. Cuando hay varios momentos puedes pasar al siguiente con otro toque. La cámara guarda una foto en PNG. En la contrarreloj, la puerta fallada es el primer momento. Si las pasaste todas, la que elijas en **Parciales** queda al final. La línea discontinua une los banderines y el círculo señala tu paso. La indicación de un fallo muestra la corrección necesaria. **Practicar** retoma la entrada original. La repetición se queda en memoria hasta cambiar de bajada y es independiente del fantasma guardado.
 
 **Ayudas.** En **Descenso**, **Tu bajada** permite elegir entre **Con guía** y **Sin ayudas**, tanto en contrarreloj como en esquí libre. La guía orienta los esquís y frena antes de curvas o a partir de unos 79 km/h en recta. Si inclinas los esquís en el sentido contrario, tu orden tiene prioridad. En manual mandan tus controles, el terreno y la resistencia de la nieve y del aire. Montaña libre siempre usa el modo manual.
 
@@ -266,7 +266,7 @@ El botón de ruta junto a la lista de lugares abre los perfiles. También se pue
 - Los cuatro [tejados principales](DISENO.md#suelo-de-los-accesos-y-edificios-principales) se han separado en alas. El resto de los edificios tiene un grado de detalle variable. Las tipografías, carpinterías y proporciones de las fachadas son aproximadas.
 - La ubicación de las señales, la numeración de balizas, las redes, los cañones de nieve y la anchura de las pistas son propuestas visuales. Los rótulos del juego no sirven para orientarse en la estación real ni indican apertura.
 - El [inventario de tramos](datos/Tramos_3D.csv) contiene 131 ejes de pista y 19 de remonte. Un eje puede ser solo un fragmento de una pista. El [GeoJSON de origen](datos/Trazados_OSM.geojson) también conserva el antiguo telesilla Ampriu, excluido del visor. Las distancias de portada se calculan sobre el eje de juego muestreado en planta cada metro y su altura en el MDT. Se redondean las esquinas del eje al diseñar el circuito. La longitud recorrida de cada bajada depende de la trazada.
-- Perfiles en CSV con distancias, coordenadas, cota y pendiente longitudinal en ventana de 25 m de [Ampriu](datos/Perfil_Ampriu.csv), [Labert](datos/Perfil_Labert.csv), [Cogulla](datos/Perfil_Cogulla.csv) y [Marmotas](datos/Perfil_Marmotas.csv). Cerca de los extremos se acorta esa ventana.
+- Perfiles en CSV con distancias, coordenadas, cota y pendiente longitudinal en ventana de 25 m de [Ampriu](datos/Perfil_Ampriu.csv), [Labert](datos/Perfil_Labert.csv), [Cogulla](datos/Perfil_Cogulla.csv), [Marmotas](datos/Perfil_Marmotas.csv), [Tempestades](datos/Perfil_Tempestades.csv) y [Quebrantahuesos](datos/Perfil_Quebrantahuesos.csv). Cerca de los extremos se acorta esa ventana. La cota es siempre la del MDT. La nieve que se añade en el rellano del pie de la pala de Quebrantahuesos va en una columna aparte, `rellano_m`.
 
 ## Modelos editables
 
@@ -301,7 +301,7 @@ El comando de compilación genera las dos ediciones, la vista incrustada, la bas
 - `Ver-maqueta.html` incluye solo la maqueta de papel y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
 - `dist/` contiene la web para servir mediante HTTP o HTTPS, incluida la cartografía. Conserva juntas las carpetas `recursos/` y `terreno/`. Las imágenes WebP y las fuentes viajan por separado. Los archivos `.bin` contienen JSON comprimido con zlib que descomprime el juego. Sírvelos como archivos binarios, sin añadirles manualmente una cabecera `Content-Encoding`. Para jugar desde disco se mantienen las dos ediciones anteriores.
 
-Las láminas de la maqueta salen del relieve con `node herramientas/maqueta.mjs`, que escribe `fuentes/laminas.js`. Solo hace falta repetirlo si cambian el MDT, los trazados o las cuatro bajadas.
+Las láminas de la maqueta salen del relieve con `node herramientas/maqueta.mjs`, que escribe `fuentes/laminas.js`. Solo hace falta repetirlo si cambian el MDT, los trazados o las contrarrelojes.
 
 Con Playwright, `python pruebas/inicio_web.py --caso libre` prueba el reto de Ampriu en la web compilada. Admite `--movil`, `--reducir` y `--url https://skicerler.vercel.app` si la versión publicada coincide con la local.
 
@@ -395,7 +395,7 @@ La integración de la web se comprueba sin abrir puertos. Ejecuta `python prueba
 
 Con `node pruebas/inventario.mjs` puedes contrastar el inventario de pistas y las dificultades con los datos preparados. La [revisión de las cinco fases](AVANCE.md) detalla las equivalencias de nombre aún pendientes.
 
-`npm test` comprueba la red en polvo dura y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 360 saltos en las cuatro pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
+`npm test` comprueba la red en polvo dura y los virajes con distintos dispositivos y frecuencias de entrada. `npm run test:gesto` comprueba los cambios de apoyo y repite los 540 saltos en las seis pistas. Para probar además los otros dos tipos de nieve, la continuidad de las teselas y los desvíos con y sin guía, usa `npm run test:jornada`. La prueba de navegador con `--completa` enlaza nueve subidas y catorce descensos, recarga la partida y vuelve a la contrarreloj. Avanza parte de la física entre imágenes para comprobar las conexiones. El ensayo independiente con `--medir` deja transcurrir el tiempo real de las bajadas.
 
 ```sh
 npm run test:jornada

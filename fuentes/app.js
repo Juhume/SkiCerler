@@ -276,6 +276,8 @@ class App {
     $('#courseTitle').textContent = def.title;
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
+    // El tamaño del título se ajusta a su longitud en portada.css.
+    $('#landing').style.setProperty('--letras', def.title.length);
     this.homeProfile.select(this.course, prof);
     $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;

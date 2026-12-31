@@ -67,11 +67,14 @@ function record(course, id) {
   return frames;
 }
 
+// Visitantes por pista. Sin cifra propia, uno cada 110 m de eje, como en
+// las rojas y la negra, entre cuatro y dieciséis.
 const people = { ampriu: 5, labert: 16, cogulla: 12, marmotas: 10 };
 export function trajectories(paths, snow) {
   const trails = CIRCUITS.map((def) => {
     const course = new Course(paths, new PreparedSnow(snow[def.id]), def);
-    return { id: def.id, count: people[def.slug], lines: [record(course, 0), record(course, 1)] };
+    const count = people[def.slug] ?? clamp(Math.round(course.length / 110), 4, 16);
+    return { id: def.id, count, lines: [record(course, 0), record(course, 1)] };
   });
   return deflateSync(JSON.stringify(trails), { level: 9 }).toString('base64');
 }

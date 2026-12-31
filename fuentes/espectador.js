@@ -5,6 +5,8 @@ import { Wake } from './estela.js';
 
 const $ = (q) => document.querySelector(q);
 const stamp = (time) => Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
+// Instante elegido de cada bajada y giro inicial de la cámara respecto al
+// rumbo. Una pista sin momento propio se mira de espaldas a media bajada.
 const highlight = { ampriu: 15.2, labert: 107.3, cogulla: 91.87, marmotas: 33.99 };
 const startingView = { ampriu: 0.795, labert: -0.67, cogulla: 0.65, marmotas: -1.54 };
 
@@ -132,7 +134,9 @@ export class Spectator {
     this.route = a.resort.skiers.routes[this.index];
     this.course = CIRCUITS[this.index];
     this.state.observer = this.course.id;
-    this.time = highlight[this.course.slug];
+    this.highlight = highlight[this.course.slug] ?? this.route.duration / 2;
+    this.heading = startingView[this.course.slug] ?? 0;
+    this.time = this.highlight;
     this.end = this.route.duration - 0.01;
     this.range.max = this.end;
     this.manual = false;
@@ -270,9 +274,7 @@ export class Spectator {
       const l = at(this.time - 1.6),
         h = at(this.time + 1.6);
       const bearing = Math.atan2(h.x - l.x, l.z - h.z);
-      const cant =
-        startingView[this.course.slug] -
-        (this.reduced ? 0 : 0.146) * (this.time - highlight[this.course.slug]);
+      const cant = this.heading - (this.reduced ? 0 : 0.146) * (this.time - this.highlight);
       r.yaw = wrap(bearing + cant);
     }
     const y = a.dem.get(p.x, p.z) + 0.58 + p.height;

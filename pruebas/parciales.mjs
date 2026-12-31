@@ -127,7 +127,7 @@ for (const def of CIRCUITS)
       assert.equal(report.gains, null);
       assert.ok(s.course.gates[report.goal.gate].d <= s.course.splits[report.goal.index]);
     }
-assert.equal(values.size, 24);
+assert.equal(values.size, CIRCUITS.length * 2 * Object.keys(SNOWS).length);
 
 // Importar solo la marca anterior de la misma categoría y validar la caché.
 for (const damaged of [null, {}, '123', [900], [0, 1, 2], [900, 600, NaN], [900, '600', 1000]]) {
@@ -206,6 +206,26 @@ assert.match(sweepHtml, /<b>Bajar de 00:20\.00<\/b><br>Te faltan 9,68 s\.<\/span
 const done = card(summary(quicker, sweep, { ...result(quicker), time: 19.5 }));
 assert.match(done, /<b>¿Pruebas Sin ayudas\?<\/b>/);
 assert.match(done, /data-action="nextStep"/);
+// Sin guía, el escalón siguiente es la próxima pista sin marca en el orden
+// de las flechas, que va por colores. Con seis pistas, de Cogulla a
+// Tempestades y de Quebrantahuesos de vuelta a la verde.
+{
+  const records = {};
+  const app = { mode: 'libre', records, recordName: (c) => c.slug, course: {} };
+  const step = { app, icon: new Proxy({}, { get: () => '' }) };
+  Object.setPrototypeOf(step, Dialogs.prototype);
+  const next = (slug) => {
+    app.course.def = CIRCUITS.find((c) => c.slug === slug);
+    return step.nextStep().match(/<b>¿Pruebas (.+?)\?<\/b>/)?.[1] ?? null;
+  };
+  assert.equal(next('cogulla'), 'Tempestades');
+  records.tempestades = records.marmotas = {};
+  assert.equal(next('cogulla'), 'Quebrantahuesos');
+  records.quebrantahuesos = records.labert = {};
+  assert.equal(next('quebrantahuesos'), 'Debutante Ampriu');
+  records.ampriu = records.cogulla = {};
+  assert.equal(next('marmotas'), null);
+}
 assert.match(html, /«Giros amplios» en 0,30 s/);
 // El paso es de medio segundo. Lo que falta hasta el mejor tramo se cuenta aparte.
 assert.match(card(html), /<b>Salida<\/b><br>A 1,50 s de tu mejor tramo\. Recorta 0,50 s para hacer 00:11\.00\./);
@@ -221,4 +241,6 @@ assert.match(correction, /value="3" selected/);
 assert.match(correction, /<small class="penalty">\+2 s<span class="oculto"> de penalización<\/span><\/small>/);
 assert.doesNotMatch(correction, /Nueva mejor marca|Has mejorado/);
 assert.match(card(summary(rescued, recovery)), /<b>Giros amplios<\/b><br>Termina el tramo sin salirte\./);
-console.log('OK · parciales limpios, 24 categorías, práctica, rescates, persistencia y objetivo de meta.');
+console.log(
+  `OK · parciales limpios, ${CIRCUITS.length * 2 * Object.keys(SNOWS).length} categorías, práctica, rescates, persistencia y objetivo de meta.`
+);

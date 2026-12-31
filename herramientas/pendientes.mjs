@@ -16,7 +16,10 @@ const round = (n) => +n.toFixed(4);
 const degrees = (x) => Math.atan(x) * rad;
 const p95 = (a) => a.slice().sort((x, y) => x - y)[Math.ceil(0.95 * a.length) - 1];
 const report = [];
-for (const def of CIRCUITS) {
+// El informe de mediciones (herramientas/mediciones.py) cubre las cuatro
+// pistas medidas en el navegador. Las nuevas no tienen esas mediciones.
+const measured = ['ampriu', 'labert', 'cogulla', 'marmotas'];
+for (const def of CIRCUITS.filter((c) => measured.includes(c.slug))) {
   const snow = new PreparedSnow(terrain[def.id]);
   const course = new Course(paths, snow, def);
   const run = new SkiRun(course, 'libre');

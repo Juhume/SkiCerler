@@ -9,11 +9,15 @@ import { Ground, GroundSwitch } from '../fuentes/relieve.js';
 const read = (name) => readFileSync(new URL('../datos/' + name, import.meta.url), 'utf8');
 const terrain = JSON.parse(read('circuitos.json'));
 const paths = JSON.parse(read('referencias.json')).paths;
+// Los rellanos de herramientas/rellanos.py son nieve añadida a propósito.
+// Se suman al MDT en bruto de los CSV para medir solo lo que hace el filtro.
+const patches = JSON.parse(read('rellanos.json'));
 const deg = 180 / Math.PI;
 let checked = 0;
 for (const def of CIRCUITS) {
   const snow = new PreparedSnow(terrain[def.id]);
   const course = new Course(paths, snow, def);
+  const fill = patches[def.id] && new PreparedSnow({ ...patches[def.id], step: 1, base: 0 });
   const control = read('Perfil_' + def.title + '.csv')
     .trim()
     .split(/\r?\n/)
@@ -22,7 +26,7 @@ for (const def of CIRCUITS) {
       const [d, , e, n, h] = txt.split(',').map(Number);
       const x = e - 300500,
         z = 4715250 - n;
-      return { d, h, contact: snow.contactHeight(x, z) };
+      return { d, h: h + (fill ? fill.contactHeight(x, z) : 0), contact: snow.contactHeight(x, z) };
     });
   const loss = (key) => control[0][key] - control.at(-1)[key];
   assert.ok(Math.abs(loss('h') - loss('contact')) < 0.12, 'Cambio de desnivel en ' + def.title);

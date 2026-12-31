@@ -3,88 +3,88 @@
     "gates": 5,
     "guideAlone": {
       "doors": 4,
-      "seconds": 20.57,
+      "seconds": 20.64,
       "penalty": 2,
       "jump_m": 0,
       "rescues": 0
     },
     "assisted": {
       "doors": 5,
-      "seconds": 19.98,
+      "seconds": 19.9,
       "penalty": 0,
-      "jump_m": 13.5,
+      "jump_m": 13.3,
       "rescues": 0
     },
     "manual": {
       "doors": 5,
-      "seconds": 19.89,
+      "seconds": 20.04,
       "penalty": 0,
-      "jump_m": 13.2,
+      "jump_m": 13.5,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 5,
-      "seconds": 21.3,
+      "seconds": 21.16,
       "penalty": 0,
-      "jump_m": 13.1,
+      "jump_m": 13.3,
       "rescues": 0
     },
     "conditions": {
       "dura": {
         "guideAlone": {
           "doors": 4,
-          "seconds": 19.63,
+          "seconds": 19.68,
           "penalty": 2,
           "jump_m": 0,
           "rescues": 0
         },
         "assisted": {
           "doors": 5,
-          "seconds": 18.93,
+          "seconds": 19.02,
           "penalty": 0,
           "jump_m": 13.4,
           "rescues": 0
         },
         "manual": {
           "doors": 5,
-          "seconds": 19.12,
+          "seconds": 19.22,
           "penalty": 0,
-          "jump_m": 13.1,
+          "jump_m": 12.8,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 5,
-          "seconds": 20.34,
+          "seconds": 20.3,
           "penalty": 0,
-          "jump_m": 12.8,
+          "jump_m": 13.4,
           "rescues": 0
         }
       },
       "suelta": {
         "guideAlone": {
           "doors": 4,
-          "seconds": 22.93,
+          "seconds": 23.02,
           "penalty": 2,
           "jump_m": 0,
           "rescues": 0
         },
         "assisted": {
           "doors": 5,
-          "seconds": 22.02,
+          "seconds": 21.93,
           "penalty": 0,
-          "jump_m": 11.5,
+          "jump_m": 11.4,
           "rescues": 0
         },
         "manual": {
           "doors": 5,
-          "seconds": 22.32,
+          "seconds": 22.1,
           "penalty": 0,
           "jump_m": 11.4,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 5,
-          "seconds": 23.35,
+          "seconds": 23.23,
           "penalty": 0,
           "jump_m": 11.3,
           "rescues": 0
@@ -96,90 +96,90 @@
     "gates": 13,
     "guideAlone": {
       "doors": 8,
-      "seconds": 96.7,
+      "seconds": 96.78,
       "penalty": 10,
-      "jump_m": 7.2,
+      "jump_m": 8.2,
       "rescues": 0
     },
     "assisted": {
       "doors": 13,
-      "seconds": 100.58,
+      "seconds": 100.61,
       "penalty": 0,
-      "jump_m": 9.8,
+      "jump_m": 10.1,
       "rescues": 0
     },
     "manual": {
       "doors": 13,
-      "seconds": 100.21,
+      "seconds": 100.35,
       "penalty": 0,
-      "jump_m": 11.5,
+      "jump_m": 11.3,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 13,
-      "seconds": 79.41,
+      "seconds": 80.2,
       "penalty": 0,
-      "jump_m": 15.4,
+      "jump_m": 15.5,
       "rescues": 0
     },
     "conditions": {
       "dura": {
         "guideAlone": {
           "doors": 8,
-          "seconds": 94.42,
+          "seconds": 94.5,
           "penalty": 10,
-          "jump_m": 8.2,
+          "jump_m": 8.1,
           "rescues": 0
         },
         "assisted": {
           "doors": 13,
-          "seconds": 99.03,
+          "seconds": 99.05,
           "penalty": 0,
-          "jump_m": 9.4,
+          "jump_m": 6.4,
           "rescues": 0
         },
         "manual": {
           "doors": 13,
-          "seconds": 98.91,
+          "seconds": 98.81,
           "penalty": 0,
-          "jump_m": 11,
+          "jump_m": 10.6,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 12,
-          "seconds": 81.42,
-          "penalty": 2,
-          "jump_m": 14.7,
+          "doors": 13,
+          "seconds": 81.52,
+          "penalty": 0,
+          "jump_m": 14.8,
           "rescues": 0
         }
       },
       "suelta": {
         "guideAlone": {
           "doors": 8,
-          "seconds": 105.59,
+          "seconds": 105.67,
           "penalty": 10,
-          "jump_m": 6.9,
+          "jump_m": 7.9,
           "rescues": 0
         },
         "assisted": {
           "doors": 13,
-          "seconds": 105.28,
+          "seconds": 105.23,
           "penalty": 0,
-          "jump_m": 10,
+          "jump_m": 6.5,
           "rescues": 0
         },
         "manual": {
           "doors": 13,
-          "seconds": 104.82,
+          "seconds": 104.75,
           "penalty": 0,
           "jump_m": 11.1,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 13,
-          "seconds": 87.58,
+          "seconds": 87.62,
           "penalty": 0,
-          "jump_m": 12.4,
+          "jump_m": 13.6,
           "rescues": 0
         }
       }
@@ -189,90 +189,183 @@
     "gates": 14,
     "guideAlone": {
       "doors": 6,
-      "seconds": 73.49,
+      "seconds": 73.67,
       "penalty": 16,
-      "jump_m": 10.4,
+      "jump_m": 0,
       "rescues": 0
     },
     "assisted": {
       "doors": 14,
-      "seconds": 75.96,
+      "seconds": 75.82,
       "penalty": 0,
-      "jump_m": 14,
+      "jump_m": 14.3,
       "rescues": 0
     },
     "manual": {
       "doors": 14,
-      "seconds": 75.22,
+      "seconds": 75.23,
       "penalty": 0,
-      "jump_m": 14.5,
+      "jump_m": 14.3,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 14,
-      "seconds": 63.32,
+      "seconds": 63.66,
       "penalty": 0,
-      "jump_m": 20.3,
+      "jump_m": 20,
       "rescues": 0
     },
     "conditions": {
       "dura": {
         "guideAlone": {
           "doors": 5,
-          "seconds": 71.77,
+          "seconds": 71.94,
           "penalty": 18,
-          "jump_m": 10.8,
+          "jump_m": 0,
           "rescues": 0
         },
         "assisted": {
           "doors": 14,
           "seconds": 74.96,
           "penalty": 0,
-          "jump_m": 13.8,
+          "jump_m": 13.9,
           "rescues": 0
         },
         "manual": {
           "doors": 14,
-          "seconds": 74.36,
+          "seconds": 74.4,
           "penalty": 0,
-          "jump_m": 13.6,
+          "jump_m": 13.8,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 13,
-          "seconds": 63.78,
+          "seconds": 64.69,
           "penalty": 2,
-          "jump_m": 18.9,
+          "jump_m": 18.6,
           "rescues": 0
         }
       },
       "suelta": {
         "guideAlone": {
           "doors": 5,
-          "seconds": 77.93,
+          "seconds": 78.12,
           "penalty": 18,
-          "jump_m": 10.2,
+          "jump_m": 0,
           "rescues": 0
         },
         "assisted": {
           "doors": 14,
-          "seconds": 77.53,
+          "seconds": 77.7,
           "penalty": 0,
-          "jump_m": 13.8,
+          "jump_m": 13.9,
           "rescues": 0
         },
         "manual": {
           "doors": 14,
-          "seconds": 76.69,
+          "seconds": 76.72,
           "penalty": 0,
           "jump_m": 14,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 14,
-          "seconds": 67.08,
+          "seconds": 67.32,
           "penalty": 0,
-          "jump_m": 19.2,
+          "jump_m": 18.9,
+          "rescues": 0
+        }
+      }
+    }
+  },
+  "tempestades": {
+    "gates": 10,
+    "guideAlone": {
+      "doors": 6,
+      "seconds": 49.34,
+      "penalty": 8,
+      "jump_m": 24,
+      "rescues": 0
+    },
+    "assisted": {
+      "doors": 10,
+      "seconds": 51.08,
+      "penalty": 0,
+      "jump_m": 18.2,
+      "rescues": 0
+    },
+    "manual": {
+      "doors": 10,
+      "seconds": 51.84,
+      "penalty": 0,
+      "jump_m": 17.6,
+      "rescues": 0
+    },
+    "lateWithoutBraking": {
+      "doors": 9,
+      "seconds": 49.58,
+      "penalty": 2,
+      "jump_m": 36.1,
+      "rescues": 0
+    },
+    "conditions": {
+      "dura": {
+        "guideAlone": {
+          "doors": 6,
+          "seconds": 49.38,
+          "penalty": 8,
+          "jump_m": 24.3,
+          "rescues": 0
+        },
+        "assisted": {
+          "doors": 10,
+          "seconds": 51.17,
+          "penalty": 0,
+          "jump_m": 20.3,
+          "rescues": 0
+        },
+        "manual": {
+          "doors": 10,
+          "seconds": 50.83,
+          "penalty": 0,
+          "jump_m": 18.4,
+          "rescues": 0
+        },
+        "lateWithoutBraking": {
+          "doors": 10,
+          "seconds": 55.98,
+          "penalty": 6,
+          "jump_m": 23.8,
+          "rescues": 2
+        }
+      },
+      "suelta": {
+        "guideAlone": {
+          "doors": 5,
+          "seconds": 52.24,
+          "penalty": 10,
+          "jump_m": 22.7,
+          "rescues": 0
+        },
+        "assisted": {
+          "doors": 10,
+          "seconds": 52.86,
+          "penalty": 0,
+          "jump_m": 18.6,
+          "rescues": 0
+        },
+        "manual": {
+          "doors": 10,
+          "seconds": 52.15,
+          "penalty": 0,
+          "jump_m": 17.1,
+          "rescues": 0
+        },
+        "lateWithoutBraking": {
+          "doors": 9,
+          "seconds": 49.88,
+          "penalty": 2,
+          "jump_m": 39.2,
           "rescues": 0
         }
       }
@@ -282,90 +375,183 @@
     "gates": 17,
     "guideAlone": {
       "doors": 3,
-      "seconds": 70.73,
+      "seconds": 71,
       "penalty": 28,
-      "jump_m": 20.5,
+      "jump_m": 21.1,
       "rescues": 0
     },
     "assisted": {
       "doors": 17,
-      "seconds": 73.55,
+      "seconds": 73.62,
       "penalty": 0,
-      "jump_m": 17.2,
+      "jump_m": 16.3,
       "rescues": 0
     },
     "manual": {
       "doors": 17,
-      "seconds": 73.42,
+      "seconds": 73.66,
       "penalty": 0,
-      "jump_m": 18.4,
+      "jump_m": 17.6,
       "rescues": 0
     },
     "lateWithoutBraking": {
-      "doors": 14,
-      "seconds": 64.87,
-      "penalty": 6,
-      "jump_m": 42,
+      "doors": 13,
+      "seconds": 66.47,
+      "penalty": 8,
+      "jump_m": 41.7,
       "rescues": 0
     },
     "conditions": {
       "dura": {
         "guideAlone": {
           "doors": 3,
-          "seconds": 69.78,
+          "seconds": 69.97,
           "penalty": 28,
-          "jump_m": 20.2,
+          "jump_m": 20.6,
           "rescues": 0
         },
         "assisted": {
           "doors": 17,
-          "seconds": 72.65,
+          "seconds": 72.75,
           "penalty": 0,
-          "jump_m": 17.4,
+          "jump_m": 16.9,
           "rescues": 0
         },
         "manual": {
           "doors": 17,
-          "seconds": 72.63,
+          "seconds": 73.13,
           "penalty": 0,
-          "jump_m": 18.8,
+          "jump_m": 18,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 13,
-          "seconds": 66.12,
-          "penalty": 8,
-          "jump_m": 41.9,
+          "doors": 12,
+          "seconds": 68.38,
+          "penalty": 10,
+          "jump_m": 42.4,
           "rescues": 0
         }
       },
       "suelta": {
         "guideAlone": {
           "doors": 3,
-          "seconds": 75.13,
+          "seconds": 75.35,
           "penalty": 28,
-          "jump_m": 19.3,
+          "jump_m": 19.6,
           "rescues": 0
         },
         "assisted": {
           "doors": 17,
-          "seconds": 75.47,
+          "seconds": 75.59,
           "penalty": 0,
-          "jump_m": 17.2,
+          "jump_m": 16.8,
           "rescues": 0
         },
         "manual": {
           "doors": 17,
-          "seconds": 75.63,
+          "seconds": 75.99,
           "penalty": 0,
-          "jump_m": 18.5,
+          "jump_m": 17.8,
           "rescues": 0
         },
         "lateWithoutBraking": {
           "doors": 13,
-          "seconds": 68.59,
+          "seconds": 68.8,
           "penalty": 8,
-          "jump_m": 37.2,
+          "jump_m": 37,
+          "rescues": 0
+        }
+      }
+    }
+  },
+  "quebrantahuesos": {
+    "gates": 8,
+    "guideAlone": {
+      "doors": 1,
+      "seconds": 35.13,
+      "penalty": 14,
+      "jump_m": 7.8,
+      "rescues": 0
+    },
+    "assisted": {
+      "doors": 8,
+      "seconds": 35.36,
+      "penalty": 0,
+      "jump_m": 15.2,
+      "rescues": 0
+    },
+    "manual": {
+      "doors": 8,
+      "seconds": 35.34,
+      "penalty": 0,
+      "jump_m": 15.3,
+      "rescues": 0
+    },
+    "lateWithoutBraking": {
+      "doors": 6,
+      "seconds": 33.33,
+      "penalty": 4,
+      "jump_m": 12.8,
+      "rescues": 0
+    },
+    "conditions": {
+      "dura": {
+        "guideAlone": {
+          "doors": 1,
+          "seconds": 33.91,
+          "penalty": 14,
+          "jump_m": 8,
+          "rescues": 0
+        },
+        "assisted": {
+          "doors": 8,
+          "seconds": 34.73,
+          "penalty": 0,
+          "jump_m": 13.5,
+          "rescues": 0
+        },
+        "manual": {
+          "doors": 8,
+          "seconds": 34.74,
+          "penalty": 0,
+          "jump_m": 13.3,
+          "rescues": 0
+        },
+        "lateWithoutBraking": {
+          "doors": 4,
+          "seconds": 30.66,
+          "penalty": 8,
+          "jump_m": 13.2,
+          "rescues": 0
+        }
+      },
+      "suelta": {
+        "guideAlone": {
+          "doors": 1,
+          "seconds": 37.4,
+          "penalty": 14,
+          "jump_m": 7.4,
+          "rescues": 0
+        },
+        "assisted": {
+          "doors": 8,
+          "seconds": 36.41,
+          "penalty": 0,
+          "jump_m": 14,
+          "rescues": 0
+        },
+        "manual": {
+          "doors": 8,
+          "seconds": 36.42,
+          "penalty": 0,
+          "jump_m": 14,
+          "rescues": 0
+        },
+        "lateWithoutBraking": {
+          "doors": 7,
+          "seconds": 34.81,
+          "penalty": 2,
+          "jump_m": 11.9,
           "rescues": 0
         }
       }

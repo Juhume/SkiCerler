@@ -228,19 +228,22 @@
 #stage[data-view='home'] #landing :is(#prevCourse, #nextCourse, #coursesBtn, #tune, #routesBtn):hover {
   background: #fff3;
 }
+/* Un título largo sólo se reduce si no cabe en su hueco: el 43 % del ancho
+   deja libre la ladera del vuelo y, en vertical, el resto de la fila
+   termina en «Trazados». Cada letra ocupa como mucho 0,47 em (la M de
+   MARMOTAS); app.js escribe --letras al elegir la pista. */
 #stage[data-view='home'] #landing #courseTitle {
+  --hueco: 43cqw;
+  --encaje: calc(var(--hueco) / (var(--letras, 7) * 0.47));
   grid-area: name;
   position: static;
   font: var(--rotulo);
-  font-size: clamp(93.6px, min(9.24cqw, 15.6cqh), 207.6px);
+  font-size: min(clamp(93.6px, min(9.24cqw, 15.6cqh), 207.6px), var(--encaje));
   line-height: 0.84;
   margin: 0.0725em 0 0.2em -0.0167em;
   letter-spacing: -0.012em;
   text-transform: uppercase;
   text-shadow: 0 0.04em 0.25em #05182b26;
-}
-#stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-  font-size: clamp(76.8px, min(8.04cqw, 13.2cqh), 184.8px);
 }
 #stage[data-view='home'] .pisteFacts {
   display: flex;
@@ -621,11 +624,8 @@
     --rail: 44px;
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: clamp(69.6px, min(9cqw, 13.2cqh), 114px);
+    font-size: min(clamp(69.6px, min(9cqw, 13.2cqh), 114px), var(--encaje));
     margin: 0.05em 0 0.208em -0.025em;
-  }
-  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-    font-size: clamp(57.6px, min(8.04cqw, 12cqh), 104.4px);
   }
   #stage[data-view='home'] #landing #homeProfile {
     display: none;
@@ -762,11 +762,9 @@
     font-size: clamp(12px, 3.4cqw, 15px);
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: clamp(57.6px, min(22.2cqw, 11.4cqh), 122.4px);
+    --hueco: calc(100cqw - 98px);
+    font-size: min(clamp(57.6px, min(22.2cqw, 11.4cqh), 122.4px), var(--encaje));
     margin: 0.0708em 0 0.208em -0.025em;
-  }
-  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-    font-size: clamp(44.4px, min(16.8cqw, 10.5cqh), 112.8px);
   }
   #stage[data-view='home'] #landing .pisteMap {
     grid-area: map;
@@ -887,11 +885,8 @@
     --action-size: 46px;
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: clamp(50.4px, min(19.2cqw, 10.68cqh), 76.8px);
+    font-size: min(clamp(50.4px, min(19.2cqw, 10.68cqh), 76.8px), var(--encaje));
     margin-block: 0.0667em 0.158em;
-  }
-  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-    font-size: clamp(40.8px, min(16.14cqw, 9.84cqh), 75.6px);
   }
   #stage[data-view='home'] #landing #playGroup {
     margin-top: 13px;
@@ -927,11 +922,8 @@
     margin-top: 7px;
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: 45.6px;
+    font-size: min(45.6px, var(--encaje));
     margin-block: 0.025em 0.133em;
-  }
-  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-    font-size: 40.8px;
   }
 }
 
@@ -969,11 +961,8 @@
     inset-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: clamp(46.8px, 15.24cqh, 79.2px);
+    font-size: min(clamp(46.8px, 15.24cqh, 79.2px), var(--encaje));
     margin-block: 0.0417em 0.183em;
-  }
-  #stage[data-view='home'] #landing[data-course='marmotas'] #courseTitle {
-    font-size: clamp(43.2px, 13.68cqh, 66px);
   }
   #stage[data-view='home'] #landing .pisteRail {
     gap: 5px;
@@ -1091,7 +1080,7 @@
     --rail: 38px;
   }
   #stage[data-view='home'] #landing #courseTitle {
-    font-size: clamp(40.8px, 13.2cqh, 50.4px);
+    font-size: min(clamp(40.8px, 13.2cqh, 50.4px), var(--encaje));
     margin-block: 0.0667em 0.1em;
   }
   #stage[data-view='home'] #landing #playGroup {

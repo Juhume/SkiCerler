@@ -5,7 +5,7 @@ import { loadingScreen, writeSample } from './carga.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { CIRCUITS } from '../fuentes/circuitos.js';
+import { CIRCUITS, circuitCount } from '../fuentes/circuitos.js';
 import { piezas } from '../fuentes/coleccion.js';
 import { trajectories } from './trazadas.mjs';
 import { classify } from './inventario.mjs';
@@ -116,6 +116,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const base = read('fuentes/index.html')
+  .replace('<!--PISTAS-->', () => circuitCount())
   .replace('<!--SITIO-->', () => titleTag())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => ascent.html)

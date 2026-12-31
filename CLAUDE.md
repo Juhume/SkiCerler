@@ -29,6 +29,13 @@
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
+- Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
+- Las cuatro pistas de siempre tienen huella de puertas, parciales y nieve en `pruebas/circuitos.mjs`. Cambiarlas invalida marcas, fantasmas y repeticiones.
+- `sectores` (`mobiliario.mjs`) crece por el final: el mobiliario se coloca en ese orden y lo ya situado conserva su sitio.
+- Los carteles de dirección son dos piezas, flecha y nombre, en el atlas de rótulos, que está al 80 %.
+- El título de portada se encaja por su número de letras (`--letras`). No añadir reglas de tamaño por pista.
+- El rellano de Quebrantahuesos se cubre en `herramientas/rellanos.py`. Tras `circuitos.py` hay que repetir `jornada.py`, o `pruebas/nieve.mjs` falla.
+- Lo que compara nieve con MDT (`pendiente.mjs`, `laderas.mjs`, `pendientes_catalogo.py`) descuenta `datos/rellanos.json`, que es nieve añadida a propósito.
 - `cerler.full` sólo se cumple con el valle. En ordenador la bajada se queda en el núcleo de 4 m con la luz de 2 m (`fineLight`): no esperar `full` en carrera, pedirlo con `requestTerrain()`.
 - El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
 - Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.

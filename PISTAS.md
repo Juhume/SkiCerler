@@ -1,6 +1,6 @@
 # Inventario de descensos de Cerler
 
-Corte del [parte de Aramón Cerler](https://www.aramon.com/cerler/partes/parteNieve) del 29 de diciembre de 2026. Las 75 fichas aparecen en el mapa y tienen salida en Montaña libre. La columna «Pruebas» cuenta las llegadas con polvo dura, nieve dura y polvo. Las dos columnas de Jornada miden qué porcentaje de cada trazado figura en sus rutas dirigidas. La columna «Reloj» identifica los cuatro circuitos cronometrados.
+Corte del [parte de Aramón Cerler](https://www.aramon.com/cerler/partes/parteNieve) del 29 de diciembre de 2026. Las 75 fichas aparecen en el mapa y tienen salida en Montaña libre. La columna «Pruebas» cuenta las llegadas con polvo dura, nieve dura y polvo. Las dos columnas de Jornada miden qué porcentaje de cada trazado figura en sus rutas dirigidas. La columna «Reloj» identifica los seis circuitos cronometrados.
 
 La etiqueta «cubierta» identifica las 68 pistas asociadas a un eje de origen. «Ambigua» advierte de dos nombres que requieren confirmación. «Parcial» corresponde a Padellasos y a La Olla, que se completa con un final compartido. Las tres «estimadas» carecían de eje propio. Los números negativos son identificadores locales. El [plano de Aramón](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html) permite reconocer los enlaces, pero sus distancias dibujadas carecen de escala topográfica.
 
@@ -8,7 +8,7 @@ Las [cotas y longitudes](datos/Pistas_3D.csv) se expresan en metros sobre el eje
 
 ## Cómo comprobar una pendiente
 
-En Montaña libre, elige una pista y abre **Perfil**. Mueve la selección al lugar que quieras y pulsa **Ver tramo en el mapa**. Las cotas del dibujo salen de la nieve de contacto del juego. La pendiente se calcula en los extremos exactos del intervalo elegido. El dibujo usa un metro de altura por cada metro en planta y la etiqueta del mapa identifica la máxima del terreno. En Quebrantahuesos, por ejemplo, el mapa indica 36,2° y los esquís pisan 36,05° en ese mismo tramo.
+En Montaña libre, elige una pista y abre **Perfil**. Mueve la selección al lugar que quieras y pulsa **Ver tramo en el mapa**. Las cotas del dibujo salen de la nieve de contacto del juego. La pendiente se calcula en los extremos exactos del intervalo elegido. El dibujo usa un metro de altura por cada metro en planta y la etiqueta del mapa identifica la máxima del terreno. En Marmotas, por ejemplo, el mapa indica 32,1° y los esquís pisan 31,99° en ese mismo tramo. En Quebrantahuesos el mapa indica 36,2° y los esquís pisan 34,99°: los últimos diez metros del tramo ya están en la rampa de nieve que cubre el rellano del pie de la pala.
 
 Las compilaciones local y web generan `Pendientes-Cerler.html` junto al juego a partir de las [mediciones guardadas](datos/perfil_pistas.json). Para consultar el perfil abre ese archivo o esa ruta de la web. El juego no descarga el informe durante la partida. Los enlaces a un tramo abren el mapa directamente y esperan la confirmación de salida.
 
@@ -88,7 +88,7 @@ Para estimar los [dos bordes](datos/margenes.json) se han usado 46 áreas de pis
 | El Tubo | negra | cubierta | [49343139](https://www.openstreetmap.org/way/49343139) | 2304 → 2016 | 1091 | 30,7° · 92 m | 25,84 % | 100 % | — | 3/3 |
 | Muidors | negra | cubierta | [121391564](https://www.openstreetmap.org/way/121391564) | 2283 → 1995 | 851 | 31,7° · 306 m | 0 % | 100 % | — | 3/3 |
 | Pitarroy | negra | cubierta | [1512201171](https://www.openstreetmap.org/way/1512201171) | 2146 → 1996 | 532 | 28,2° · 181 m | 0 % | 100 % | — | 3/3 |
-| Quebrantahuesos | negra | cubierta | [49343132](https://www.openstreetmap.org/way/49343132) | 2346 → 2169 | 557 | 36,2° · 234 m | 0 % | 100 % | — | 3/3 |
+| Quebrantahuesos | negra | cubierta | [49343132](https://www.openstreetmap.org/way/49343132) | 2346 → 2169 | 557 | 36,2° · 234 m | 0 % | 100 % | quebrantahuesos | 3/3 |
 
 ## Ampriu · 32 descensos
 
@@ -114,7 +114,7 @@ Para estimar los [dos bordes](datos/margenes.json) se han usado 46 áreas de pis
 | Las Codornices | roja | cubierta | [27161462](https://www.openstreetmap.org/way/27161462) | 2267 → 1907 | 1294 | 26,2° · 816 m | 100 % | 100 % | — | 3/3 |
 | Las Torcaces | roja | cubierta | [37747578](https://www.openstreetmap.org/way/37747578) | 2410 → 2266 | 673 | 28,4° · 76 m | 0 % | 100 % | — | 3/3 |
 | Pasolobino | roja | cubierta | [37747615](https://www.openstreetmap.org/way/37747615) | 2280 → 2156 | 408 | 30,8° · 42 m | 0 % | 100 % | — | 3/3 |
-| Tempestades | roja | cubierta | [208556845](https://www.openstreetmap.org/way/208556845) | 2442 → 2153 | 873 | 30,0° · 418 m | 0 % | 100 % | — | 3/3 |
+| Tempestades | roja | cubierta | [208556845](https://www.openstreetmap.org/way/208556845) | 2442 → 2153 | 873 | 30,0° · 418 m | 0 % | 100 % | tempestades | 3/3 |
 | Barraina | negra | cubierta | [1580171281](https://www.openstreetmap.org/way/1580171281) | 2397 → 2194 | 628 | 32,7° · 461 m | 0 % | 100 % | — | 3/3 |
 | Canal Amplla | negra | cubierta | [49342425](https://www.openstreetmap.org/way/49342425) | 2529 → 1906 | 2445 | 30,7° · 850 m | 0 % | 100 % | — | 3/3 |
 | Cresta | negra | cubierta | [27161255](https://www.openstreetmap.org/way/27161255) | 2591 → 2514 | 219 | 28,0° · 88 m | 0 % | 100 % | — | 3/3 |

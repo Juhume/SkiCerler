@@ -11,7 +11,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from contrarrelojes import contrarrelojes
+
 ROOT = Path(__file__).resolve().parents[1]
+PISTAS = contrarrelojes()
 MODES = ["home", "mountain", "day", "explore", "cine"]
 SIZES = {
     "movil": [
@@ -199,7 +202,7 @@ def exercise(page, opt):
         assert state("a.kit") == kit
         click("#coursesBtn")
         dialog("courses")
-        assert page.locator(".courseOption").count() == 4
+        assert page.locator(".courseOption").count() == len(PISTAS)
         key("Escape")
         focused("#coursesBtn")
         click("#nextCourse")

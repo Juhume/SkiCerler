@@ -19,7 +19,7 @@ import { markers, markerShadows } from '../fuentes/esquiador.js';
 import { guest } from '../fuentes/visitantes.js';
 import { houseModel, Lodges } from '../fuentes/refugios.js';
 import { TrailSigns } from '../fuentes/balizas.js';
-import { paintLabels } from '../fuentes/rotulos.js';
+import { Labels, paintLabels } from '../fuentes/rotulos.js';
 import { checkVisitors } from './visitantes.mjs';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
@@ -260,6 +260,7 @@ const w = {
   state: { skiing: true, track: courses[1], seconds: 5 },
   cards: {
     tiles: labels,
+    panel: Labels.prototype.panel,
     add(key, ...args) {
       assert.ok(labels.has(key), key);
       assert.ok(args.every(Number.isFinite));
@@ -315,8 +316,8 @@ for (const route of courses) {
     if (p.d - q.d < 21) assert.equal(Math.sign(q.off), -side, 'Alternar los márgenes');
   }
 }
-assert.equal(w.stats.lances, 123);
-assert.equal(w.stats.guns, 128);
+assert.equal(w.stats.lances, 126);
+assert.equal(w.stats.guns, 131);
 assert.ok(w.stats.nets > 290 && w.stats.signs > 45);
 for (const c of courses) {
   for (const b of [markers(c), markerShadows(c)]) {

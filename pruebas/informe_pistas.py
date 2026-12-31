@@ -68,7 +68,7 @@ def comprobar_mapa_tactil(browser, url, fallos):
         }"""), (w, h)
         perfil.tap()
         assert p.locator("#sectionBounds").inner_text() == "234–284 m"
-        assert "36,05°" in p.locator("#sectionMeasure").inner_text()
+        assert "34,99°" in p.locator("#sectionMeasure").inner_text()
         assert p.locator("#dialog").evaluate("e => e.scrollWidth <= e.clientWidth+1"), (w, h)
         p.locator("#sectionProfile button[value='10']").tap()
         assert p.locator("#sectionBounds").inner_text() == "234–244 m"
