@@ -22,35 +22,40 @@ export function snowMarks() {
   const cell = (x, z) => (x & 255) + (z & 255) * size;
   for (let i = 0; i < count; i++) rgba[4 * i] = 256 * random();
 
-  // En un giro aparecen conjuntamente las dos incisiones, la nieve barrida
-  // y el pequeño labio exterior. El derrape se abre y luego desaparece.
-  for (let n = 0; n < 11; n++) {
+  // Roces sueltos de otros cantos: un arañazo corto o un derrape que se abre y
+  // desaparece. Los giros encadenados los dibuja el terreno siguiendo la pista
+  // (grooming, suelo.glsl). Aquí un arco largo caía en cualquier dirección y,
+  // al repetirse cada 16 metros, parecía la rodada de un neumático.
+  for (let n = 0; n < 40; n++) {
     const cx = size * random(),
       cz = size * random();
     const angle = n * 2.4 + random() * 0.44,
       dx = Math.cos(angle),
       dz = Math.sin(angle);
-    const length = 2.45 + random() * 3.94,
-      bend = 0.024 + random() * 0.05;
-    const drift = n % 3 === 0 ? 0.08 : 0.26 + random() * 0.68;
-    const gap = 0.14 + random() * 0.089;
-    const r = Math.ceil((length + 1.6) * px);
+    const length = 0.42 + 1.25 * random() ** 1.8,
+      bend = 0.05 * (random() - 0.5);
+    const drift = n % 3 === 0 ? 0.05 : 0.12 + random() * 0.34;
+    // Uno de cada tres apoya los dos esquís.
+    const gap = n % 3 === 1 ? 0.13 + random() * 0.07 : 0;
+    const force = 0.35 + 0.4 * random();
+    const r = Math.ceil((length + 0.9) * px);
     for (let j = -r; j <= r; j++) {
       for (let i = -r; i <= r; i++) {
         const s = (i * dx + j * dz) / px;
         if (Math.abs(s) > length) continue;
         const t = (j * dx - i * dz) / px - bend * s * s;
-        if (t < -1.65 || t > 0.58) continue;
+        if (t < -0.9 || t > 0.4) continue;
         const k = cell(Math.floor(cx) + i, Math.floor(cz) + j);
         const grit = rgba[4 * k] / 255 - 0.5;
-        const weight = smooth((1 - Math.abs(s) / length) * 2.4);
+        // El rastro se corta a trozos, donde el canto deja de morder.
+        const weight = force * smooth((1 - Math.abs(s) / length) * 1.7 + 0.5 * grit);
         const sweep = drift * smooth(1 - Math.abs(s / length + 0.18));
-        const trail = t + 0.022 * grit;
-        const track = smooth(1 - Math.abs(Math.abs(trail) - gap) / (0.115 + 0.063 * sweep));
+        const trail = t + 0.03 * grit;
+        const track = smooth(1 - Math.abs(Math.abs(trail) - gap) / (0.075 + 0.05 * sweep));
         const lip = trail + gap + 0.071 + sweep;
         const push =
-          smooth(1 - Math.abs(lip) / (0.125 + 0.108 * sweep)) * (0.51 + 0.65 * sweep + 0.52 * grit);
-        const scrape = smooth((trail + gap + 0.024 + sweep) / 0.205) * smooth((gap + 0.08 - trail) / 0.242);
+          smooth(1 - Math.abs(lip) / (0.09 + 0.108 * sweep)) * (0.51 + 0.65 * sweep + 0.52 * grit);
+        const scrape = smooth((trail + gap + 0.024 + sweep) / 0.15) * smooth((gap + 0.06 - trail) / 0.18);
         const furrow = track * (1 - 0.64 * sweep);
         relief[k] += weight * (0.032 * push - 0.012 * furrow - 0.009 * scrape);
         tone[k] +=
@@ -106,7 +111,7 @@ export function snowTextureSampler() {
       const k = 4 * (x + z * 256);
       roughness[(x >> 3) + 32 * (z >> 3)] +=
         (Math.abs(rgba[k + 1] - 128) + Math.abs(rgba[k + 2] - 128) + Math.abs(rgba[k + 3] - 128)) /
-        (64 * 109);
+        (64 * 52);
     }
   const value = (x, z) => roughness[(x & 31) + 32 * (z & 31)];
   const sample = (x, z) => {

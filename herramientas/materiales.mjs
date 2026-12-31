@@ -204,7 +204,9 @@ await material('muro', 'rock_wall_08', 512, [0.47, 0.38, 0.15]);
 await sky('manana', 'rustig_koppie', 0, [1223, 28.3], 3.7, [0.022, 0.025, 0], [1.045, 1.032, 1.022]);
 await sky('dia', 'sunflowers', 1, [1229, 43.07], 3.32, [0.066, 0.07, 0.005], [1.055, 1.054, 1.043]);
 await sky('tarde', 'hilly_terrain_01', 2, [1228, 11.6], 1.53, [0.096, 0.18, 0.068], [1.15, 1.036, 0.991]);
-await sky('nublado', 'overcast_soil', 1, [956, 0], 0.58, [0.21, 0.16, 0.08], [0.978, 1.035, 1.105]);
+// Con la nieve debajo, un cielo cubierto casi la iguala: es su única luz. Con
+// menos exposición quedaba un techo de tormenta sobre una pista encendida.
+await sky('nublado', 'overcast_soil', 1, [956, 0], 2.4, [0.05, 0.03, 0], [0.94, 0.975, 1.022]);
 
 fs.writeFileSync(
   manifest,

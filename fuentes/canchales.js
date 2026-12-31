@@ -1,6 +1,12 @@
 import { unzlibSync } from 'fflate';
 import { Model, seeded, SURFACE } from './mallas.js';
-import { smooth } from './dem.js';
+import { mix, smooth } from './dem.js';
+
+// La misma regla que descubre la roca en suelo.glsl y en raster.c, sin su
+// ruido. Una piedra suelta sólo asoma donde el suelo ya deja ver la suya: en
+// una ladera tendida la tapa el manto y parecería dejada sobre la nieve.
+export const outcrop = (steep, exposed) => mix(-0.037, 0.214, exposed) * smooth((steep - 0.4) / 0.3);
+export const uncovered = (steep, exposed) => steep + 0.019 + outcrop(steep, exposed) > 0.56;
 
 // Bloques de la misma familia de estratos. El azimut, el tamaño y las
 // fracturas cambian en cada afloramiento. La base queda enterrada aun
@@ -71,7 +77,7 @@ export class Scree {
       const dx = dem.get(x + 3, z) - dem.get(x - 3, z);
       const dz = dem.get(x, z + 3) - dem.get(x, z - 3);
       const grade = Math.hypot(dx, dz) / 6;
-      if (grade < 0.203 || (grade < 0.395 && exposed < 0.81)) continue;
+      if (!uncovered(grade / Math.hypot(1, grade), exposed)) continue;
       const width = (0.42 + random() ** 1.8 * 2.7) * exposed * (0.52 + 0.58 * smooth((grade - 0.21) * 2.5));
       const yaw = Math.atan2(-dx, dz) + 0.75 * (random() - 0.5);
       const fragments = 1 + Math.floor(random() * 4);
