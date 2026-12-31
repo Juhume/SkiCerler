@@ -29,6 +29,16 @@
 #stage #replayMeasure[hidden] {
   display: none;
 }
+/* La distancia perdida, con la letra y el filo de la velocidad. */
+#stage #replayMeasure text {
+  font-family: Barlow, sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  fill: #fff;
+  stroke: #071b31;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
 
 .reviewHeader {
   position: absolute;
