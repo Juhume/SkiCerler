@@ -29,3 +29,4 @@
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
 - Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
+- La frenada tras la meta (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, o al tocar el arco de meta, pasar `pruebas/frenada.mjs`.
