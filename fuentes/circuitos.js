@@ -159,22 +159,23 @@ export const CIRCUITS = [
     level: 'Negra',
     color: '#162028',
     skill: 'Ritmo en la pala',
-    target: 36,
+    target: 35,
     sections: ['Salida', 'Pala', 'Llegada'],
     splits: [190, 355],
     tip: 'Marca el ritmo desde la primera puerta: en la pala no hay tiempo de corregir. Abajo, guarda la velocidad para cruzar el rellano.',
+    // La dificultad está en la pala. Abajo caben solo dos puertas: una
+    // tercera quedaría a 2,4 s de la anterior u oculta tras la loma del 425.
     gates: [
       [50, 2.5, 5.6],
-      [105, -6.6, 4.4],
-      [160, 6.8, 4.2],
-      [215, -6.6, 4.2],
-      [280, 6.8, 4.2],
-      [336, -6, 4.4],
-      [382, 5.6, 4.4],
-      [428, -5.8, 4.4],
-      [480, 6.4, 4.2],
+      [105, -6.6, 4],
+      [160, 6.8, 4],
+      [215, -6.6, 4],
+      [280, 6.8, 4],
+      [336, -6.2, 4.2],
+      [404, 6, 4.2],
+      [478, -7, 4],
     ],
-    jumpAt: 400,
+    jumpAt: 420,
   },
 ];
 export const DEFAULT = CIRCUITS.find((c) => c.slug === 'cogulla');

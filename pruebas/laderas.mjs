@@ -13,7 +13,7 @@ import { crossingSpeed } from '../fuentes/movimiento.js';
 import { sectionModel } from '../fuentes/perfil_tramo.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { TrailSigns } from '../fuentes/balizas.js';
-import { Course } from '../fuentes/pista.js';
+import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Forest } from '../fuentes/bosque.js';
 import { SkiLifts } from '../fuentes/remontes.js';
@@ -27,6 +27,10 @@ const paths = ejes(classify(read('referencias').paths)),
   data = { paths, resort, profiles: perfiles(read('perfiles')) };
 const dem = new Survey(read('niveles'));
 const snow = new MountainSnow(await openGrid(read('nieve_jornada')), dem);
+// Los rellanos de herramientas/rellanos.py son nieve añadida a propósito.
+// El disco del plano marca la pala del terreno: se descuentan al compararlo.
+const fills = Object.values(read('rellanos')).map((p) => new PreparedSnow({ ...p, step: 1, base: 0 }));
+const terrainContact = (x, z) => snow.contactHeight(x, z) - fills.reduce((s, f) => s + f.contactHeight(x, z), 0);
 const course = new MountainCourse(data, snow);
 const signs = new TrailSigns();
 const walkways = new Walkways({
@@ -228,7 +232,7 @@ for (const trail of trails) {
   if (shift > 0.1) blocked++;
   const [x, z] = puntoEnPista(trail, where),
     [u, v] = puntoEnPista(trail, where + 50);
-  const angle = (Math.atan((snow.contactHeight(x, z) - snow.contactHeight(u, v)) / 50) * 180) / Math.PI;
+  const angle = (Math.atan((terrainContact(x, z) - terrainContact(u, v)) / 50) * 180) / Math.PI;
   maxErr = Math.max(maxErr, Math.abs(angle - peak));
   assert.ok(Math.abs(angle - peak) < 0.35, name + ' · el disco del plano difiere de los esquís');
   // Sin interpolar con el relieve lejano. Comprobar la orientación en la

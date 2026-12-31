@@ -8,6 +8,7 @@ import rasterio
 from comun import CORE, DATA, E, N, dumps
 from depurar_nieve import limpiar, preparar_nieve
 from preparar import compress
+from rellanos import leer, sumar
 from scipy.ndimage import map_coordinates
 
 # Cada línea asciende del primer punto al segundo. Los enlaces entre una llegada
@@ -382,6 +383,8 @@ SIDE = 128
 
 
 def snow_blocks(bounds, terrain):
+    # Los rellanos que circuitos.py cubre de nieve, con el mismo parche.
+    patches = [leer(p) for p in json.loads((DATA / "rellanos.json").read_text()).values()]
     blocks = {}
     for x0, z0, x1, z1 in bounds:
         for z in range(z0, z1, SIDE):
@@ -394,7 +397,7 @@ def snow_blocks(bounds, terrain):
                     top - 16 : top + SIDE * 2 + 17, left - 16 : left + SIDE * 2 + 17
                 ]
                 assert native.shape == (SIDE * 2 + 33, SIDE * 2 + 33)
-                snow = preparar_nieve(native)[16:-16:2, 16:-16:2]
+                snow = sumar(preparar_nieve(native)[16:-16:2, 16:-16:2], x, z, patches)
                 base = int(snow.min() // 128) * 128
                 blocks[key] = [base, compress(snow, base, 64)]
     return blocks
