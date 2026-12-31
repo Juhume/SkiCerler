@@ -50,7 +50,11 @@ for (const slug of ['cogulla', 'quebrantahuesos']) {
   const s = new SkiRun(c, 'guia', undefined, 'pista', true),
     plain = new SkiRun(axisOnly(c), 'guia', undefined, 'pista', true);
   for (let i = 0; i < 30 / STEP && !s.completed; i++) {
-    const keys = { steer: Math.sign(Math.round(Math.sin(i / 160) * 1.2)), digital: i % 2400 < 1200, tuck: i % 900 < 300 };
+    const keys = {
+      steer: Math.sign(Math.round(Math.sin(i / 160) * 1.2)),
+      digital: i % 2400 < 1200,
+      tuck: i % 900 < 300,
+    };
     s.step(keys);
     plain.step(keys);
     assert.equal(s.x, plain.x, 'Esquí libre en ' + s.d);
@@ -103,7 +107,8 @@ for (const c of courses) {
           const keys = { steer, digital, brake: s.speed > 19 };
           const near = straight(s, g),
             aim = guided(s, keys);
-          if (steer && !digital && !s.airborne && near) assert.ok(aim * Math.sign(steer) >= Math.abs(steer) - 1e-9, label + ' se opone');
+          if (steer && !digital && !s.airborne && near)
+            assert.ok(aim * Math.sign(steer) >= Math.abs(steer) - 1e-9, label + ' se opone');
           assert.ok(s.clock < 20, label);
         }
         const { ok, gap } = s.outcomes.at(-1);
@@ -128,16 +133,26 @@ function hop(c, i, mode, turn) {
     const flying = s.airborne;
     if (flying && !flown) side = Math.sign(bearing(s, g));
     // Un toque de 0,35 s en vuelo o, con `hold`, girando hasta el final.
-    const steer = turn && flown < 0.35 && flying ? 0.9 * side : turn === 'hold' && landed ? 0.5 * Math.sign(bearing(s, g)) : 0;
+    const steer =
+      turn && flown < 0.35 && flying
+        ? 0.9 * side
+        : turn === 'hold' && landed
+          ? 0.5 * Math.sign(bearing(s, g))
+          : 0;
     const near = straight(s, g),
       aim = guided(s, { steer, tuck: true, jump: !flown && s.clock < 0.5 });
     if (flying) flown += STEP;
-    if (flying && s.airborne) assert.ok(Math.abs(aim - steer) < 1e-9, `${c.def.name} puerta ${i + 1}: la guía gira en el aire`);
+    if (flying && s.airborne)
+      assert.ok(Math.abs(aim - steer) < 1e-9, `${c.def.name} puerta ${i + 1}: la guía gira en el aire`);
     if (flying && !s.airborne) {
       s.upset = 0.8;
       s.upsetTime = staggerTime(0.8);
     }
-    if (landed && steer && near && !s.airborne) assert.ok(aim * Math.sign(steer) >= 0.5 - 1e-9, `${c.def.name} puerta ${i + 1}: se opone al recuperar el equilibrio`);
+    if (landed && steer && near && !s.airborne)
+      assert.ok(
+        aim * Math.sign(steer) >= 0.5 - 1e-9,
+        `${c.def.name} puerta ${i + 1}: se opone al recuperar el equilibrio`
+      );
     if (flown && !s.airborne) landed += STEP;
   }
   return landed ? side * bearing(s, g) : null;
@@ -152,7 +167,10 @@ const kept = ['guia', 'libre'].map((mode) => {
     }
   return total;
 });
-assert.ok(kept[0] > 0.6 * kept[1], `Del giro en el aire quedan ${kept[0].toFixed(2)} rad con guía y ${kept[1].toFixed(2)} sin ella`);
+assert.ok(
+  kept[0] > 0.6 * kept[1],
+  `Del giro en el aire quedan ${kept[0].toFixed(2)} rad con guía y ${kept[1].toFixed(2)} sin ella`
+);
 
 // 5. Jugadores aproximados: miran la siguiente puerta con retraso, con teclas de
 // todo o nada o arrastrando el dedo, y con un tope de velocidad propio.
@@ -222,7 +240,10 @@ for (const slug of wide ? CIRCUITS.map((c) => c.slug) : ['tempestades', 'quebran
           if (digital || !near || Math.abs(error) < 0.03) continue;
           // Acercarse a la puerta no se discute. Alejarse conserva la mitad.
           const kept = aim / keys.steer;
-          assert.ok(kept >= (error * keys.steer > 0 ? 1 : 0.5) - 1e-9, `${c.def.name} ${mode} ${s.d} conserva ${kept}`);
+          assert.ok(
+            kept >= (error * keys.steer > 0 ? 1 : 0.5) - 1e-9,
+            `${c.def.name} ${mode} ${s.d} conserva ${kept}`
+          );
         }
         s.outcomes.forEach((o, i) => (hits[i] += o.ok));
       }
@@ -234,8 +255,21 @@ for (const slug of wide ? CIRCUITS.map((c) => c.slug) : ['tempestades', 'quebran
     // Alguna puerta puede ceder un poco: quien no llega a girar va por el eje.
     const worse = help.map((n, i) => (none[i] - n) / people.length);
     assert.ok(Math.max(...worse) <= 0.13, `${label}: la guía resta ${worse}`);
-    if (wide) console.log(label, help.map((n, i) => `${i + 1}: ${Math.round((100 * n) / people.length)}/${Math.round((100 * none[i]) / people.length)}`).join(' · '));
-    table.push(`${label} ${Math.round((100 * sum(help)) / people.length / c.gates.length)}/${Math.round((100 * sum(none)) / people.length / c.gates.length)} %`);
+    if (wide)
+      console.log(
+        label,
+        help
+          .map(
+            (n, i) =>
+              `${i + 1}: ${Math.round((100 * n) / people.length)}/${Math.round((100 * none[i]) / people.length)}`
+          )
+          .join(' · ')
+      );
+    table.push(
+      `${label} ${Math.round((100 * sum(help)) / people.length / c.gates.length)}/${Math.round((100 * sum(none)) / people.length / c.gates.length)} %`
+    );
   }
 }
-console.log(`Guía · sola ${alone.join(', ')} · ${released} puertas soltadas con rumbo y pasadas · conserva el ${Math.round((100 * kept[0]) / kept[1])} % del giro en el aire · acierto con guía/sin ayudas: ${table.join(', ')}`);
+console.log(
+  `Guía · sola ${alone.join(', ')} · ${released} puertas soltadas con rumbo y pasadas · conserva el ${Math.round((100 * kept[0]) / kept[1])} % del giro en el aire · acierto con guía/sin ayudas: ${table.join(', ')}`
+);

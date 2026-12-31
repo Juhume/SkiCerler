@@ -238,6 +238,7 @@ function steering(s, input, brake) {
 // `intent` va de 0, el eje, a 1, un rumbo que ya pasa entre los palos. Sólo la
 // cambian sus órdenes: al soltar se conserva y con la siguiente puerta se vuelve
 // a leer. Los ángulos son desvíos respecto a los esquís, a la derecha positivos.
+// Esquí libre y los itinerarios (`aimAt`) no tienen puertas y siguen el eje.
 const SIGHT = 50; // metros a los que se mira la puerta en línea recta
 const BEND = 4; // metros que esa recta puede separarse del eje en una curva
 const POLE = 1.6; // metros que se dejan hasta cada palo
