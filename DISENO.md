@@ -83,7 +83,7 @@ Las seis contrarrelojes comparten gravedad, resistencia del aire, fricción y l�
 | Cogulla · roja | 1.341 m | 372 m | 22,3° | 14 | Cambiar de canto antes de la siguiente puerta |
 | Tempestades · roja | 873 m | 289 m | 30,0° | 10 | Frenar antes de dos horquillas y entrar cerrando el giro |
 | Marmotas · negra | 1.308 m | 435 m | 32,1° | 17 | Llegar con impulso al rellano y frenar antes de una combinación cerrada |
-| Quebrantahuesos · negra | 557 m | 177 m | 36,2° | 8 | Marcar el ritmo en una pala de 35–39° sin tiempo para corregir |
+| Quebrantahuesos · negra | 557 m | 177 m | 36,2° | 8 | Frenar en una pala de 35–39° para cruzarla de lado a lado |
 
 Labert tiene más desnivel y longitud que Cogulla. Sus máximas inclinaciones medias en una ventana horizontal de 50 m solo difieren en 0,4°. En el tramo final de Labert, varias puertas están separadas por unos 130 m. En Cogulla esa separación ronda los 90 m y hay menos margen lateral. En la combinación de Marmotas se reduce a 53–56 m, con unos 9,4 m de abertura. A 72 km/h sobre una superficie plana, 54 m se recorren en 2,7 s. Con pendiente cambia la relación entre velocidad sobre la nieve y distancia horizontal.
 
@@ -104,7 +104,7 @@ Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición f
 | Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 10/10 | 17/17 | 8/8 |
 | Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 9/10 | 13/17 | 6/8 |
 
-Con anticipación y frenada, el piloto cruza las 67 puertas con y sin guía en cada uno de los tres tipos de nieve. Girar tarde y a fondo es más rápido en Labert y Cogulla, donde no se pierde ninguna puerta, y por poco en Tempestades: 49,58 s y 2 s por la puerta fallada frente a los 51,84 s de la bajada manual limpia. En las negras ya no compensa. En Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo, y 66,47 s más 8 s superan los 73,66 s de la bajada limpia. En Quebrantahuesos, 33,33 s más 4 s quedan por detrás de 35,34 s. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+Con anticipación y frenada, el piloto cruza las 67 puertas con y sin guía en cada uno de los tres tipos de nieve. Girar tarde y a fondo es más rápido en Labert y Cogulla, donde no se pierde ninguna puerta, y por poco en Tempestades: 49,58 s y 2 s por la puerta fallada frente a los 51,84 s de la bajada manual limpia. En las negras ya no compensa. En Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo, y 66,47 s más 8 s superan los 73,66 s de la bajada limpia. En Quebrantahuesos, 33,98 s más 4 s quedan por detrás de 35,89 s. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
 
 Los objetivos de tiempo son 20 s, 1 min 38 s, 1 min 15 s, 52 s, 1 min 14 s y 35 s. Dejan entre un 7 y un 9 % sobre la mejor bajada agachada, con guía y sin fallos, en cualquiera de las tres nieves. Ampriu, la verde, deja un 10 %. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
 

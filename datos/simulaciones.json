@@ -475,83 +475,83 @@
     },
     "assisted": {
       "doors": 8,
-      "seconds": 35.36,
+      "seconds": 35.86,
       "penalty": 0,
-      "jump_m": 15.2,
+      "jump_m": 16.4,
       "rescues": 0
     },
     "manual": {
       "doors": 8,
-      "seconds": 35.34,
+      "seconds": 35.89,
       "penalty": 0,
-      "jump_m": 15.3,
+      "jump_m": 16.6,
       "rescues": 0
     },
     "lateWithoutBraking": {
       "doors": 6,
-      "seconds": 33.33,
+      "seconds": 33.98,
       "penalty": 4,
-      "jump_m": 12.8,
+      "jump_m": 13.1,
       "rescues": 0
     },
     "conditions": {
       "dura": {
         "guideAlone": {
           "doors": 1,
-          "seconds": 33.91,
+          "seconds": 33.89,
           "penalty": 14,
-          "jump_m": 8,
+          "jump_m": 7.7,
           "rescues": 0
         },
         "assisted": {
           "doors": 8,
-          "seconds": 34.73,
+          "seconds": 35.14,
           "penalty": 0,
-          "jump_m": 13.5,
+          "jump_m": 15.3,
           "rescues": 0
         },
         "manual": {
           "doors": 8,
-          "seconds": 34.74,
+          "seconds": 35.23,
           "penalty": 0,
-          "jump_m": 13.3,
+          "jump_m": 14.5,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 4,
-          "seconds": 30.66,
-          "penalty": 8,
-          "jump_m": 13.2,
+          "doors": 5,
+          "seconds": 34,
+          "penalty": 6,
+          "jump_m": 14.9,
           "rescues": 0
         }
       },
       "suelta": {
         "guideAlone": {
           "doors": 1,
-          "seconds": 37.4,
+          "seconds": 37.39,
           "penalty": 14,
-          "jump_m": 7.4,
+          "jump_m": 7.3,
           "rescues": 0
         },
         "assisted": {
           "doors": 8,
-          "seconds": 36.41,
+          "seconds": 36.75,
           "penalty": 0,
-          "jump_m": 14,
+          "jump_m": 15.5,
           "rescues": 0
         },
         "manual": {
           "doors": 8,
-          "seconds": 36.42,
+          "seconds": 36.97,
           "penalty": 0,
-          "jump_m": 14,
+          "jump_m": 15.2,
           "rescues": 0
         },
         "lateWithoutBraking": {
-          "doors": 7,
-          "seconds": 34.81,
-          "penalty": 2,
-          "jump_m": 11.9,
+          "doors": 6,
+          "seconds": 35.95,
+          "penalty": 4,
+          "jump_m": 12.4,
           "rescues": 0
         }
       }
