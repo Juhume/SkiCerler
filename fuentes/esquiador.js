@@ -1142,11 +1142,13 @@ export class Athlete extends Batch {
     // inclinación, medida sobre la trayectoria, pasaba a lo largo del esquí:
     // la cadera quedaba medio metro por delante de las botas y las rodillas,
     // en la nieve. Se quita sólo lo que sobra hacia las espátulas. El resto ya
-    // cae ladera arriba, que es donde apoya una frenada.
-    const crossed = smooth((Math.abs(angle) - 0.4) / 0.75),
+    // cae ladera arriba, que es donde apoya una frenada. En vuelo y al recibir
+    // con los esquís girados no hay frenada: manda la postura del salto.
+    const grounded = 1 - smooth(spread / 0.4);
+    const crossed = smooth((Math.abs(angle) - 0.4) / 0.75) * grounded,
       across = angle * crossed;
     const ahead = hip.x * Math.sin(angle) - hip.z * Math.cos(angle);
-    const excess = beyond(ahead, mix(-0.1, -0.17, crossed), 0.12) * smooth(Math.abs(angle) / 0.45);
+    const excess = beyond(ahead, mix(-0.1, -0.17, crossed), 0.12) * smooth(Math.abs(angle) / 0.45) * grounded;
     hip.x += 0.034 * sink * Math.sign(angle) - excess * Math.sin(angle);
     hip.z += excess * Math.cos(angle);
     // El tronco conserva el sentido en el que se bajaba (facing) mientras las
