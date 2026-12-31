@@ -138,7 +138,7 @@ export class MountainAudio {
     }
     return this.enabled;
   }
-  hit(type, ok, impact = 1) {
+  hit(type, ok, impact = 1, rough = 0) {
     if (!this.enabled) return;
     const c = this.ctx,
       t = c.currentTime;
@@ -165,6 +165,12 @@ export class MountainAudio {
     if (type === 'land') {
       burst(0.38, 300 + impact * 325, 0.55 + impact * 0.77);
       burst(0.29, 1990, 0.11 + impact * 0.15, 'bandpass');
+      // Caer de cola o de espátula añade el golpe seco de la tabla y un
+      // raspado largo mientras se recupera el apoyo.
+      if (rough > 0.08) {
+        burst(0.11, 780, 0.5 * rough, 'bandpass');
+        burst(0.3 + 0.4 * rough, 1250, 0.2 * rough, 'bandpass');
+      }
     } else if (type === 'pole') {
       burst(0.087, 2800, 0.24, 'bandpass', -0.52);
       burst(0.123, 1940, 0.22, 'bandpass', 0.52);

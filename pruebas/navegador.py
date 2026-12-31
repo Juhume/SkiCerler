@@ -889,7 +889,7 @@ def sensation():
     click(".prefs summary")
     click('[data-toggle="sound"]')
     assert state("a.audio.enabled")
-    assert state("a.recordKey") == "ski5.cogulla.libre.dura"
+    assert state("a.recordKey") == "ski6.cogulla.libre.dura"
     assert state(
         "a.legacy===122.37 && a.rollingStart===91.2 && a.priorPhysics===82.19 && a.category(a.mode,a.surface).earlier===85.41 && !a.best"
     )

@@ -1,11 +1,22 @@
 import { clamp, mix, smooth, wrap } from './dem.js';
-import { bodyState, moveBody, takeOff, touchDown } from './cuerpo.js';
+import {
+  LEGS,
+  bodyState,
+  moveBody,
+  offBalance,
+  settle,
+  staggerTime,
+  takeOff,
+  touchDown,
+} from './cuerpo.js';
 
 export const STEP = 1 / 120;
 // Masa del esquiador con su equipo, en kg. golpes.js la usa en los choques.
 export const MASS = 82;
 const G = 9.81,
-  CONTACT = 0.73;
+  CONTACT = 0.73,
+  TAIL = 0.8,
+  NOSE = 1.02;
 const damp = (a, b, rate) => mix(a, b, 1 - Math.exp(-rate * STEP));
 const limit = (x, r) => clamp(x, -r, r);
 const sample = (s, x, z) => s.snow.contactHeight(x, z);
@@ -93,6 +104,23 @@ const INITIAL = {
   lead: 0,
   rawLoad: 1,
   acceleration: 0,
+  // Absorción de una rasante: cota y velocidad del cuerpo en caída libre, y
+  // lo que las piernas llevan estirado por debajo, en m. Una vez gastado el
+  // recorrido hay que soltar y volver a flexionar. Lo último es el tiempo que
+  // se lleva flexionado, en s.
+  hipHeight: 0,
+  hipForward: 0,
+  hipUp: 0,
+  stretch: 0,
+  spent: false,
+  coiled: 0,
+  // Inclinación natural en el aire, velocidad de cabeceo, gravedad de una
+  // recepción sentada, lo que le queda y compresión de una muy dura.
+  poise: 0,
+  pitchRate: 0,
+  upset: 0,
+  upsetTime: 0,
+  sink: 0,
 };
 const MOTION = ['x', 'y', 'z', 'yaw', 'd', 'speed', ...Object.keys(INITIAL)];
 
@@ -249,7 +277,8 @@ function controls(s, input) {
   s.brake = damp(s.brake, Math.max(brake, automatic), 9);
   s.tuck = damp(s.tuck, tuck * (1 - automatic), 6);
   s.crouch = damp(s.crouch, input.jump ? 1 : 0.66 * s.tuck, 10);
-  if (!s.airborne && input.jump && s.cooldown <= 0) s.charge = Math.min(0.55, s.charge + STEP);
+  if (!input.jump) s.spent = false;
+  if (!s.airborne && input.jump && s.cooldown <= 0 && !s.spent) s.charge = Math.min(0.55, s.charge + STEP);
   const release = !input.jump && s.wasHeld && s.charge > 0 && s.cooldown <= 0;
   s.wasHeld = !!input.jump;
   if (release) {
@@ -258,9 +287,11 @@ function controls(s, input) {
     const extension = 1.5 + 1.69 * smooth(s.charge / 0.5);
     const support = clamp(0.64 + 0.37 * Math.sqrt(s.contact), 0.64, 1.035);
     const grip = 1 - 0.12 * s.skid - 0.09 * s.brake - 0.17 * (1 - s.condition.bite);
-    launch(s, extension * support * grip);
+    // Lo que ya se ha estirado al absorber no vuelve a empujar.
+    launch(s, extension * support * grip * (1 - s.stretch / LEGS));
   }
   if (!input.jump || s.airborne) s.charge = 0;
+  s.coiled = s.charge ? s.coiled + STEP : 0;
 }
 
 // Un ciclo de clavado, empuje y recobro de bastones. En manual sólo se inicia
@@ -292,8 +323,22 @@ function poles(s) {
 // el área frontal y el giro abierto la aumenta.
 function drag(s) {
   const rho = 1.225 * Math.exp(-s.y / 8500);
-  const cda = 0.635 - 0.307 * s.tuck + 0.115 * s.brake + (s.airborne ? 0 : 0.055 * Math.abs(s.bank));
+  const cda =
+    0.635 -
+    0.307 * s.tuck +
+    0.115 * s.brake +
+    (s.airborne ? 0 : 0.055 * Math.abs(s.bank)) +
+    0.17 * offBalance(s);
   return (0.5 * rho * cda * s.speed * s.speed) / MASS;
+}
+
+function recoverBalance(s) {
+  if (s.sink) s.sink = s.sink < 0.002 ? 0 : s.sink * Math.exp(-3.6 * STEP);
+  if (!s.upsetTime) return;
+  s.upsetTime = Math.max(0, s.upsetTime - STEP);
+  if (!s.upsetTime) s.upset = 0;
+  // Con el peso atrás y los brazos abiertos no se puede ir recogido.
+  else s.tuck = damp(s.tuck, 0, 14 * offBalance(s));
 }
 
 function flexion(s) {
@@ -314,22 +359,29 @@ function launch(s, impulse) {
   // A baja velocidad se salta sobre los dos pies y casi en vertical.
   // Al deslizar, la extensión se dirige hacia la normal de la ladera.
   // Normalizar después de orientar conserva el módulo del impulso.
-  const horizontal = s.speed * Math.cos(s.slope);
+  // Quien estaba absorbiendo sale con la velocidad del cuerpo, que caía más
+  // despacio que la nieve y no había cambiado la que lleva hacia delante.
+  const horizontal = s.hipHeight ? s.hipForward : s.speed * Math.cos(s.slope);
+  const base = s.hipHeight ? s.hipUp : horizontal * s.grade;
   const moving = smooth((horizontal - 0.9) / 7);
   const norm = impulse / Math.hypot(1, moving * s.grade, moving * s.cross);
-  const f = horizontal - moving * norm * s.grade,
+  // El empuje aprieta los esquís contra la nieve y también roza.
+  const f = horizontal - moving * (norm * s.grade + s.friction * impulse),
     r = -moving * norm * s.cross;
   const delta = Math.atan2(r, f);
   s.yaw = wrap(s.yaw + delta);
   s.forward = Math.hypot(f, r);
-  s.up = horizontal * s.grade + norm;
+  s.up = base + norm;
   s.speed = Math.hypot(s.forward, s.up);
   s.airborne = true;
   s.airTime = s.airDistance = s.height = 0;
+  s.stretch = s.hipHeight = s.hipForward = s.hipUp = 0;
   s.airTurn = -delta;
   s.angular = limit(s.turn * 0.4, 0.65);
   s.wasJump = impulse > 0;
   takeOff(s, impulse, delta);
+  s.poise = s.pitch;
+  s.pitchRate = 0;
   s.load = s.contact = s.rawLoad = s.turn = s.skid = s.pole = s.push = 0;
   for (const k of [s.left, s.right])
     k.weight = k.force = k.slip = k.drag = k.frontLoad = k.bootLoad = k.rearLoad = 0;
@@ -350,8 +402,18 @@ function land(s, h) {
     r = -moving * normal * n * s.cross;
   const yawChange = Math.atan2(r, f);
   const off = limit(wrap(s.skiAngle + s.airTurn - yawChange), 1.25);
+  // Ángulo de las tablas con la ladera. Con las espátulas altas tocan antes
+  // las colas y el cuerpo queda sentado; con las espátulas bajas se clavan y
+  // las piernas se hunden. Pesa según la fuerza del golpe: un bache no cuenta.
+  const tilt = (s.pitch - s.slope) * Math.cos(off);
+  const punch = smooth((normal - 1.4) / 3.2);
+  const sit = smooth((tilt - 0.1) / 0.28) * punch;
+  const nose = smooth((-tilt - 0.17) / 0.28) * punch;
   const loss = clamp(
-    Math.max(0, normal - 2.25 - 1.6 * s.crouch) * 0.05 * s.ski.impact + 0.31 * (1 - Math.cos(off)),
+    Math.max(0, normal - 2.25 - 1.6 * s.crouch) * 0.05 * s.ski.impact +
+      0.31 * (1 - Math.cos(off)) +
+      0.06 * sit +
+      0.05 * nose,
     0,
     0.58
   );
@@ -360,13 +422,22 @@ function land(s, h) {
   const tangent = Math.sqrt(Math.max(0, s.speed ** 2 - normal ** 2));
   s.flight.loss = loss;
   s.speed = Math.min(tangent, Math.hypot(f, r, f * s.grade + r * s.cross)) * (1 - loss);
+  // La caída devuelve de golpe el roce que se ahorró en el aire. Sin esto,
+  // encadenar saltitos en una ladera lisa corría más que deslizarse.
+  s.speed = Math.max(0, s.speed - moving * s.friction * normal);
   s.yaw = wrap(s.yaw + yawChange);
   s.skiAngle = off;
   s.pivotRate = s.angular;
   touchDown(s, normal, yawChange);
   s.impact = clamp(normal * 0.16 * Math.sqrt(s.ski.impact) + Math.abs(off) * 0.23, 0, 1.3);
   s.flexRate += s.impact * 1.35;
+  s.sink = Math.max(nose, smooth((normal - 4) / 4));
+  if (sit > 0.08) {
+    s.upset = sit;
+    s.upsetTime = staggerTime(sit);
+  }
   s.cooldown = 0.38;
+  s.heel = Math.max(0, s.heel);
   s.airborne = false;
   s.airTurn = s.angular = s.up = s.height = 0;
   survey(s);
@@ -386,7 +457,7 @@ function land(s, h) {
     s.maxJump = Math.max(s.maxJump, s.airDistance);
     s.bestAir = Math.max(s.bestAir, s.airTime);
     s.jumps++;
-    s.event('land', { distance: s.airDistance, time: s.airTime, loss, normal, alignment: off });
+    s.event('land', { distance: s.airDistance, time: s.airTime, loss, normal, alignment: off, tilt, sit, nose });
   }
 }
 
@@ -417,6 +488,7 @@ function prepareLanding(s, f, height) {
   // Evitar que las tablas sigan a la parábola como un proyectil. La punta
   // se aligera al despegar y el patín se inclina hacia la ladera de llegada.
   const path = Math.atan2(s.up, Math.max(s.forward, 3));
+  const guided = s.mode === 'guia';
   let pitch = s.pitch + limit(path + 0.04 - s.pitch, 0.24) * free;
   let roll = s.roll * (1 - free);
   if (prepare > 0) {
@@ -429,12 +501,45 @@ function prepareLanding(s, f, height) {
       (2 * CONTACT);
     const side =
       (sample(s, x - f.dz * 0.35, z + f.dx * 0.35) - sample(s, x + f.dz * 0.35, z - f.dx * 0.35)) / 0.7;
-    pitch = mix(pitch, Math.atan(along), prepare);
+    if (guided) pitch = mix(pitch, Math.atan(along), prepare);
     roll = mix(roll, Math.atan(side / Math.hypot(1, along)), prepare);
   }
   const rate = 4.7 + 24 * prepare;
-  s.pitch += limit(damp(s.pitch, pitch, rate) - s.pitch, 2.45 * STEP);
+  if (guided) s.pitch += limit(damp(s.pitch, pitch, rate) - s.pitch, 2.45 * STEP);
+  else balancePitch(s, path, free);
   s.roll += limit(damp(s.roll, roll, rate) - s.roll, 2.3 * STEP);
+  s.heel = skiClearance(s);
+  if (s.heel > 0) s.heel *= smooth(s.airTime / 0.16);
+}
+
+// Lo que hay que levantar las botas para que ni la cola ni la espátula se
+// hundan. En negativo, lo que aún pueden bajar. Se mira la nieve bajo los dos
+// extremos: en una rasante convexa las tablas ya vuelan aunque no sean
+// paralelas a la ladera.
+function skiClearance(s) {
+  const angle = s.skiAngle + s.airTurn,
+    cp = Math.cos(s.pitch);
+  const x = cp * Math.sin(s.yaw + angle),
+    z = -cp * Math.cos(s.yaw + angle);
+  const rise = Math.sin(s.pitch) * Math.cos(angle) + cp * Math.sin(s.roll) * Math.sin(angle);
+  const under = (d) => sample(s, s.x + d * x, s.z + d * z) - s.y - d * rise;
+  return Math.max(under(NOSE), under(-TAIL));
+}
+
+// Sin ayudas, la inclinación es del jugador. Al soltar la nieve las tablas
+// conservan la que llevaban y el aire les levanta las espátulas poco a poco,
+// unos 0,3 rad/s: quien no hace nada recibe con las colas primero. Adelantar
+// el cuerpo las lleva a apuntar a donde se cae y echarlo atrás las sube más.
+// El cuerpo gira con ellas y no tiene dónde apoyarse, así que ni la
+// aceleración ni el ritmo permiten rotar libremente.
+function balancePitch(s, path, free) {
+  s.poise += (path + 0.4 - s.poise) * 0.9 * free * STEP;
+  const forward = Math.min(0, path - 0.1 - s.poise),
+    back = clamp(path + 0.5 - s.poise, 0, 0.4);
+  const target = s.poise + free * (s.tuck * forward + s.brake * back);
+  const wanted = limit((target - s.pitch) * 9, 1.25);
+  s.pitchRate += limit(wanted - s.pitchRate, 11 * STEP);
+  s.pitch += s.pitchRate * STEP;
 }
 
 function fly(s) {
@@ -514,7 +619,8 @@ function support(s, cf, n) {
   s.rawLoad = (1 + (v * v * curvature) / G) * n;
   s.contact = damp(s.contact, clamp(s.rawLoad, 0, 2.4), 13);
   s.load = clamp(s.contact + s.impact * 1.1, 0, 2.65);
-  if (s.cooldown > 0 || v < 8 || s.rawLoad >= 0) return false;
+  if (s.hipHeight) return absorb(s);
+  if (v < 8 || s.rawLoad >= 0) return false;
   // La ventana de curvatura puede ver una cresta antes de llegar a ella.
   // La trayectoria debe separar de verdad la suela ya en el primer paso.
   const outgoing = v * (1 - (STEP * drag(s)) / s.speed);
@@ -524,7 +630,42 @@ function support(s, cf, n) {
     const clearance = t === 0.23 ? 0.075 : 0.00001;
     if (s.y + s.grade * dist - 0.5 * G * t * t - floor <= clearance) return false;
   }
-  return true;
+  if (!reserve(s)) return true;
+  s.hipHeight = s.y;
+  s.hipForward = v;
+  s.hipUp = v * s.grade;
+  return false;
+}
+
+// Recorrido disponible, en m. Hace falta un instante para flexionarse del
+// todo, y aguantar abajo cansa: pasado un segundo se va perdiendo, así que
+// absorber pide elegir el momento y no vivir con el salto pulsado. Al recibir
+// un salto las piernas ya ceden y conservan algo más de la mitad. Sin ese
+// límite, un salto corto justo antes de una rasante la anulaba entera.
+function reserve(s) {
+  const tired = 0.7 * smooth((s.coiled - 0.9) / 1.3);
+  return LEGS * Math.max(smooth(s.charge / 0.3) * (1 - tired), 0.6 * smooth(s.cooldown / 0.1));
+}
+
+// Quien llega flexionado a una rasante deja caer los pies con la nieve
+// mientras el cuerpo sigue su parábola. Las piernas se estiran lo que las
+// separa. Si la nieve cae más de lo que dan de sí, despega desde ahí: más
+// tarde, más bajo y con menos vuelo. No empujan, así que no dan velocidad.
+function absorb(s) {
+  s.hipHeight += s.hipUp * STEP - 0.5 * G * STEP * STEP;
+  s.hipUp -= G * STEP;
+  s.hipForward -= drag(s) * STEP;
+  s.stretch = Math.max(0, s.hipHeight - s.y);
+  // Un resalte de centímetros no gasta la flexión. Una rasante sí: al soltar
+  // después las piernas ya están estiradas y no hay salto.
+  if (s.stretch > 0.04) s.spent = true;
+  if (s.stretch > reserve(s)) return true;
+  if (s.hipHeight < s.y - 0.002) {
+    settle(s, s.speed * Math.sin(s.slope) - s.hipUp);
+    s.stretch = s.hipHeight = s.hipForward = s.hipUp = 0;
+    if (s.spent) s.charge = 0;
+  }
+  return false;
 }
 
 // Cargas en múltiplos del peso del conjunto. Cuando apoya sobre un resalte
@@ -597,7 +738,8 @@ export class EdgeControl {
 }
 
 function lean(s, v, legs) {
-  const turn = s.steer;
+  const upset = offBalance(s);
+  const turn = s.steer * (1 - 0.5 * upset);
   const edgeLimit = (0.51 + 0.45 * smooth(v / 11)) * (1 - 0.12 * s.tuck);
   const target = edgeLimit * turn * (1 - 0.28 * s.brake);
   const rate = s.condition.bite * (Math.sign(target) === Math.sign(s.edge) ? 10.9 : 15);
@@ -639,7 +781,7 @@ function lean(s, v, legs) {
     s.wedge = mix(s.wedge, damp(wedge, s.wedge, 14), recover);
     s.lead = mix(s.lead, damp(lead, s.lead, 16), recover);
   }
-  s.fore = damp(s.fore, fore, 9);
+  s.fore = damp(s.fore, fore - 0.5 * upset, 9);
   const relief = limit((s.right.bump - s.left.bump) * 3, 0.115);
   s.pressure = damp(s.pressure, clamp(0.5 + 0.413 * outer + relief, 0.055, 0.945), 13);
   distribute(s, s.left, s.pressure);
@@ -806,8 +948,13 @@ function glide(s, cf, sf, cr, sr, input) {
   const moving = legs && !s.speed && v > 0 ? Math.min(STEP, -v / s.acceleration) : STEP;
   advanceOnSnow(s, travel * moving, cf, yaw);
   survey(s);
-  s.pitch = damp(s.pitch, s.slope, 13);
+  // Una tabla que cae de cola se planta en unos 0,08 s, no de golpe.
+  s.pitch += limit(damp(s.pitch, s.slope, 13) - s.pitch, (s.heel ? 2.6 : 20) * STEP);
   s.roll = damp(s.roll, Math.atan(s.cross * Math.cos(s.slope)), 11);
+  if (s.heel) {
+    s.heel = Math.min(s.heel * Math.exp(-9 * STEP), skiClearance(s));
+    if (s.heel < 0.004) s.heel = 0;
+  }
 }
 
 // La inclinación bajo los dos cantos sirve para resolver fuerzas, pero al
@@ -835,6 +982,7 @@ function advanceOnSnow(s, length, cf, yaw) {
 export function simulate(s, input) {
   if (!s.airborne) s.flight = null;
   controls(s, input);
+  recoverBalance(s);
   if (!s.airborne) {
     const cf = Math.cos(s.slope),
       sf = s.grade * cf;
