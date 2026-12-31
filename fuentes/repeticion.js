@@ -433,7 +433,7 @@ export class Replay {
     a.resort.skiers.arrivals.follow(s);
     state.cut = cut || (this.view === 4 && this.director.cut);
     const external = this.view === 4 ? this.director.key !== 'ojos' : this.view !== 2;
-    a.sports.render(s, null, external, dt);
+    a.sports.render(s, null, external, dt, false, external && !this.gate);
     if (dt > 0) a.render.tune?.(elapsed, false);
     a.resort.prepare(a.rig.cam, state);
     a.render.render(a.rig.cam, state);

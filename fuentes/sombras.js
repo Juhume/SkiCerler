@@ -12,6 +12,7 @@ import {
   Scene,
   ShaderMaterial,
   Vector3,
+  Vector4,
   WebGLRenderTarget,
 } from 'three';
 
@@ -343,31 +344,77 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
     mat.fragmentShader = receiveSun + reflection + equipment;
     return;
   }
+  // Quien baja, para no taparlo: pies y cabeza en pantalla, profundidad del
+  // pecho y radio del cuerpo. Con el radio a cero no se aparta nada.
+  mat.uniforms.subject = { value: new Vector4() };
+  mat.uniforms.subjectTop = { value: new Vector3() };
   mat.vertexShader = `
  varying vec4 tone;
- varying vec3 siteWorld;
+ varying vec3 siteWorld,screen;
  attribute vec4 paint;
  void main(){
    tone=paint;
    siteWorld=position-cameraPosition;
    gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+   screen=gl_Position.xyw;
  }`;
   // Solo las puertas usan esta rama. Lo que pasa rozando la cámara se
   // disuelve con un tramado fijo en pantalla: la lona no llena la imagen
-  // al rozar la puerta con la vista de los ojos.
+  // al rozar la puerta con la vista de los ojos. Con una cámara exterior,
+  // la lona que queda entre la cámara y el esquiador se aclara con el mismo
+  // tramado dentro de su silueta. Se mide por fragmento, así que vale igual
+  // para la lona en pie, al viento o doblada por un golpe.
   mat.fragmentShader =
     receiveSun +
     `
+ uniform vec4 subject;
+ uniform vec3 subjectTop;
  varying vec4 tone;
+ varying vec3 screen;
+ float clearing(){
+   if(subject.w<=0.)return 1.;
+   float front=smoothstep(.3,.9,subject.z-screen.z);
+   if(front<=0.)return 1.;
+   vec2 aspect=vec2(subjectTop.z,1.);
+   vec2 p=screen.xy/screen.z*aspect, a=subject.xy*aspect, ab=subjectTop.xy*aspect-a;
+   float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);
+   float inside=1.-smoothstep(.8,1.5,length(p-a-ab*t)/subject.w);
+   return 1.-.72*front*inside;
+ }
  void main(){
-   float near=smoothstep(.34,.8,length(siteWorld));
-   if(near<1.){
+   float keep=smoothstep(.34,.8,length(siteWorld))*clearing();
+   if(keep<1.){
      float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-     if(dither>near)discard;
+     if(dither>keep)discard;
    }
    vec3 cloth=daylight(tone.rgb,0.);
    gl_FragColor=vec4(cloth,tone.a);
  }`;
+}
+
+const REVEAL_HEIGHT = 1.65,
+  REVEAL_RADIUS = 0.5,
+  revealPoint = new Vector3();
+// Coloca la silueta de quien baja para que las puertas no lo tapen. Devuelve
+// false sin cambiar nada si el material no es el de la GPU.
+export function revealSubject(mesh, cam, s, on) {
+  const u = mesh.material.uniforms?.subject;
+  if (!u) return false;
+  const top = mesh.material.uniforms.subjectTop.value;
+  u.value.w = 0;
+  if (!on) return true;
+  const crouch = 1 - 0.22 * (s.crouch ?? 0);
+  const view = (y) => revealPoint.set(s.x, s.y + y, s.z).applyMatrix4(cam.matrixWorldInverse);
+  const depth = -view(0.9 * crouch).z;
+  const feet = view(0).clone(),
+    head = view(REVEAL_HEIGHT * crouch).clone();
+  if (-feet.z < 0.1 || -head.z < 0.1) return true;
+  const ndc = (v) => revealPoint.copy(v).applyMatrix4(cam.projectionMatrix);
+  const a = ndc(feet).clone(),
+    b = ndc(head);
+  u.value.set(a.x, a.y, depth, (REVEAL_RADIUS * cam.projectionMatrix.elements[5]) / depth);
+  top.set(b.x, b.y, cam.aspect);
+  return true;
 }
 
 // El polvo, la nieve desplazada por los cantos y las sombras de las puertas

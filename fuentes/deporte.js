@@ -3,7 +3,7 @@ import { Athlete, markers, markerShadows, Tracks, Powder } from './esquiador.js'
 import { SnowSpray } from './polvo.js';
 import { Plume } from './rociada.js';
 import { clamp } from './dem.js';
-import { lightSkier, lightSnow } from './sombras.js';
+import { lightSkier, lightSnow, revealSubject } from './sombras.js';
 import { GateWind } from './lonas.js';
 import { GateHits } from './palos.js';
 import { ghostLook, veil } from './fantasma.js';
@@ -129,10 +129,16 @@ export class Sports {
     this.stick(null);
     this.live = false;
   }
-  render(run, ghost, chase, dt, photo = false) {
+  // reveal aclara las lonas que se interponen entre la cámara exterior y
+  // quien baja. La foto y «Ver puerta» enseñan la puerta tal cual.
+  render(run, ghost, chase, dt, photo = false, reveal = chase && !photo) {
     this.live = true;
     this.run = run;
     this.gates.mesh.visible = this.shadows.mesh.visible = !run.freeSki;
+    const cam = this.rig.cam;
+    // Mirar alrededor gira la cámara sin rehacer sus matrices.
+    cam.updateMatrixWorld();
+    revealSubject(this.gates.mesh, cam, run, reveal && this.gates.mesh.visible);
     if (this.rendering.gateWind) this.rendering.gateWind.focus = run;
     this.player.photograph = photo;
     this.gateHits(run, photo ? 0 : dt);
@@ -144,9 +150,6 @@ export class Sports {
     if (!photo) this.tracks.update(run, this.player, chase);
     this.ghost.mesh.visible = false;
     if (ghost) {
-      const cam = this.rig.cam;
-      // Mirar alrededor gira la cámara sin rehacer sus matrices.
-      cam.updateMatrixWorld();
       const look = ghostLook(ghost, run, cam, chase || photo);
       if (look.alpha > 0.02) {
         this.ghost.pose(ghost, true);
