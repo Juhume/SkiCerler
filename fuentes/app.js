@@ -65,8 +65,6 @@ const readData = (k, fb) => {
 // navegación privada de algún Safari antiguo o el espacio lleno. Se avisa una
 // vez por visita, con el motivo y lo que se pierde. Recordar que ya se avisó
 // tampoco se podría guardar.
-const UNSAVED =
-  'Tu navegador no deja guardar datos a esta web.\nCuando la cierres perderás tus marcas, tu progreso y tus ajustes.';
 let unsaved = null;
 function storeData(k, v) {
   if (window.cerlerProbe?.preset) return true;
@@ -616,7 +614,7 @@ class App {
       setTimeout(() => this.noticeUnsaved());
     };
     if (!storable()) unsaved();
-    else if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
+    else if (this.boot.safe && this.view === 'home') this.message(t('fallo.compatible'), 3600);
     if (this.boot.finish) {
       // Esperar al primer dibujo visible, también en las entradas directas.
       requestAnimationFrame(() => requestAnimationFrame(this.boot.finish));
@@ -843,9 +841,7 @@ class App {
   change(type) {
     if (type === 'missing')
       this.message(
-        location.protocol === 'file:'
-          ? 'Detalle local no disponible. Mantén la carpeta «terreno» junto a index.html.'
-          : 'No se ha podido cargar el detalle del terreno. Puedes seguir jugando.',
+        t(location.protocol === 'file:' ? 'fallo.detalleLocal' : 'fallo.detalle'),
         6000
       );
     this.dirty = true;
@@ -959,7 +955,7 @@ class App {
     const run = this.view === 'race' && this.run;
     if (!this.unsavedNotice || (run && !run.completed && !run.freeSki)) return;
     this.unsavedNotice = false;
-    this.message(UNSAVED, 8000);
+    this.message(t('fallo.sinGuardar'), 8000);
   }
   setView(name) {
     this.season?.flush();
@@ -1481,7 +1477,7 @@ class App {
         else if (this.stage.requestFullscreen) await this.stage.requestFullscreen();
         else this.stage.webkitRequestFullscreen();
       } catch {
-        this.message('Abre el HTML en una pestaña para usar la pantalla completa.');
+        this.message(t('fallo.pantalla'));
       }
     }
     this.dirty = true;

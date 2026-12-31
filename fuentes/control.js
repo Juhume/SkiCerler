@@ -514,7 +514,7 @@ export function controls(a) {
       a.dialog.wardrobe?.suspend();
       stop();
       a.render.suspend();
-      a.message('Recuperando la imagen…', 15000);
+      a.message(t('fallo.imagen'), 15000);
     });
     canvas.addEventListener('webglcontextrestored', () => {
       a.render.restored();

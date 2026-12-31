@@ -67,6 +67,8 @@ TRADUCIDAS = [
     "puerta superada", "puerta fallada a la izquierda", "puerta fallada a la derecha", "puerta sin llegar",
     "tramo mejorado", "tramo completado", "tramo con puerta perdida", "tramo fuera",
     "repetición", "repetición en pausa", "cámaras", "momentos", "ver puerta", "foto", "créditos de la foto",
+    # Los avisos comunes, los controles y «Sobre».
+    "mensajes", "controles", "controles en el móvil", "sobre", "sobre mini", "sobre detalle", "sobre cargando",
 ]
 
 # Nombres propios y siglas que se escriben igual en los dos idiomas.

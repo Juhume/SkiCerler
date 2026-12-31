@@ -348,6 +348,12 @@ export class Dialogs {
     };
     const iconButton = (text, action) =>
       '<button data-action="' + action + '" class="smallLink">' + text + i.ChevronRight + '</button>';
+    const license = (text) =>
+      '<a href="https://creativecommons.org/licenses/by/4.0/deed.' +
+      language() +
+      '" target="_blank" rel="noopener">' +
+      text +
+      '</a>';
     const course = a.course.def;
     // Un capítulo por situación. Se abre el del modo en el que estás.
     const chapter = (id, text, body) =>
@@ -365,95 +371,96 @@ export class Dialogs {
         : a.view === 'explore'
           ? 'explore'
           : 'ride';
+    const paragraphs = (...ids) => ids.map((id) => '<p>' + t(id) + '</p>').join('');
     const controlBlocks = () =>
       a.touch
         ? chapter(
             'ride',
-            'En pista',
-            row('Girar', 'Mantén ◀ o ▶') +
-              row('Inclinar poco a poco', 'Desliza a los lados') +
-              row('Agacharse o frenar', 'Impulso o Freno') +
-              row('Saltar', 'Mantén Salto y suelta') +
-              row('Mirar al esquiar', 'Gira y desliza otro dedo en la nieve')
+            t('ayudas.pista'),
+            row(t('ayudas.girar'), t('ayudas.conFlechas')) +
+              row(t('ayudas.poco'), t('ayudas.conDeslizar')) +
+              row(t('ayudas.agacharseFrenar'), t('ayudas.conBotones')) +
+              row(t('ayudas.saltar'), t('ayudas.conSalto')) +
+              row(t('ayudas.mirar'), t('ayudas.conOtroDedo'))
           ) +
           chapter(
             'mountain',
-            'Montaña libre',
-            row('Mapa', 'Toca el nombre de la pista') +
-              row('Telesilla', 'Frena junto al embarque y toca Subir')
+            t('modo.montana'),
+            row(t('ayudas.mapa'), t('ayudas.conNombre')) +
+              row(t('ayudas.telesilla'), t('ayudas.conSubir'))
           ) +
           chapter(
             'day',
-            'Jornada',
-            row('Elegir ramal', 'Toca el nombre en el cruce') +
-              row('Mirar desde la silla', 'Arrastra con un dedo') +
-              row('Cambiar la velocidad', 'Toca 1×, 4× o 12×')
+            t('modo.jornada'),
+            row(t('ayudas.ramal'), t('ayudas.conCruce')) +
+              row(t('ayudas.mirarSilla'), t('ayudas.conDedo')) +
+              row(t('ayudas.velocidad'), t('ayudas.conVeces'))
           ) +
           chapter(
             'explore',
-            'Explorar',
-            row('Mover la cámara', 'Arrastra con un dedo') +
-              row('Acercar y desplazar', 'Dos dedos') +
-              row('Caminar o volar', 'Palanca izquierda')
+            t('modo.explorar'),
+            row(t('ayudas.moverCamara'), t('ayudas.conDedo')) +
+              row(t('ayudas.acercar'), t('ayudas.conDosDedos')) +
+              row(t('ayudas.caminar'), t('ayudas.conPalanca'))
           )
         : chapter(
             'ride',
-            'En pista',
-            row('Girar', keys('← →') + ' o ' + keys('A D')) +
-              row('Frenar', keys('↓') + ' o ' + keys('S')) +
-              row('Bastones o posición baja', keys('↑') + ' o ' + keys('W')) +
-              row('Saltar', 'Mantén ' + keys('Espacio') + ' y suelta') +
-              row('Dosificar giro o freno', keys('Mayús') + ' y flechas') +
-              row('Cámara', keys('C')) +
-              row('Pausa', keys('Esc')) +
-              row('Volver a pista', keys('F')) +
-              row('Reiniciar', keys('R'))
+            t('ayudas.pista'),
+            row(t('ayudas.girar'), t('ayudas.dosFormas', { a: keys('← →'), b: keys('A D') })) +
+              row(t('ayudas.frenar'), t('ayudas.dosFormas', { a: keys('↓'), b: keys('S') })) +
+              row(t('ayudas.bastones'), t('ayudas.dosFormas', { a: keys('↑'), b: keys('W') })) +
+              row(t('ayudas.saltar'), t('ayudas.conEspacio', { tecla: keys(t('tecla.espacio')) })) +
+              row(t('ayudas.dosificar'), t('ayudas.conMayus', { tecla: keys(t('tecla.mayus')) })) +
+              row(t('ayudas.camara'), keys('C')) +
+              row(t('ayudas.pausa'), keys('Esc')) +
+              row(t('ayudas.volverPista'), keys('F')) +
+              row(t('ayudas.reiniciar'), keys('R'))
           ) +
           chapter(
             'pad',
-            'Ratón y mando',
-            row('Control gradual', 'Arrastra en la nieve') +
-              row('Girar', 'Palanca izquierda') +
-              row('Frenar', 'LT') +
-              row('Agacharse', 'RT') +
-              row('Saltar', 'A') +
-              row('Cámara', 'X') +
-              row('Pausa', 'Menú')
+            t('ayudas.raton'),
+            row(t('ayudas.gradual'), t('ayudas.conArrastrar')) +
+              row(t('ayudas.girar'), t('ayudas.conPalanca')) +
+              row(t('ayudas.frenar'), 'LT') +
+              row(t('ayudas.agacharse'), 'RT') +
+              row(t('ayudas.saltar'), 'A') +
+              row(t('ayudas.camara'), 'X') +
+              row(t('ayudas.pausa'), t('ayudas.conMenu'))
           ) +
           chapter(
             'mountain',
-            'Montaña libre',
-            row('Entrar, abrir o cerrar el mapa', keys('B')) +
-              row('Subir al frenar en la base', keys('E') + ' o LB, RB') +
-              row('Cámara en la silla', keys('C') + ' o X') +
-              row('Velocidad de la silla', keys('F') + ' o RB') +
-              row('Ir a la llegada', keys('Enter') + ' o Y') +
-              row('Volver a la base', 'B en el mando')
+            t('modo.montana'),
+            row(t('ayudas.entrarMapa'), keys('B')) +
+              row(t('ayudas.subir'), t('ayudas.dosFormas', { a: keys('E'), b: 'LB, RB' })) +
+              row(t('ayudas.camaraSilla'), t('ayudas.dosFormas', { a: keys('C'), b: 'X' })) +
+              row(t('ayudas.velocidadSilla'), t('ayudas.dosFormas', { a: keys('F'), b: 'RB' })) +
+              row(t('ayudas.llegada'), t('ayudas.dosFormas', { a: keys('Enter'), b: 'Y' })) +
+              row(t('ayudas.base'), t('ayudas.conMandoB'))
           ) +
           chapter(
             'day',
-            'Jornada',
-            row('Entrar o ver el resumen', keys('J')) +
-              row('Elegir salida', keys('↑ ↓')) +
-              row('Salir', keys('Enter')) +
-              row('Ver el plano', keys('F')) +
-              row('Cruce izquierdo o derecho', keys('Q E') + ' o LB, RB') +
-              row('Cámara y pausa en la silla', keys('C P')) +
-              row('Acelerar o ir a la llegada', keys('F Enter'))
+            t('modo.jornada'),
+            row(t('ayudas.resumen'), keys('J')) +
+              row(t('ayudas.elegirSalida'), keys('↑ ↓')) +
+              row(t('ayudas.salir'), keys('Enter')) +
+              row(t('ayudas.plano'), keys('F')) +
+              row(t('ayudas.cruce'), t('ayudas.dosFormas', { a: keys('Q E'), b: 'LB, RB' })) +
+              row(t('ayudas.sillaPausa'), keys('C P')) +
+              row(t('ayudas.acelerar'), keys('F Enter'))
           ) +
           chapter(
             'explore',
-            'Explorar',
-            row('Órbita, vuelo o a pie', keys('1 2 3')) +
-              row('Moverse', keys('W A S D')) +
-              row('Acelerar', keys('Mayús')) +
-              row('Subir o bajar', keys('E Q')) +
-              row('Girar y acercar', 'Arrastra y usa la rueda') +
-              row('Desplazar', 'Botón derecho o Mayús') +
-              row('Ir a un punto', 'Doble clic o minimapa') +
-              row('Vista general y capas', keys('H L')) +
-              row('Seguir a un esquiador', 'Menú de lugares') +
-              row('Pausar el seguimiento o salir', keys('P Esc'))
+            t('modo.explorar'),
+            row(t('ayudas.vistas'), keys('1 2 3')) +
+              row(t('ayudas.moverse'), keys('W A S D')) +
+              row(t('ayudas.correr'), keys(t('tecla.mayus'))) +
+              row(t('ayudas.altura'), keys('E Q')) +
+              row(t('ayudas.girarAcercar'), t('ayudas.conRueda')) +
+              row(t('ayudas.desplazar'), t('ayudas.conDerecho')) +
+              row(t('ayudas.punto'), t('ayudas.conDoble')) +
+              row(t('ayudas.capas'), keys('H L')) +
+              row(t('ayudas.seguir'), t('ayudas.conLugares')) +
+              row(t('ayudas.pausarSeguir'), keys('P Esc'))
           );
     let title = '',
       content = '',
@@ -713,66 +720,100 @@ export class Dialogs {
       content += btn('compete', 'Competir', 'Play', replay ? '' : 'primary');
     }
     if (name === 'help') {
-      title = 'Controles';
+      title = t('ayudas.titulo');
       content =
         controlBlocks() +
         chapter(
           'feel',
-          'Cómo sentir el giro',
-          '<p>Un toque corto inicia el giro. Mantén para cargar el esquí exterior. Las barras I y D muestran el peso sobre cada pie. Para derrapar, frena mientras giras.</p>' +
-            '<p>En los rellanos, usa Impulso para empujar con los bastones. A velocidad alta, la misma acción te agacha. También puedes arrastrar hacia arriba para agacharte o hacia abajo para frenar.</p>' +
-            '<p>Carga hasta medio segundo y suelta para saltar. En el aire, suelta el giro y agáchate con ↑, Impulso o el gatillo derecho para alinear los esquís y amortiguar la caída.</p>' +
-            '<p>En contrarreloj, entre los dos banderines de cada puerta se valida el paso. Saltarse una puerta suma 2 s y volver a pista suma 3 s.</p>'
+          t('ayudas.sentir'),
+          paragraphs('ayudas.sentir1', 'ayudas.sentir2', 'ayudas.sentir3', 'ayudas.sentir4')
         ) +
         chapter(
           'more',
-          'Modos, luz y foto',
-          '<p>Abre la pausa para cambiar de modo o entrar en el vestuario. En la portada y en pausa también puedes pulsar <kbd>U</kbd> para vestirte.</p>' +
-            '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
-            (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
-            ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
-            '<p>Pulsa <kbd>L</kbd> en el inicio o abre Tu bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
-            '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
-            '<p>Desde la pausa, entra en Modo foto o pulsa <kbd>V</kbd> durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa <kbd>Esc</kbd> para volver a la pausa.</p>' +
-            '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>'
+          t('ayudas.modos'),
+          paragraphs(
+            'ayudas.modos1',
+            a.data.frame ? 'ayudas.modos2Corta' : 'ayudas.modos2',
+            'ayudas.modos3',
+            'ayudas.modos4',
+            'ayudas.modos5',
+            'ayudas.modos6'
+          )
         ) +
-        iconButton('Sobre el terreno y los datos', 'about');
+        iconButton(t('ayudas.sobre'), 'about');
     }
     if (name === 'about') {
-      title = 'Sobre Cerler';
-      eyebrow = 'Pirineo aragonés · España';
+      title = t('sobre.titulo');
+      eyebrow = t('sobre.lugar');
       content =
-        '<p><strong>Juego independiente y gratuito. Sin relación con Aramón ni con la estación de Cerler.</strong></p>' +
-        '<p>Modelo a escala 1:1 de 8 × 6,5 km. Vuelo LiDAR de 2023. El paso horizontal del MDT original es de 0,50 m. Las alturas están en metros, sin exageración.</p>' +
+        '<p><strong>' +
+        t('sobre.independiente') +
+        '</strong></p>' +
+        paragraphs('sobre.modelo') +
         '<p>' +
         (a.data.mini
-          ? 'Edición ligera. Relieve a 1 m en las bases y terminales, a 16 m en la vista general. Contacto en los ' +
-            circuitCount() +
-            ' circuitos a 1 m.'
+          ? t('sobre.ligera', { pistas: circuitCount() })
           : a.dem?.detailed
-            ? 'Vista general a 4 m y detalle local hasta 0,50 m, según distancia y disponibilidad de las teselas.'
+            ? t('sobre.detallada')
             : a.loadingTerrain
-              ? 'Cargando el relieve detallado. Las bases y terminales ya se ven a 1 m.'
-              : 'La portada incluye las bases y terminales a 1 m. Al elegir pista o entrar en la estación se carga el relieve de 4 m.') +
-        ' Las montañas de fondo combinan el MDT05 del IGN y Copernicus GLO-30.</p>' +
-        '<p>El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.</p>' +
-        '<p>La nieve, las balizas, las puertas y los trazados estimados son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
-        '<p class="fine">Motor ' +
-        a.render.mode +
-        ' · ETRS89 / UTM 31N · EPSG:25831</p>' +
-        '<h3>Fuentes</h3><p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm" target="_blank" rel="noopener">' +
+              ? t('sobre.cargando')
+              : t('sobre.inicial')) +
+        ' ' +
+        t('sobre.fondo') +
+        '</p>' +
+        paragraphs('sobre.estimado', 'sobre.interpretacion') +
+        '<p class="fine">' +
+        t('sobre.motor', { motor: a.render.mode }) +
+        '</p>' +
+        '<h3>' +
+        t('sobre.fuentes') +
+        '</h3><p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm" target="_blank" rel="noopener">' +
         a.data.credit +
-        '</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">Licencia</a></p>' +
-        '<p class="fine"><a href="https://www.openstreetmap.org/copyright/es" target="_blank" rel="noopener">© colaboradores de OpenStreetMap · ODbL 1.0</a>. Ejes provisionales del 27 de diciembre de 2026.</p>' +
-        '<p class="fine"><a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Arbolado</a> · Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. Accessed 27 December 2026. Reproyectado a ETRS89 / UTM 31N, filtrado y adaptado para el juego. <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>.</p>' +
-        '<p class="fine"><a href="https://pnoa.ign.es/pnoa-lidar/productos-a-descarga" target="_blank" rel="noopener">Relieve de los valles · Obra derivada del servicio WCS MDT del IGN · Elevacion25830_5 · CC BY 4.0 scne.es</a></p>' +
-        '<p class="fine"><a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Horizonte</a> · ' +
+        '</a> · ' +
+        license(t('sobre.licencia')) +
+        '</p>' +
+        '<p class="fine"><a href="https://www.openstreetmap.org/copyright/' +
+        language() +
+        '" target="_blank" rel="noopener">' +
+        t('sobre.osm') +
+        '</a>. ' +
+        t('sobre.osmFecha') +
+        '</p>' +
+        '<p class="fine"><a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">' +
+        t('sobre.arbolado') +
+        '</a> · Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. Accessed 27 December 2026. ' +
+        t('sobre.arboladoAdaptado') +
+        ' ' +
+        license('CC BY 4.0') +
+        '.</p>' +
+        '<p class="fine"><a href="https://pnoa.ign.es/pnoa-lidar/productos-a-descarga" target="_blank" rel="noopener">' +
+        t('sobre.valles') +
+        ' · Obra derivada del servicio WCS MDT del IGN · Elevacion25830_5 · CC BY 4.0 scne.es</a></p>' +
+        '<p class="fine"><a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">' +
+        t('sobre.horizonte') +
+        '</a> · ' +
         a.data.cop +
         '</p>' +
-        '<p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura" target="_blank" rel="noopener">Obra derivada de LiDAR-PNOA-cob3 2022-2025 CC-BY 4.0 scne.es</a>. Vuelo de Aragón de 2023, 20 km².</p>' +
-        '<p class="fine"><a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener">Obra derivada de Ortofoto-PNOA Máxima Actualidad CC-BY 4.0 scne.es</a>. El color y la rugosidad se usan para estimar la roca expuesta.</p>' +
-        '<p class="fine">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200</a>. Coberturas agregadas y reproyectadas a 32 m. <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>.</p>' +
-        '<p class="fine">Sol de referencia del 10 de marzo de 2026, hora peninsular. <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener">Cálculo solar de NOAA</a>. Las texturas de detalle y los cielos proceden de <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven · CC0</a>. Son materiales de referencia.</p>' +
+        '<p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura" target="_blank" rel="noopener">Obra derivada de LiDAR-PNOA-cob3 2022-2025 CC-BY 4.0 scne.es</a>. ' +
+        t('sobre.vuelo') +
+        '</p>' +
+        '<p class="fine"><a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener">Obra derivada de Ortofoto-PNOA Máxima Actualidad CC-BY 4.0 scne.es</a>. ' +
+        t('sobre.color') +
+        '</p>' +
+        '<p class="fine">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200</a>. ' +
+        t('sobre.coberturas') +
+        ' ' +
+        license('CC BY 4.0') +
+        '.</p>' +
+        '<p class="fine">' +
+        t('sobre.sol') +
+        ' <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener">' +
+        t('sobre.noaa') +
+        '</a>. ' +
+        t('sobre.texturas', {
+          fuente: '<a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven · CC0</a>'
+        }) +
+        '</p>' +
         '<p class="fine">Three.js · fflate · Lucide · Inter Tight · Barlow Condensed · IBM Plex Mono.</p>';
     }
     if (name === 'pause') {
