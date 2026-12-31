@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from observacion_web import READY, SECRET, TRAFFIC, check_traffic, timed_game
+from observacion_web import READY, SECRET, TRAFFIC, profile_business
 from playwright.sync_api import sync_playwright
 from tactil_web import browser_for
 
@@ -291,27 +291,10 @@ def test(browser, base, opts):
     load(actor, invite)
     assert not entries(actor)
     actor.locator("#statAsk [data-consent=si]").click()
-    actor.evaluate("""() => {
-      window.testHooks=[];
-      for (const [name,fn] of Object.entries(cerlerDifusion)) {
-        cerlerDifusion[name]=function(...args) {
-          const begin=performance.now();
-          try { return fn.apply(this,args); }
-          finally { testHooks.push({name,ms:performance.now()-begin}); }
-        };
-      }
-    }""")
-    result, _ = timed_game(actor, True)
-    assert result["completed"]
-    traffic = check_traffic(actor, True)
-    timings = actor.evaluate("testHooks")
-    calls = [row["name"] for row in timings]
-    assert calls == ["suspend", "start", "finish", "schedule"], calls
-    assert traffic["posts"] == 1, traffic
+    ride = profile_business(actor)
+    assert ride["red"]["posts"] == 1, ride
     assert all(row[2:] == ["copiar", "amigos", "portada"] for row in entries(actor))
-    (out / "bajada.json").write_text(
-        json.dumps({"juego": result, "red": traffic, "llamadas": timings}, indent=2)
-    )
+    (out / "bajada.json").write_text(json.dumps(ride, indent=2))
     actor.screenshot(path=out / "meta.png")
     actor.locator("#dialog .shareGame").click()
     copy(actor, base + "?via=copiar&desde=meta")
@@ -327,7 +310,11 @@ def test(browser, base, opts):
     actor.locator("#dialog .close").click()
     assert actor.evaluate("cerler.dialog.opened") == "pause"
     actor.context.close()
-    print("Invitación, bajada real, meta, repetición y pausa.", traffic, calls)
+    print(
+        "Invitación, bajada real, meta, repetición y pausa.",
+        ride["red"],
+        ride["llamadas"],
+    )
 
     for index, (script, query) in enumerate(
         [
@@ -407,6 +394,8 @@ def test(browser, base, opts):
         "lugar:portada:copiado": 1,
         "enlace:copiar.amigos:visita": 1,
         "enlace:copiar.amigos:meta": 1,
+        "enlace:copiar.amigos:repite": 1,
+        "enlace:copiar.amigos:recomienda": 1,
         "enlace:whatsapp.club:salida": 1,
         "canal:sistema:cancelacion": 1,
     }.items():
@@ -438,8 +427,15 @@ def test(browser, base, opts):
     assert (
         panel.locator("#groups tbody tr").nth(3).locator("td").first.inner_text() == "1"
     )
+    panel.locator("#groupMode").select_option("conversion")
+    assert panel.locator("#groupRateNote").is_visible()
+    friends = panel.locator("#groups tbody tr").filter(has_text="Amigos").locator("td")
+    assert friends.all_text_contents() == ["0"] + ["—"] * 4
+    panel.locator("#channel").select_option("")
+    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
     panel.locator("#hourMetric").select_option("enlaces")
     panel.locator("#channel").select_option("copiar")
+    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
     assert "· 1" in panel.locator("#hourDetail").inner_text()
     panel.locator("#deviceChannel").select_option("copiar")
     assert panel.locator(".device b").first.inner_text() == "Tableta"
@@ -456,15 +452,22 @@ def test(browser, base, opts):
     assert panel.locator("#rateNote").is_visible()
     panel.locator("#refresh").click()
     panel.wait_for_function("!document.getElementById('refresh').disabled")
+    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
     with panel.expect_download() as job:
         panel.locator("#export").click()
     csv = out / "exportacion.csv"
     job.value.save_as(csv)
     assert ";equipo;tableta;visita;1" in csv.read_text()
-    for w, h in [(320, 640), (390, 844), (1440, 1000)]:
+    for w, h in [(320, 640), (390, 844), (531, 760), (941, 768), (1440, 1000)]:
         panel.set_viewport_size({"width": w, "height": h})
         assert panel.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+        assert panel.locator(".scroll").evaluate_all(
+            "tables=>tables.every(el=>el.scrollWidth<=el.clientWidth)"
+        ), w
         panel.screenshot(path=out / f"panel-{w}.png", full_page=True)
+    panel.locator("#groupMode").select_option("actividad")
+    assert panel.locator("#groupRateNote").is_hidden()
+    assert friends.all_text_contents() == ["1", "1", "1", "1"]
     panel.locator("#channelMode").select_option("actividad")
     assert panel.locator("#activityNote").is_visible()
     assert rows.first.locator("td").all_text_contents() == [

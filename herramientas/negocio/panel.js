@@ -74,6 +74,22 @@ function table(id, headers, rows) {
   }
   $(id).replaceChildren(el);
 }
+// Comparar visitas atribuidas. Una acción puede producir muchas visitas o
+// ninguna, así que las acciones no sirven de base para estas proporciones.
+function conversions(id, header, series) {
+  table(
+    id,
+    [header, 'Visitas', 'Juegan', 'Meta', 'Repiten', 'Difunden'],
+    series.map(([name, v]) => [
+      name,
+      v.visits,
+      rate(v.starts, v.visits),
+      rate(v.goals, v.starts),
+      rate(v.repeats, v.starts),
+      rate(v.recommend, v.visits),
+    ])
+  );
+}
 function plot(id, detail, points) {
   const chart = $(id);
   const focused = Array.from(chart.children).indexOf(document.activeElement);
@@ -263,23 +279,11 @@ function draw() {
   $('channels').dataset.rates = rates;
   $('activityNote').hidden = rates;
   $('rateNote').hidden = !rates;
-  // El denominador son visitas atribuidas. Un envío puede producir más de
-  // una visita o ninguna, así que las acciones no sirven para calcularlo.
   if (rates)
-    table(
+    conversions(
       'channels',
-      ['Canal de entrada', 'Visitas', 'Con bajada', 'Meta', 'Repiten', 'Difunden'],
-      Object.entries(channels).map(([id, name]) => {
-        const v = metrics(stats, 'canal', id);
-        return [
-          name,
-          v.visits,
-          rate(v.starts, v.visits),
-          rate(v.goals, v.starts),
-          rate(v.repeats, v.starts),
-          rate(v.recommend, v.visits),
-        ];
-      })
+      'Canal de entrada',
+      Object.entries(channels).map(([id, name]) => [name, metrics(stats, 'canal', id)])
     );
   else
     table(
@@ -323,14 +327,20 @@ function draw() {
       ' con nueva difusión'
     : 'Todavía no hay visitas atribuidas a enlaces compartidos en este periodo.';
   const channel = $('channel').value;
-  table(
-    'groups',
-    ['Grupo declarado', 'Acciones', 'Visitas', 'Juegan', 'Meta'],
-    Object.entries(audiences).map(([k, name]) => {
-      const v = channel ? metrics(stats, 'enlace', channel + '.' + k) : metrics(stats, 'publico', k);
-      return [name, v.actions, v.visits, v.starts, v.goals];
-    })
-  );
+  const groups = Object.entries(audiences).map(([k, name]) => [
+    name,
+    channel ? metrics(stats, 'enlace', channel + '.' + k) : metrics(stats, 'publico', k),
+  ]);
+  const groupRates = $('groupMode').value === 'conversion';
+  $('groups').dataset.rates = groupRates;
+  $('groupRateNote').hidden = !groupRates;
+  if (groupRates) conversions('groups', 'Público', groups);
+  else
+    table(
+      'groups',
+      ['Grupo declarado', 'Acciones', 'Visitas', 'Juegan', 'Meta'],
+      groups.map(([name, v]) => [name, v.actions, v.visits, v.starts, v.goals])
+    );
   const select = $('hourMetric');
   select.querySelector('[value=visita]').disabled = !!channel;
   if (channel && select.value === 'visita') select.value = 'enlaces';
@@ -378,7 +388,8 @@ for (const button of ranges)
     draw();
   };
 calendar.onchange = draw;
-for (const id of ['channel', 'hourMetric', 'deviceChannel', 'channelMode']) $(id).onchange = draw;
+for (const id of ['channel', 'hourMetric', 'deviceChannel', 'channelMode', 'groupMode'])
+  $(id).onchange = draw;
 
 $('export').onclick = () => {
   const rows = ['fecha;dimension;categoria;evento;cantidad'];

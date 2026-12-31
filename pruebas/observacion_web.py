@@ -192,6 +192,32 @@ def timed_game(page, enabled):
     return report["result"], {"enabled": enabled, **report["row"]}
 
 
+def profile_business(page):
+    """Cronometrar las transiciones de audiencia en una bajada con permiso."""
+    page.evaluate("""() => {
+      window.testHooks=[];
+      for (const [name,fn] of Object.entries(cerlerDifusion)) {
+        cerlerDifusion[name]=function(...args) {
+          const begin=performance.now();
+          try { return fn.apply(this,args); }
+          finally { testHooks.push({name,ms:performance.now()-begin}); }
+        };
+      }
+    }""")
+    result, _ = timed_game(page, True)
+    assert result["completed"]
+    traffic = check_traffic(page, True)
+    timings = page.evaluate("testHooks")
+    calls = [row["name"] for row in timings]
+    assert calls == ["suspend", "start", "finish", "schedule"], calls
+    return {
+        "juego": result,
+        "red": traffic,
+        "llamadas": timings,
+        "totalMs": sum(row["ms"] for row in timings),
+    }
+
+
 def reset_for_pair(page, enabled):
     """Reproducir el cambio de preferencia de otra pestaña entre bajadas."""
     page.evaluate(
@@ -217,6 +243,32 @@ def rendering_cpu(cdp):
         for proc in cdp.send("SystemInfo.getProcessInfo")["processInfo"]
         if proc["type"].lower() == "renderer"
     }
+
+
+def timed_game_thread(page, enabled):
+    """Usar el reloj de CPU del hilo sin añadir lecturas al bucle de dibujo."""
+    session = page.context.new_cdp_session(page)
+
+    def sample():
+        return {
+            entry["name"]: entry["value"]
+            for entry in session.send("Performance.getMetrics")["metrics"]
+        }
+
+    try:
+        session.send("Performance.enable", {"timeDomain": "threadTicks"})
+        before = sample()
+        result, row = timed_game(page, enabled)
+        after = sample()
+        session.send("Performance.disable")
+    finally:
+        session.detach()
+    for metric, key in (("ThreadTime", "thread"), ("ScriptDuration", "script")):
+        ms = 1000 * (after[metric] - before[metric])
+        assert ms > 0, (metric, ms)
+        row[key + "Ms"] = round(ms, 3)
+        row[key + "PerTurn"] = round(ms / row["turns"], 4)
+    return result, row
 
 
 def verify_timeline(page, out):
@@ -343,11 +395,20 @@ def test(browser, args):
     if "perfil" in args.casos:
         # Sólo esta pasada envuelve los métodos. Agrupar las llamadas internas
         # con su llamante para no sumar dos veces el mismo tiempo.
-        page = window(360, 740)
-        page.goto(base + "?medir=ampriu" + engine, wait_until="commit")
-        page.wait_for_function(READY)
-        if args.gpu:
-            assert page.evaluate("!!cerler.render.gpu && !cerler.softGL")
+        full = args.negocio == "completo"
+        size = (360, 740)
+        page = window(*size, business=full)
+        if full:
+            # El banco ?medir desactiva la recogida de audiencia. Para medir
+            # las dos capas, jugar como en la prueba de cadencia sin el banco.
+            open_game(
+                page, base, True, engine, "cerrado", size, args.negocio, args.fijo
+            )
+        else:
+            page.goto(base + "?medir=ampriu" + engine, wait_until="commit")
+            page.wait_for_function(READY)
+            if args.gpu:
+                assert page.evaluate("!!cerler.render.gpu && !cerler.softGL")
         page.evaluate("""() => {
           const log=cerlerObserva, totals=window.costesCerler={};
           let inside=false;
@@ -369,7 +430,10 @@ def test(browser, args):
             }
           }
         }""")
-        page.locator("#medidas .start").tap()
+        if full:
+            business = profile_business(page)
+        else:
+            page.locator("#medidas .start").tap()
         log_state(page, "meta")
         report = read(page)
         totals = page.evaluate("costesCerler")
@@ -381,6 +445,7 @@ def test(browser, args):
         profile = {
             "build": report["build"],
             "motor": args.motor,
+            "renderer": page.evaluate("cerler.gpuName") if args.gpu else "CPU",
             "draws": draws,
             "elapsedMs": track["ms"],
             "recordedMs": recorded,
@@ -388,6 +453,13 @@ def test(browser, args):
             "sharePct": 100 * recorded / track["ms"],
             "methods": totals,
         }
+        if full:
+            profile.update(business=business, fixed=args.fijo)
+            print(
+                f"Audiencia · {len(business['llamadas'])} llamadas · "
+                f"{business['totalMs']:.2f} ms · {business['red']}",
+                flush=True,
+            )
         (out / "perfil.json").write_text(json.dumps(profile, indent=2))
         page.close()
         print(
@@ -405,6 +477,7 @@ def test(browser, args):
         rows = []
         warmups = []
         repeat = case == "juego" and args.misma_pagina
+        measure = timed_game_thread if args.cpu_hilo else timed_game
         expected = None
         renderer = "CPU"
         cdp = (
@@ -449,7 +522,7 @@ def test(browser, args):
                         reset_for_pair(page, business)
                     if cdp:
                         before = rendering_cpu(cdp)
-                    result, row = timed_game(page, enabled)
+                    result, row = measure(page, enabled)
                     if repeat:
                         row["ready"] = warmups[-1]["ready"]
                     if cdp:
@@ -544,6 +617,8 @@ def test(browser, args):
         if cdp:
             cdp.detach()
             keys += ("cpuMs", "cpuPerTurn")
+        if case == "juego" and args.cpu_hilo:
+            keys += ("threadMs", "threadPerTurn", "scriptMs", "scriptPerTurn")
         if case == "juego" and args.fijo:
             assert len({(r["width"], r["height"]) for r in rows}) == 1, rows
         summary = {
@@ -563,6 +638,7 @@ def test(browser, args):
                             "panel": args.panel,
                             "viewport": size,
                             "business": args.negocio,
+                            "threadTicks": args.cpu_hilo,
                             "fixed": args.fijo,
                             "warmups": warmups,
                         }
@@ -1130,12 +1206,17 @@ if __name__ == "__main__":
     p.add_argument(
         "--negocio",
         choices=("completo", "solo", "control"),
-        help="Compara ambas capas con todo apagado (completo), cambia sólo el permiso de negocio (solo) o repite dos veces sin permiso (control). Usa una base de pruebas.",
+        help="Compara ambas capas con todo apagado (completo), cambia sólo el permiso de negocio (solo) o repite dos veces sin permiso (control). Con perfil, completo cronometra las dos capas. Usa una base de pruebas.",
     )
     p.add_argument(
         "--fijo",
         action="store_true",
         help="Fija el objetivo a 60 FPS y la calidad en media para WebGL o baja para CPU.",
+    )
+    p.add_argument(
+        "--cpu-hilo",
+        action="store_true",
+        help="Cronometra el hilo principal y los scripts con el reloj de CPU de Chromium durante el caso juego.",
     )
     p.add_argument(
         "--misma-pagina",
@@ -1148,6 +1229,8 @@ if __name__ == "__main__":
         help="Inicia la primera pareja por la variante activada.",
     )
     opts = p.parse_args()
+    if opts.cpu_hilo and ("juego" not in opts.casos or opts.motor != "chromium"):
+        p.error("--cpu-hilo requiere Chromium y el caso juego.")
     if opts.misma_pagina:
         if opts.negocio not in ("solo", "control"):
             p.error("--misma-pagina requiere --negocio solo o --negocio control.")
@@ -1155,10 +1238,15 @@ if __name__ == "__main__":
     opts.swiftshader = "webgl" in opts.casos
     if opts.swiftshader and opts.motor != "chromium":
         p.error("El caso webgl necesita Chromium con SwiftShader.")
-    if (
-        opts.escritorio or opts.panel != "cerrado" or opts.negocio or opts.fijo
-    ) and "juego" not in opts.casos:
-        p.error("--panel, --escritorio, --negocio y --fijo requieren el caso juego.")
+    if "perfil" in opts.casos and opts.negocio not in (None, "completo"):
+        p.error("El caso perfil sólo admite --negocio completo.")
+    if "juego" not in opts.casos:
+        if opts.escritorio or opts.panel != "cerrado":
+            p.error("--panel y --escritorio requieren el caso juego.")
+        if (opts.negocio or opts.fijo) and not (
+            "perfil" in opts.casos and opts.negocio == "completo"
+        ):
+            p.error("Usa el caso juego o el caso perfil con --negocio completo.")
     if opts.gpu and (
         opts.motor != "chromium" or set(opts.casos) - {"juego", "coste", "perfil"}
     ):

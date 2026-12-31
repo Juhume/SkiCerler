@@ -58,8 +58,14 @@
     <div class="bar sub"><label for="channel">Público y horario</label><select id="channel"><option value="">Todos los canales</option></select></div>
     <div class="pair">
       <section>
-        <h2>Público del enlace</h2>
+        <div class="bar"><h2>Público del enlace</h2>
+          <select id="groupMode" aria-label="Métricas por público">
+            <option value="actividad">Actividad</option>
+            <option value="conversion">Conversión de las visitas</option>
+          </select>
+        </div>
         <div class="scroll" id="groups"></div>
+        <p id="groupRateNote" hidden>Juegan y Difunden se calculan sobre las visitas del grupo. Meta y Repiten usan las que empiezan una bajada. Un guion indica que falta la base de cálculo.</p>
         <p>El grupo lo indica quien comparte. Las visitas de un enlace reenviado conservan ese grupo. No se conoce la identidad de quien lo abre.</p>
       </section>
       <section>

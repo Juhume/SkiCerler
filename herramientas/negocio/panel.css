@@ -403,16 +403,21 @@ article:last-child {
   }
 }
 @container tabla (width < 940px) {
-  #channels[data-rates='true'] tbody tr {
+  :is(#channels, #groups)[data-rates='true'] tbody tr {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @container tabla (width < 430px) {
-  #channels[data-rates='true'] tbody tr {
+  :is(#channels, #groups)[data-rates='true'] tbody tr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #channels[data-rates='true'] tbody td:first-of-type {
+  :is(#channels, #groups)[data-rates='true'] tbody td:first-of-type {
     grid-column: 1/-1;
+  }
+}
+@media (min-width: 531px) {
+  :is(#places, #groups[data-rates='true']) :is(th, td) {
+    padding-inline: 5px;
   }
 }
 table {
