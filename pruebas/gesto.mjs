@@ -568,30 +568,40 @@ console.log(
   [pole.hand, full.head, crossed.head].map((n) => +(1000 * n).toFixed(1))
 );
 
-if (process.argv.includes('--pistas')) {
+// gesto.mjs --pistas [nombres]: saltos en las pistas de verdad, diez salidas por
+// velocidad y nieve. Con nombres se reparten entre procesos. De cada medida se
+// guarda el peor caso, para poder ir a él sin buscarlo.
+const LIMITS = { casco: 0.045, mano: 0.05, rodilla: 0.045, espátula: 0.04, cola: 0.04, malla: 0.04 };
+const at = process.argv.indexOf('--pistas');
+if (at >= 0) {
+  const names = process.argv.slice(at + 1).flatMap((name) => name.split(',')).filter(Boolean);
+  const unknown = names.filter((name) => !CIRCUITS.some((def) => def.slug === name));
+  assert.deepEqual(unknown, [], 'pistas: ' + CIRCUITS.map((def) => def.slug).join(', '));
   const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
   const paths = get('referencias').paths,
     snow = get('circuitos');
+  const failed = [];
   for (const def of CIRCUITS) {
+    if (names.length && !names.includes(def.slug)) continue;
     const c = new Course(paths, new PreparedSnow(snow[def.id]), def);
+    const ground = (p) => c.snow.height(p.x, p.z) - p.y;
+    const worst = Object.fromEntries(Object.keys(LIMITS).map((name) => [name, { value: 0 }]));
     let landed = 0,
-      natural = 0,
-      head = 0,
-      penetration = 0;
+      natural = 0;
     for (const v of [8, 16, 24])
       for (const surface of Object.keys(SNOWS))
         for (let pos = 1; pos <= 10; pos++) {
           const s = new SkiRun(c, 'libre', undefined, surface, true);
           s.place(((c.length - 78) * pos) / 11, v);
-          let last, ground;
+          let last, landing;
           const steer = (pos % 2 ? 1 : -1) * [0, 0.62, 1][pos % 3];
           for (let i = 0; i < 320; i++) {
             const was = s.airborne;
             s.step({ jump: i < 66, steer: i >= 66 && i < 118 ? steer : 0, tuck: pos % 4 === 0 });
             assert.equal(s.recovered, 0);
             if (was && !s.airborne) {
-              assert.equal(ground, undefined);
-              ground = i;
+              assert.equal(landing, undefined);
+              landing = i;
               landed++;
               if (!s.wasJump) natural++;
             }
@@ -601,16 +611,51 @@ if (process.argv.includes('--pistas')) {
               last = null;
               continue;
             }
+            const note = (name, value) => {
+              if (value <= worst[name].value) return;
+              const phase = s.airborne ? 'en el aire' : landing === undefined ? 'antes de volar' : 'tras caer';
+              worst[name] = {
+                value: +value.toFixed(4),
+                phase,
+                v,
+                surface,
+                pos,
+                step: i,
+                d: +s.d.toFixed(1),
+                kmh: Math.round(s.speed * 3.6),
+                slope: +s.slope.toFixed(3),
+                pitch: +s.pitch.toFixed(3),
+                boot: +s.bootRise.toFixed(3),
+              };
+            };
             const p = joints(s);
-            if (last) head = Math.max(head, p[2].distanceTo(last));
-            last = p[2];
-            for (const tip of [...rider.tips, ...rider.tails])
-              penetration = Math.max(penetration, c.snow.height(tip.x, tip.z) - tip.y);
-            if (ground !== undefined && i >= ground + 24) break;
+            if (last) {
+              const gap = (k) => p[k].distanceTo(last[k]);
+              note('casco', gap(2));
+              note('mano', Math.max(gap(6), gap(13)));
+              note('rodilla', Math.max(gap(4), gap(11)));
+            }
+            last = p;
+            note('espátula', Math.max(...rider.tips.map(ground)));
+            note('cola', Math.max(...rider.tails.map(ground)));
+            // La malla de las tablas contra los triángulos de nieve que se ven.
+            // En ladera lisa el canto ya entra un par de centímetros.
+            const { data, index } = rider;
+            for (let k = 0; k < rider.skiFaces; k++) {
+              const q = index[k] * 7;
+              const depth = c.snow.height(data[q], data[q + 2]) - data[q + 1];
+              if (depth > worst.malla.value) note('malla', depth);
+            }
+            if (landing !== undefined && i >= landing + 24) break;
           }
         }
-    console.log(def.name, { landed, natural, head, penetration });
-    assert.equal(landed, 90);
-    assert.ok(head < 0.045 && penetration < 0.04);
+    const values = Object.entries(worst).map(([name, w]) => name + ' ' + (100 * w.value).toFixed(1));
+    console.log(def.name + ' · ' + landed + ' caídas, ' + natural + ' sin saltar · en cm: ' + values.join(', '));
+    if (landed !== 90) failed.push(def.name + ': ' + landed + ' caídas de 90');
+    for (const [name, limit] of Object.entries(LIMITS))
+      if (worst[name].value >= limit)
+        failed.push(def.name + ': ' + name + ' por encima de ' + limit + ' m · ' + JSON.stringify(worst[name]));
   }
+  // Se miran todas antes de fallar: una pista rota no esconde las demás.
+  assert.equal(failed.length, 0, '\n' + failed.join('\n'));
 }

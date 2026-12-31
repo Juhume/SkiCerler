@@ -773,6 +773,10 @@ export function soleUnder(b, side, from, to, pitch = 0) {
   return lowest;
 }
 
+// Lo más que se dobla una tabla cargada: 5 cm de flecha entre los apoyos.
+const FLEX = 0.052;
+const SOLE_POINT = vec();
+
 // `pitch` levanta las espátulas girando la tabla y la bota sobre `at`, en
 // el plano vertical del esquí. `rise` sólo cizalla la tabla.
 export function ski(batch, at, roll, toeAngle, rise, bow, arc, side, fullBody, withBoot = fullBody, pitch = 0) {
@@ -1050,17 +1054,30 @@ export class Athlete extends Batch {
       const edge = skiEdge(s, i) + 0.45 * lag[i < 0 ? 0 : 1];
       const foot = footing(s, i, sin, cos);
       let rise = 0,
-        bow = 0;
+        bow = 0,
+        turn = 0;
       if (contact) {
         const x = contact.x,
           z = contact.z;
         // Ajustar la suela a los triángulos visibles. La diferencia respecto
         // a la cota interpolada de la física suele ser de milímetros.
         const y = s.snow.height(x, z);
-        if (fresh < 1) foot.lerp(vec(x, y + 0.008, z).applyMatrix4(this.inverse), 1 - fresh);
         const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
-        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105) * (1 - fresh);
-        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052) * (1 - fresh);
+        const slope = (contact.rise - expected) * ny;
+        bow = clamp((contact.bump * ny) / 0.533, -0.018, FLEX);
+        rise = clamp(slope, -0.105, 0.105);
+        // La tabla cede unos 6° sobre la fijación. Lo que pase de ahí, al
+        // entrar deprisa en un cambio de rasante, lo gira también la bota.
+        turn = Math.atan(slope - rise);
+        if (fresh) {
+          const free = this.settle(s, foot, angle, ny, boardFor(this, i, fullBody));
+          foot.y += free.lift;
+          foot.lerp(vec(x, y + 0.008, z).applyMatrix4(this.inverse), 1 - fresh);
+          bow = mix(bow, free.bow, fresh);
+          const lifted = clamp(free.rise, -0.105, 0.105);
+          rise = mix(rise, lifted, fresh);
+          turn = mix(turn, Math.atan(free.rise - lifted), fresh);
+        } else foot.set(x, y + 0.008, z).applyMatrix4(this.inverse);
       } else if (inFlight && s.left) {
         // El cuerpo sigue a la nieve con retraso y la suela cubre la
         // diferencia. Al despegar, las tablas conservan la inclinación de la
@@ -1069,10 +1086,17 @@ export class Athlete extends Batch {
         const last = i === -1 ? s.left : s.right;
         const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
         rise = clamp((last.rise - expected) * ny, -0.105, 0.105) * (1 - smooth(s.airTime / 0.16));
+        // A punto de tocar, la espátula o la cola ya rozan y la nieve las empuja.
+        if (s.height < 0.3) {
+          const free = this.settle(s, foot, angle, ny, boardFor(this, i, fullBody), rise);
+          foot.y += free.lift;
+          rise += free.rise;
+          bow = free.bow;
+        }
       }
       foot.y += 0.052 * Math.abs(Math.sin(edge));
       const arc = inFlight ? 0 : Math.sin(edge) * 0.03 * (contact?.bend ?? 1);
-      const { ankle, tail, nose, transform } = ski(this, foot, -edge, angle, rise, bow, arc, i, fullBody, false);
+      const { ankle, tail, nose, transform } = ski(this, foot, -edge, angle, rise, bow, arc, i, fullBody, false, turn);
       this.feet[i < 0 ? 0 : 1] = transform;
       this.joints[k].copy(ankle);
       this.joints[k + 5].copy(tail);
@@ -1080,6 +1104,39 @@ export class Athlete extends Batch {
       this.tails[i === -1 ? 0 : 1].copy(tail).applyMatrix4(this.transform);
       this.tips[i === -1 ? 0 : 1].copy(nose).applyMatrix4(this.transform);
     }
+  }
+  // Recién caída, la tabla baja con la bota en el plano del cuerpo. Si la nieve
+  // sube delante o detrás, la empuja: gira sobre la fijación y, en un cuenco
+  // donde no cabe recta, se apoya en la espátula y en la cola y se dobla. Lo
+  // que la flexión no alcanza levanta la bota.
+  settle(s, foot, angle, ny, board, rise = 0) {
+    const sin = Math.sin(angle),
+      cos = Math.cos(angle),
+      back = -(board.tail ?? -0.8),
+      nose = board.nose ?? 1.04;
+    // Cuánto habría que subir ese punto de la suela para que no se hunda.
+    const under = (d) => {
+      const p = SOLE_POINT.set(foot.x + d * sin, foot.y, foot.z - d * cos).applyMatrix4(this.transform);
+      return (s.snow.height(p.x, p.z) - p.y) / ny - d * rise;
+    };
+    const tail = under(-back);
+    // La espátula se curva hacia arriba: su punta aún tiene 3 cm de margen.
+    const ends = [
+      [0.75 * nose, under(0.75 * nose)],
+      [nose, under(nose) - 0.03],
+    ];
+    const least = Math.max(...ends.map(([d, h]) => h / d)),
+      most = -tail / back;
+    if (least <= most) return { rise: clamp(0, least, most), bow: 0, lift: 0 };
+    let bow = 0,
+      lift = 0;
+    for (const [d, h] of ends) {
+      const needed = (h / d - most) / (d + back);
+      bow = Math.max(bow, needed);
+      lift = Math.max(lift, (needed - FLEX) * d * back);
+    }
+    bow = Math.min(bow, FLEX);
+    return { rise: (lift - tail) / back + bow * back, bow, lift };
   }
   // La cámara permite ver las espátulas y estabiliza el horizonte. Resolver
   // los antebrazos desde esa mirada virtual evita que la vista quede detrás
@@ -1273,6 +1330,12 @@ export class Athlete extends Batch {
     // `round`, lo que se abre la vara para rodear el brazo al entrar y al salir.
     const round = held ** 0.6 * (1 - held);
     this.guard = { carry: ride * (1 - held), held, fan: {} };
+    // Al despegar y al caer el rumbo gira de golpe, y con él los ejes del
+    // cuerpo. Los brazos no: siguen donde estaban y lo recuperan enseguida.
+    const veer = s.veer ?? 0,
+      cosVeer = Math.cos(veer),
+      sinVeer = Math.sin(veer);
+    const stay = (v) => v.set(v.x * cosVeer + v.z * sinVeer, v.y, v.z * cosVeer - v.x * sinVeer);
     const belly = along.clone().cross(cross);
     // A partir de unos 50 km/h el toque se queda en un roce, y a 80 en un gesto.
     const firm = 1 - smooth((s.speed - 14) / 7);
@@ -1358,6 +1421,7 @@ export class Athlete extends Batch {
         hand.y += flail * (0.3 + 0.13 * side * Math.sin(7.5 * clock));
         hand.z += flail * (0.09 * side * Math.cos(7.5 * clock) - 0.03);
       }
+      if (veer) stay(hand.sub(shoulder)).add(shoulder);
       const reach = hand.clone().sub(root);
       if (swivel) reach.applyAxisAngle(UP, -swivel);
       if (arms) {
@@ -1382,6 +1446,7 @@ export class Athlete extends Batch {
       ).lerp(vec(0.3 * side, -0.2, 1), swing);
       hint.lerp(vec(0.35 * side, -1, 0.3), plant);
       hint.lerp(vec(0.45 * side, -1, 0.5), arms).applyAxisAngle(UP, -swivel);
+      if (veer) stay(hint);
       let elbow = joint(root, hand, hint, 0.306, 0.3);
       // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
       const width =
@@ -1397,6 +1462,7 @@ export class Athlete extends Batch {
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
       const shaft = vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2)));
       shaft.applyAxisAngle(UP, -swivel);
+      if (veer) stay(shaft);
       const outward = cross.clone().multiplyScalar(side);
       if (held) {
         // El recogido se monta sobre la postura abierta ya resuelta y se mide

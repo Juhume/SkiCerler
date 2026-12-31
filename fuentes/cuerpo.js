@@ -33,6 +33,8 @@ export const bodyState = {
   spread: 0,
   toSnow: 0,
   heel: 0,
+  // Giro brusco del rumbo al despegar o al caer que los brazos aún no han seguido.
+  veer: 0,
   nod: 0,
   breath: 0,
 };
@@ -73,6 +75,7 @@ function reorient(s, delta) {
   s.nod += s.pitch - pitch;
   s.counter -= delta;
   s.gaze -= delta;
+  s.veer += delta;
 }
 
 export function takeOff(s, impulse, yawChange) {
@@ -135,6 +138,7 @@ export function moveBody(s, dt) {
   s.counter += s.counterRate * dt;
   const look = 0.18 * s.steer + 0.17 * s.turn + 0.145 * angle;
   s.gaze += clamp((look - s.gaze) * 14, -3.1, 3.1) * dt;
+  s.veer *= Math.exp(-9 * dt);
   const intent = s.steer * (1 - s.brake * 0.55) * (1 - 0.72 * s.tuck) * (1 - s.swing);
   const prepare = smooth((s.speed - 1.6) / 4.5) * (1 - smooth((Math.sign(intent) * s.bank + 0.02) / 0.52));
   s.reach += clamp(((s.airborne ? 0 : intent * prepare) - s.reach) * 24, -7, 7) * dt;

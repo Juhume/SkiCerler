@@ -436,7 +436,7 @@ const turns = [];
 {
   const c = course('tempestades');
   for (const [mode, seed] of [
-    ['guia', 52],
+    ['guia', 16],
     ['libre', 36],
   ]) {
     const run = racer(c, mode, clearances(c, 'agresivo', seed));
