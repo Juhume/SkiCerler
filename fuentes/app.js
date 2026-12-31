@@ -1722,9 +1722,9 @@ class App {
       const heavy = rough > 0.25;
       const label = sideways
         ? 'De lado'
-        : heavy
+        : heavy && s.freeSki
           ? t(info.sit > info.nose ? 'salto.atras' : 'salto.puntas')
-          : info.loss > 0.17
+          : heavy || info.loss > 0.17
             ? 'Aterrizaje duro'
             : clean
               ? 'Recepción limpia'
