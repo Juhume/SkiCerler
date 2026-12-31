@@ -618,6 +618,7 @@ class App {
       this.unsavedNotice = true;
       setTimeout(() => this.noticeUnsaved());
     };
+    $('#bootDesk')?.addEventListener('close', () => this.noticeUnsaved());
     if (!storable()) unsaved();
     else if (this.boot.safe && this.view === 'home') this.message(t('fallo.compatible'), 3600);
     if (this.boot.finish) {
@@ -955,10 +956,12 @@ class App {
     return this.view === 'race' ? 'home' : this.view;
   }
   // En una contrarreloj el aviso espera a la meta o a dejar la bajada:
-  // encima de la cuenta atrás tapaba el número.
+  // encima de la cuenta atrás tapaba el número. En el teléfono, el consejo que
+  // la carga deja en la portada ocupa el mismo sitio: espera a que se cierre.
   noticeUnsaved() {
-    const run = this.view === 'race' && this.run;
-    if (!this.unsavedNotice || (run && !run.completed && !run.freeSki)) return;
+    const run = this.view === 'race' && this.run,
+      tip = $('#stage > #bootDesk:not([hidden])');
+    if (!this.unsavedNotice || tip || (run && !run.completed && !run.freeSki)) return;
     this.unsavedNotice = false;
     this.message(t('fallo.sinGuardar'), 8000);
   }
