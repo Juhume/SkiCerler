@@ -21,7 +21,8 @@ const near = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, a + ' frente
 // sigue apareciendo en el desplazamiento del casco, las manos y los esquís.
 function joints(s) {
   rider.pose(s, true);
-  const base = new Vector3(s.x, s.y, s.z);
+  // Al tocar primero la cola, la bota se frena a esa altura y no en la nieve.
+  const base = new Vector3(s.x, s.y + Math.max(0, s.heel ?? 0), s.z);
   const p = rider.joints.map((k) => k.clone().applyMatrix4(rider.transform).sub(base));
   near(p[0].distanceTo(p[1]), 0.505);
   for (const k of [3, 10]) {

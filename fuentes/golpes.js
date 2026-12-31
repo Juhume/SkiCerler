@@ -1,6 +1,6 @@
 import { clamp, mix, smooth, wrap, DEG } from './dem.js';
 import { STEP, MASS } from './dinamica.js';
-import { bootLift } from './cuerpo.js';
+import { bootLift, landing } from './cuerpo.js';
 
 // Golpes contra las puertas de contrarreloj. Todo lo que cambia la bajada
 // está aquí y se resuelve en el paso fijo de 120 Hz, sin azar ni dibujo.
@@ -157,8 +157,9 @@ export class ContactBody {
       turn = s.edge;
     const swing = s.swing,
       push = s.sweep,
-      flight = smooth(s.bootRise / 0.12),
-      spread = s.spread,
+      flight = s.airborne ? smooth(s.bootRise / 0.12) * smooth(s.height / 0.14) : 0,
+      spread = Math.min(1, s.spread),
+      flail = Math.max(0, s.spread - 1),
       seat = s.seat;
     const pace = (s.airborne ? s.forward : s.speed) || 0;
     const ride = smooth((pace - 0.5) / 4.2) * (1 - 0.55 * swing);
@@ -176,7 +177,17 @@ export class ContactBody {
         const sin = Math.sin(angle),
           cos = Math.cos(angle);
         set(a, i * (s.lead * sin + s.stance * cos), 0, i * (s.stance * sin - s.lead * cos));
-      } else this.local(k.x, s.snow.height(k.x, k.z) + 0.008, k.z, a);
+      } else {
+        this.local(k.x, s.snow.height(k.x, k.z) + 0.008, k.z, a);
+        const fresh = landing(s);
+        if (fresh) {
+          const sin = Math.sin(angle),
+            cos = Math.cos(angle);
+          a.x = mix(a.x, i * (s.lead * sin + s.stance * cos), fresh);
+          a.y *= 1 - fresh;
+          a.z = mix(a.z, i * (s.stance * sin - s.lead * cos), fresh);
+        }
+      }
       // El tobillo queda 17 cm sobre la suela y 2 cm detrás de la fijación.
       const lift = Math.sin(edge);
       a.y += 0.052 * Math.abs(lift) + 0.17 * Math.cos(edge);
@@ -300,6 +311,11 @@ export class ContactBody {
         0.05 * spread;
       hy = mix(hy, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hz = mix(hz, hip.z - 0.54 + 0.61 * push, swing);
+      if (flail) {
+        hx += side * 0.13 * flail;
+        hy += flail * (0.27 + 0.1 * side * Math.sin(7.5 * s.clock));
+        hz += flail * (0.09 * side * Math.cos(7.5 * s.clock) - 0.03);
+      }
       const hand = j.hands[k];
       reach(rx, ry, rz, hx, hy, hz, hand);
       if (held) {

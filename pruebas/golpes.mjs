@@ -392,12 +392,13 @@ assert.ok(tearLoad(2, 15, 0.5, 20 * DEG) >= 70 && tearLoad(2, 15, 0.5, 60 * DEG)
 // hombros o el tronco entran fuerte en ella mientras sigue de pie. Un roce, la
 // mano, el brazo o un golpe contra el palo no la sueltan. A más de medio
 // metro, nunca. pruebas/golpes.mjs --frecuencia lo cuenta en cien bajadas.
+// Las semillas son bajadas en las que ocurre: si cambia la física, buscar otra.
 const turns = [];
 {
   const c = course('tempestades');
   for (const [mode, seed] of [
     ['guia', 1],
-    ['libre', 5],
+    ['libre', 46],
   ]) {
     const run = racer(c, mode, clearances(c, 'agresivo', seed));
     assert.ok(run.good, 'bajada buena ' + mode);
