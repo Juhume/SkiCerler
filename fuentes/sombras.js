@@ -492,6 +492,22 @@ export function revealSubject(mesh, cam, s, on) {
   return true;
 }
 
+// Cuánto oscurece quitarle a la nieve el sol que tapa una pieza. Si debajo ya
+// está la sombra de otra (hidden.y), sólo lo que quedaba por tapar.
+export const darkened = `
+vec3 darkened(vec3 p,float lit,vec2 hidden){
+  vec3 baked=normalMap(p.xz-.25);
+  vec2 flatly=baked.rg*2.-1.;
+  vec3 n=vec3(flatly.x,sqrt(max(.002,1.-dot(flatly,flatly))),flatly.y);
+  float ao=clamp(.918+(baked.b-.91)*1.47,.31,1.);
+  vec3 fill=snowFill(n,n.y,ao,0.),key=sunlight*snowDiffuse(n,n.y);
+  lit=mix(lit,1.,cloudiness)*(1.-hidden.y);
+  vec3 before=expose(fill+key*snowPassing(lit));
+  vec3 after=expose(fill+key*snowPassing(lit*(1.-hidden.x)))*(1.-.045*hidden.x);
+  return after/max(before,vec3(.001));
+}
+`;
+
 // El polvo, la nieve desplazada por los cantos y las sombras de las puertas
 // son capas translúcidas. Se iluminan en su punto de origen, antes de mezclar.
 export function lightSnow(batch, uniforms) {
@@ -516,6 +532,7 @@ export function lightSnow(batch, uniforms) {
     }`;
   mat.fragmentShader =
     sunMap +
+    darkened +
     casting +
     overhead +
     `
@@ -526,18 +543,8 @@ export function lightSnow(batch, uniforms) {
       vec3 p=local+cameraPosition;
       float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
       if(effect==3){
-        // Cuánto oscurece quitarle a la nieve el sol que tapa esta pieza. Si
-        // debajo ya está la sombra de la lona, sólo lo que quedaba por tapar.
         vec2 hidden=overhead(pigment)*(1.-.93*cloudiness);
-        vec3 baked=normalMap(p.xz-.25);
-        vec2 flatly=baked.rg*2.-1.;
-        vec3 n=vec3(flatly.x,sqrt(max(.002,1.-dot(flatly,flatly))),flatly.y);
-        float ao=clamp(.918+(baked.b-.91)*1.47,.31,1.);
-        vec3 fill=snowFill(n,n.y,ao,0.),key=sunlight*snowDiffuse(n,n.y);
-        lit=mix(lit,1.,cloudiness)*(1.-hidden.y);
-        vec3 before=expose(fill+key*snowPassing(lit));
-        vec3 after=expose(fill+key*snowPassing(lit*(1.-hidden.x)))*(1.-.045*hidden.x);
-        gl_FragColor=vec4(after/max(before,vec3(.001)),1.);
+        gl_FragColor=vec4(darkened(p,lit,hidden),1.);
         return;
       }
       vec3 tint;

@@ -324,7 +324,11 @@ class Group {
       if (shaded) this.extent = model.extent ?? extent(g);
       if (model.normals) g.setAttribute('normal', new BufferAttribute(model.normals, 3));
       else if (!model.printed) g.computeVertexNormals();
-      this.mesh = new Mesh(g, model.printed ? world.print : model.cable ? world.wire : world.material);
+      // Las redes traen su propio programa (redes.js).
+      this.mesh = new Mesh(
+        g,
+        model.own ?? (model.printed ? world.print : model.cable ? world.wire : world.material)
+      );
       this.attach();
     }
     this.mesh.frustumCulled = false;

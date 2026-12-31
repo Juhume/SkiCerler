@@ -2,6 +2,7 @@ import { feet, PAD } from './arco.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
 import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { arrowKey, faceKey, levels, sectorKey } from './rotulos.js';
+import { NET, REACH } from './redes.js';
 import { Model, carbon, steel, iron, ember, ice } from './mallas.js';
 
 const warn = 0xf6bd28;
@@ -36,6 +37,15 @@ function direction(pair, near) {
       }
     }
   }
+  return m;
+}
+// De cerca, tubo de 6 cm con su tapa y las dos cuerdas atadas a él.
+function stake() {
+  const m = new Model();
+  m.bar([0, -0.264, 0], [0, 1.6, 0], 0.03, ember, 12);
+  m.bar([0, 1.545, 0], [0, 1.632, 0], 0.033, ice, 12);
+  m.bar([0, 1.632, 0], [0, 1.644, 0], 0.033, ice, 12, 0.022);
+  for (const h of [NET.low, NET.high]) m.bar([0, h - 0.014, 0], [0, h + 0.014, 0], 0.0345, 0xb63a18, 12);
   return m;
 }
 function perimeter() {
@@ -317,7 +327,8 @@ export class TrailSigns {
       w.banks?.foot(w, p.x, p.z, { half: p.lance ? 0.28 : 0.35, yaw: p.yaw }, d);
       stats.guns++;
     }
-    let post, tape, mesh;
+    let tape, mesh;
+    const woven = w.quality ? w.nets : null;
     for (const s of this.netSections) {
       if (beyond(s, eye, shortRange)) continue;
       const parts = s.points;
@@ -326,10 +337,16 @@ export class TrailSigns {
           d = dist(a, 7);
         if (d < 0 || d > shortRange) continue;
         const y = drop(w, a);
-        (post ??= g.use('redPoste', perimeter, 142)).add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
+        const post = woven && d < 60 ? g.use('redTubo', stake, 60) : g.use('redPoste', perimeter, 142);
+        post.add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
         const b = parts[i + 1];
         if (!b) continue;
         const dy = drop(w, b) - y;
+        if (woven && d < REACH) {
+          woven.add(w, a, b, y, dy, d);
+          stats.nets++;
+          continue;
+        }
         (tape ??= g.use('redCinta', cord, 142)).add(a.x, y, a.z, a.spanYaw, 1, 1, a.span, dy, 1, d);
         if (d < fine * 1.58) {
           mesh ??= g.use(
