@@ -151,7 +151,7 @@ static inline RGB sky(float x,float y,float z){
     blend(blend(unpack(dome[p]),unpack(dome[q]),u-ix),
           blend(unpack(dome[p+1024]),unpack(dome[q+1024]),u-ix),v-iy);
  float dot=MAX(0,x*day.sun.x+y*day.sun.y+z*day.sun.z);
- RGB neutral=blend(color(.805f,.87f,.94f),color(.77f,.823f,.876f),day.cloudy);
+ RGB neutral=blend(color(.805f,.87f,.94f),color(.828f,.851f,.886f),day.cloudy);
  RGB horizon=blend(neutral,day.glow,.86f*dot*dot*dot);
  RGB raw=blend(horizon,c,smooth((y+.075f)/.211f));
  if(dot>.735f && day.cloudy<.5f){

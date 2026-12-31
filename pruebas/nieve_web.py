@@ -1,11 +1,15 @@
-"""Comprueba que la oclusión no dibuja a quien queda detrás de la nieve en el aire.
+"""Mide en el navegador dos cosas de la nieve que no se ven sin dibujarla.
 
-Pone una lámina gris y opaca entre la cámara y el esquiador, donde iría la
-nube. Con la oclusión aplicada al final aparecía en ella, a lápiz, el contorno
-de la figura. Sin publicar ni abrir un puerto:
+  contorno  Pone una lámina gris y opaca entre la cámara y el esquiador, donde
+            iría la nube. Con la oclusión aplicada al final aparecía en ella, a
+            lápiz, el contorno de la figura.
+  cubierto  Con el cielo cubierto, el cielo es la única luz: tiene que acercarse
+            al brillo de la nieve y nadie proyecta una sombra recortada.
+
+Sin publicar ni abrir un puerto:
 
   npm run build:web
-  uv run --no-project --with playwright==1.66.0 --with pillow python pruebas/contorno.py [--nvidia] [--salida CARPETA]
+  uv run --no-project --with playwright==1.66.0 --with pillow python pruebas/nieve_web.py [--nvidia] [--salida CARPETA]
 
 Sin --nvidia, Chrome dibuja WebGL con SwiftShader.
 """
@@ -38,8 +42,8 @@ SCENE = """async () => {
   await a.selectCourse(27153891);
   a.play(false);
   let clock = performance.now();
-  const step = () => {
-    clock = Math.max(clock, a.lastFrame) + 1000 / 60;
+  const step = (ms = 1000 / 60) => {
+    clock = Math.max(clock, a.lastFrame) + ms;
     a.dirty = true;
     a.tick(clock, false);
   };
@@ -56,9 +60,12 @@ SCENE = """async () => {
   veil.material.depthTest = false;
   veil.renderOrder = 3;
   const { begin } = contact;
-  window.shoot = (late, covered) => {
+  window.shoot = ({ late, covered, light = 1, body = true }) => {
+    if (a.render.lighting.id !== light) a.setLight(light);
     contact.begin = function (...x) {
       begin.apply(this, x);
+      // Sin la sombra proyectada, pero con la penumbra de debajo.
+      if (!body) a.render.u.rider.value.w = 0;
       if (!late) return;
       this.creases.visible = false;
       this.buffer.resolveDepthBuffer = true;
@@ -66,7 +73,8 @@ SCENE = """async () => {
     };
     a.render.scene.remove(veil);
     if (covered) a.render.scene.add(veil);
-    step();
+    // El mismo instante en todas: sólo cambia lo que se pide.
+    for (let i = 0; i < 4; i++) step(0.001);
     return document.getElementById('vista').toDataURL('image/png');
   };
   for (let i = 0; i < 12; i++) step();
@@ -92,6 +100,25 @@ def outline(picture):
     return ImageStat.Stat(line).extrema[0][1]
 
 
+def linear(level):
+    c = level / 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def luminance(picture, box):
+    w, h = picture.size
+    r, g, b = ImageStat.Stat(picture.crop([round(v * s) for v, s in zip(box, (w, h, w, h))])).median
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+
+def shade(with_body, without):
+    """Fracción de luz que quita la sombra en el punto donde más se nota."""
+    w, h = with_body.size
+    dark, clear = (p.convert("L").resize((w // 4, h // 4), Image.BOX) for p in (with_body, without))
+    pairs = zip(dark.tobytes(), clear.tobytes())
+    return max(1 - linear(a) / linear(b) for a, b in pairs if b > 150)
+
+
 with sync_playwright() as pw:
     setup = {"executable_path": shutil.which("google-chrome") or shutil.which("chromium")}
     setup["args"] = ["--disable-dev-shm-usage"]
@@ -111,17 +138,32 @@ with sync_playwright() as pw:
     state = page.evaluate(SCENE)
     assert state == {"settled": 1, "film": 1, "error": 0}, state
     shots = {}
-    for name, late, covered in (("vista", 0, 0), ("final", 1, 1), ("antes", 0, 1)):
-        data = page.evaluate("([late, covered]) => shoot(late, covered)", [late, covered])
+    for name, order in {
+        "vista": {},
+        "vista-sin-sombra": {"body": False},
+        "final": {"late": True, "covered": True},
+        "antes": {"covered": True},
+        "cubierto": {"light": 3},
+        "cubierto-sin-sombra": {"light": 3, "body": False},
+    }.items():
+        data = page.evaluate("shoot", order)
         shots[name] = Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))).convert("RGB")
         if opts.salida:
             opts.salida.mkdir(parents=True, exist_ok=True)
-            shots[name].save(opts.salida / f"contorno-{name}.png")
+            shots[name].save(opts.salida / f"nieve-{name}.png")
     assert not errors, errors
     browser.close()
 
-seen = {name: outline(picture) for name, picture in shots.items()}
+seen = {name: outline(shots[name]) for name in ("antes", "final")}
 print(f"Contorno sobre la lámina: {seen['antes']} niveles; con la oclusión al final, {seen['final']}")
 # Si con el orden antiguo tampoco se viera, la prueba no estaría mirando nada.
 assert seen["final"] > 12, "la escena no enseña el defecto que vigila"
 assert seen["antes"] < 6, "la oclusión dibuja el contorno de quien está detrás de la nieve"
+
+sky = luminance(shots["cubierto"], (0.02, 0.01, 0.98, 0.09))
+snow = luminance(shots["cubierto"], (0.04, 0.7, 0.3, 0.95))
+sunny, cloudy = (shade(shots[name], shots[name + "-sin-sombra"]) for name in ("vista", "cubierto"))
+print(f"Cubierto: cielo {sky:.2f}, nieve {snow:.2f}. La sombra quita un {cloudy:.0%}; al sol, un {sunny:.0%}")
+assert 0.7 < sky / snow < 1.15, "el cielo cubierto no puede alumbrar una nieve así"
+assert sunny > 0.3, "la escena no enseña la sombra que vigila"
+assert cloudy < 0.12, "con el cielo cubierto se recorta la sombra del cuerpo"

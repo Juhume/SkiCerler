@@ -423,6 +423,9 @@ void main(){
     }
     float contact=0.;
     float shade=0.;
+    // Con el cielo cubierto la luz llega de todas partes: una silla o una
+    // puerta apenas dejan rastro y el cuerpo oscurece sólo lo que tiene debajo.
+    float crisp=1.-.82*cloudiness;
     if(hasResort && inner>0.){
         vec2 mapUV=wp.xz/8192.+.5;
         cover=texture2D(coverMap,mapUV).rgb;
@@ -439,11 +442,11 @@ void main(){
                 q.z-=.000068;
                 float s=penumbra(canopyDepth,q,canopyPixel);
                 float blend=(1.-smoothstep(.388,.498,radius))*(1.-smoothstep(528.,735.,d));
-                canopy=mix(canopy,min(.935,s*.89+field*.18),blend);
+                canopy=mix(canopy,min(.935,s*.89*mix(.45,1.,crisp)+field*.18),blend);
             }
         }
         float trees=mix(.17*field,canopy,canopyWeight);
-        shade=max(stationShade(wp,.000058),trees);
+        shade=max(crisp*stationShade(wp,.000058),trees);
         contact+=.205*max(0.,(cover.g*15.-8.)/7.);
         if(areaUV.w>.5 && d<23.){
             vec2 uv=2.*(wp.xz-areaUV.xy)*areaUV.z-.5;
@@ -455,10 +458,10 @@ void main(){
         float dist2=dot(foot,foot);
         // El mapa de 4,6 m termina 36 m detrás del centro. Fuera de
         // este radio ni sus esquinas alcanzan el punto del terreno.
-        if(d<120. && dist2<37.*37.) shade=max(shade,bodyShade(wp,.000021)*rider.w);
+        if(d<120. && dist2<37.*37.) shade=max(shade,crisp*bodyShade(wp,.000021)*rider.w);
         if(dist2<6.25){
             float height=abs(rider.z-wp.y);
-            contact+=.19*exp(-dist2*1.78)*exp(-height*1.53);
+            contact+=mix(.19*exp(-dist2*1.78),.27*exp(-dist2*1.15),cloudiness)*exp(-height*1.53);
             contact+=.254*max(skiContact(bootA),skiContact(bootB))*exp(-height*1.69);
         }
     }
