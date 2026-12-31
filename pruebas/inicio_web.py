@@ -101,9 +101,10 @@ def learning(page):
     page.locator("#tune").click()
     page.locator("#dialog .prefs summary").click()
     choose('[data-session="free"]')
-    assert "79 km/h" in page.locator("#guideTip").text_content()
+    # En esquí libre no hay puertas que penalizar.
+    assert page.locator("#guideTip").text_content() == "Te ayuda a girar y frenar."
     choose('[data-difficulty="libre"]')
-    assert "Tú controlas" in page.locator("#guideTip").text_content()
+    assert page.locator("#guideTip").text_content() == "Todo depende de ti."
     choose('[data-snow="dura"]')
     assert "agarre" in page.locator("#snowTip").text_content()
     choose('[data-camera="chase"]')

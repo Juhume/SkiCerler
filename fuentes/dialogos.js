@@ -16,15 +16,10 @@ const fmt = (n) => n.toFixed(1).replace('.', ',');
 const seconds = (cs) => (cs / 100).toFixed(2).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
+// Qué hace la ayuda, sin las cifras del ajuste. La guía también frena.
 function tip(a) {
-  const guide = a.mode === 'guia';
-  const assist = guide
-    ? 'La guía corrige el rumbo y frena en curva o desde unos 79 km/h en recta.'
-    : 'Tú controlas el giro y la frenada. Anticipa las curvas para conservar el agarre.';
-  if (a.freeSki) return assist;
-  return (
-    assist + (guide ? ' Tú buscas las puertas. Cada fallo suma 2 s.' : ' Cada puerta perdida suma 2 s.')
-  );
+  const assist = a.mode === 'guia' ? 'Te ayuda a girar y frenar.' : 'Todo depende de ti.';
+  return a.freeSki ? assist : assist + ' Puerta fallada: +2 s.';
 }
 const keys = (values) =>
   values
@@ -232,6 +227,14 @@ export class Dialogs {
     const condition = SNOWS[a.surface];
     const preferences = () => {
       const vibration = a.input.actuator?.playEffect || a.vibration;
+      // Automática dice con qué nivel se esquía cuando no es Alta. Antes de
+      // la primera bajada vale el que midió el vuelo de portada.
+      const budget = a.render.budget;
+      const level = budget && (budget.fresh ? budget.initial : budget.active).quality;
+      const qualityName = (o) =>
+        o.value === 'auto' && level && level !== 'alta'
+          ? o.textContent + ' · ' + document.querySelector('#quality option[value="' + level + '"]').textContent
+          : o.textContent;
       return (
         '<label class="lightRow">Luz en Cerler<select data-light class="lightChoice" aria-label="Luz en Cerler">' +
         lightOptions(a.lighting) +
@@ -245,7 +248,7 @@ export class Dialogs {
             '"' +
             (o.value === a.quality ? ' selected' : '') +
             '>' +
-            o.textContent +
+            qualityName(o) +
             '</option>'
         ).join('') +
         '</select></label>' +
@@ -598,14 +601,12 @@ export class Dialogs {
     }
     if (name === 'settings') {
       title = 'Tu bajada';
-      eyebrow = course.name + ' · Pista ' + course.level.toLowerCase();
+      eyebrow = course.name;
       content =
         '<div class="runSetup"><div>' +
         session +
-        (a.freeSki
-          ? '<p class="detail">Baja sin puertas ni cronómetro. Si chocas, volverás al centro de la pista.</p>'
-          : '') +
-        '<h3>Giro y frenada</h3>' +
+        (a.freeSki ? '<p class="detail">Sin puertas ni reloj.</p>' : '') +
+        '<h3>Ayuda</h3>' +
         difficulty +
         '<p class="detail" id="guideTip">' +
         tip(a) +
@@ -615,10 +616,13 @@ export class Dialogs {
         condition.detail +
         '.</p><h3>Cámara</h3>' +
         camera +
-        '</div></div><details class="prefs"><summary>Luz, sonido y preferencias</summary>' +
+        '</div></div><details class="prefs"><summary>Más opciones</summary>' +
         preferences() +
         '</details>' +
-        btn('play', 'Esquiar', 'Play', 'primary');
+        // La banda que lleva Esquiar tapa lo que pasa por debajo hasta el borde.
+        '<div class="runGo">' +
+        btn('play', 'Esquiar', 'Play', 'primary') +
+        '</div>';
     }
     if (name === 'season') {
       title='Mi temporada';
@@ -693,7 +697,7 @@ export class Dialogs {
             '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
             (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
             ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
-            '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
+            '<p>Pulsa <kbd>L</kbd> en el inicio o abre Tu bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
             '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
             '<p>Desde la pausa, entra en Modo foto o pulsa <kbd>V</kbd> durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa <kbd>Esc</kbd> para volver a la pausa.</p>' +
             '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>'
