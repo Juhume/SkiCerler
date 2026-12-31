@@ -528,6 +528,14 @@ static inline float snowMarks(float x,float z,float d,float footprint){
   // misma primera capa de 16 metros que en la tarjeta gráfica.
   return snowLookup(scuffedSnow,x,z,1.f/16.f,footprint)*smooth((32.f-d)/24.f);
 }
+// Misma regla que suelo.glsl y canchales.js: la nieve se sostiene hasta unos
+// 40° y la roca gana del todo pasados los 50°. La compara pruebas/roca.mjs.
+static inline float outcrop(float steep,float exposed,float pistes){
+ return mix(-.037f,.214f,exposed)*(1.f-pistes)*smooth((steep-.4f)/.3f);
+}
+static inline float laidBare(float slope,float material){
+ return smooth((slope-.545f)/.14f)*smooth((material-.69f)/.072f);
+}
 static RGB shade(float x,float h,float z,float dx,float dz,float d){
  float m=1.f/SQRT(1+dx*dx+dz*dz),nx=dx*m,nz=dz*m,ny=m;
  float light=1,ao=1,extent=MAX(ABS(x),ABS(z));
@@ -597,8 +605,9 @@ static RGB shade(float x,float h,float z,float dx,float dz,float d){
    return color(.765f*l,.79f*l,.78f*l);
  }
  float exposed=mix(.81f*mineral+.19f*regional,regional,outer);
- float erosion=mix(-.037f,.214f,exposed)*(1.f-piste)*smooth((steep-.064f)/.353f);
- float abrupt=steep-.021f*(broad-.5f)-.55f*piste+.019f+.041f*nx-.033f*nz+.033f*(ao-.81f)+erosion;
+ // La malla de 32 m del valle recupera la pendiente que suaviza.
+ float cliff=steep*mix(1.f,1.055f,outer);
+ float abrupt=cliff-.021f*(broad-.5f)-.55f*piste+.019f+.041f*nx-.033f*nz+.033f*(ao-.81f)+outcrop(cliff,exposed,piste);
  float thaw=(1-smooth((h+257.f*(broad-.5f)-83*nz-1220.f)/390.f))*(1-piste);
  if(style){
    float scatter=sat((face+.048f)/1.048f);
@@ -622,7 +631,12 @@ static RGB shade(float x,float h,float z,float dx,float dz,float d){
    }
    float grit=(noise(x*.105f-z*.037f,h*.14f+z*.092f)-.5f)*detail;
    float rock=abrupt+(.34f*(a.g-.5f)-.13f*(a.b-.5f))*detail+.212f*grit;
-   float bare=style?MAX(thaw,smooth((abrupt-.34f)/.17f)*smooth((rock-.55f)/.105f)):1.f;
+   float bare=style?MAX(thaw,laidBare(abrupt,rock)):1.f;
+   // Bajo el manto la roca sigue marcando lomos y canales.
+   if(style){
+     float drape=1+smooth((abrupt-.34f)/.18f)*(1-piste)*(.22f*(a.b-.5f)+.12f*(a.g-.5f))*detail;
+     col=color(col.r*drape,col.g*drape,col.b*drape);
+   }
    if(bare>.001f){
      float high=smooth((h-1440+260*(broad-.5f))/1360.f);
      RGB granite=blend(color(.363f,.361f,.346f),color(.544f,.508f,.465f),broad);

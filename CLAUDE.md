@@ -64,3 +64,4 @@
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
+- La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.

@@ -33,6 +33,24 @@ vec3 slopeColor(float steep){
 uniform sampler2D mountainSun,forestSun,snowMap,rockMap;
 uniform vec4 bootA,bootB;
 
+// La nieve se sostiene hasta unos 40°. A partir de ahí la roca asoma por las
+// juntas y sólo gana del todo pasados los 50°. La ortofoto y la cobertura
+// adelantan ese paso donde el terreno ya es un cortado, nunca en una ladera.
+// raster.c y canchales.js repiten estos números. Los compara pruebas/roca.mjs.
+float outcrop(float steep,float exposed,float pistes){
+    return mix(-.037,.214,exposed)*(1.-pistes)*smoothstep(.40,.70,steep);
+}
+float laidBare(float slope,float material){
+    return smoothstep(.545,.685,slope)*smoothstep(.69,.762,material);
+}
+// Una veta vertical necesita dos planos. Con uno solo, en la ladera que mira
+// en esa dirección la coordenada no cambia a lo largo de la curva de nivel y
+// la textura se estira en rayas. Se mezclan muestras, no coordenadas.
+vec3 strata(vec2 plan,float height,vec2 size,float side){
+    return mix(texture2D(rockMap,vec2(plan.x,height)/size).xyz,
+               texture2D(rockMap,vec2(plan.y,height)/size+vec2(.31,0.)).xyz,side)-.5;
+}
+
 // Los estratos tienen continuidad entre orientaciones. Las tres proyecciones
 // se ponderan por la normal, sin estirar la textura por los escarpes.
 vec4 crag(vec3 n,float broad,float high,float d) {
@@ -44,19 +62,24 @@ vec4 crag(vec3 n,float broad,float high,float d) {
     vec3 c=texture2D(rockMap,vec2(p.x-.257*p.z,seam)/155.+.37).xyz-.5;
     vec3 tangent=w.x*vec3(0.,-a.y,a.x)+w.y*vec3(b.x,0.,b.y)+w.z*vec3(c.x,-c.y,0.);
     float pigment=dot(w,vec3(a.z,b.z,c.z));
+    const mat2 compass=mat2(.827,.562,-.562,.827);
+    vec2 plan=compass*wp.xz,facing=compass*n.xz;
+    facing*=facing;
+    float side=smoothstep(.3,.7,facing.x/max(1.e-5,facing.x+facing.y));
     // Rotura de los estratos a media distancia. Variar la escala con
     // el relieve conserva el corte fino de las repisas en las crestas.
     if(detailLevel>.5){
         // Fallas a distinta escala en el mismo frente. Dos paredes con la
         // misma inclinación no comparten la misma veta ni el mismo hielo.
-        vec2 face=vec2(dot(wp.xz,vec2(.553,.833))-.26*wp.y,seam+.21*p.x);
-        vec3 plates=texture2D(rockMap,face/vec2(357.,231.)).xyz-.5;
+        // A esta escala una junta mide decenas de metros. El ruido la quiebra
+        // para que no cruce la ladera como una franja recta.
+        float ragged=high+.8*broad-.9;
+        vec3 plates=strata(plan-.26*wp.y+43.*ragged,seam+.21*p.x+29.*ragged,vec2(357.,231.),side);
         tangent+=vec3(.62*plates.x,-.74*plates.y,.91*plates.x);
         pigment+=.71*plates.z;
     }
     if(detailLevel>.5 && d<3900.){
-        vec2 face=vec2(dot(wp.xz,vec2(.827,-.562))+.372*wp.y,seam);
-        vec3 chips=texture2D(rockMap,face/vec2(27.5,19.1)).xyz-.5;
+        vec3 chips=strata(plan+.372*wp.y,seam,vec2(27.5,19.1),side);
         float k=1.-smoothstep(530.,3900.,d);
         tangent+=k*.938*vec3(chips.x,-chips.y,.41*chips.y-.53*chips.x);
         pigment+=k*.95*chips.z;
@@ -65,9 +88,8 @@ vec4 crag(vec3 n,float broad,float high,float d) {
         // Mezclar las dos muestras, nunca las coordenadas: entre 17° y 44°
         // la coordenada intermedia se pliega en cada faceta del MDT y dibuja
         // espigas en la roca que se esquía fuera de pista.
-        vec2 face=vec2(dot(wp.xz,vec2(.827,-.562)),-wp.y+.27*wp.z);
-        vec3 rough=mix(texture2D(rockMap,face/5.7).xyz,texture2D(rockMap,wp.xz/5.7).xyz,
-                       smoothstep(.72,.958,n.y))-.5;
+        vec3 rough=mix(strata(plan,-wp.y+.27*wp.z,vec2(5.7),side),
+                       texture2D(rockMap,wp.xz/5.7).xyz-.5,smoothstep(.72,.958,n.y));
         float k=1.-smoothstep(20.,330.,d);
         tangent+=k*.57*vec3(rough.x,-rough.y,.41*rough.y-.53*rough.x);
         pigment+=k*.52*rough.z;
@@ -227,7 +249,7 @@ float crystals(vec2 p,vec3 n,vec3 h){
 }
 
 vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit,
-               float piste,vec4 route,vec2 planar){
+               float piste,vec4 route,vec2 planar,float drape){
     float prepared=piste;
     float ribs=0.;
     vec2 cord=vec2(0.);
@@ -301,7 +323,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
     // En laderas abiertas, el transporte eólico alisa una cara y talla
     // costillas en la opuesta. A ras de pista se acumula en los bordes
     // del pisado. Las dunas siguen coordenadas métricas, incluso al cambiar LOD.
-    float slab=0.;
+    float slab=drape;
     if(detailLevel>.5){
         const mat2 drift=mat2(.821,-.571,.571,.821);
         vec2 st=drift*(wp.xz+wp.y*vec2(.191,-.254));
@@ -311,7 +333,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         vec3 lip=texture2D(snowMap,uv).rgb-.5;
         float edge=smoothstep(.22,.753,1.-perturbed.y+abs(turbulence)+.26*grit);
         vec2 bump=lip.xy*drift*outside*(.26+.54*edge);
-        slab=(.219*lip.z+.052*turbulence)*outside;
+        slab+=(.219*lip.z+.052*turbulence)*outside;
         perturbed=normalize(perturbed+vec3(bump.x,0.,bump.y));
         if(d<95.){
             vec2 scuff=st*vec2(.337,.947)+.107*grit;
@@ -468,8 +490,11 @@ void main(){
             // preparada mantiene la base blanca al llegar a la estación.
             float climate=wp.y+257.*(broad-.5)+95.*(grit-.5)-83.*n.z;
             float thaw=(1.-smoothstep(1220.,1610.,climate))*(1.-pistes);
-            float eroded=mix(-.037,.214,exposed)*(1.-pistes)*smoothstep(.064,.417,steep);
-            float slope=abrupt+wind-.55*pistes+.132*(.5-broad)+.019+eroded;
+            // La malla de 32 m del valle suaviza los cortados que mide el
+            // LiDAR. Devolverles esa pendiente evita un salto en el borde.
+            float cliff=steep*mix(1.,1.055,outer);
+            float slope=cliff+weather+wind-.55*pistes+.132*(.5-broad)+.019+outcrop(cliff,exposed,pistes);
+            float drape=0.;
             bare=0.;
             if(slope>.338 || thaw>.001){
                 relief=crag(n,broad,grit,d);
@@ -482,10 +507,14 @@ void main(){
                 // hay peldaños donde apoyarse.
                 float cornice=smoothstep(.083,.287,ledge+.223*(grit-.5)+chips);
                 material-=.282*cornice;
-                bare=max(thaw,smoothstep(.338,.486,slope)*smoothstep(.552,.621,material));
-                n=normalize(n+relief.xyz*(.27*smoothstep(.338,.719,slope)));
+                bare=max(thaw,laidBare(slope,material));
+                // Bajo el manto la roca sigue marcando lomos y canales: la
+                // nieve se adelgaza en el saliente y se acumula en la junta.
+                float buried=smoothstep(.338,.52,slope)*(1.-pistes);
+                n=normalize(n+relief.xyz*(.46*buried));
+                drape=buried*(.17*relief.w+.10*ledge);
             }
-            if(bare<1.)color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar);
+            if(bare<1.)color=snowCover(n,ray,d,lit,ao,broad,grit,pistes,route,planar,drape);
         }else relief=crag(n,broad,grit,d);
         if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
         if(hasResort && within>0.){
