@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import catalogs from '../fuentes/textos/catalogo.js';
 import { chooseLanguage, settleLanguage, t, useLanguage } from '../fuentes/idioma.js';
 import * as m from '../fuentes/unidades.js';
-import { checkMarkup } from '../herramientas/textos.mjs';
+import { checkMarkup, unmarked } from '../herramientas/textos.mjs';
 import { siteName } from '../herramientas/sitio.mjs';
 
 const { es, en } = catalogs;
@@ -68,6 +68,17 @@ assert.deepEqual(
   []
 );
 assert.equal(checkMarkup('<b data-t="modo.montana">Montaña<i>x</i> libre</b>').length, 1);
+// Ningún texto ni etiqueta de accesibilidad sin clave. Las pistas y los modos
+// de la portada los escribe el juego al arrancar, antes de enseñarla.
+const written = ['levelLabel', 'courseTitle', 'gateCount', 'courseSkill', 'modeName'];
+// Por traducir: Explorar, Jornada, Montaña libre y Travesía. Al extraer una
+// zona, quitarla de aquí.
+const pending = ['explore', 'day', 'dayHUD', 'mountainHUD', 'cinema'];
+assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h'], skip: [...written, ...pending] }), []);
+assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar">Cerrar</button><b>Luz</b></p>'), [
+  'a · Volver',
+  'a · Luz',
+]);
 for (const texts of [es, en]) assert.ok(texts['portada.juego'].startsWith(siteName() + '.'), 'el nombre del juego');
 
 // Elección: ?lang= en la visita, luego lo guardado y luego el dispositivo.

@@ -65,4 +65,4 @@
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
-- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista y que ninguna sobre.
+- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.

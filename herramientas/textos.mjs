@@ -36,31 +36,10 @@ const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) 
 
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr']);
 
-// El HTML lleva el español escrito, para pintarlo sin esperar a nadie, y
-// es.js es la referencia. Cada data-t, data-t-aria y data-t-title debe
-// decir exactamente lo mismo que su clave, y la clave existir en los dos
-// idiomas. Un elemento con data-t tiene un solo trozo de texto propio; a su
-// lado puede llevar iconos y otros elementos.
-export function checkMarkup(html, { es, en } = catalogs) {
-  const problems = [];
-  const known = (key) => {
-    if (!(key in es)) problems.push('Falta en es.js: ' + key);
-    else if (!(key in en)) problems.push('Falta en en.js: ' + key);
-    return key in es;
-  };
-  const same = (what, key, text) => {
-    if (known(key) && text !== es[key])
-      problems.push(what + ' de ' + key + ': «' + text + '» y en es.js «' + es[key] + '»');
-  };
-  // Los elementos abiertos, con los trozos de texto que cuelgan de cada uno.
+// Los elementos del HTML según se cierran, cada uno con los trozos de texto
+// que cuelgan de él y los id de donde está. Los iconos {{Nombre}} no son texto.
+function* elements(html) {
   const open = [];
-  const close = (name) => {
-    while (open.length) {
-      const el = open.pop();
-      if (el.key) same('texto', el.key, el.own.join(' | '));
-      if (el.name === name) return;
-    }
-  };
   for (const [token, slash, name, attributes] of html.matchAll(
     /<!--[\s\S]*?-->|<(\/?)([a-z][\w-]*)\b((?:"[^"]*"|[^">])*)>|[^<]+/gi
   )) {
@@ -70,19 +49,60 @@ export function checkMarkup(html, { es, en } = catalogs) {
       continue;
     }
     if (slash) {
-      close(name);
+      while (open.length) {
+        const el = open.pop();
+        yield el;
+        if (el.name === name) break;
+      }
       continue;
     }
     const attr = (mark) => {
       const found = new RegExp('\\s' + mark + '="([^"]*)"').exec(attributes);
       return found && decode(found[1]);
     };
-    for (const [mark, target] of [
-      ['data-t-aria', 'aria-label'],
-      ['data-t-title', 'title'],
-    ])
-      if (attr(mark)) same(target, attr(mark), attr(target));
-    if (!VOID.has(name) && !attributes.endsWith('/')) open.push({ name, key: attr('data-t'), own: [] });
+    const inside = [...(open.at(-1)?.inside ?? []), attr('id')].filter(Boolean);
+    const el = { name, attr, inside, own: [] };
+    if (VOID.has(name) || attributes.endsWith('/')) yield el;
+    else open.push(el);
+  }
+}
+
+const LABELS = [
+  ['aria-label', 'data-t-aria'],
+  ['title', 'data-t-title'],
+];
+
+// El HTML lleva el español escrito, para pintarlo sin esperar a nadie, y
+// es.js es la referencia. Cada data-t, data-t-aria y data-t-title debe
+// decir exactamente lo mismo que su clave, y la clave existir en los dos
+// idiomas. Un elemento con data-t tiene un solo trozo de texto propio; a su
+// lado puede llevar iconos y otros elementos.
+export function checkMarkup(html, { es, en } = catalogs) {
+  const problems = [];
+  const same = (what, key, text) => {
+    if (!(key in es)) problems.push('Falta en es.js: ' + key);
+    else if (!(key in en)) problems.push('Falta en en.js: ' + key);
+    if (key in es && text !== es[key])
+      problems.push(what + ' de ' + key + ': «' + text + '» y en es.js «' + es[key] + '»');
+  };
+  for (const { attr, own } of elements(html)) {
+    if (attr('data-t')) same('texto', attr('data-t'), own.join(' | '));
+    for (const [label, mark] of LABELS) if (attr(mark)) same(label, attr(mark), attr(label));
   }
   return problems;
+}
+
+// Los textos y etiquetas del HTML que no tienen clave, con los id de donde
+// están. No cuentan los nombres propios ni lo que se pasa en `skip`, por id.
+export function unmarked(html, { names = [], skip = [] } = {}) {
+  const found = [];
+  for (const { name, attr, inside, own } of elements(html)) {
+    if (['script', 'style', 'title', 'noscript'].includes(name) || inside.some((id) => skip.includes(id))) continue;
+    const loose = attr('data-t') ? [] : own;
+    for (const [label, mark] of LABELS) if (attr(label) && !attr(mark)) loose.push(attr(label));
+    if (attr('placeholder')) loose.push(attr('placeholder'));
+    for (const text of loose)
+      if (/\p{L}{2}/u.test(text) && !names.includes(text)) found.push(inside.join(' ') + ' · ' + text);
+  }
+  return found;
 }
