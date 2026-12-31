@@ -4,33 +4,28 @@ import { Maniqui, vista } from './maniqui.js';
 import { clamp } from './dem.js';
 import { comparar } from './comparar.js';
 import { patin } from './patines.js';
+import { t } from './idioma.js';
 
 const labels = {
-  all: 'Conjuntos', ...piezas, helmet: 'Casco', glasses:'Gafas', bib:'Peto',turn:'En giro', jump:'En salto',grip:'Agarre',closure:'Cierres'
+  all: t('vestuario.conjuntos'), ...piezas, helmet: t('vestuario.casco'), glasses:t('vestuario.gafas'), bib:t('vestuario.peto'),
+  turn:t('vestuario.enGiro'), jump:t('vestuario.enSalto'),grip:t('vestuario.agarre'),closure:t('vestuario.cierresVista')
 };
-const names = { all:'Conjuntos', ...piezas,helmet:'Casco',glasses:'Gafas de sol' };
+const names = { all:labels.all, ...piezas,helmet:labels.helmet,glasses:t('vestuario.gafasSol') };
 const tint = {
-  yellow:'Espejo irisado',white:'Espejo ámbar',silver:'Espejo plata',
-  gold:'Lente ahumada',black:'Espejo ámbar','white-rave':'Lente amarilla'
+  yellow:t('lente.irisado'),white:t('lente.ambar'),silver:t('lente.plata'),
+  gold:t('lente.ahumada'),black:t('lente.ambar'),'white-rave':t('lente.amarilla')
 };
 const eras = [
-  ['Actual',coleccion.filter((m)=>!m.retro)],
-  ['Retro',coleccion.filter((m)=>m.retro)],
+  [t('vestuario.actual'),coleccion.filter((m)=>!m.retro)],
+  [t('vestuario.retro'),coleccion.filter((m)=>m.retro)],
 ];
 const styles = {
-  arista:'Freeride',bruma:'Travesía',umbra:'Competición',
+  arista:t('prenda.allArista'),bruma:t('prenda.allBruma'),umbra:t('prenda.allUmbra'),
   ritmo:'1992',duna:'1977',orbita:'1986',
 };
-const details = {
-  all:['Freeride','Travesía','Competición','Estilo de 1992','Estilo de 1977','Estilo de 1986'],
-  jacket:['Canesú y capucha','Corte de travesía','Paneles de competición','Anorak de nailon','Plumífero a franjas','Canesú tricolor'],
-  pants:['Bolsillo de carga','Corte ligero','Refuerzo de carrera','Paneles neón','Bajo de campana','Bandas laterales'],
-  helmet:['Visor panorámico','Perfil ventilado','Carcasa integral','Máscara iridiscente','Lente doble','Máscara de época'],
-  gloves:['Correa de ajuste','Dorso con refuerzo','Protector de nudillos','Cortes en diagonal','Cuero acolchado','Acolchado a bandas'],
-  skis:['184 cm · Freeride','182 cm · Polivalente','180 cm · Pista','195 cm · Eslalon','180 cm · Clásico','185 cm · Baches'],
-  boots:['Caña de tres piezas','Cierre de rueda','Cuatro hebillas','Lengüeta flexible','Ganchos metálicos','Entrada trasera'],
-  poles:['Empuñadura larga','Tubo de carbono','Curva de gigante','Franjas de color','Aluminio dorado','Puño clásico'],
-};
+// Una línea por pieza y modelo. De los esquís se dan las medidas.
+const detail = (piece, m) =>
+  piece === 'skis' ? '' : t('prenda.' + piece + m.design[0].toUpperCase() + m.design.slice(1));
 const line = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 const symbols = {
  all:line('M3 5a2 2 0 0 1 2-2h5v7H3zM14 3h5a2 2 0 0 1 2 2v5h-7zM14 14h7v5a2 2 0 0 1-2 2h-5zM3 14h7v7H5a2 2 0 0 1-2-2z'),
@@ -62,21 +57,21 @@ function showroom(i) {
     '<span class="wTick">'+i.Check+'</span></span><b>'+m.name+'</b><small>'+m.brand+(m.retro?' · '+m.year:'')+'</small></button>').join('')+'</div></section>').join('');
   return '<div class="wStudio">'+
     '<div class="wMark" aria-live="polite" aria-atomic="true"><div class="wBrand"></div><strong></strong><span></span><div class="wTip"></div></div>'+
-    '<canvas id="kitPreview" role="img" aria-label="Vista en 3D del esquiador" tabindex="0" aria-describedby="wHelp"></canvas>'+
+    '<canvas id="kitPreview" role="img" aria-label="'+t('vestuario.vista')+'" tabindex="0" aria-describedby="wHelp"></canvas>'+
     '<button data-ward="latch" aria-controls="kitPreview" hidden></button>'+
-    '<div class="wAngles">'+tool('left','Girar a la izquierda',i.ChevronLeft)+
-     tool('right','Girar a la derecha',i.ChevronRight)+'</div>'+
-    '<div class="wControls">'+tool('front','Restablecer vista',i.Rotate3d)+'<div class="wPose" role="group" aria-label="Vista del modelo"></div>'+
-    tool('zoom','Acercar',i.ZoomIn)+'</div>'+
-    '<span id="wHelp">Arrastra para girar o usa las flechas</span></div>'+
-    '<section class="wEdit"><div class="wHeading"><h2 id="dialogTitle">Vestuario</h2>'+
-    '<button data-action="dismiss" class="close" aria-label="Cerrar sin guardar" title="Cerrar sin guardar · Esc">'+i.X+'</button></div>'+
-    '<div class="wTabs" role="group" aria-label="Elegir pieza">'+tabs+'</div>'+
+    '<div class="wAngles">'+tool('left',t('vestuario.izquierda'),i.ChevronLeft)+
+     tool('right',t('vestuario.derecha'),i.ChevronRight)+'</div>'+
+    '<div class="wControls">'+tool('front',t('vestuario.restablecer'),i.Rotate3d)+'<div class="wPose" role="group" aria-label="'+t('vestuario.vistas')+'"></div>'+
+    tool('zoom',t('comun.acercar'),i.ZoomIn)+'</div>'+
+    '<span id="wHelp">'+t('vestuario.arrastra')+'</span></div>'+
+    '<section class="wEdit"><div class="wHeading"><h2 id="dialogTitle">'+t('pausa.vestuario')+'</h2>'+
+    '<button data-action="dismiss" class="close" aria-label="'+t('vestuario.salir')+'" title="'+t('vestuario.salirTecla')+'">'+i.X+'</button></div>'+
+    '<div class="wTabs" role="group" aria-label="'+t('vestuario.elegir')+'">'+tabs+'</div>'+
     '<div class="wCatalog">'+choices+'</div>'+
-    '<div class="wManage"><button data-design="" title="Usar el modelo original de Cerler">'+i.RotateCcw+'<span>Original</span></button>'+
-    '<button data-ward="bib" title="Peto de aviso · sustituye a la mochila">'+symbols.bib+'Peto<i aria-hidden="true"></i></button>'+
-    '<button data-ward="pack" title="Mochila · sustituye al peto">'+i.Backpack+'Mochila<i aria-hidden="true"></i></button></div>'+
-    '<div class="wBottom"><span class="wState" role="status"></span><button class="primary" data-ward="save">Equipar'+i.Check+'</button></div></section>';
+    '<div class="wManage"><button data-design="" title="'+t('vestuario.usarOriginal')+'">'+i.RotateCcw+'<span>'+t('practica.original')+'</span></button>'+
+    '<button data-ward="bib" title="'+t('vestuario.ponerPeto')+'">'+symbols.bib+t('vestuario.peto')+'<i aria-hidden="true"></i></button>'+
+    '<button data-ward="pack" title="'+t('vestuario.ponerMochila')+'">'+i.Backpack+t('vestuario.mochila')+'<i aria-hidden="true"></i></button></div>'+
+    '<div class="wBottom"><span class="wState" role="status"></span><button class="primary" data-ward="save">'+t('vestuario.equipar')+i.Check+'</button></div></section>';
 }
 
 export class Probador {
@@ -178,7 +173,7 @@ export class Probador {
       const {run}=this.app;
       const postponed=this.app.view==='race' && run && !run.completed && !run.freeSki && run.ski.id!==this.choice.skis;
       this.leave();
-      this.app.message((durable?'Equipación guardada':'Equipación puesta')+(postponed?' · Nuevos esquís en la próxima salida':''),durable&&!postponed?1800:3800);
+      this.app.message(t(durable?'vestuario.guardada':'vestuario.puesta')+(postponed?' · '+t('vestuario.enEspera'):''),durable&&!postponed?1800:3800);
       return;
     }else if(ward==='left' || ward==='right'){
       this.angle=degree(this.angle+(ward==='left'? -38:38));
@@ -220,10 +215,10 @@ export class Probador {
     for(const btn of this.panel.querySelectorAll('[data-piece]'))active(btn,btn.dataset.piece===piece);
     const sun=piece==='glasses';
     const stock=this.find('.wManage [data-design]');
-    stock.querySelector('span').textContent=sun?'De serie':'Original';
-    stock.title=sun?'Volver a la máscara del casco':'Usar el modelo original de Cerler';
+    stock.querySelector('span').textContent=t(sun?'vestuario.deSerie':'practica.original');
+    stock.title=t(sun?'vestuario.volverMascara':'vestuario.usarOriginal');
     for (const [k,section] of this.panel.querySelectorAll('.wCatalog section').entries()){
-      const label=sun?(k?'Otras monturas':'Parabrisas'):eras[k][0];
+      const label=sun?(k?t('vestuario.monturas'):'Parabrisas'):eras[k][0];
       section.setAttribute('aria-label',label);
       section.querySelector('.wEra').textContent=label;
     }
@@ -239,11 +234,11 @@ export class Probador {
   }
   poses(){
     const piece=this.piece;
-    const choices=piece==='all'?[['all','De pie'],['turn','Giro'],['jump','Salto']]:[['all','Puesto'],[piece,'Pieza']];
-    if(piece==='glasses')choices.push(['helmet','Casco']);
-    if(piece==='jacket' && this.choice.bib)choices.push(['bib','Peto']);
-    if(piece==='gloves')choices.push(['grip','Agarre']);
-    if(piece==='boots')choices.push(['closure','Cierres']);
+    const choices=piece==='all'?[['all',t('vestuario.dePie')],['turn',t('vestuario.giro')],['jump',t('vestuario.salto')]]:[['all',t('vestuario.puesto')],[piece,t('vestuario.pieza')]];
+    if(piece==='glasses')choices.push(['helmet',labels.helmet]);
+    if(piece==='jacket' && this.choice.bib)choices.push(['bib',labels.bib]);
+    if(piece==='gloves')choices.push(['grip',labels.grip]);
+    if(piece==='boots')choices.push(['closure',labels.closure]);
     this.find('.wPose').innerHTML=choices.map(([pose,label])=>'<button data-pose="'+pose+'">'+label+'</button>').join('');
   }
   view(pose){
@@ -270,7 +265,9 @@ export class Probador {
       const item=modelo(id);
       active(btn,id===selected);
       const ski=piece==='skis'||piece==='all'?' · '+patin(id).title:'';
-      btn.setAttribute('aria-label',sun?(id?'Gafas Parabrisas '+pantalla(id).name+' · '+tint[id]:'Máscara de serie'):(piece==='all'?'Conjunto':piezas[piece])+' '+(item?item.brand+' '+item.name+' · '+styles[id]:'original de Cerler')+ski);
+      const pieza=piece==='all'?t('vestuario.conjunto'):piezas[piece];
+      btn.setAttribute('aria-label',sun?(id?t('vestuario.gafasModelo',{modelo:pantalla(id).name,lente:tint[id]}):t('vestuario.mascaraSerie')):
+        (item?t('vestuario.modelo',{pieza,modelo:item.brand+' '+item.name,estilo:styles[id]}):t('vestuario.original',{pieza}))+ski);
     }
     active(find('[data-ward="pack"]'),choice.pack);
     active(find('[data-ward="bib"]'),choice.bib);
@@ -278,33 +275,33 @@ export class Probador {
     latch.hidden=pose!=='closure'||!choice.boots;
     if(!latch.hidden){
       latch.innerHTML=(this.unlatched?this.icon.LockKeyhole:this.icon.LockKeyholeOpen)
-        +'<span>'+(this.unlatched?'Cerrar':'Abrir')+'</span><span>cierres</span>';
-      latch.title=this.unlatched?'Cerrar las palancas de la bota':'Abrir las palancas de la bota';
+        +'<span>'+t(this.unlatched?'comun.cerrar':'vestuario.abrir')+'</span><span>'+t('vestuario.cierres')+'</span>';
+      latch.title=t(this.unlatched?'vestuario.cerrarBota':'vestuario.abrirBota');
       latch.setAttribute('aria-label',latch.title);
     }
-    find('#wHelp').textContent=this.zoom>1 || pose==='closure'?'Arrastra en vertical para recorrer el modelo':'Arrastra para girar o usa las flechas';
+    find('#wHelp').textContent=t(this.zoom>1 || pose==='closure'?'vestuario.recorre':'vestuario.arrastra');
     const zoom=find('[data-ward="zoom"]');
     zoom.innerHTML=this.zoom>1?this.icon.ZoomOut:this.icon.ZoomIn;
-    zoom.title=this.zoom>1?'Alejar':'Acercar';
+    zoom.title=t(this.zoom>1?'comun.alejar':'comun.acercar');
     zoom.setAttribute('aria-label',zoom.title);
-    const title=pose==='bib'?'Caution':sun?glass?.name??'De serie':m?.name ?? (selected===null?'A medida':'Cerler');
-    find('.wBrand').innerHTML=pose==='bib'?'Peto':sun?(glass?'Parabrisas':'Máscara'):marca(m)+(m?.brand??(selected===null?'Combinación':'Original'));
+    const title=pose==='bib'?'Caution':sun?glass?.name??t('vestuario.deSerie'):m?.name ?? (selected===null?t('vestuario.aMedida'):'Cerler');
+    find('.wBrand').innerHTML=pose==='bib'?labels.bib:sun?(glass?'Parabrisas':t('vestuario.mascara')):marca(m)+(m?.brand??t(selected===null?'vestuario.combinacion':'practica.original'));
     find('.wMark strong').textContent=title;
-    find('.wMark > span').textContent=pose==='bib'?'Bandas reflectantes':sun?tint[selected]??'De tu casco':m?details[piece][coleccion.indexOf(m)]:(piece==='all'?'Esquí alpino':piezas[piece]);
-    this.canvas.setAttribute('aria-label','Vista 3D · '+(labels[pose] ?? '')+' · '+title);
+    find('.wMark > span').textContent=pose==='bib'?t('vestuario.reflectante'):sun?tint[selected]??t('vestuario.deTuCasco'):m?detail(piece,m):(piece==='all'?t('vestuario.alpino'):piezas[piece]);
+    this.canvas.setAttribute('aria-label',t('vestuario.vistaDe')+' · '+(labels[pose] ?? '')+' · '+title);
     const saved=coincide(choice,this.app.kit);
     const ski=patin(choice.skis);
     const state=find('.wState');
     state.hidden=piece==='skis';
-    state.textContent=saved?'En uso':elegido(choice)===null?'Conjunto a medida':'Sin guardar';
+    state.textContent=t(saved?'temporada.enUso':elegido(choice)===null?'vestuario.conjuntoMedida':'vestuario.sinGuardar');
     if (piece==='all') state.insertAdjacentHTML('beforeend','<b>'+ski.title+'</b>');
     const explanation=find('.wTip');
     explanation.textContent=pose==='skis'?ski.advice:'';
     if(piece==='skis'){
       const compare=find('[data-ward=compare]');
-      compare.textContent=this.compare?'Ver en 3D':'Comparar';
+      compare.textContent=t(this.compare?'esquis.ver':'esquis.comparar');
       compare.setAttribute('aria-pressed',String(!!this.compare));
-      find('.wMark > span').textContent=ski.id?ski.length+' cm · Patín de '+ski.waist+' mm':ski.title;
+      find('.wMark > span').textContent=ski.id?t('esquis.medidas',{largo:ski.length,ancho:ski.waist}):ski.title;
       if(this.compare) return comparar(this.panel,choice.skis,this.sample);
       find('.wTest')?.remove();
     }
