@@ -1,6 +1,6 @@
 import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
-import { titleTag } from './sitio.mjs';
+import { siteName, titleTag } from './sitio.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
 import { checkMarkup, languageScript, sharedTexts, textsScript } from './textos.mjs';
 import fs from 'node:fs';
@@ -127,6 +127,7 @@ const base = read('fuentes/index.html')
   .replace('<!--IDIOMA-->', () => chooser)
   .replace('<!--PISTAS-->', () => circuitCount())
   .replace('<!--SITIO-->', () => titleTag())
+  .replaceAll('<!--NOMBRE-->', () => siteName())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => textsScript() + ascent.html)
   .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')

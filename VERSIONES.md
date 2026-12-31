@@ -1,4 +1,4 @@
-# Versiones de Cerler en pista
+# Versiones de Ski Cerler
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 

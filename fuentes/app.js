@@ -671,6 +671,46 @@ class App {
       this.fullLightJob = null;
     }
   }
+  // Una sola descarga de la luz de 2 m, la pida la bajada o el valle.
+  fineLightImage(url = this.data.terrain.light) {
+    return (this.lightImage ??= image(url).catch((e) => {
+      this.lightImage = null;
+      throw e;
+    }));
+  }
+  // La bajada web de ordenador empieza con la luz de portada. La de 2 m
+  // (4,2 MB) se pide con los esquís en marcha y el núcleo ya instalado, y
+  // se sube con la imagen quieta: subir 4097² en plena bajada da un tirón.
+  laterLight() {
+    const r = this.render;
+    if (this.fineLight || !r.gpu || r.compact || !this.data.terrain?.light) return;
+    if (!this.lightImage) {
+      const running = this.view === 'race' && this.count <= 0 && !this.run?.completed;
+      if (running && this.dem.detailed && !this.loadingTerrain && this.lightMissed !== this.run)
+        this.fineLightImage().then(
+          (img) => (this.lightReady = img),
+          () => (this.lightMissed = this.run)
+        );
+      return;
+    }
+    if (!this.lightReady || !this.stillFrame()) return;
+    r.lightMap(this.lightReady);
+    // Subir ya la textura y sus mipmaps, no en la próxima imagen en marcha.
+    r.gpu.initTexture(r.u.atlas.value);
+    r.budget?.hold();
+    this.lightReady = null;
+    this.fineLight = true;
+    this.dirty = true;
+  }
+  // La pausa, la meta con la frenada acabada o la portada sin vuelo.
+  stillFrame() {
+    if (this.photo.active || this.replay.active || this.watch.active || this.journey.active) return false;
+    if (this.view === 'home') return !this.flight?.active;
+    if (this.view !== 'race') return false;
+    const d = this.dialog.opened;
+    if (d === 'pause' || d === 'practiceEnd') return true;
+    return !!this.run?.completed && !(this.arrival.active && this.arrival.run === this.run);
+  }
   upgradeDetails(level) {
     this.detailJobs ??= {};
     if (this.detailJobs[level]) return this.detailJobs[level];
@@ -726,12 +766,20 @@ class App {
         pack.mobileLight &&
         (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
       );
-      // Las normales cada 2 m afinan la roca a media distancia y se notan ya
-      // en la primera bajada de ordenador. El móvil las deja para el valle.
-      const sharp = !compact && !this.fineLight && (valley || (this.render.gpu && !this.render.compact));
+      // Las normales cada 2 m afinan la roca a media distancia. En la web, la
+      // bajada de ordenador empieza con las de portada y sube éstas después,
+      // con la imagen quieta (laterLight). El móvil las deja para el valle.
+      const sharp =
+        !compact &&
+        !this.fineLight &&
+        (valley || (!this.data.terrain && this.render.gpu && !this.render.compact));
       const light = valley && compact ? pack.mobileLight : sharp ? pack.light : null;
       const [lighting, , core, outer] = await Promise.all([
-        light && image(light).then(async (img) => [img, await this.render.compactLight?.(img)]),
+        light &&
+          (light === pack.light ? this.fineLightImage(light) : image(light)).then(async (img) => [
+            img,
+            await this.render.compactLight?.(img),
+          ]),
         valley && this.stationMap(pack.map),
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
@@ -750,6 +798,7 @@ class App {
       if (lighting) {
         this.render.lightMap(...lighting);
         this.fineLight ||= !compact;
+        this.lightReady = null;
       } else this.render.reflectionMaps();
       for (const g of [this.render.ground, this.render.close, this.render.fast])
         g?.upgrade(core.length !== 0, valley);
@@ -1972,6 +2021,7 @@ class App {
     // refresco anterior a la reanudación. Retroceder el reloj aquí haría
     // avanzar al jugador de golpe en el siguiente intervalo.
     if (this.contextLost || now < this.lastFrame || (animate && document.hidden)) return;
+    this.laterLight();
     if (animate && this.render.gpu) {
       const live =
         !this.photo.active &&

@@ -347,6 +347,10 @@ def main(o):
                     "Emulation.setSafeAreaInsetsOverride",
                     {"insets": {"top": top, "bottom": bottom, "left": side, "right": side}},
                 )
+                # Con la estación retenida, el consejo se mide sobre la carga.
+                # Sin retenerla, un equipo rápido funde la carga antes de medir
+                # y el lienzo del juego queda encima de los botones.
+                release = hold(page)
                 page.goto(base, wait_until="commit")
                 page.wait_for_function(SHOWN)
                 page.evaluate("document.fonts.ready.then(()=>true)")
@@ -363,6 +367,7 @@ def main(o):
                     print(width, height, shown, row, flush=True)
                 elif o.detalle:
                     print(width, height, shown, row["rect"], row["lines"], "líneas")
+                release()
                 ctx.close()
         browser.close()
     errors = [e for e in errors if "net::ERR_ABORTED" not in e]
