@@ -285,6 +285,7 @@ export class RideInput {
     let cursor = end - 1000 * dt;
     while (this.events.length && this.events[0].time <= end) {
       const { time, state, cancelJump } = this.events.shift();
+      globalThis.cerlerObserva?.input(time);
       if (time > cursor) {
         s.advance((time - cursor) / 1000, this.current());
         cursor = time;

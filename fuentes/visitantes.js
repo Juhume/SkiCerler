@@ -144,7 +144,7 @@ export function guest(role, id, settled = 1) {
 }
 
 export function preparePassengers(code) {
-  const worker = localWorker(code);
+  const worker = localWorker(code, 'visitantes');
   if (!worker) return;
   const ready = new Map();
   worker.onmessage = ({ data: { id, pose, v, i, normals, extent } }) => {
@@ -159,6 +159,7 @@ export function preparePassengers(code) {
     worker.postMessage(null);
     return ready;
   } catch {
+    globalThis.cerlerObserva?.event('worker.local', { task: 'visitantes' }, 'warn');
     worker.terminate();
   }
 }

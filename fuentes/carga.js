@@ -6,6 +6,8 @@ const meter = document.querySelector('#bootMeter');
 const count = document.querySelector('#bootCount');
 
 function status(phase, text) {
+  const step = { textures: 'texturas', station: 'estacion', render: 'dibujo', ready: 'llegada' }[phase];
+  if (step) globalThis.cerlerObserva?.boot(step);
   splash.dataset.phase = phase;
   message.textContent = text;
   count.textContent = '';
@@ -38,7 +40,7 @@ function present() {
 
 export async function textures(data, read, compact = false) {
   const materials = Object.entries(data.materials);
-  const layers = [data.light, data.map, data.cover, data.pines, data.horizon];
+  const layers = ['light', 'map', 'cover', 'pines', 'horizon'];
   const total = layers.length + materials.length;
   // Un relieve ya leído, las texturas y dos hitos finales de la escena.
   let loaded = 0;
@@ -48,8 +50,8 @@ export async function textures(data, read, compact = false) {
     mark(1 + loaded, total + 3);
   };
   update();
-  const load = async (uri) => {
-    const img = await read(uri);
+  const load = async ([name, uri]) => {
+    const img = await read(uri, name);
     if (splash.dataset.phase === 'textures') {
       loaded++;
       update();
@@ -58,7 +60,7 @@ export async function textures(data, read, compact = false) {
   };
   // Limitar las decodificaciones simultáneas durante el arranque en móvil.
   // Conservar el orden de los mapas aunque termine antes la última descarga.
-  const queue = [...layers, ...materials.map(([, uri]) => uri)];
+  const queue = [...layers.map((key) => [key, data[key]]), ...materials];
   const images = [];
   let next = 0;
   async function decode() {

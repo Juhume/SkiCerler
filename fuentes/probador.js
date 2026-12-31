@@ -386,6 +386,8 @@ export class Probador {
     const src=this.app.data.wardrobe?.[piece];
     if(src){
       const sheet=new Image();
+      const log=globalThis.cerlerObserva;
+      const trace=log?.begin('vestuario',{resource:log.asset(src,piece)});
       sheet.src=src;
       try{
         // Una descodificación pendiente no debe retener el panel cerrado.
@@ -404,10 +406,13 @@ export class Probador {
           slot.getContext('2d').drawImage(sheet,(i%3)*w,Math.floor(i/3)*h,w,h,0,0,w,h);
           this.rack.set(key,slot);
         }
+        log?.end(trace);
         return;
-      }catch{
+      }catch(error){
         if(this.closed || this.request!==request)return;
+        log?.fail(trace,error,{fallback:true});
       }finally{
+        log?.end(trace,{cancelled:true});
         request.cancel=null;
       }
     }

@@ -358,6 +358,7 @@
     const run = app.run ?? app.journey.run;
     return {
       version: 1,
+      observation: window.cerlerObserva?.snapshot(),
       browser: navigator.userAgent,
       gpu: app.gpuName,
       renderer: renderer.mode,

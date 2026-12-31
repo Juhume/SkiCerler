@@ -12,7 +12,12 @@ import { touchControls } from '../fuentes/tactil.js';
 // Las preferencias de Alta y Ultra evitan pedir los cuatro mapas reducidos.
 function preloadStation(id, images, touch) {
   const tag = document.currentScript;
-  const request = (url) => fetch(url).catch(() => null);
+  const log = globalThis.cerlerObserva;
+  log?.boot('precarga');
+  const request = (url) => fetch(url).catch(() => {
+    log?.event('precarga.reintento', { resource: log.asset(url) }, 'warn');
+    return null;
+  });
   const params = new URLSearchParams(location.search);
   const trial = params.get('medir');
   const guided = ['ampriu', 'bosque', 'cogulla', 'sesion'].includes(trial);
@@ -28,7 +33,10 @@ function preloadStation(id, images, touch) {
     const stamp = Date.now();
     try {
       const age = stamp - Number(sessionStorage.getItem(key));
-      if (age >= 0 && age < 120000) boot.safe = true;
+      if (age >= 0 && age < 120000) {
+        boot.safe = true;
+        log?.event('arranque.compatible', { reason: 'interrumpido' });
+      }
       sessionStorage.setItem(key, String(stamp));
       boot.finish = () => {
         try {
@@ -94,7 +102,7 @@ function meshDeltas(part) {
 
 // El ejecutable local se sigue pudiendo abrir con doble clic. Al servirlo
 // por HTTP, el navegador puede guardar en caché y descodificar cada imagen por separado.
-export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow }) {
+export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow, seal }) {
   const dist = 'dist/';
   for (const dir of ['recursos', 'terreno']) fs.mkdirSync(dist + dir, { recursive: true });
   const put = (name, value) => {
@@ -171,7 +179,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     .replace('/*STYLE*/', () => compact.code)
     .replace('</head>', preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
-  put('index.html', html);
+  put('index.html', seal(html, 'web'));
   // El informe tiene el juego a su lado tanto en disco como en la web.
   const report = fs.readFileSync('Pendientes-Cerler.html', 'utf8');
   put('Pendientes-Cerler.html', report.replace('<html lang="es">', '<html lang="es" class="local">'));

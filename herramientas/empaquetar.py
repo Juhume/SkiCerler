@@ -23,6 +23,8 @@ def assets():
         "Jugar-con-NVIDIA.sh",
         "README.md",
         "RENDIMIENTO_MOVIL.md",
+        "OBSERVABILIDAD.md",
+        "Observatorio-Cerler.html",
         "CLAUDE.md",
         "AVANCE.md",
         "EXPERIENCIA.md",

@@ -54,7 +54,13 @@ Conecta el móvil a la misma wifi y abre la dirección de la red local que impri
 
 Mientras se levanta la maqueta puedes tocar **Salida rápida · Esquí libre**. Para competir, espera a la portada y pulsa **Esquiar** con la contrarreloj seleccionada. Puedes girar deslizando un dedo por la nieve y mirar alrededor con otro. Ajusta la sensibilidad del giro, la posición de las flechas y la cadencia en pausa. En la meta, **Ver bajada** abre cinco cámaras. Con **Cine** los planos se encadenan solos. La estrella recorre los mejores momentos, incluidos los cruces con otros esquiadores. En contrarreloj, elige una puerta y pulsa **Ver puerta** para analizar el cruce a cámara lenta y volver a practicarlo.
 
-La [guía de medición móvil](RENDIMIENTO_MOVIL.md) explica cómo probar la misma pista en el teléfono y descargar los datos. El diagnóstico sólo aparece al pedirlo en la dirección.
+La [guía de medición móvil](RENDIMIENTO_MOVIL.md) explica cómo repetir una pista en el teléfono con las mismas condiciones.
+
+## Observar una partida
+
+Pulsa **O** en cualquier momento o abre **Sobre Cerler → Diagnóstico de esta sesión**. El registro local empieza en la cabecera de la página. Incluye la carga, los tiempos de dibujo y de control, el terreno, los recursos, los fallos y su recuperación. **Marcar** señala el instante que te interesa. Con **JSON ↓** puedes llevarte el informe sin enviar datos a un servicio.
+
+Tras compilar, abre `Observatorio-Cerler.html` para comparar informes sin conexión. Para seguir el juego en otra ventana, ejecuta `npm run observar` tras `npm run build:web` y abre la dirección del observatorio que aparece en la consola. La [guía de observabilidad](OBSERVABILIDAD.md) explica los avisos, las trazas, las métricas del servidor y los límites de regresión.
 
 ## Jugar
 
@@ -107,6 +113,7 @@ Desde una versión etiquetada en Git, `npm run historial` genera una copia port�
 - [Estado frente al plan original](AVANCE.md)
 - [Experiencia de esquí y decisiones pendientes de probar](EXPERIENCIA.md)
 - [Guía de juego y herramientas](LEEME.md)
+- [Diagnóstico en vivo y análisis de sesiones](OBSERVABILIDAD.md)
 - [Diseño y física](DISENO.md)
 - [Estudio de la interfaz y el acceso al juego](UX.md)
 - [Fluidez de las bajadas de la jornada](VERSIONES.md#fluidez-de-jornada)

@@ -1,9 +1,11 @@
 import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
+import { viewer } from './visor.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { piezas } from '../fuentes/coleccion.js';
 import { trajectories } from './trazadas.mjs';
@@ -114,13 +116,11 @@ const libraries = [
 ];
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
-const base = read('fuentes/index.html')
-  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
-  .replace('<!--CARGA-->', () => ascent.html)
-  .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
-  .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({
   entryPoints: ['fuentes/app.js'],
+  outfile: 'juego.js',
+  sourcemap: 'external',
+  sourcesContent: false,
   bundle: true,
   format: 'iife',
   target: 'es2020',
@@ -133,13 +133,26 @@ const observer = await transform(read('fuentes/diagnostico.js') + '\n' + read('f
   minify: true,
   target: 'es2020',
 });
-const js = (
+const measure = (
   "if(new URLSearchParams(location.search).has('medir')){" +
   observer.code +
-  '}\n' +
-  out.outputFiles[0].text
+  '}'
 ).replaceAll('</script', '<\\/script');
-async function workerSource(entry) {
+const js = out.outputFiles.find((f) => f.path.endsWith('.js')).text.replaceAll('</script', '<\\/script');
+// El mapa y las posiciones pertenecen a la compilación local. Nunca se
+// publican en dist ni se incluye una ruta local en el informe de un jugador.
+const maps = '.cache/observabilidad/';
+fs.mkdirSync(maps, { recursive: true });
+const sourceMap = out.outputFiles.find((f) => f.path.endsWith('.map')).contents;
+const mapId = createHash('sha256').update(sourceMap).digest('hex').slice(0, 16);
+fs.writeFileSync(maps + 'juego.js.map', sourceMap);
+function seal(html, edition) {
+  const hash = createHash('sha256').update(html).digest('hex').slice(0, 12);
+  const offset = html.slice(0, html.indexOf('<script id="juego">')).split('\n').length;
+  fs.writeFileSync(maps + edition + '.json', JSON.stringify({ build: hash, offset, mapId }));
+  return html.replace('__BUILD__', hash).replace('__EDITION__', edition);
+}
+async function bundle(entry) {
   const result = await build({
     entryPoints: ['fuentes/' + entry + '.js'],
     bundle: true,
@@ -147,13 +160,23 @@ async function workerSource(entry) {
     target: 'es2020',
     minify: true,
     write: false,
-    loader: { '.glsl': 'text' },
+    loader: { '.glsl': 'text', '.css': 'text' },
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles[0].text.replaceAll('</script', '<\\/script');
 }
 const [worker, passengers, snowWorker] = await Promise.all(
-  ['decoder', 'pasajeros', 'preparacion'].map(workerSource)
+  ['decoder', 'pasajeros', 'preparacion'].map(bundle)
 );
+const [monitor, panel] = await Promise.all(['observador', 'panel_observacion'].map(bundle));
+const base = read('fuentes/index.html')
+  .replace('__VERSION__', JSON.parse(read('package.json')).version)
+  .replace('/*OBSERVAR*/', () => monitor)
+  .replace('/*PANEL_OBSERVACION*/', () => panel)
+  .replace('/*MEDIR*/', () => measure)
+  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
+  .replace('<!--CARGA-->', () => ascent.html)
+  .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
+  .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const daySnow = data('nieve_jornada');
 const args = process.argv.slice(2);
 // Solo estos cuatro ejes necesitan lectura interactiva a resolución de un metro.
@@ -257,7 +280,7 @@ function write(name, mini, frame, cinema = false) {
     .replace('/*STYLE*/', () => css)
     .replace('/*DATA*/', () => json)
     .replace('/*APP*/', () => js);
-  fs.writeFileSync(name, html);
+  fs.writeFileSync(name, seal(html, frame ? 'vista' : cinema ? 'travesia' : mini ? 'ligero' : 'local'));
   console.log(name, (html.length / 1048576).toFixed(2) + ' MiB');
 }
 if (!args.includes('--ligero')) {
@@ -269,6 +292,7 @@ if (!args.includes('--ligero')) {
 write('Cerler-ligero.html', true, false);
 write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
+fs.writeFileSync('Observatorio-Cerler.html', await viewer());
 // Los perfiles se consultan aparte. Ni la descarga inicial ni la partida
 // necesitan las series de cotas, que ya se calcularon sobre el MDT.
 if (!args.includes('--ligero') || args.includes('--web')) {
@@ -284,6 +308,7 @@ function terrain() {
 if (args.includes('--web')) {
   await writeWeb({
     template: base.replace('/*APP*/', () => js),
+    seal,
     styleTemplate,
     fonts,
     startup: payload(false, false),

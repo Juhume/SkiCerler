@@ -24,7 +24,7 @@ La repetición conserva en RAM como máximo unos tres minutos a 20 muestras por 
 
 ## Medir sin conectar un ordenador al móvil
 
-El panel está apagado por defecto. Añade uno de estos sufijos a la dirección servida, antes de cualquier fragmento que empiece por `#`.
+El [diagnóstico de la sesión](OBSERVABILIDAD.md) registra la carga y la partida en segundo plano desde el primer script. Pulsa **O** o usa **Sobre Cerler** para verlo. El banco de rendimiento de esta sección añade medición detallada de GPU, etapas de simulación y recorridos repetibles. Para activarlo, añade uno de estos sufijos a la dirección servida, antes de cualquier fragmento que empiece por `#`.
 
 | Sufijo | Qué hace |
 | --- | --- |
@@ -44,6 +44,8 @@ En las pruebas guiadas toca **Iniciar** o **Probar**, mantén visible la pestañ
 5. Comprueba también un giro, dos y tres dedos simultáneos, la rotación de pantalla, volver desde otra aplicación, la apertura de una foto y la llegada manteniendo Impulso. En la última prueba el resumen tiene que seguir visible al retirar el dedo.
 
 ## Interpretar los datos
+
+El informe del banco incluye `observation` con el diagnóstico de la misma sesión, salvo si se ha pedido `&observar=0`. El visor local y `npm run analizar` reconocen ambos formatos. El JSON completo de `?medir` incluye el agente del navegador, el nombre de la GPU cuando está disponible y rutas de los recursos. Para compartir sólo el diagnóstico, usa **JSON ↓** en el panel de **O** o **Guardar sesión** en el visor.
 
 | Campo | Qué mide |
 | --- | --- |

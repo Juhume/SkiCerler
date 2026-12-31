@@ -90,15 +90,21 @@ export class Mountain {
     // elegir ejes y salidas aunque la imagen tarde o se pierda la conexión.
     if (this.panorama || this.loadingPanorama || !this.app.data.panorama) return;
     const img = new Image();
+    const log = globalThis.cerlerObserva;
+    const id = log?.begin('panoramica');
     this.loadingPanorama = true;
     img.decoding = 'async';
     img.onload = () => {
+      log?.end(id);
       this.panorama = img;
       this.loadingPanorama = false;
       this.app.data.panorama = null;
       if (!this.north && this.app.dialog.opened === 'mountain') atlas($('#atlas'), this);
     };
-    img.onerror = () => { this.loadingPanorama = false; };
+    img.onerror = () => {
+      log?.end(id, {}, true);
+      this.loadingPanorama = false;
+    };
     img.src = this.app.data.panorama;
   }
   panel() {
@@ -190,6 +196,8 @@ export class Mountain {
     if (this.pending) return;
     const a = this.app;
     const token = (this.pending = {});
+    const log = globalThis.cerlerObserva;
+    const trace = log?.begin('montana');
     this.failed = false;
     this.refresh();
     try {
@@ -203,10 +211,14 @@ export class Mountain {
       this.traffic = traffic;
       this.course = course;
       a.walkways ??= new Walkways(a.resort);
+      log?.end(trace);
     } catch (e) {
       if (this.pending !== token) return;
+      log?.fail(trace, e);
       this.failed = true;
       console.warn('Montaña libre', e);
+    } finally {
+      log?.end(trace, { cancelled: true });
     }
     this.pending = null;
     this.refresh();

@@ -712,6 +712,7 @@ export class Dialogs {
         '<p class="fine">Motor ' +
         a.render.mode +
         ' · ETRS89 / UTM 31N · EPSG:25831</p>' +
+        (globalThis.cerlerObserva?.open ? btn('observacion', 'Diagnóstico de esta sesión', 'ChartNoAxesColumn') : '') +
         '<h3>Fuentes</h3><p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm" target="_blank" rel="noopener">' +
         a.data.credit +
         '</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">Licencia</a></p>' +

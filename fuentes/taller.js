@@ -53,7 +53,7 @@ export class Catalogue {
     this.prepared = 0;
   }
   prepare(code) {
-    const worker = localWorker(code);
+    const worker = localWorker(code, 'modelos');
     if (!worker) return;
     worker.onmessage = ({ data: { name, part } }) => {
       // Puede que get() ya haya entregado la pieza al renderer. Conservar
@@ -70,6 +70,7 @@ export class Catalogue {
     try {
       worker.postMessage({ models: this.parts });
     } catch {
+      globalThis.cerlerObserva?.event('worker.local', { task: 'modelos' }, 'warn');
       worker.terminate();
     }
   }

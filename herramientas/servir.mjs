@@ -8,6 +8,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { WebMetrics } from './metricas.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -15,6 +16,8 @@ const { values } = parseArgs({
     host: { type: 'string' },
     port: { type: 'string', default: '4173' },
     dir: { type: 'string', default: 'dist' },
+    observar: { type: 'boolean' },
+    registros: { type: 'boolean' },
   },
 });
 const root = await realpath(values.dir);
@@ -30,7 +33,14 @@ const types = {
 };
 // Comprimir antes de empezar a medir. Evita cobrarle al primer visitante el
 // coste de Brotli y permite comparar caché fría y caliente en el mismo origen.
-const index = await readFile(resolve(root, 'index.html'));
+const indexFile = resolve(root, 'index.html');
+const indexInfo = await stat(indexFile);
+const index = await readFile(indexFile);
+let metrics;
+if (values.observar || values.registros) {
+  const { viewer } = await import('./visor.mjs');
+  metrics = new WebMetrics({ index, indexFile, indexInfo, logs: values.registros, dashboard: await viewer() });
+}
 // Etiqueta débil común a las tres codificaciones del mismo HTML. Validar
 // en cada visita permite actualizar de inmediato sin volver a enviar el juego.
 const version = 'W/"' + createHash('sha256').update(index).digest('hex') + '"';
@@ -40,7 +50,12 @@ const variants = {
   identity: index,
 };
 const server = createServer(async (req, res) => {
-  const fail = (status) => res.writeHead(status).end();
+  if (metrics && await metrics.serve(req, res)) return;
+  const mark = metrics?.begin(req, res);
+  const fail = (status) => {
+    mark?.();
+    res.writeHead(status).end();
+  };
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405);
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -68,8 +83,10 @@ const server = createServer(async (req, res) => {
       headers.Vary = 'Accept-Encoding';
       headers.ETag = version;
       const tags = (req.headers['if-none-match'] || '').split(',');
-      if (tags.some((tag) => tag.trim() === '*' || tag.trim().replace(/^W\//, '') === version.slice(2)))
+      if (tags.some((tag) => tag.trim() === '*' || tag.trim().replace(/^W\//, '') === version.slice(2))) {
+        mark?.();
         return res.writeHead(304, headers).end();
+      }
       if (coding) headers['Content-Encoding'] = coding;
       data = variants[coding || 'identity'];
     }
@@ -88,6 +105,7 @@ const server = createServer(async (req, res) => {
       }
     }
     headers['Content-Length'] = end - start + 1;
+    mark?.();
     res.writeHead(status, headers);
     if (req.method === 'HEAD') return res.end();
     if (data) return res.end(data);
@@ -108,4 +126,6 @@ server.listen(Number(values.port), host, () => {
           .map((ip) => ip.address)
       : [host];
   for (const address of addresses) console.log(`http://${address}:${server.address().port}/`);
+  if (metrics && ['0.0.0.0', '127.0.0.1', 'localhost'].includes(host))
+    console.log(`Observatorio local · http://127.0.0.1:${server.address().port}/__cerler/`);
 });

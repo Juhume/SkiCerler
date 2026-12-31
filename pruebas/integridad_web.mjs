@@ -11,6 +11,7 @@ import { ejes } from '../fuentes/catalogo.js';
 import { Part } from '../fuentes/taller.js';
 import { openGrid } from '../fuentes/nieve.js';
 import { readSnow } from '../fuentes/teselas_nieve.js';
+import { resourceName } from '../fuentes/recurso.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
@@ -37,6 +38,15 @@ function compare(label, a, b) {
 }
 const local = dataset(old('index.html'));
 const page = web('index.html').toString();
+const monitor = page.indexOf('id="observador"');
+assert.ok(monitor >= 0 && monitor < page.indexOf('id="dataset"'));
+assert.match(page, /data-build="[a-f0-9]{12}" data-edition="web"/);
+assert.ok(!page.includes('sourceMappingURL=') && !page.includes('/*OBSERVAR*/'));
+for (const folder of ['recursos', 'terreno']) {
+  for (const file of fs.readdirSync(resolve(root, 'dist', folder))) {
+    assert.equal(resourceName(folder + '/' + file + '?v=prueba'), file, 'Recurso sin identificar · ' + file);
+  }
+}
 assert.match(page, /data-src="recursos\/estacion\.bin\?v=[0-9a-f]{16}"/);
 assert.equal(page.match(/id="dataset"/g)?.length, 1);
 assert.equal(page.match(/recursos\/estacion\.bin/g)?.length, 1);
