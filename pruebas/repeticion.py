@@ -8,6 +8,24 @@ from playwright.sync_api import sync_playwright
 from tactil_web import browser_for
 
 
+def scene_clock(log):
+    """Tras la meta se para el crono, no la estación: gente, sillas y nieve
+    siguen hasta que quien baja se detiene, sin saltos al cruzar la línea."""
+    crossing = next(i for i, x in enumerate(log) if x[3])
+    assert crossing > 2 and len({x[2] for x in log[crossing:]}) == 1
+    moving = 0
+    for i in range(1, len(log)):
+        (t0, a, *_), (t1, b, _, done, still, _) = log[i - 1], log[i]
+        frame, step = (t1 - t0) / 1000, b - a
+        # El paso fijo de 120 Hz adelanta o atrasa hasta un paso.
+        assert -1e-6 <= step <= frame + 0.0085, (i - crossing, frame, step)
+        if done and not still and frame > 0:
+            assert step >= min(frame, 0.4) - 0.0085, (i - crossing, frame, step)
+            moving += step
+    assert moving > 0.8, moving
+    print("escena tras la meta:", round(log[-1][1] - log[crossing][1], 2), "s", flush=True)
+
+
 def main(opts):
     opts.salida.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
@@ -75,8 +93,22 @@ def main(opts):
             tap("#pauseBtn")
             tap('#dialog [data-toggle="sound"]')
             tap('#dialog .primary[data-action="resume"]')
+            # La hora de la escena y el crono, imagen a imagen, al cruzar la meta.
+            page.evaluate("""() => {
+              const log = window.sceneLog = [];
+              const note = (now) => {
+                const { state, run, arrival, lastFrame } = cerler;
+                if (run.d > cerler.course.length - 30)
+                  log.push([lastFrame, state.seconds, run.clock, run.completed, arrival.still !== null, arrival.settled]);
+                if (!(run.completed && arrival.settled) || log.length < 5) requestAnimationFrame(note);
+                else window.sceneDone = true;
+              };
+              requestAnimationFrame(note);
+            }""")
             page.wait_for_function("cerler.run?.completed")
             snap("meta")
+            page.wait_for_function("window.sceneDone", timeout=30000)
+            scene_clock(page.evaluate("window.sceneLog"))
             before = state()
             print(before[:-1], flush=True)
             assert before[2] and before[5] > 100

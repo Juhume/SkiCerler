@@ -247,6 +247,36 @@ function watch(run, label, finish) {
   return summary;
 }
 
+// La hora de la estación tras la meta: empalma con el crono, corre con la
+// frenada y se detiene sin tirón con la hoja delante. Al cerrarla, sigue.
+function clocks(run, label) {
+  for (const covered of [true, false]) {
+    const arrival = new Arrival();
+    rig.resize(1280, 720);
+    rig.ski(run, dt, true, true, false);
+    arrival.begin(run, rig, built, false);
+    let last = 0,
+      step = dt;
+    for (let i = 0; i < 7 / dt; i++) {
+      const { still } = arrival;
+      const s = arrival.pose(dt, covered);
+      arrival.shot(rig, s, dt, null);
+      assert.ok(
+        Math.abs(s.scene - run.clock - arrival.scene) < 1e-9,
+        `${label}: las banderas llevan otra hora`
+      );
+      const next = arrival.scene - last;
+      assert.ok(next >= 0 && next <= dt + 1e-9, `${label}: la hora salta ${next} s en una imagen`);
+      assert.ok(step - next < 0.0011, `${label}: la escena se detiene de golpe`);
+      if (still === null || !covered)
+        assert.ok(next > dt - 1e-9, `${label}: la escena se para tras la meta`);
+      last = arrival.scene;
+      step = next;
+    }
+    if (covered) assert.ok(arrival.settled && step === 0, `${label}: la escena sigue con la imagen quieta`);
+  }
+}
+
 const report = [];
 let drills = 0,
   longest = 0;
@@ -259,6 +289,7 @@ for (const def of CIRCUITS) {
   assert.ok(run.completed, def.slug);
   report.push(def.slug + ' ' + watch(run, def.slug, course.finish));
   figure(run, def.slug);
+  clocks(run, def.slug);
   // La práctica de cada puerta suelta y la de cada tramo, con su resultado.
   assert.ok(run.entries.filter(Boolean).length === course.gates.length, def.slug + ': faltan entradas');
   for (const entry of [...run.entries, ...run.sectors]) {

@@ -1123,8 +1123,12 @@ class App {
     this.syncLayer();
     this.dirty = true;
   }
+  // La hora de la estación durante una bajada. Pasada la meta el crono se
+  // para, y la gente, las sillas y la nevada siguen con la frenada.
   get raceSeconds() {
-    return this.run.clock + (this.run.drill?.clock || 0) + Math.min(-this.count, 0);
+    const { run, arrival } = this;
+    const after = arrival.run === run ? arrival.scene : 0;
+    return run.clock + (run.drill?.clock || 0) + Math.min(-this.count, 0) + after;
   }
   syncLayer() {
     const exp = this.view === 'explore',
@@ -1778,7 +1782,8 @@ class App {
     meter.classList.toggle('sliding', state === 'Derrape');
   }
   updateRide(dt) {
-    const s = this.run;
+    const s = this.run,
+      arrived = s.completed;
     // Terminada la bajada no queda nada que mandar. Al cerrar la meta, los
     // mandos táctiles no se quedan sobre la imagen quieta.
     (this.rideKeys ??= $('#rideKeys')).classList.toggle('retired', !!s.completed);
@@ -1803,9 +1808,15 @@ class App {
     if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);
     // Tras la meta se dibuja la frenada, que nadie más conoce.
     const arriving = s.completed && this.arrival.run === s;
-    const pose = arriving ? this.arrival.pose(dt) : s.visiblePose();
-    if (arriving) this.arrival.shot(this.rig, pose, dt, this.freeArea());
-    else this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
+    // En la imagen en que cruza, sólo avanza lo que sobró del último paso.
+    const pose = arriving
+      ? this.arrival.pose(arrived ? dt : s.acc, !!this.dialog.opened)
+      : s.visiblePose();
+    if (arriving) {
+      this.arrival.shot(this.rig, pose, dt, this.freeArea());
+      // Quien baja del telesilla se aparta de donde está ahora.
+      this.resort.skiers.arrivals.follow(pose);
+    } else this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
     this.input.glance(this.rig.cam, dt);
     this.resetCamera = false;
     const ref=this.sectionReference;

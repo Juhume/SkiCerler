@@ -16,6 +16,9 @@ const COAST = 6,
   // Lo que tarda en asentarse una vez parado: se yergue, suelta los brazos y
   // deja caer el peso en una pierna. Una sola vez, y se queda así.
   RELAX = 2.3,
+  // Al final la imagen se queda quieta. La nieve, la gente y las sillas se van
+  // parando en este tiempo, en vez de helarse de golpe tras la hoja.
+  CALM = 0.8,
   // Hasta dónde se aparta del sentido en el que venía. Con las tablas ya
   // cruzadas la fuerza va contra la marcha: seguir curvando, como hace el
   // canto en una bajada, lo dejaba de espaldas a la meta o mirando arriba.
@@ -126,6 +129,7 @@ export class Arrival {
     this.ticks = 0;
     this.motion = new RideMotion();
     this.time = 0;
+    this.scene = 0;
     this.still = null;
     this.stable = stable;
     this.clear = clear;
@@ -199,10 +203,13 @@ export class Arrival {
     }
     return keep ? null : { around: AROUND, r: 4.2, rise: 0.62, fov: fov(4.2), narrow, room };
   }
-  // Avanza la copia y devuelve la postura que se dibuja.
-  pose(dt) {
+  // Avanza la copia y devuelve la postura que se dibuja. Con una hoja delante
+  // (covered) la escena se detiene con el esquiador; sin ella sigue viva.
+  pose(dt, covered = false) {
     const b = this.body;
+    const left = covered && this.still !== null ? this.still + RELAX - this.time : CALM;
     this.time += dt;
+    this.scene += dt * ease(left / CALM);
     b.acc += dt;
     while (b.acc + 1e-10 >= STEP && this.ticks < this.limit) {
       if (b.acc + 1e-10 < STEP * 2) this.motion.remember(b);
@@ -213,10 +220,10 @@ export class Arrival {
     }
     if (this.ticks >= this.limit) b.acc = 0;
     if (this.still === null && b.speed < STOP) this.still = this.time;
-    // El crono se para en la meta, pero las banderas golpeadas y la lona
-    // suelta siguen: se dibujan con el tiempo que lleva la frenada.
+    // El crono se para en la meta, pero las banderas golpeadas, la lona
+    // suelta y la estación siguen con el tiempo que lleva la frenada.
     const pose = this.motion.sample(b);
-    pose.scene = this.run.clock + this.time;
+    pose.scene = this.run.clock + this.scene;
     // El pecho sigue mirando hacia donde bajaba mientras las tablas cruzan.
     pose.facing = this.run.yaw;
     const t = this.still === null ? 0 : (this.time - this.still) / RELAX;
