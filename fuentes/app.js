@@ -39,6 +39,7 @@ import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
 import { FramePacer } from './cadencia.js';
 import { textures, painting, playable, failed } from './carga.js';
+import { Arrival } from './frenada.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -156,6 +157,7 @@ class App {
     this.dialog = new Dialogs(this);
     this.photo = new Photo(this);
     this.replay = new Replay(this);
+    this.arrival = new Arrival();
     this.watch = new Spectator(this);
     this.profiles = new Profiles(this);
     this.homeProfile = new HomeProfile(this);
@@ -1652,6 +1654,10 @@ class App {
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
+      // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
+      const space = this.walkways;
+      const clear = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
+      this.arrival.begin(s, this.rig, clear, this.stable);
       this.dirty = true;
     }
   }
@@ -1688,15 +1694,19 @@ class App {
     }
     this.feedbackTime -= dt;
     if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);
-    const pose = s.visiblePose();
-    this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
+    // Tras la meta se dibuja la frenada, que nadie más conoce.
+    const arriving = s.completed && this.arrival.run === s;
+    const pose = arriving ? this.arrival.pose(dt) : s.visiblePose();
+    if (arriving) this.arrival.shot(this.rig, pose, dt, this.freeArea());
+    else this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
     this.input.glance(this.rig.cam, dt);
     this.resetCamera = false;
     const ref=this.sectionReference;
     const reference = ref?.record ?? (s.drill ? this.last : this.prior);
     const ghost =
-      this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
-    this.sports.render(pose, ghost, this.chase, dt);
+      !s.completed && this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
+    this.sports.render(pose, ghost, this.chase || arriving, dt);
+    if (arriving && this.arrival.active) this.dirty = true;
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
     // El subrayado clásico y la escala graduada tienen recorridos distintos.
@@ -1752,6 +1762,20 @@ class App {
       arrow.style.left = right ? '83%' : '17%';
       arrow.style.rotate = right ? '' : '180deg';
     }
+  }
+  // Lo que deja a la vista la hoja de la meta, en píxeles del escenario: a su
+  // derecha en una pantalla ancha y encima en un teléfono. Sin hoja, nada.
+  freeArea() {
+    const d = this.dialog;
+    if (d.opened !== 'finish') return null;
+    const stage = this.stage.getBoundingClientRect(),
+      r = d.panel.getBoundingClientRect();
+    const { w, h } = this;
+    const right = { left: clamp(r.right - stage.left, 0, w), right: w, top: 0, bottom: h },
+      above = { left: 0, right: w, top: 0, bottom: clamp(r.top - stage.top, 0, h) };
+    const size = (a) => (a.right - a.left) * (a.bottom - a.top);
+    const best = size(right) >= size(above) ? right : above;
+    return size(best) > 0.12 * w * h ? best : null;
   }
   // Un golpe por cifra, como los pitidos de la caseta de salida.
   countDown(cd) {
@@ -1982,7 +2006,7 @@ class App {
     }
     this.dirty = false;
     if (racing) {
-      this.updateRide(this.dialog.opened ? 0 : dt);
+      this.updateRide(this.dialog.opened && !this.arrival.active ? 0 : dt);
     } else {
       rig.update(dt, this.keys, this.joy, this.view === 'home');
       this.sports.clear?.();
@@ -2034,9 +2058,11 @@ async function start() {
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
   // El reto sólo cambia la salida de esta visita. Se guarda como cualquier
-  // elección si después se toca una preferencia.
+  // elección si después se toca una preferencia. Las puertas se leen desde
+  // atrás: en primera persona sólo se ven los esquís y, en el móvil, ni eso.
   const challenge = challengeFrom(location);
-  if (challenge) Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false });
+  if (challenge)
+    Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false, chase: true });
   const first = (circuitById(options.track) || DEFAULT).id;
   const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
   const pending = script.dataset.src

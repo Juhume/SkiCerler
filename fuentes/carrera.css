@@ -660,6 +660,13 @@
   #stage #velocity {
     bottom: var(--bottom);
     gap: 21px;
+    /* Blanco de la 1.7.0 con un filo azul noche de 1,25 px. Sobre la nieve al
+       sol la sombra difusa sola dejaba 1,4:1 junto al trazo: el desenfoque no
+       llega a cubrir el borde. Ocho copias nítidas sí. */
+    --filo:
+      1.25px 0 0.5px #071b31, -1.25px 0 0.5px #071b31, 0 1.25px 0.5px #071b31, 0 -1.25px 0.5px #071b31,
+      0.88px 0.88px 0.5px #071b31, -0.88px 0.88px 0.5px #071b31, 0.88px -0.88px 0.5px #071b31,
+      -0.88px -0.88px 0.5px #071b31;
   }
   #stage #speedPanel {
     display: contents;
@@ -673,7 +680,10 @@
     display: flex;
     align-items: baseline;
     gap: 7px;
-    text-shadow: 0 1px 7px #12243355;
+    text-shadow:
+      var(--filo),
+      0 2px 6px #071b31b0,
+      0 4px 18px #071b3166;
   }
   #stage #pace strong {
     min-width: 0;
@@ -703,7 +713,10 @@
     margin-bottom: 2px;
     text-align: center;
     font: 670 13px/1.1 Inter, sans-serif;
-    text-shadow: 0 1px 4px #071b31, 0 1px 13px #071b31;
+    text-shadow:
+      var(--filo),
+      0 1px 4px #071b31,
+      0 1px 13px #071b31;
   }
   #stage .pressure {
     font: 500 11px/1 Mono, monospace;
@@ -714,6 +727,8 @@
     width: 40px;
     border-radius: 2px;
     background: #0b294e77;
+    /* Sin filo, la parte blanca de la barra se pierde en la nieve. */
+    box-shadow: 0 0 0 1px #071b31c0;
   }
   #stage .sliding .pressure i {
     background: #ff734f;

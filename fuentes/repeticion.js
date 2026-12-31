@@ -314,7 +314,8 @@ export class Replay {
       layer.setAttribute('hidden', '');
       return;
     }
-    const project = (p) => this.app.rig.project(p.x, p.y + 0.14, p.z);
+    const rig = this.app.rig;
+    const project = (p) => rig.project(p.x, p.y + 0.14, p.z);
     const l = project(gate.left),
       r = project(gate.right),
       p = project(gate.cross);
@@ -323,15 +324,51 @@ export class Replay {
       return;
     }
     const line = (a, b) => 'M' + a.x + ' ' + a.y + ' L' + b.x + ' ' + b.y;
-    const [range, loss, outline, ring] = layer.children;
+    const [range, loss, outline, ring, label] = layer.children;
     layer.removeAttribute('hidden');
+    const size = this.sizeMeasure(layer, rig);
     range.setAttribute('d', line(l, r));
-    loss.setAttribute('d', gate.ok ? '' : line(gate.gap < 0 ? l : r, p));
+    const pole = gate.gap < 0 ? l : r;
+    loss.setAttribute('d', gate.ok ? '' : line(pole, p));
     for (const outlineOrRing of [outline, ring]) {
       outlineOrRing.setAttribute('cx', p.x);
       outlineOrRing.setAttribute('cy', p.y);
     }
     ring.setAttribute('stroke', gate.ok ? '#0c8877' : '#f25322');
+    const text = gate.ok ? '' : gate.meters;
+    if (label.textContent !== text) label.textContent = text;
+    if (gate.ok) return;
+    // La distancia perdida, junto a su tramo y del lado por el que se llega:
+    // al otro lado cuelga la lona y sigue el esquiador tras el cruce.
+    const length = Math.hypot(r.x - l.x, r.y - l.y) || 1;
+    let nx = (l.y - r.y) / length,
+      ny = (r.x - l.x) / length;
+    const up = project(gate.uphill);
+    if (up ? (up.x - p.x) * nx + (up.y - p.y) * ny < 0 : ny < 0) [nx, ny] = [-nx, -ny];
+    const away = size.ring + size.font * 0.75;
+    const half = (size.font * gate.meters.length * 0.5) / 2 + size.font * 0.2;
+    const x = clamp((pole.x + p.x) / 2 + nx * away, half, rig.w - half);
+    const y = clamp((pole.y + p.y) / 2 + ny * away, size.font, rig.h - size.font);
+    label.setAttribute('x', x);
+    label.setAttribute('y', y);
+  }
+  // En un teléfono el aro de 9 px se perdía. Las marcas crecen con el lado
+  // corto de la vista y nunca quedan por debajo de lo que ya había.
+  sizeMeasure(layer, { w, h }) {
+    const u = 0.013 * Math.min(w, h);
+    if (this.measureSize?.u === u) return this.measureSize;
+    const [range, loss, outline, ring, label] = layer.children;
+    const size = { u, ring: Math.max(13, 2.4 * u), stroke: Math.max(3.5, 0.5 * u), font: Math.max(24, 3.8 * u) };
+    const dash = Math.max(2.5, 0.32 * u);
+    range.setAttribute('stroke-width', dash);
+    range.setAttribute('stroke-dasharray', 2.4 * dash + ' ' + 2.4 * dash);
+    loss.setAttribute('stroke-width', Math.max(5, 0.8 * u));
+    for (const outlineOrRing of [outline, ring]) outlineOrRing.setAttribute('r', size.ring);
+    ring.setAttribute('stroke-width', size.stroke);
+    outline.setAttribute('stroke-width', size.stroke + Math.max(2, 0.3 * u));
+    label.setAttribute('font-size', size.font);
+    label.setAttribute('stroke-width', size.font * 0.22);
+    return (this.measureSize = size);
   }
   rebuild(recovered) {
     // Recuperar sólo los 2,7 s de huellas visibles. Las posiciones de
@@ -396,7 +433,7 @@ export class Replay {
     a.resort.skiers.arrivals.follow(s);
     state.cut = cut || (this.view === 4 && this.director.cut);
     const external = this.view === 4 ? this.director.key !== 'ojos' : this.view !== 2;
-    a.sports.render(s, null, external, dt);
+    a.sports.render(s, null, external, dt, false, external && !this.gate);
     if (dt > 0) a.render.tune?.(elapsed, false);
     a.resort.prepare(a.rig.cam, state);
     a.render.render(a.rig.cam, state);

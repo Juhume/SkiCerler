@@ -33,3 +33,6 @@
 - El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
 - Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.
 - Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
+- El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
+- Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
+- La frenada tras la meta (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, o al tocar el arco de meta, pasar `pruebas/frenada.mjs`.

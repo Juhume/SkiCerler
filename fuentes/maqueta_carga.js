@@ -378,6 +378,9 @@ function stop() {
 }
 function end(action) {
   const { finish, limit } = landing ?? {};
+  // Omitir el vuelo deja el rótulo a medio camino: termina el trayecto
+  // mientras se funde el papel. Con una acción se sale sin portada.
+  if (finish && action === null) requestAnimationFrame(settle);
   clearTimeout(limit);
   landing = null;
   stop();
@@ -446,8 +449,42 @@ function relay(el, goal, shape = '') {
       mix(1, sy, k) +
       ')');
 }
+const tilt = Math.tan((7 * Math.PI) / 180);
+// Lleva un rótulo inclinado de la caja «from» a la «to», las dos medidas en
+// pantalla. El ancho visible incluye la inclinación, que depende de la altura.
+function onto(from, to) {
+  const sx = (to.width - tilt * to.height) / (from.width - tilt * from.height),
+    sy = to.height / from.height,
+    dx = to.left + to.width / 2 - from.left - from.width / 2,
+    dy = to.top + to.height / 2 - from.top - from.height / 2;
+  return 'translate(' + dx + 'px,' + dy + 'px) skewX(-7deg) scale(' + sx + ',' + sy + ')';
+}
+// Sin vuelo, el papel se funde sobre la portada. Los dos rótulos bajan juntos
+// hasta el de la portada con la misma curva: donde se solapan coinciden y se
+// lee un solo nombre que se asienta detrás de la cresta, sin salto ni copia.
+function settle() {
+  const goal = get('summitName');
+  if (!goal || preference.matches || document.hidden) return;
+  calm(goal);
+  const to = goal.getBoundingClientRect(),
+    shown = word.getBoundingClientRect();
+  if (!to.width || !shown.width) return;
+  const moving = word.style.transform;
+  word.style.transform = '';
+  const base = word.getBoundingClientRect();
+  word.style.transform = moving;
+  const timing = { duration: 700, easing: 'cubic-bezier(0.16, 0.71, 0.24, 1)' };
+  word.animate([{ transform: onto(base, to) }], { ...timing, fill: 'forwards' });
+  goal.animate([{ transform: onto(to, shown) }, { transform: 'skewX(-7deg)' }], timing);
+}
+// El rótulo de la portada sube al aparecer. Si llega relevado desde la carga
+// ya está en su sitio: la subida sólo dibujaría un segundo nombre debajo.
+function calm(goal) {
+  for (const a of goal.getAnimations()) if (a.animationName === 'alpineRise') a.cancel();
+}
 function arrive(immediate = false, rig) {
   if (compact || immediate || done || !rig || preference.matches || document.hidden) {
+    if (compact && !immediate && !done && rig) requestAnimationFrame(settle);
     end(null);
     return null;
   }
@@ -500,6 +537,7 @@ const settled = (x) =>
 // El juego ya se mueve debajo. El papel sigue a su cámara mientras se funde.
 async function melt(rig) {
   root.classList.add('melting');
+  calm(get('summitName'));
   let live = true;
   let push = 0;
   const track = () => {
