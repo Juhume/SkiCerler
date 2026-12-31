@@ -262,12 +262,12 @@
         </div>
       </div>
     </div>
-    <div id="telemetry" aria-label="Rendimiento, velocidad, inclinación en el sentido de marcha y pendiente de la ladera" aria-live="off" hidden>
+    <div id="telemetry" aria-label="Rendimiento, velocidad, inclinación en el sentido de marcha y pendiente de la ladera" data-t-aria="carrera.medidor" aria-live="off" hidden>
       <span></span><span></span><span></span><span></span>
     </div>
     <div id="score" class="placa">
       <div id="timer">00:00.00</div>
-      <span id="comparison" hidden><b></b><small>récord</small></span>
+      <span id="comparison" hidden><b></b><small data-t="carrera.record">récord</small></span>
       <span id="splitTag" hidden></span>
     </div>
     <div id="meter" class="placa">
@@ -275,11 +275,11 @@
       <div id="progressBar"><i></i><i></i><b></b><span id="gateMarks" aria-hidden="true"></span><span id="rivalDot" hidden></span><em></em></div>
     </div>
     <div id="raceActions">
-      <button data-action="camera" class="round" title="Cambiar cámara · C" aria-label="Cambiar cámara">{{Camera}}</button>
-      <button data-action="restart" class="round" title="Reiniciar · R" aria-label="Reiniciar">{{RotateCcw}}</button>
-      <button data-action="pause" id="pauseBtn" class="round" title="Pausa y modos de juego · Esc" aria-label="Pausa" aria-haspopup="dialog" aria-keyshortcuts="Escape P">{{Pause}}</button>
+      <button data-action="camera" class="round" title="Cambiar cámara · C" data-t-title="carrera.camaraTecla" aria-label="Cambiar cámara" data-t-aria="carrera.camara">{{Camera}}</button>
+      <button data-action="restart" class="round" title="Reiniciar · R" data-t-title="carrera.reiniciarTecla" aria-label="Reiniciar" data-t-aria="carrera.reiniciar">{{RotateCcw}}</button>
+      <button data-action="pause" id="pauseBtn" class="round" title="Pausa y modos de juego · Esc" data-t-title="carrera.pausaTecla" aria-label="Pausa" data-t-aria="carrera.pausa" aria-haspopup="dialog" aria-keyshortcuts="Escape P">{{Pause}}</button>
     </div>
-    <div id="raceInfo" class="placa"><span id="nextText"><b></b><small></small></span><span id="stageName">Primer tramo</span></div>
+    <div id="raceInfo" class="placa"><span id="nextText"><b></b><small></small></span><span id="stageName" data-t="carrera.primerTramo">Primer tramo</span></div>
     <div id="direction" hidden>{{ArrowRight}}</div>
     <div id="velocity">
       <div id="speedPanel" class="placa">
@@ -287,9 +287,9 @@
           <strong>0</strong><small data-unit="speed">km/h</small>
           <span id="speedScale"><span id="velocityBar"></span></span>
         </div>
-        <div id="balance" aria-label="Reparto de carga entre el esquí izquierdo y el derecho">
-          <span id="grip">Paralelo</span>
-          <div class="pressure">I<span><i></i></span><span><i></i></span>D</div>
+        <div id="balance" aria-label="Reparto de carga entre el esquí izquierdo y el derecho" data-t-aria="carrera.carga">
+          <span id="grip" data-t="apoyo.paralelo">Paralelo</span>
+          <div class="pressure"><div data-t="carrera.izquierda">I</div><span><i></i></span><span><i></i></span><div data-t="carrera.derecha">D</div></div>
         </div>
       </div>
       <div id="turnSeries" hidden><b></b><span></span><i></i></div>
@@ -298,8 +298,8 @@
     <div id="feedback" aria-live="polite" hidden></div>
     <div id="firstHint" hidden><span></span></div>
     <div id="rideKeys" class="touch-only">
-      <div><button data-key="ArrowLeft" aria-label="Girar a la izquierda">{{ChevronLeft}}</button><button data-key="ArrowRight" aria-label="Girar a la derecha">{{ChevronRight}}</button></div>
-      <div><button data-key="Space" aria-label="Cargar y saltar">Salto</button><button data-key="ArrowDown" aria-label="Frenar">Freno</button><button data-key="ArrowUp" aria-label="Impulsarse con bastones o agacharse">Impulso</button></div>
+      <div><button data-key="ArrowLeft" aria-label="Girar a la izquierda" data-t-aria="carrera.girarIzquierda">{{ChevronLeft}}</button><button data-key="ArrowRight" aria-label="Girar a la derecha" data-t-aria="carrera.girarDerecha">{{ChevronRight}}</button></div>
+      <div><button data-key="Space" aria-label="Cargar y saltar" data-t-aria="carrera.saltar" data-t="carrera.salto">Salto</button><button data-key="ArrowDown" aria-label="Frenar" data-t-aria="carrera.frenar" data-t="carrera.freno">Freno</button><button data-key="ArrowUp" aria-label="Impulsarse con bastones o agacharse" data-t-aria="carrera.impulsarse" data-t="carrera.impulso">Impulso</button></div>
     </div>
   </section>
   <section id="replay" role="dialog" aria-modal="true" aria-label="Ver mi bajada" hidden>

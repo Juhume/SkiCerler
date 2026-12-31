@@ -56,6 +56,9 @@ TRADUCIDAS = [
     "portada con marca", "portada con temporada", "portada libre", "portada libre con guía", "pistas en libre",
     "tu bajada libre", "tu bajada en el móvil", "tu bajada en dura", "botones", "sonido",
     "portada en el móvil", "ajustes en el móvil",
+    # La carrera: marcador, avisos, indicaciones, virajes y mandos.
+    "cuenta atrás", "avisos", "avisos de esquí libre", "indicaciones", "reto de virajes", "marcador",
+    "marcador completo", "marcador en el móvil", "práctica de puerta", "práctica de tramo", "final del tramo",
 ]
 
 # Nombres propios y siglas que se escriben igual en los dos idiomas.
