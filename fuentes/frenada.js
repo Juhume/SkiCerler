@@ -195,7 +195,11 @@ export class Arrival {
       b.acc -= STEP;
     }
     if (this.ticks >= this.limit) b.acc = 0;
-    return this.motion.sample(b);
+    // El crono se para en la meta, pero las banderas golpeadas y la lona
+    // suelta siguen: se dibujan con el tiempo que lleva la frenada.
+    const pose = this.motion.sample(b);
+    pose.scene = this.run.clock + this.time;
+    return pose;
   }
   // Coloca la cámara. free es la parte de la pantalla que deja la hoja de la
   // meta o de la práctica, en píxeles: allí se encuadra al esquiador.

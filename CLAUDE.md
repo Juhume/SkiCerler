@@ -12,6 +12,7 @@
 - `snowfall.update` va antes que `spindrift.update`: la ventisca mira si la nevada está visible para no duplicar copos.
 - `selectCourse` es asíncrono, porque en la web descarga la nieve de la pista. Esperarlo antes de leer `app.course`.
 - `servir.mjs` comprime `index.html` al arrancar. Reiniciarlo tras cada compilación o se prueba la versión vieja.
+- `servir.mjs` sirve `dist/`, que solo rehace `npm run build:web` (admite `--rapido`). `npm run build` no la toca.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
@@ -52,3 +53,8 @@
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
+- La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
+- El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
+- `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
+- Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
+- `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
