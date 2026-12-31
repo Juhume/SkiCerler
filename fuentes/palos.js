@@ -1,4 +1,4 @@
-import { COUNT, RELIEF, dress } from './banderas.js';
+import { COUNT, LONE, RELIEF, dress, gauge } from './banderas.js';
 import { clamp, smooth } from './dem.js';
 import { STEP } from './dinamica.js';
 import { GATE, gatePanels, replayPanel } from './golpes.js';
@@ -364,7 +364,7 @@ export class GateHits {
     }
     upload(g.stream, 7 * f.edges[0], 7 * f.edges.at(-1));
     this.dress(f);
-    if (saved.shade.length) this.shade(saved.shade, geo, st, bend, grid);
+    if (saved.shade.length) this.shade(saved.shade, this.shadows.flags[key].spans, geo, st, bend, grid);
   }
   // La tela ha cambiado de forma: rehacer sus normales o, por CPU, su tinta.
   dress(f) {
@@ -617,8 +617,9 @@ export class GateHits {
   // La sombra acompaña al palo. Cada fila de la franja corresponde a una
   // altura del palo: se desplaza lo que se mueve la proyección de ese punto
   // sobre el plano de la ladera, y vuelve a apoyarse en la nieve.
-  shade(saved, geo, st, bend, grid = null) {
+  shade(saved, spans, geo, st, bend, grid = null) {
     const b = this.shadows,
+      umbra = b.umbra,
       out = b.data,
       sun = b.sun,
       snow = this.snow;
@@ -642,6 +643,10 @@ export class GateHits {
       const r = (geo.y + h - y0 - gx * (geo.x[k] - bx) - gz * (geo.z[k] - bz)) / down;
       o.x = x - sun.x * t - (geo.x[k] - sun.x * r);
       o.z = z - sun.z * t - (geo.z[k] - sun.z * r);
+      // Lo que se acorta o se alarga el rayo hasta la nieve.
+      o.far = t - r;
+      o.px = x - sun.x * t;
+      o.pz = z - sun.z * t;
       return o;
     };
     const move = (at, rest, q, d) => {
@@ -650,6 +655,7 @@ export class GateHits {
       out[at] = x;
       out[at + 1] = snow.height(x, z) + 0.022;
       out[at + 2] = z;
+      if (umbra) out[at + 4] = Math.max(0, rest[q + 4] + d.far);
     };
     const d = (this.offset ??= [{}, {}]);
     // La sombra de la lona suelta: cada fila une la proyección de sus dos
@@ -666,32 +672,83 @@ export class GateHits {
       const t = Math.max(0, y - snow.height(x, z)) / Math.max(0.15, sun.y);
       o.x = x - sun.x * t;
       o.z = z - sun.z * t;
+      o.far = t;
       return o;
     };
     const lie = (at, p) => {
       out[at] = p.x;
       out[at + 1] = snow.height(p.x, p.z) + 0.012;
       out[at + 2] = p.z;
+      if (umbra) out[at + 4] = p.far;
+    };
+    // La franja de un palo es perpendicular a su propia sombra, que cambia de
+    // rumbo cuando el palo se tumba, con el lado positivo hacia la lona.
+    const trail = (k, start, rest, rows) => {
+      const [from, to] = spans[k],
+        line = (this.line ??= new Float64Array(96));
+      for (let i = 0; i < rows; i++) {
+        const q = 14 * i;
+        shift(k, from + ((to - from) * i) / (rows - 1), d[0]);
+        line[3 * i] = (rest[q] + rest[q + 7]) / 2 + d[0].x;
+        line[3 * i + 1] = (rest[q + 2] + rest[q + 9]) / 2 + d[0].z;
+        line[3 * i + 2] = d[0].far;
+      }
+      const h = (GATE.low + GATE.high) / 2;
+      const here = shift(k, h, d[0]),
+        there = shift(1 - k, h, d[1]);
+      const lx = there.px - here.px,
+        lz = there.pz - here.pz;
+      let ex = rest[7] - rest[0],
+        ez = rest[9] - rest[2];
+      const l = Math.hypot(ex, ez);
+      ((ex /= l), (ez /= l));
+      // Se recorre desde la punta: es la parte que dice hacia dónde cae.
+      for (let i = rows - 1; i >= 0; i--) {
+        const a = 3 * Math.max(0, i - 1),
+          c = 3 * Math.min(rows - 1, i + 1);
+        const tx = line[c] - line[a],
+          tz = line[c + 1] - line[a + 1],
+          tl = Math.hypot(tx, tz);
+        if (tl > 0.05) {
+          const turn = tz * ex - tx * ez < 0 ? -1 : 1;
+          ex = (turn * tz) / tl;
+          ez = (-turn * tx) / tl;
+        }
+        const flip = umbra && lx * ex + lz * ez < 0 ? -1 : 1;
+        for (let v = 0; v < 2; v++) {
+          const q = 14 * i + 7 * v,
+            at = 7 * start + q;
+          const half =
+            0.5 * Math.hypot(rest[14 * i + 7] - rest[14 * i], rest[14 * i + 9] - rest[14 * i + 2]);
+          const w = flip * (v ? half : -half);
+          const x = line[3 * i] + ex * w,
+            z = line[3 * i + 1] + ez * w;
+          out[at] = x;
+          out[at + 1] = snow.height(x, z) + 0.022;
+          out[at + 2] = z;
+          if (!umbra) continue;
+          out[at + 4] = Math.max(0, rest[q + 4] + line[3 * i + 2]);
+          // Sin lona, el palo da su sombra solo.
+          out[at + 5] = grid ? rest[q + 5] - GATE.tops[k] : rest[q + 5];
+          out[at + 6] = grid ? LONE + gauge(k) : rest[q + 6];
+        }
+      }
     };
     for (let piece = 0; piece < 3; piece++) {
       const [start, rest] = saved[piece];
       const rows = rest.length / 14;
       if (rows < 2) continue;
-      for (let i = 0; i < rows; i++) {
-        const f = i / (rows - 1);
-        if (piece === 2 && grid) {
-          lie(7 * (start + 2 * i), cast(0, f, d[0]));
-          lie(7 * (start + 2 * i + 1), cast(1, f, d[1]));
-        } else if (piece < 2) {
-          shift(piece, (piece ? 2 : 2.25) * f, d[0]);
-          move(7 * (start + 2 * i), rest, 14 * i, d[0]);
-          move(7 * (start + 2 * i + 1), rest, 14 * i + 7, d[0]);
-        } else {
-          const h = GATE.low + (GATE.high - GATE.low) * f;
-          move(7 * (start + 2 * i), rest, 14 * i, shift(0, h, d[0]));
-          move(7 * (start + 2 * i + 1), rest, 14 * i + 7, shift(1, h, d[1]));
+      if (piece < 2) trail(piece, start, rest, rows);
+      else
+        for (let i = 0; i < rows; i++) {
+          const f = i / (rows - 1),
+            h = spans[2][0] + (spans[2][1] - spans[2][0]) * f;
+          for (let k = 0; k < 2; k++) {
+            const at = 7 * (start + 2 * i + k);
+            if (grid) lie(at, cast(k, f, d[k]));
+            else move(at, rest, 14 * i + 7 * k, shift(k, h, d[k]));
+          }
         }
-      }
       upload(b.stream, 7 * start, 7 * start + rest.length);
     }
   }

@@ -18,7 +18,7 @@ import {
 import { clamp, mix, smooth } from './dem.js';
 import { armKnock } from './palos.js';
 import { GATE } from './golpes.js';
-import { RELIEF, flag, tube } from './banderas.js';
+import { LONE, RELIEF, SHEET, flag, gauge, spread, tube } from './banderas.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -222,13 +222,16 @@ function stakes(course, place) {
 
 // Intersección con el terreno de los rayos procedentes de mástiles y lonas.
 // Se precalcula al elegir una pista. El esquiador utiliza una sombra móvil.
-export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
+// Con GPU, el sombreador calcula la penumbra y el tono de la nieve; por CPU,
+// cada franja lleva su color.
+export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384), gpu = b.umbra ?? true) {
   b.reset();
   b.panels = [];
   // Franjas de cada bandera, para que palos.js tumbe la sombra con el palo.
   b.flags = [];
   b.sun = light.sun;
   b.effect = 3;
+  b.umbra = gpu;
   if (course.route) {
     b.done();
     return b;
@@ -253,43 +256,68 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
       if (above(mid)) lo = mid;
       else hi = mid;
     }
-    return { x: x - sx * hi, z: z - sz * hi };
+    return { x: x - sx * hi, z: z - sz * hi, far: hi };
   };
-  const strip = (a, c, r, t, opacity = 0.235) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(a.x - c.x, a.z - c.z) / 0.55)),
+  const mark = (x, z, w, far, h, kind, opacity) => {
+    const i = b.pt(x, snow.height(x, z) + 0.022, z, 0x243b62, 1, opacity * (1 - 0.89 * light.cloudy));
+    if (gpu) b.data.set([w, far, h, kind], 7 * i + 3);
+  };
+  // Filas de dos vértices entre dos alturas. ends da los de cada una.
+  const strip = (from, to, line, ends) => {
+    const a = line(from),
+      c = line(to),
+      n = Math.max(1, Math.ceil(Math.hypot(a.x - c.x, a.z - c.z) / 0.55)),
       k = b.n;
-    for (let i = 0; i <= n; i++)
-      for (const side of [-1, 1]) {
-        const x = a.x + ((c.x - a.x) * i) / n + r * side,
-          z = a.z + ((c.z - a.z) * i) / n + t * side;
-        b.pt(x, snow.height(x, z) + 0.022, z, 0x243b62, 1, opacity * (1 - 0.89 * light.cloudy));
-      }
+    for (let i = 0; i <= n; i++) ends(from + ((to - from) * i) / n);
     for (let i = 0; i < n; i++) {
       const j = k + 2 * i;
       b.quad(j, j + 1, j + 3, j + 2);
     }
+    return [k, b.n];
   };
-  const pole = (p, h, r, alpha) => strip(p, point(p, h), (sz * r) / across, (-sx * r) / across, alpha);
-  stakes(course, (p) => pole(p, 1.67, 0.047, 0.195));
+  // La sombra de un palo, de la nieve a la punta. El lado positivo es el de
+  // la lona. r es el radio que se dibuja por CPU.
+  const pole = (p, side, lateral, from, to, r, kind, alpha = 0.36) => {
+    const flip = side * (sz * Math.cos(p.yaw) - sx * Math.sin(p.yaw)) < 0 ? -1 : 1;
+    const ex = (flip * sz) / across,
+      ez = (-flip * sx) / across;
+    const line = (h) => point(p, h, lateral);
+    return strip(from, to, line, (h) => {
+      const o = line(h),
+        half = gpu ? spread(kind > LONE ? kind - LONE : gauge(kind - 1), o.far) : r;
+      for (const w of [-half, half])
+        mark(o.x + ex * w, o.z + ez * w, w, o.far, kind > LONE ? h - to : h, kind, alpha);
+    });
+  };
+  stakes(course, (p) => pole(p, 1, 0, 0, 1.67, 0.047, LONE + 0.041, 0.28));
+  // Con GPU las franjas sobresalen por arriba y por abajo lo que la penumbra.
+  const over = gpu ? 0.06 : 0;
   for (const g of course.gates)
     for (const side of [-1, 1]) {
-      const p = course.at(g.d, g.offset + side * g.r);
-      const inner = b.n;
-      pole(p, 2.25, 0.057);
-      const outer = b.n;
-      const o = point(p, 0, side),
-        t = point(p, 2, side);
-      strip(o, t, (0.043 * sz) / across, (-0.043 * sx) / across);
-      const a = point(p, 1.21),
-        c = point(p, 2.1);
-      const x = 0.5 * side * Math.cos(p.yaw),
-        z = 0.5 * side * Math.sin(p.yaw);
-      const start = b.n,
-        first = b.j;
-      strip({ x: a.x + x, z: a.z + z }, { x: c.x + x, z: c.z + z }, x, z, 0.288);
-      b.panels.push({ start, first, rows: (b.n - start) / 2 });
-      // Cada franja va de la base a la punta en filas de dos vértices.
-      b.flags.push({ inner: [inner, outer, 2.25], outer: [outer, start, 2], cloth: [start, b.n] });
+      const p = course.at(g.d, g.offset + side * g.r),
+        w = side * GATE.width;
+      const rise = snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
+      const spans = [
+        [0, GATE.tops[0] + over],
+        [rise, GATE.tops[1] + over],
+        [GATE.low - over, GATE.high + over],
+      ];
+      const inner = pole(p, side, 0, ...spans[0], 0.057, 1),
+        outer = pole(p, -side, w, ...spans[1], 0.043, 2);
+      const first = b.j;
+      const cloth = strip(
+        ...spans[2],
+        (h) => point(p, h),
+        (h) => {
+          for (const lateral of [0, w]) {
+            const o = point(p, h, lateral);
+            mark(o.x, o.z, 0, o.far, h, SHEET, 0.42);
+          }
+        }
+      );
+      b.panels.push({ start: cloth[0], first, rows: (cloth[1] - cloth[0]) / 2 });
+      // Cada franja va de abajo arriba, entre las alturas de spans.
+      b.flags.push({ inner, outer, cloth, spans });
     }
   b.done();
   return b;

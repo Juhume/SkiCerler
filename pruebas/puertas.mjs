@@ -6,7 +6,8 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
 import { markers, markerShadows } from '../fuentes/esquiador.js';
 import { GateHits } from '../fuentes/palos.js';
-import { COUNT, PEAKS, RELIEF, slack } from '../fuentes/banderas.js';
+import { COUNT, LONE, PEAKS, RELIEF, SHEET, gauge, slack } from '../fuentes/banderas.js';
+import { LIGHTS } from '../fuentes/luz.js';
 import { GATE } from '../fuentes/golpes.js';
 import { NU, NV } from '../fuentes/tela.js';
 
@@ -259,6 +260,97 @@ for (const c of courses.values()) {
 }
 assert.ok(alike > 0.002, 'dos lonas calcadas ' + (1000 * alike).toFixed(1) + ' mm');
 
+// 5. La sombra. Con cada luz, la de los palos arranca en su pie y mide lo que
+// dice el sol; la de la lona llega justo a los ejes de los dos, y el lado de
+// los palos marcado como cubierto por ella es el que de verdad lo está.
+let longest = 0;
+for (const light of LIGHTS)
+  for (const c of courses.values()) {
+    const b = markerShadows(c, light),
+      { sun } = b,
+      a = b.data;
+    const seen = new GateHits(markers(c), b, c).geo;
+    b.flags.forEach((flag, key) => {
+      const geo = seen[key],
+        axis = [[], []];
+      [flag.inner, flag.outer].forEach(([start, end], k) => {
+        for (let i = 7 * start; i < 7 * end; i += 14) {
+          const [x, z] = [(a[i] + a[i + 7]) / 2, (a[i + 2] + a[i + 9]) / 2];
+          const [far, h] = [a[i + 4], a[i + 5]];
+          axis[k].push([x, z]);
+          assert.ok(a[i + 3] < 0 && a[i + 10] > 0 && a[i + 6] === k + 1);
+          // El rayo sale del palo a esa altura y acaba en la nieve.
+          assert.ok(Math.hypot(x + sun.x * far - geo.x[k], z + sun.z * far - geo.z[k]) < 0.01);
+          const miss = geo.y + h - sun.y * far - c.snow.height(x, z);
+          assert.ok(Math.abs(miss) < 0.01 || far > 15.9, 'rayo ' + miss.toFixed(3));
+          // Ni recortada antes de que acabe la penumbra ni más ancha de lo justo.
+          const half = Math.hypot(a[i] - x, a[i + 2] - z);
+          assert.ok(half > gauge(k) + 0.00465 * far + 0.05 && half < 0.2);
+          longest = Math.max(longest, far);
+        }
+        const foot = axis[k][0];
+        assert.ok(Math.hypot(foot[0] - geo.x[k], foot[1] - geo.z[k]) < 0.02, 'nace en el pie');
+      });
+      const [start, end] = flag.cloth;
+      for (let i = start; i < end; i += 2) {
+        assert.equal(a[7 * i + 6], SHEET);
+        for (const k of [0, 1]) {
+          const q = 7 * (i + k),
+            [h, far] = [a[q + 5], a[q + 4]];
+          assert.ok(
+            Math.hypot(a[q] + sun.x * far - geo.x[k], a[q + 2] + sun.z * far - geo.z[k]) < 0.01 &&
+              h > GATE.low - 0.07 &&
+              h < GATE.high + 0.07
+          );
+        }
+        // La lona cae del lado positivo de la franja de los dos palos.
+        const across = [a[7 * i + 7] - a[7 * i], a[7 * i + 9] - a[7 * i + 2]];
+        for (const [k, s] of [
+          [0, 1],
+          [1, -1],
+        ]) {
+          const j = 7 * (k ? flag.outer : flag.inner)[0];
+          const e = [a[j + 7] - a[j], a[j + 9] - a[j + 2]];
+          const side = s * (across[0] * e[0] + across[1] * e[1]);
+          assert.ok(side / Math.hypot(...across) / Math.hypot(...e) > -0.15, 'lado de la lona');
+        }
+      }
+    });
+    checks++;
+  }
+// Un palo tumbado de través al sol conserva el ancho de su sombra, y sin lona
+// la da él solo.
+{
+  const c = courses.get('cogulla'),
+    hits = pass(c, 8, -1, 1.2, 22),
+    shadows = markerShadows(c),
+    scene = new GateHits(markers(c), shadows, c);
+  const still = shadows.data.slice(),
+    tear = hits.find((h) => h.loose),
+    flag = shadows.flags[tear.key];
+  let slim = Infinity;
+  for (let t = hits[0].t; t < tear.t + 3; t += 0.02) {
+    scene.update({ hits, clock: t }, camera, 0.02);
+    const a = shadows.data;
+    [flag.inner, flag.outer].forEach(([start, end], k) => {
+      for (let i = start + 2; i < end - 2; i += 2) {
+        const q = 7 * i;
+        const along = [a[q + 14] - a[q - 14], a[q + 16] - a[q - 12]],
+          l = Math.hypot(...along),
+          wide = [a[q + 7] - a[q], a[q + 9] - a[q + 2]];
+        assert.ok(Number.isFinite(a[q + 4]) && a[q + 4] >= 0);
+        if (l > 0.05) slim = Math.min(slim, Math.abs(wide[0] * along[1] - wide[1] * along[0]) / l);
+        const torn = t / STEP + 1e-7 >= tear.tick;
+        assert.ok(Math.abs(a[q + 6] - (torn ? LONE + gauge(k) : k + 1)) < 1e-5);
+      }
+    });
+  }
+  assert.ok(slim > 0.13, 'franja aplastada ' + slim.toFixed(3));
+  scene.update({ hits: [], clock: 0 }, camera, 0);
+  assert.deepEqual(shadows.data, still);
+  checks++;
+}
+
 console.log(
-  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · palos de 32 y 28 mm que giran a ras de su nieve · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más`
+  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · palos de 32 y 28 mm que giran a ras de su nieve · sombras de hasta ${longest.toFixed(1)} m, desde el pie y sin aplastarse · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más`
 );

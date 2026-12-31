@@ -325,15 +325,10 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
     // La luz entra en la nieve y sale unos milímetros más allá. El azul llega
     // más lejos, así que el terminador y la penumbra se enfrían antes de
     // apagarse. Es lo que separa la nieve del yeso pintado de blanco.
-    vec3 wrap=vec3(.034,.066,.118);
-    vec3 scatter=pow(clamp((dot(perturbed,sun)+wrap)/(1.+wrap),0.,1.),vec3(1.05));
-    vec3 diffuse=mix(scatter,vec3(.46+.32*n.y),cloudiness);
-    vec3 passing=mix(vec3(lit),pow(vec3(clamp(lit,0.,1.)),vec3(1.16,1.,.80)),1.-cloudiness);
-    vec3 solar=passing*diffuse;
-    float open=(.577+.423*perturbed.y)*(.245+.816*ao);
-    vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-n.y)*ao;
-    // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
-    fill+=vec3(.012,.018,.024)*(.5+.5*perturbed.z)+vec3(.013,.025,.041)*grazing;
+    // El cálculo está en sombras.js: lo comparten las sombras de las puertas.
+    vec3 passing=snowPassing(lit);
+    vec3 solar=passing*snowDiffuse(perturbed,n.y);
+    vec3 fill=snowFill(perturbed,n.y,ao,grazing);
     // La nieve devuelve más luz hacia delante. A contraluz la pista se
     // enciende hacia el sol y deja legible cada surco.
     float sunny=1.-cloudiness;

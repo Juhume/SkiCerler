@@ -285,6 +285,42 @@ function drape(b, f) {
     }
 }
 
+// --- Sombras sobre la nieve ---
+
+// Con GPU, cada vértice de una franja de sombra guarda, en metros, a qué
+// distancia está del eje de la pieza, cuánto ha recorrido el rayo de sol desde
+// ella, a qué altura la cruzó y qué pieza es. Un palo suelto o una baliza
+// lleva LONE más su radio, y su altura se cuenta desde la punta hacia abajo.
+export const SHEET = 3,
+  LONE = 10;
+export const gauge = (k) => GAUGE[k];
+// La franja sobresale de la pieza lo que ocupa la penumbra a esa distancia.
+const SUN = 0.00465;
+export const spread = (r, far) => r + SUN * far + 0.07;
+// La malla deja pasar parte del sol.
+const MESH = 0.8;
+
+export const casting = `
+float disc(float x){
+  x=clamp(x,-1.,1.);
+  return .5+x*(.75-.25*x*x);
+}
+// Parte del sol que tapa la pieza y la que ya tapaba la lona que tiene
+// debajo. El sol mide medio grado: a tres metros, un palo de 32 mm ya no lo
+// cubre entero y su sombra se ablanda y se aclara.
+vec2 casting(vec4 s){
+  float blur=${SUN}*s.y;
+  float wide=max(blur,.7*fwidth(s.x))+.0004;
+  float tall=max(blur/max(.2,length(sun.xz)),.7*fwidth(s.z))+.0004;
+  float cloth=${MESH}*disc((s.z-${GATE.low.toFixed(2)})/tall)*disc((${GATE.high.toFixed(2)}-s.z)/tall);
+  if(s.w>2.5&&s.w<3.5)return vec2(cloth,0.);
+  float r=s.w<1.5?${GAUGE[0]}:s.w<2.5?${GAUGE[1]}:s.w-${LONE.toFixed(1)};
+  float top=s.w<1.5?${GATE.tops[0].toFixed(2)}:s.w<2.5?${GATE.tops[1].toFixed(2)}:0.;
+  float post=(disc((s.x+r)/wide)-disc((s.x-r)/wide))*disc((top-s.z)/tall);
+  return vec2(post,s.w<2.5&&s.x>0.?cloth:0.);
+}
+`;
+
 // --- Sombreador ---
 
 // Un palo de 32 mm se queda en menos de un píxel a cincuenta metros y se

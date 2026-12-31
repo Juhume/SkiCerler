@@ -22,7 +22,7 @@ function wave(f, time, fade) {
   // de un borde al otro según el componente tangencial de la racha.
   for (let j = 1; j < m; j++) {
     const u = j / m;
-    const ripple = Math.sin(phase + 10 * along * (u - 0.5));
+    const ripple = Math.sin(phase + 10 * along * side * (u - 0.5));
     delta[j] =
       fade *
       Math.sin(Math.PI * u) *
@@ -81,7 +81,7 @@ function topology(b, flags) {
 }
 
 function shadow(b, f, s, snow) {
-  const { nx, nz, side, delta, folds } = f;
+  const { nx, nz, delta, folds } = f;
   const m = delta.length - 1;
   const sun = b.sun,
     out = b.data;
@@ -109,8 +109,7 @@ function shadow(b, f, s, snow) {
   for (let row = 0; row < s.rows; row++) {
     const a = (s.start + row * 2) * 7;
     for (let j = 1; j < m; j++, at += 7) {
-      const k = side < 0 ? m - j : j;
-      const d = folds[k] * f.fade + delta[k];
+      const d = folds[j] * f.fade + delta[j];
       const x = out[a] + (out[a + 7] - out[a]) * (j / m) + s.dx * d;
       const z = out[a + 2] + (out[a + 9] - out[a + 2]) * (j / m) + s.dz * d;
       out[at] = x;

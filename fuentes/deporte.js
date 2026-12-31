@@ -56,7 +56,7 @@ export class Sports {
     this.gates = markers(course, !!render.gpu);
     if (render.gpu) lightSkier(this.gates.mesh, render.u);
     this.player.lighting = this.ghost.lighting = render.lighting;
-    this.shadows = markerShadows(course, render.lighting);
+    this.shadows = markerShadows(course, render.lighting, undefined, !!render.gpu);
     render.gateWind =
       render.gpu && this.gates.panels.length ? new GateWind(this.gates, this.shadows, course.snow) : null;
     this.struck = new GateHits(this.gates, this.shadows, course, !!render.gpu);

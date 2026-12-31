@@ -1,20 +1,24 @@
 import { poseShader } from './articulacion.js';
 import { reflection, equipment } from './acabados.js';
-import { fabric, stout } from './banderas.js';
+import { casting, fabric, stout } from './banderas.js';
 import {
+  CustomBlending,
   DepthTexture,
   DoubleSide,
   LessEqualCompare,
   LinearFilter,
   Matrix4,
   Mesh,
+  OneFactor,
   OrthographicCamera,
   RedFormat,
   Scene,
   ShaderMaterial,
+  SrcColorFactor,
   Vector3,
   Vector4,
   WebGLRenderTarget,
+  ZeroFactor,
 } from 'three';
 
 // Compartir referencias para que un cambio de hora o de resolución no deje
@@ -238,6 +242,23 @@ vec3 normalMap(vec2 local){
 float directAt(vec2 local){
   return dot(texture2D(solarMap,local/(2049.*4.)+.5).rgb,lightChannel);
 }
+// La luz de la nieve, con el sol y el cielo por separado. La usan el suelo y
+// las sombras de las puertas: al quitar el mismo sol, las dos se oscurecen
+// igual que la del esquiador, también si cambia el tono de la nieve.
+vec3 snowPassing(float lit){
+  return mix(vec3(lit),pow(vec3(clamp(lit,0.,1.)),vec3(1.16,1.,.80)),1.-cloudiness);
+}
+vec3 snowDiffuse(vec3 n,float level){
+  vec3 wrap=vec3(.034,.066,.118);
+  vec3 scatter=pow(clamp((dot(n,sun)+wrap)/(1.+wrap),0.,1.),vec3(1.05));
+  return mix(scatter,vec3(.46+.32*level),cloudiness);
+}
+vec3 snowFill(vec3 n,float level,float ao,float grazing){
+  float open=(.577+.423*n.y)*(.245+.816*ao);
+  vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-level)*ao;
+  // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
+  return fill+vec3(.012,.018,.024)*(.5+.5*n.z)+vec3(.013,.025,.041)*grazing;
+}
 // Filtrado por comparación en hardware. Las cuatro posiciones giradas
 // cubren 16 muestras y atenúan el escalón de un solo texel en las diagonales.
 float penumbra(highp sampler2DShadow map,vec3 loc,float pixel){
@@ -457,6 +478,14 @@ export function revealSubject(mesh, cam, s, on) {
 export function lightSnow(batch, uniforms) {
   const mat = batch.mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms), { effect: { value: batch.effect } });
+  if (batch.umbra) {
+    // Multiplica lo que ya hay: la nieve conserva su grano dentro de la sombra.
+    mat.blending = CustomBlending;
+    mat.blendSrc = ZeroFactor;
+    mat.blendDst = SrcColorFactor;
+    mat.blendSrcAlpha = ZeroFactor;
+    mat.blendDstAlpha = OneFactor;
+  }
   mat.vertexShader = `
     attribute vec4 paint;
     varying vec4 pigment;
@@ -468,6 +497,7 @@ export function lightSnow(batch, uniforms) {
     }`;
   mat.fragmentShader =
     sunMap +
+    casting +
     `
     varying vec4 pigment;
     varying vec3 local;
@@ -476,7 +506,18 @@ export function lightSnow(batch, uniforms) {
       vec3 p=local+cameraPosition;
       float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
       if(effect==3){
-        gl_FragColor=vec4(pigment.rgb,pigment.a*lit);
+        // Cuánto oscurece quitarle a la nieve el sol que tapa esta pieza. Si
+        // debajo ya está la sombra de la lona, sólo lo que quedaba por tapar.
+        vec2 hidden=casting(pigment)*(1.-.93*cloudiness);
+        vec3 baked=normalMap(p.xz-.25);
+        vec2 flatly=baked.rg*2.-1.;
+        vec3 n=vec3(flatly.x,sqrt(max(.002,1.-dot(flatly,flatly))),flatly.y);
+        float ao=clamp(.918+(baked.b-.91)*1.47,.31,1.);
+        vec3 fill=snowFill(n,n.y,ao,0.),key=sunlight*snowDiffuse(n,n.y);
+        lit=mix(lit,1.,cloudiness)*(1.-hidden.y);
+        vec3 before=expose(fill+key*snowPassing(lit));
+        vec3 after=expose(fill+key*snowPassing(lit*(1.-hidden.x)))*(1.-.045*hidden.x);
+        gl_FragColor=vec4(after/max(before,vec3(.001)),1.);
         return;
       }
       vec3 tint;

@@ -33,6 +33,7 @@
 - La lona suelta (`tela.js`) es función de los golpes y de la hora. `LooseCloth` se reinicia al volver atrás: no guardar nada suyo entre fotogramas fuera de esa clase.
 - La normal de la lona cosida se calcula en cada punto (`point`, `palos.js`) con el sentido de reposo. Orientarla con la ladera la hace saltar de cara; `pruebas/golpes.mjs` lo detecta muestreando más fino.
 - La tela, cosida o suelta, queda a nieve + `ABOVE` (`palos.js`) y su sombra a nieve + 0,012.
+- La luz de la nieve (`snowPassing`, `snowDiffuse`, `snowFill` en `sombras.js`) la comparten el suelo y las sombras de las puertas. Cambiar el tono de la sombra ahí, no en `suelo.glsl`. Con GPU, los cuatro colores de cada vértice de `markerShadows` son medidas en metros (`casting`, `banderas.js`).
 - El palo dibujado (`tube`, `banderas.js`) mide lo real y se clava en su propia nieve; el que choca (`GATE.radii`, `gatePanels`) es más grueso y parte de la cota del interior. No igualarlos: cambiaría todas las marcas.
 - La lona se dibuja con la rejilla de `tela.js` (`banderas.js`) y el emblema lo pinta el sombreador según el punto de la tela. Quien mueva sus nudos debe llamar a `dress`, que rehace las normales o, por CPU, la tinta. Pasar `pruebas/puertas.mjs`.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
