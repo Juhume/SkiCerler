@@ -9,6 +9,11 @@ from playwright.sync_api import sync_playwright
 
 # El idioma del navegador. Sin fijarlo, se hereda el del sistema.
 LOCALES = {"es": "es-ES", "en": "en-US"}
+# Un caso largo de cada idioma: tramo, puerta, puerta perdida y puerta buena.
+TEXTS = {
+    "es": ["Giros amplios · Con guía", "Puerta 12", "Puerta perdida  +2 s", "Puerta 12 · ¡Bien!"],
+    "en": ["Final stretch · No assists", "Gate 12", "Missed gate  +2 s", "Gate 12 · Nice!"],
+}
 SCREENS = [
     (320, 568, 0, 0, 0),
     (360, 628, 0, 0, 0),
@@ -30,7 +35,7 @@ SCREENS = [
     (1024, 1366, 24, 0, 20),
     (1024, 708, 24, 0, 20),
 ]
-AUDIT = """([lefty,penalty,top,side,bottom])=>{
+AUDIT = """([lefty,penalty,top,side,bottom,[stage,gate,missed,good]])=>{
     const a=window.cerler, $=s=>document.querySelector(s), box=el=>el.getBoundingClientRect();
     a.resize();
     // El apoyo de cada esquí es opcional. Medirlo encendido, el caso más lleno.
@@ -42,12 +47,12 @@ AUDIT = """([lefty,penalty,top,side,bottom])=>{
     $('#comparison').hidden=false;
     $('#comparison').className='loss';
     $('#comparison b').textContent='+18,21';
-    $('#stageName').textContent='Giros amplios · Con guía';
-    $('#nextText b').textContent='Puerta 12';
+    $('#stageName').textContent=stage;
+    $('#nextText b').textContent=gate;
     $('#nextText small').textContent='146 m';
     $('#splitTag').hidden=!penalty;
     $('#splitTag').textContent=penalty?'+24 s':'';
-    a.feedback(penalty?'Puerta perdida  +2 s':'Puerta 12 · ¡Bien!',penalty?'bad':'good');
+    a.feedback(penalty?missed:good,penalty?'bad':'good');
     const targets=[...document.querySelectorAll('#rideKeys button,#raceActions button')];
     const rects=[],issues=[];
     const landscape=a.w>a.h, panel=$('#speedPanel'), pace=$('#pace');
@@ -151,7 +156,7 @@ def main(o):
             )
             for lefty in (False, True):
                 for penalty in (False, True):
-                    row = page.evaluate(AUDIT, [lefty, penalty, top, side, bottom])
+                    row = page.evaluate(AUDIT, [lefty, penalty, top, side, bottom, TEXTS[o.idioma]])
                     assert row["screen"] == [width, height], row["screen"]
                     records.append(row)
                     if row["issues"] and not lefty:

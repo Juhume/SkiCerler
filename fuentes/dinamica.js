@@ -9,6 +9,7 @@ import {
   takeOff,
   touchDown,
 } from './cuerpo.js';
+import { t } from './idioma.js';
 
 export const STEP = 1 / 120;
 // Masa del esquiador con su equipo, en kg. golpes.js la usa en los choques.
@@ -27,8 +28,8 @@ const sample = (s, x, z) => s.snow.contactHeight(x, z);
 // identificadores (pista, dura, suelta) son los de las marcas guardadas.
 export const SNOWS = {
   pista: {
-    name: 'Polvo dura',
-    detail: 'La más fácil',
+    name: t('nieve.pista'),
+    detail: t('nieve.pistaDetalle'),
     mu: 0.041,
     grip: 1,
     bite: 1,
@@ -37,8 +38,8 @@ export const SNOWS = {
     tone: 1,
   },
   dura: {
-    name: 'Dura',
-    detail: 'Rápida y con menos agarre',
+    name: t('nieve.dura'),
+    detail: t('nieve.duraDetalle'),
     mu: 0.027,
     grip: 0.75,
     bite: 0.79,
@@ -47,8 +48,8 @@ export const SNOWS = {
     tone: 1.32,
   },
   suelta: {
-    name: 'Polvo',
-    detail: 'Lenta y con giros suaves',
+    name: t('nieve.suelta'),
+    detail: t('nieve.sueltaDetalle'),
     mu: 0.078,
     grip: 0.91,
     bite: 0.8,

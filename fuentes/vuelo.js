@@ -3,6 +3,7 @@ import { palette } from './webgl.js';
 import { pointOnAxis } from './perfil_pista.js';
 import { alongSlope } from './camara.js';
 import { FlightLoad } from './rendimiento.js';
+import { t as say } from './idioma.js';
 
 // Posiciones locales (este, cota, sur) y óptica de cada ladera. La toma de
 // Ampriu mira valle abajo, desde el otro lado de la pista de debutantes.
@@ -16,7 +17,9 @@ const shots = {
 const shotFor = (course) =>
   shots[course.def.slug] ?? [...alongSlope(course, shots.cogulla), shots.cogulla[3]];
 const seconds = 4.6;
-const levels = { novice: 'Verde', easy: 'Azul', intermediate: 'Roja', advanced: 'Negra' };
+const levels = Object.fromEntries(
+  ['novice', 'easy', 'intermediate', 'advanced'].map((level) => [level, say('nivel.' + level)])
+);
 const landmarks = [
   'Marmotas',
   'Labert',

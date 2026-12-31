@@ -3,6 +3,7 @@ import { modelo } from './coleccion.js';
 import { retos } from './dominio.js';
 import { dibujarRecorrido } from './recorrido.js';
 import { sello } from './sellos.js';
+import { t as say } from './idioma.js';
 import { distance, height, progressParts } from './unidades.js';
 
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -57,8 +58,8 @@ export function enlacesTemporada(a) {
 export function noticia(a) {
   const change=a.season?a.run?.season?.changes??[]:[];
   if(!change.length)return '';
-  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>Temporada · '+
-    change.join(' · ')+'</span>'+a.data.icons.ChevronRight+'</button>';
+  return '<button class="sNote" data-action="season">'+a.data.icons.Medal+'<span>'+
+    say('metalibre.temporada',{novedades:change.join(' · ')})+'</span>'+a.data.icons.ChevronRight+'</button>';
 }
 
 export class MiTemporada {

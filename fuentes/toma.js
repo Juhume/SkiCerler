@@ -1,5 +1,6 @@
 import { clamp, mix, wrap } from './dem.js';
 import { poseFields, footFields } from './movimiento.js';
+import { t as say } from './idioma.js';
 import { length } from './unidades.js';
 
 const step = 6;
@@ -89,7 +90,7 @@ export class Take {
         if (value <= score) continue;
         const side = Math.sign((other.x - s.x) * Math.cos(s.yaw) + (other.z - s.z) * Math.sin(s.yaw)) || 1;
         best = {
-          kind: 'Cruce',
+          kind: say('repeticion.cruce'),
           time: mix(lastTime, time, -prev / (gap - prev)),
           side,
           cut: s.recovered,
@@ -113,7 +114,8 @@ export class Take {
     const delta = Math.abs(gap) - g.r;
     const margin = Math.ceil(delta * 10) / 10;
     const meters = length(Math.abs(margin));
-    const cue = ok ? meters + ' de margen' : meters + ' más a la ' + (gap < 0 ? 'derecha' : 'izquierda');
+    const side = ok ? 'margen' : gap < 0 ? 'masDerecha' : 'masIzquierda';
+    const cue = say('repeticion.' + side, { distancia: meters });
     let from = time;
     const cut = this.sample(time).recovered;
     for (let i = 1; i <= 46; i++) {
@@ -189,10 +191,10 @@ export class Take {
     };
     const moments = [];
     for (const candidate of [
-      saved('Salto', jump),
+      saved(say('repeticion.salto'), jump),
       this.pass(),
-      saved('Viraje', turn),
-      saved('Velocidad', fast),
+      saved(say('repeticion.viraje'), turn),
+      saved(say('repeticion.rapida'), fast),
     ]) {
       if (!candidate) continue;
       // Saltos y cruces tienen encuadres propios. Evitar ofrecer una recta
