@@ -217,6 +217,36 @@ export class MountainAudio {
         env(this.noise(t, 0.08, 360, 0.8, 'lowpass', pan, 3 * seed + 2.3), 0.08, 0.45 * level);
     }
   }
+  // Se suelta la lona: el velcro se despega a tirones, primero el lado del
+  // golpe y unas centésimas después el otro, y la malla zumba al salir.
+  tear(hit, pan = 0, gain = 1) {
+    if (!this.enabled) return;
+    const t = this.ctx.currentTime;
+    const level = clamp(hit.approach / 10, 0.35, 1) * gain;
+    if (level < 0.01) return;
+    const seed = (hit.tick * 0.618034 + hit.key * 0.414214) % 1;
+    // Cada lado es una ráfaga de chasquidos irregulares que se apagan. Cada
+    // uno empieza después de acabar el anterior: la envolvente va en orden.
+    const rip = (at, length, count, peak, hz, offset) => {
+      const g = this.noise(at, length, hz, 1.1, 'bandpass', pan, offset);
+      let time = at,
+        k = (seed * 9.73 + offset) % 1;
+      for (let i = 0; i < count && time < at + length; i++) {
+        k = (k * 7.31 + 0.137) % 1;
+        const pulse = peak * (0.45 + 0.55 * k) * Math.exp((-1.6 * (time - at)) / length);
+        g.linearRampToValueAtTime(pulse, time + 0.0012);
+        g.linearRampToValueAtTime(0.06 * pulse, time + 0.0035);
+        time += 0.0036 + 0.0045 * ((k * 3.7) % 1);
+      }
+      g.exponentialRampToValueAtTime(0.0001, at + length + 0.02);
+    };
+    rip(t, 0.11, 34, 0.42 * level, 3100, 3 * seed);
+    rip(t + 0.05, 0.09, 26, 0.3 * level, 2600, 3 * seed + 1.1);
+    // La tela sale despedida: un soplido que se apaga en medio segundo.
+    const swish = this.noise(t, 0.5, 900, 0.8, 'bandpass', pan, 3 * seed + 2.2);
+    swish.linearRampToValueAtTime(0.14 * level, t + 0.05);
+    swish.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  }
   // Un palo tumbado da contra la nieve: golpe sordo y algo de crujido.
   slap(speed, pan = 0, gain = 1) {
     if (!this.enabled) return;

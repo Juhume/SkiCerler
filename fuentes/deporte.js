@@ -102,6 +102,9 @@ export class Sports {
   gateHits(run, dt) {
     if (run.freeSki || !this.struck) return;
     const cam = this.rig.cam;
+    // El viento ondea la lona tendida solo donde la nube ligera no sustituye
+    // a la rociada: en móvil, con calidad baja o por CPU se queda quieta.
+    this.struck.ripple = !!(this.rendering.gpu && this.plume?.active);
     for (const e of this.struck.update(run, cam, dt)) {
       const dx = e.x - cam.position.x,
         dz = e.z - cam.position.z;
@@ -116,7 +119,8 @@ export class Sports {
         // Un golpe bajo y fuerte hace saltar la nieve junto al muelle.
         if (h.h < 0.7 && h.approach > 5)
           this.puff(e.x, e.z, 0, 0, clamp(h.approach / 22, 0.15, 0.5), (h.tick * 17 + h.key) | 0);
-      } else {
+      } else if (e.kind === 'suelta') this.audio?.tear(e.hit, pan, gain);
+      else {
         this.audio?.slap(e.speed, pan, gain);
         this.puff(e.x, e.z, e.dx, e.dz, clamp(e.speed / 7, 0.25, 1), e.seed);
       }

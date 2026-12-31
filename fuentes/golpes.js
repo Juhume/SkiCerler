@@ -20,8 +20,10 @@ export const GATE = {
   tops: [2.25, 2.11],
   radii: [0.048, 0.035],
 };
-// Momento de inercia respecto al pivote, en kg·m². Incluye la mitad de la lona.
-const INERTIA = [1.17, 1.0];
+// Momento de inercia respecto al pivote, en kg·m². Incluye la mitad de la
+// lona; suelta, cada palo se queda con el suyo.
+const INERTIA = [1.17, 1.0],
+  BARE = [0.81, 0.64];
 // Un tubo de 2,25 m no gira entero al primer contacto: se dobla alrededor
 // de la pierna o del brazo y sale despedido. El cuerpo solo arrastra la masa
 // cercana al golpe, unos 380 g del interior, 300 g del exterior y la malla.
@@ -50,6 +52,24 @@ const TAUT = 1.02 * GATE.width,
   GIVE = 14;
 // Pasados dos segundos sin golpes un palo casi vertical se considera quieto.
 const QUIET = 0.75;
+// La lona se suelta como pide la norma FIS de 2019: un péndulo que empuja el
+// centro de la lona con 70 N·s (30 kg a 8 km/h) la desprende siempre, y uno de
+// 110 N·s contra el palo, a 70 cm, nunca. Cuenta la cantidad de movimiento de
+// lo que empuja, no la que recibe la lona: la masa de la parte del cuerpo por
+// su velocidad contra la tela. Cerca del palo cuenta menos, porque el tubo
+// cede antes que el velcro. Las pruebas suben el umbral para comparar con una
+// lona que no se suelta nunca.
+export const TEAR = { momentum: 70 };
+// Masa que empuja cada parte del cuerpo, en kg: pierna, muslo, tronco,
+// cabeza, brazo y mano. El tronco es el péndulo de la norma; un brazo cede
+// por el hombro y una mano no suelta la lona a ninguna velocidad.
+const PUSH = [4, 8, 30, 5, 2, 0.6];
+// Cantidad de movimiento que cuenta para el velcro, en N·s. a va de un palo
+// (0) al otro (1); en el centro cuenta entera.
+export function tearLoad(part, approach, a) {
+  const centre = 4 * a * (1 - a);
+  return PUSH[part] * approach * centre * centre;
+}
 
 // Partes del cuerpo: 0 pierna, 1 muslo, 2 tronco, 3 cabeza, 4 brazo, 5 mano.
 export const PARTS = ['pierna', 'muslo', 'tronco', 'cabeza', 'brazo', 'mano'];
@@ -400,7 +420,8 @@ export function stepPanel(geo, st) {
     fy = [0, 0],
     fz = [0, 0];
   // La lona solo tira. Si los palos se acercan queda floja y no empuja.
-  for (const h of [GATE.low, GATE.high]) {
+  // Suelta, ya no une los palos.
+  for (const h of st.loose ? [] : [GATE.low, GATE.high]) {
     const ix = geo.x[0] + a.ux * h,
       iy = geo.y + a.uy * h,
       iz = geo.z[0] + a.uz * h;
@@ -450,12 +471,13 @@ export function stepPanel(geo, st) {
       // La malla frena sobre todo cuando se mueve de cara, no de canto.
       const v = cross(p.wx, p.wy, p.wz, p.ux, p.uy, p.uz);
       const face = (v.x * geo.nx + v.z * geo.nz) / w;
-      const drag = HINGE + SEAT * Math.exp(-phi / SEATED) + (AIR[k] + MESH * face * face) * w;
+      const mesh = st.loose ? 0 : MESH * face * face;
+      const drag = HINGE + SEAT * Math.exp(-phi / SEATED) + (AIR[k] + mesh) * w;
       tx -= drag * p.wx;
       ty -= drag * p.wy;
       tz -= drag * p.wz;
     }
-    const inertia = INERTIA[k];
+    const inertia = (st.loose ? BARE : INERTIA)[k];
     let ax = tx / inertia,
       ay = ty / inertia,
       az = tz / inertia;
@@ -694,7 +716,9 @@ function contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found) {
     }
     if (best) found.push(best);
   }
-  // La lona, como dos triángulos entre los dos palos.
+  // La lona, como dos triángulos entre los dos palos. Suelta, el cuerpo ya
+  // no la empuja: se la lleva por delante sin frenar.
+  if (st?.loose) return found;
   const [c00, c01, c10, c11] = corners;
   const pa = poles?.[0],
     pb = poles?.[1];
@@ -802,7 +826,7 @@ export function strikeGates(s, x0, y0, z0) {
       const st = poles.get(geo.key);
       contacts(body, geo, st, dx, dy, dz, vx, vy, vz, found);
       for (const c of found) {
-        respond(s, geo, poles, c, body);
+        respond(s, geo, poles, c, body, vx, vy, vz);
         hit = true;
       }
     }
@@ -810,10 +834,14 @@ export function strikeGates(s, x0, y0, z0) {
   return hit;
 }
 
-function respond(s, geo, poles, c, body) {
+function respond(s, geo, poles, c, body, vx, vy, vz) {
   let st = poles.get(geo.key);
   const first = !st;
-  if (!st) poles.set(geo.key, (st = restPanel(geo.key, s.ticks)));
+  if (!st) {
+    poles.set(geo.key, (st = restPanel(geo.key, s.ticks)));
+    // Una lona suelta sigue en la nieve aunque los palos ya estén quietos.
+    if (s.loose?.has(geo.key)) st.loose = true;
+  }
   const mass = c.piece === 2 ? CLOTH : LOCAL[c.piece];
   const impulse = ((1 + BOUNCE) * c.approach) / (1 / mass + 1 / MASS);
   const kicks = [];
@@ -837,6 +865,15 @@ function respond(s, geo, poles, c, body) {
     kicks.push(k, wx, wy, wz);
   }
   st.last = s.ticks;
+  const part = body.part[c.sphere];
+  // ¿Cede el velcro? Solo al empujar la lona, nunca al golpear el palo.
+  let loose = false;
+  if (c.piece === 2 && !st.loose) {
+    if (tearLoad(part, c.approach, c.a) >= TEAR.momentum) {
+      loose = st.loose = true;
+      (s.loose ??= new Set()).add(geo.key);
+    }
+  }
   // El esquiador recibe el impulso contrario, solo en horizontal.
   const ax = (impulse / MASS) * c.nx,
     az = (impulse / MASS) * c.nz;
@@ -863,7 +900,6 @@ function respond(s, geo, poles, c, body) {
   const torque = lz * (impulse * c.nx) - lx * (impulse * c.nz);
   s.counterRate = clamp(s.counterRate - torque / 2, -3, 3);
   s.balanceRate = clamp(s.balanceRate + 3.2 * across, -2.95, 2.95);
-  const part = body.part[i];
   const hit = {
     tick: s.ticks,
     t: s.clock,
@@ -886,6 +922,9 @@ function respond(s, geo, poles, c, body) {
     across: -(c.nx * cs + c.nz * sn),
     kicks,
   };
+  // El golpe que suelta la lona guarda la velocidad del cuerpo: con ella sale
+  // despedida la tela en el dibujo.
+  if (loose) Object.assign(hit, { loose: true, vx, vy, vz });
   (s.hits ??= []).push(hit);
   s.event('touch', hit);
 }
@@ -908,6 +947,7 @@ export function replayPanel(geo, list, tick, st) {
     while (i < list.length && list[i].tick === st.tick) {
       const k = list[i].kicks;
       for (let m = 0; m < k.length; m += 4) kick(st, k[m], k[m + 1], k[m + 2], k[m + 3]);
+      if (list[i].loose) st.loose = true;
       st.last = st.tick;
       st.idle = false;
       i++;

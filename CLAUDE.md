@@ -28,6 +28,10 @@
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
+- Si una lona se suelta lo decide `respond` (`golpes.js`) con `tearLoad`. Queda en el golpe (`loose`), en el estado (`st.loose`) y en la bajada (`run.loose`). `TEAR.momentum` sólo lo cambian las pruebas.
+- La lona suelta (`tela.js`) es función de los golpes y de la hora. `LooseCloth` se reinicia al volver atrás: no guardar nada suyo entre fotogramas fuera de esa clase.
+- La normal de la lona cosida se calcula en cada punto (`point`, `palos.js`) con el sentido de reposo. Orientarla con la ladera la hace saltar de cara; `pruebas/golpes.mjs` lo detecta muestreando más fino.
+- La tela, cosida o suelta, queda a nieve + `ABOVE` (`palos.js`) y su sombra a nieve + 0,012.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
 - Las cuatro pistas de siempre tienen huella de puertas, parciales y nieve en `pruebas/circuitos.mjs`. Cambiarlas invalida marcas, fantasmas y repeticiones.
