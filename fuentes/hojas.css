@@ -235,6 +235,11 @@
   font-weight: 620;
   color: var(--hielo);
 }
+/* «Packed powder» no cabe en un tercio: en inglés, de tres opciones, cada una
+   ocupa según su texto. */
+:root[lang='en'] #stage #dialog .choice:has(> :nth-child(3)) button {
+  flex: 1 1 auto;
+}
 #stage #dialog .choice button:hover {
   background: var(--velo);
 }

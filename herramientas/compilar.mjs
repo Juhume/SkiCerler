@@ -117,6 +117,7 @@ const libraries = [
 const legal = libraries.map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE')).join('\n\n');
 fs.writeFileSync('LICENCIAS.txt', legal);
 const pages = read('fuentes/index.html')
+  .replaceAll('<!--NOMBRE-->', () => siteName())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => read('fuentes/carga.html'));
 const unsaid = checkMarkup(pages);

@@ -41,8 +41,7 @@ const choiceRow = (label, mark, options, current) =>
 
 // Qué hace la ayuda, sin las cifras del ajuste. La guía también frena.
 function tip(a) {
-  const assist = a.mode === 'guia' ? 'Te ayuda a girar y frenar.' : 'Todo depende de ti.';
-  return a.freeSki ? assist : assist + ' Puerta fallada: +2 s.';
+  return t('ayuda.' + a.mode + (a.freeSki ? 'Detalle' : 'Crono'));
 }
 const keys = (values) =>
   values
@@ -220,24 +219,24 @@ export class Dialogs {
       '</div>';
     const camera = choice(
       [
-        ['pov', 'Primera persona'],
-        ['chase', 'Seguimiento'],
+        ['pov', t('camara.primera')],
+        ['chase', t('camara.seguimiento')],
       ],
       a.chase ? 'chase' : 'pov',
       'camera'
     );
     const session = choice(
       [
-        ['race', 'Contrarreloj'],
-        ['free', 'Esquí libre'],
+        ['race', t('bajada.crono')],
+        ['free', t('bajada.libre')],
       ],
       a.freeSki ? 'free' : 'race',
       'session'
     );
     const difficulty = choice(
       [
-        ['guia', 'Con guía'],
-        ['libre', 'Sin ayudas'],
+        ['guia', t('ayuda.guia')],
+        ['libre', t('ayuda.libre')],
       ],
       selection.mode,
       'difficulty'
@@ -259,10 +258,16 @@ export class Dialogs {
           ? o.textContent + ' · ' + document.querySelector('#quality option[value="' + level + '"]').textContent
           : o.textContent;
       return (
-        '<label class="lightRow">Luz en Cerler<select data-light class="lightChoice" aria-label="Luz en Cerler">' +
+        '<label class="lightRow">' +
+        t('luz.titulo') +
+        '<select data-light class="lightChoice" aria-label="' +
+        t('luz.titulo') +
+        '">' +
         lightOptions(a.lighting) +
         '</select></label>' +
-        '<label class="lightRow">Calidad<select data-quality>' +
+        '<label class="lightRow">' +
+        t('opcion.calidad') +
+        '<select data-quality>' +
         Array.from(
           document.querySelector('#quality').options,
           (o) =>
@@ -276,25 +281,17 @@ export class Dialogs {
         ).join('') +
         '</select></label>' +
         (a.render.gpu
-          ? '<label class="lightRow">Cadencia<select data-fps>' +
-            [
-              ['auto', 'Automática'],
-              ['30', '30 FPS · Ahorro'],
-              ['60', 'Hasta 60 FPS'],
-              ['nativa', 'Nativa · 90 Hz o más'],
-            ]
-              .map(
-                ([v, text]) =>
-                  '<option value="' +
-                  v +
-                  '"' +
-                  (a.pacer.mode === v ? ' selected' : '') +
-                  '>' +
-                  text +
-                  '</option>'
-              )
-              .join('') +
-            '</select></label>'
+          ? choiceRow(
+              t('opcion.cadencia'),
+              'data-fps',
+              [
+                ['auto', t('opcion.automatica')],
+                ['30', t('opcion.fps30')],
+                ['60', t('opcion.fps60')],
+                ['nativa', t('opcion.fpsNativa')],
+              ],
+              a.pacer.mode
+            )
           : '') +
         // El idioma recarga la página: sólo se elige en la portada, sin nada
         // en curso. Cada idioma se nombra en el suyo. Las unidades se cambian
@@ -317,47 +314,38 @@ export class Dialogs {
           units()
         ) +
         (a.touch
-          ? '<label class="lightRow">Giro al deslizar<select data-response>' +
-            [
-              ['suave', 'Suave'],
-              ['normal', 'Normal'],
-              ['rapida', 'Rápido'],
-            ]
-              .map(
-                ([v, text]) =>
-                  '<option value="' +
-                  v +
-                  '"' +
-                  (a.response === v ? ' selected' : '') +
-                  '>' +
-                  text +
-                  '</option>'
-              )
-              .join('') +
-            '</select></label>' +
-            setting('steerRight', 'Flechas a la derecha', a.steerRight)
+          ? choiceRow(
+              t('opcion.giro'),
+              'data-response',
+              [
+                ['suave', t('opcion.giroSuave')],
+                ['normal', t('opcion.giroNormal')],
+                ['rapida', t('opcion.giroRapido')],
+              ],
+              a.response
+            ) + setting('steerRight', t('opcion.flechas'), a.steerRight)
           : '') +
         setting(
           'telemetry',
-          a.touch ? 'FPS, velocidad y pendiente' : 'FPS, velocidad y pendiente · I',
+          t(a.touch ? 'opcion.medidor' : 'opcion.medidorTecla'),
           a.showMeter
         ) +
-        setting('stable', 'Cámara estable', a.stable) +
-        (a.render.gpu ? setting('wind', 'Nieve en el aire', a.render.windEnabled) : '') +
+        setting('stable', t('opcion.estable'), a.stable) +
+        (a.render.gpu ? setting('wind', t('opcion.ventisca'), a.render.windEnabled) : '') +
         (a.freeSki
-          ? setting('company', 'Otros esquiadores en la pista', a.company)
-          : setting('technique', 'Mostrar apoyo de cada esquí', a.technique)) +
-        (a.freeSki ? setting('turns', 'Mostrar el reto de virajes', a.showTurns) : '') +
-        setting('sound', 'Sonido', a.audio.enabled) +
+          ? setting('company', t('opcion.gente'), a.company)
+          : setting('technique', t('opcion.apoyo'), a.technique)) +
+        (a.freeSki ? setting('turns', t('opcion.virajes'), a.showTurns) : '') +
+        setting('sound', t('comun.sonido'), a.audio.enabled) +
         (a.freeSki
           ? ''
           : setting(
               'ghost',
-              a.run?.drill && name === 'pause' && !a.sectionReference?.personal ? 'Ver mi intento original' : 'Ver mi mejor bajada',
+              t(a.run?.drill && name === 'pause' && !a.sectionReference?.personal ? 'opcion.fantasmaPractica' : 'opcion.fantasma'),
               a.ghostEnabled
-            ) + setting('line', 'Línea de referencia visual', a.guide)) +
-        (vibration ? setting('vibration', 'Vibración del mando', a.vibration) : '') +
-        (a.touch && navigator.vibrate ? setting('haptic', 'Vibrar en puertas e impactos', a.haptic) : '')
+            ) + setting('line', t('opcion.linea'), a.guide)) +
+        (vibration ? setting('vibration', t('opcion.mando'), a.vibration) : '') +
+        (a.touch && navigator.vibrate ? setting('haptic', t('opcion.vibrar'), a.haptic) : '')
       );
     };
     const iconButton = (text, action) =>
@@ -588,8 +576,8 @@ export class Dialogs {
         btn('dismiss', 'Volver a la nieve', 'ArrowLeft', 'primary');
     }
     if (name === 'courses') {
-      title = 'Elige pista';
-      eyebrow = 'Cerler · Pirineo aragonés';
+      title = t('pista.elige');
+      eyebrow = t('comun.pirineo');
       content =
         '<div class="courseList">' +
         CIRCUITS.map((c) => {
@@ -615,17 +603,17 @@ export class Dialogs {
             c.skill +
             '</span>' +
             '<small class="raceNumbers">' +
-            dist +
-            ' · ' +
-            drop +
-            ' de desnivel' +
-            (a.freeSki ? '' : ' · ' + c.gates.length + ' puertas') +
+            t(a.freeSki ? 'pista.cifrasLibre' : 'pista.cifras', {
+              distancia: dist,
+              desnivel: drop,
+              n: c.gates.length,
+            }) +
             '</small>' +
             (best && !a.freeSki
               ? '<small class="raceScore">' +
                 i.Timer +
                 raceTime(best.time) +
-                (best.penalty === 0 ? ' · Limpia' : '') +
+                (best.penalty === 0 ? ' · ' + t('pista.limpia') : '') +
                 '</small>'
               : '') +
             (active ? i.Check : i.ChevronRight) +
@@ -633,35 +621,41 @@ export class Dialogs {
             '</button>'
           );
         }).join('') +
-        '</div><p class="fine">Colores según OpenStreetMap. ' +
-        (a.freeSki
-          ? 'En esquí libre puedes elegir tu trazada dentro de cada pista.'
-          : 'Las puertas son virtuales. Cada pista guarda una marca por modo y tipo de nieve.') +
+        '</div><p class="fine">' +
+        t(a.freeSki ? 'pista.notaLibre' : 'pista.notaCrono') +
         '</p>';
     }
     if (name === 'settings') {
-      title = 'Tu bajada';
+      title = t('bajada.titulo');
       eyebrow = course.name;
       content =
         '<div class="runSetup"><div>' +
         session +
-        (a.freeSki ? '<p class="detail">Sin puertas ni reloj.</p>' : '') +
-        '<h3>Ayuda</h3>' +
+        (a.freeSki ? '<p class="detail">' + t('bajada.sinReloj') + '</p>' : '') +
+        '<h3>' +
+        t('ayuda.titulo') +
+        '</h3>' +
         difficulty +
         '<p class="detail" id="guideTip">' +
         tip(a) +
-        '</p></div><div><h3>Nieve</h3>' +
+        '</p></div><div><h3>' +
+        t('nieve.titulo') +
+        '</h3>' +
         snow +
         '<p class="detail" id="snowTip">' +
         condition.detail +
-        '.</p><h3>Cámara</h3>' +
+        '.</p><h3>' +
+        t('camara.titulo') +
+        '</h3>' +
         camera +
-        '</div></div><details class="prefs"><summary>Más opciones</summary>' +
+        '</div></div><details class="prefs"><summary>' +
+        t('bajada.opciones') +
+        '</summary>' +
         preferences() +
         '</details>' +
         // La banda que lleva Esquiar tapa lo que pasa por debajo hasta el borde.
         '<div class="runGo">' +
-        btn('play', 'Esquiar', 'Play', 'primary') +
+        btn('play', t('comun.esquiar'), 'Play', 'primary') +
         '</div>';
     }
     if (name === 'season') {
@@ -991,7 +985,9 @@ export class Dialogs {
       title +
       '</h2></div>' +
       headerAction +
-      '<button class="close" aria-label="Cerrar" data-action="' +
+      '<button class="close" aria-label="' +
+      t('comun.cerrar') +
+      '" data-action="' +
       close +
       '">' +
       i.X +

@@ -20,7 +20,7 @@ import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
 import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
-import { t } from './idioma.js';
+import { t, translate } from './idioma.js';
 import { area, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
@@ -250,7 +250,7 @@ class App {
       // Si se pulsan dos flechas muy deprisa sólo se aplica la última
       // elección. Mantener el menú y la pista actual utilizables en 3G.
       const request = (this.selection = { def, play });
-      this.message('Cargando la nieve de ' + def.title + '…', 30000);
+      this.message(t('portada.cargandoNieve', { pista: def.title }), 30000);
       try {
         this.snowLoads ??= {};
         await (this.snowLoads[id] ??= readPack(this.data.pistes[id])
@@ -263,7 +263,7 @@ class App {
       } catch {
         if (this.selection === request) {
           this.selection = null;
-          this.message('No se pudo cargar ' + def.title + '. Vuelve a elegir la pista.', 4800);
+          this.message(t('portada.sinNieve', { pista: def.title }), 4800);
         }
         return;
       }
@@ -308,7 +308,7 @@ class App {
       [drop, dropUnit] = heightParts(start - end);
     $('#courseDistance').innerHTML = far + ' <small>' + farUnit + '</small>';
     $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + drop + ' <small>' + dropUnit + '</small>';
-    $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
+    $('#gateCount').innerHTML = t('portada.puertas', { n: gates.length });
     $('#gateScore small').textContent = '/ ' + gates.length;
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
     $('#trackSelect').value = def.id;
@@ -368,17 +368,14 @@ class App {
     }
     // Sin reloj no hay puertas. Las cotas de salida y meta están en el perfil.
     $('#gateFact').hidden = this.freeSki;
-    $('#modeName').textContent = this.freeSki
-      ? 'Esquí libre'
-      : this.mode === 'guia'
-        ? 'Con guía'
-        : 'Sin ayudas';
+    const assist = t(this.mode === 'guia' ? 'ayuda.guia' : 'ayuda.libre');
+    $('#modeName').textContent = this.freeSki ? t('bajada.libre') : assist;
     // La nieve solo se nombra si no es la de siempre, como en la meta.
     const snow = this.surface === 'pista' ? '' : SNOWS[this.surface].name;
     const snowName = $('#snowName');
     snowName.textContent = this.freeSki
-      ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
-      : snow && 'Nieve ' + snow.toLowerCase();
+      ? [assist, snow].filter(Boolean).join(' · ')
+      : snow && t('nieve.' + this.surface + 'Portada');
     snowName.hidden = !snowName.textContent;
     // Quien aún no ha bajado ninguna pista tiene la verde a un clic. Mi
     // temporada espera a la primera llegada: antes estaría a cero.
@@ -388,9 +385,9 @@ class App {
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
     b.hidden = !arrived && !showRecord;
     b.dataset.action=showRecord?'records':'season';
-    b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
-        ? 'Mejor serie · ' + this.bestSeries + ' virajes'
-        : 'Mejor marca  ' + raceTime(this.best.time);
+    b.querySelector('span').textContent = !showRecord?t('portada.temporada'):this.freeSki
+        ? t('portada.mejorSerie', { n: this.bestSeries })
+        : t('portada.mejorMarca', { tiempo: raceTime(this.best.time) });
   }
   setLight(id) {
     const light = LIGHTS[id];
@@ -982,7 +979,7 @@ class App {
       button.setAttribute('aria-pressed', String(button.dataset.action === this.currentMode));
     // Los números eligen salidas en Jornada y ramales en los cruces.
     const explore = $('#exploreBtn');
-    explore.title = name === 'day' ? 'Explorar la estación' : 'Explorar la estación · 1';
+    explore.title = t(name === 'day' ? 'modo.explorarTitulo' : 'modo.explorarTecla');
     if (name === 'day') explore.removeAttribute('aria-keyshortcuts');
     else explore.setAttribute('aria-keyshortcuts', '1');
     if (name !== 'explore') {
@@ -1226,7 +1223,7 @@ class App {
     const yes = !!(document.fullscreenElement || document.webkitFullscreenElement);
     for (const b of $$('.fs')) {
       b.innerHTML = this.data.icons[yes ? 'Minimize' : 'Maximize'];
-      b.title = yes ? 'Salir de pantalla completa' : 'Pantalla completa';
+      b.title = t(yes ? 'comun.salirPantalla' : 'comun.pantallaCompleta');
       b.setAttribute('aria-label', b.title);
     }
   }
@@ -1469,10 +1466,10 @@ class App {
       const active = this.audio.set(!this.audio.enabled);
       for (const b of [$('#audioBtn'), $('#chairSound')]) {
         b.innerHTML = this.data.icons[active ? 'Volume2' : 'VolumeX'];
-        b.title = active ? 'Silenciar sonido' : 'Activar sonido';
+        b.title = t(active ? 'comun.silenciarSonido' : 'comun.activarSonido');
         b.setAttribute('aria-label', b.title);
       }
-      this.message(active ? 'Sonido activado' : 'Sonido desactivado', 1450);
+      this.message(t(active ? 'comun.sonidoActivado' : 'comun.sonidoDesactivado'), 1450);
     }
     if (name === 'full' && this.homePop) {
       this.placeHomePop();
@@ -2164,6 +2161,8 @@ function restoredContext(gl, wait = 5000) {
   });
 }
 async function start() {
+  // La carga ya se tradujo al pintarla. Lo demás sigue oculto debajo.
+  translate($('#stage'));
   const script = $('#dataset');
   const boot = script.boot ?? {};
   const options = { ...readData('options', {}) };

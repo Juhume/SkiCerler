@@ -8,6 +8,7 @@ import { SNOWS } from './dinamica.js';
 import { visits, drawPostcard, savePostcard } from './postal.js';
 import { drawDayMap, openPlan } from './plano.js';
 import { clamp, wrap } from './dem.js';
+import { t } from './idioma.js';
 
 const $ = (q) => document.querySelector(q);
 const put = (element, value) => {
@@ -38,8 +39,8 @@ export class DayMode {
   }
   badge() {
     $('#dayBtn').title = this.log.entries.length
-      ? 'Continuar en ' + this.network.stops[this.log.stop]
-      : 'Un día en Cerler';
+      ? t('modo.jornadaSeguir', { lugar: this.network.stops[this.log.stop] })
+      : t('modo.jornadaTitulo');
     $('#dayBtn').classList.toggle('saved', !!this.log.entries.length);
   }
   enter() {

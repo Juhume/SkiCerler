@@ -23,6 +23,9 @@ import argparse
 import json
 import re
 import shutil
+import time
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -46,13 +49,33 @@ READY = "window.cerler?.stage.classList.contains('ready')"
 SKIP = "label:has([data-lang]),label:has([data-units])"
 
 # Pantallas cuyo texto ya pasa por t(). La fase 2 añade aquí las suyas.
-TRADUCIDAS = ["carga", "consejos", "instalar", "error", "hoja de instalar"]
+TRADUCIDAS = [
+    "carga", "consejos", "instalar", "instalar 26", "error", "hoja de instalar", "salida preparada", "estados",
+    # La portada, Tu bajada, la lista de pistas y los trazados.
+    "portada", "pistas", "tu bajada", "más opciones", "perfil", "cambio de pista", "trazados",
+    "portada con marca", "portada con temporada", "portada libre", "portada libre con guía", "pistas en libre",
+    "tu bajada libre", "tu bajada en el móvil", "tu bajada en dura", "botones", "sonido",
+    "portada en el móvil", "ajustes en el móvil",
+]
 
 # Nombres propios y siglas que se escriben igual en los dos idiomas.
 PROPIOS = {
-    "Cerler", "CERLER", "Ampriu", "Cogulla", "Labert", "Molino", "Aramón",
-    "Castanesa", "Gallinero", "Marmotas", "Benasque", "Pirineo",
+    "Cerler", "CERLER", "Debutante Ampriu", "Ampriu", "Cogulla", "Labert", "Tempestades", "Marmotas",
+    "Quebrantahuesos", "Pinar", "Robellons", "Molino", "Aramón", "Castanesa", "Gallinero", "Benasque",
+    "Pirineo", "IGN", "Copernicus", "OpenStreetMap", "Meta/WRI", "ESA",
+    # El par de esquís, siempre con su uso detrás. La cámara sí se traduce.
+    "Órbita · ",
+    # Las atribuciones van como las piden sus autores.
+    "Obra derivada de MDT50cm-cob3 2022-2025 CC-BY 4.0 scne.es",
+    "Obra derivada del servicio WCS MDT del IGN · Elevacion25830_5 · CC BY 4.0 scne.es",
+    "Obra derivada de LiDAR-PNOA-cob3 2022-2025 CC-BY 4.0 scne.es",
+    "Obra derivada de Ortofoto-PNOA Máxima Actualidad CC-BY 4.0 scne.es",
+    "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover "
+    "consortium", "Zanaga et al.", "Cerler · IGN/PNOA · Copernicus GLO-30 · © OpenStreetMap · CHMv2 Meta/WRI",
+    "Three.js · fflate · Lucide · Inter Tight · Barlow Condensed · IBM Plex Mono",
 }
+# Palabras corrientes y unidades que coinciden en los dos idiomas.
+IGUALES = {"km", "FPS", "Hz", "CPU", "Ultra", "Normal", "Auto", "Esc", "Enter", "LT", "RT"}
 # Palabras corrientes del español que no existen en inglés.
 ESPANOL = set(
     """
@@ -64,8 +87,20 @@ ESPANOL = set(
     intentar inicio instálalo añadir compartir dibujando montaña error
     estación cuanto esté enviármelo preparada mejor experiencia barras
     navegador cerrar
+    agáchate alterna avanzar cámara conducido cruce derecha derrape desliza enlaza fallada fallo fin frena
+    freno giro giros impulso izquierda ladera lado limpio mandos mantén marca marcas máxima mejorado modo
+    nueva nuevo obstáculo otra otro paralelo parcial parciales pausa perdida práctica practicar puntos
+    récord repetir resultado reto salto seguidos sobre suelta temporada tiempo tramo tramos tu tus velocidad
+    vestuario viraje virajes vuelo vuelta
     """.split()
 )
+
+
+def nameless(text):
+    """La frase sin nombres propios. Los largos van antes: algunos llevan otro dentro."""
+    for name in sorted(PROPIOS, key=len, reverse=True):
+        text = re.sub(re.escape(name), "", text, flags=re.I)
+    return text
 
 
 def leaks(texts):
@@ -75,16 +110,25 @@ def leaks(texts):
         if re.fullmatch(r"[a-z]+(\.[A-Za-z0-9]+)+", text):
             found.append((text, "clave sin texto"))
             continue
-        clean = text
-        for name in PROPIOS:
-            clean = clean.replace(name, "")
+        clean = nameless(text)
         if re.search(r"[áéíóúñüÁÉÍÓÚÑÜ¿¡]", clean):
             found.append((text, "tilde o signo"))
             continue
-        words = {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ]+", clean)}
+        # Una letra suelta en mayúscula es una tecla.
+        words = {w if len(w) == 1 else w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ]+", clean)}
         spanish = sorted(words & ESPANOL - {"a"})
         if spanish:
             found.append((text, ", ".join(spanish)))
+    return found
+
+
+def untouched(english, spanish):
+    """Frases que salen igual en los dos idiomas sin ser un nombre ni una cifra."""
+    found = []
+    for text in set(english) & set(spanish):
+        words = [w for w in re.findall(r"[^\W\d_]{2,}", nameless(text)) if w not in IGUALES]
+        if words:
+            found.append((text, "igual que en español"))
     return found
 
 
@@ -208,7 +252,7 @@ def visible(page, selector, skip=SKIP):
 
 def wait_tip(page, step):
     page.wait_for_function(
-        f"document.getElementById('bootDesk').dataset.step==='{step}' && !document.getElementById('bootDesk').hidden"
+        f"document.getElementById('bootDesk')?.dataset.step==='{step}' && !document.getElementById('bootDesk').hidden"
     )
     page.evaluate("Promise.all(document.getElementById('bootDesk').getAnimations().map(a=>a.finished))")
 
@@ -257,7 +301,7 @@ def loading(site, browser, locale):
     ctx = site.context(browser, locale, None, (1280, 720))
     page = site.page(ctx)
     page.goto(BASE, wait_until="commit")
-    page.wait_for_function("document.getElementById('splash').dataset.phase==='error'")
+    page.wait_for_function("document.getElementById('splash')?.dataset.phase==='error'")
     out["error"] = visible(page, "#splash")
     ctx.close()
     site.fail = False
@@ -288,6 +332,397 @@ def screens(site, browser, locale):
     page.evaluate(RUN, "meta")
     out["meta"] = visible(page, "#dialog")
     out["marcador"] = visible(page, "#ride")
+    ctx.close()
+    return out
+
+
+# Lo que se dice de pasada: avisos sobre la nieve y mensajes. Se apuntan al
+# escribirse, porque duran un instante. Los textos de un lienzo, como los
+# créditos de la foto, se leen al dibujarlos.
+LISTEN = """() => {
+  window.requestAnimationFrame = () => 0;
+  const said = window.said = [];
+  for (const name of ['feedback', 'message']) {
+    const real = cerler[name].bind(cerler);
+    cerler[name] = (text, ...rest) => { if (text) said.push(text); return real(text, ...rest); };
+  }
+  window.drawn = [];
+  const paint = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+    window.drawn.push(String(text));
+    return paint.call(this, text, ...rest);
+  };
+  HTMLAnchorElement.prototype.click = () => {};
+}"""
+
+# Todo lo que se dice en una contrarreloj, en Esquí libre y al practicar.
+NOTICES = """() => {
+  const a = cerler, out = {};
+  const hear = (key, act) => { said.length = 0; act(); out[key] = [...said]; };
+  const text = (id) => document.querySelector(id).innerText;
+  const land = (s, wasJump, info) => {
+    s.wasJump = wasJump;
+    a.feedbackTime = 0;
+    a.event('land', { alignment: 0, loss: 0, distance: 6.4, time: 0.9, ...info });
+  };
+  const falls = (s, causes) => causes.forEach((cause) => { s.obstacle = cause; a.event('recover'); });
+  a.freeSki = false;
+  a.play(true);
+  const count = document.querySelector('#countdown');
+  out['cuenta atrás'] = [2.6, 0.4, -0.2].map((n) => ((a.count = n), a.countDown(count), count.textContent));
+  hear('avisos', () => {
+    const s = a.run;
+    a.event('gate', { ok: true, g: { i: 0 } });
+    a.event('gate', { ok: false, g: { i: 1 } });
+    falls(s, ['fixed', null]);
+    land(s, true, { alignment: 0.6 });
+    land(s, true, { loss: 0.2 });
+    land(s, true, {});
+    land(s, false, { loss: 0.1, distance: 0.6, time: 0.42 });
+    a.prior = { splits: [9, 18] };
+    a.event('split', { n: 0, time: 8.4 });
+    a.event('split', { n: 1, time: 18.7 });
+  });
+  hear('avisos de esquí libre', () => {
+    a.freeSki = true;
+    a.play(true);
+    falls(a.run, ['person', 'fixed', null]);
+    a.mountain.active = true;
+    falls(a.run, ['person', 'fixed', 'edge', null]);
+    a.mountain.active = false;
+  });
+  a.freeSki = false;
+  hear('mensajes', () => {
+    a.action('camera');
+    a.action('camera');
+    a.setLight(0);
+    a.setLight(3);
+    a.setLight(1);
+    a.home();
+    for (let i = 0; i < 2; i++)
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', bubbles: true }));
+    a.change('missing');
+    a.unsavedNotice = true;
+    a.noticeUnsaved();
+    for (const touch of [true, false]) {
+      a.touch = touch;
+      a.dialog.opened = 'finish';
+      a.action('dismiss');
+    }
+  });
+  // La indicación del principio, con teclado, con el dedo y con mando.
+  const hint = document.querySelector('#firstHint');
+  const hints = (out['indicaciones'] = []);
+  const pad = Object.getOwnPropertyDescriptor(a.input, 'active');
+  for (const freeSki of [false, true])
+    for (const [touch, active] of [[false, false], [true, false], [false, true]])
+      for (const [turns, stopped] of [[true, false], [false, false], [true, true]]) {
+        a.freeSki = freeSki;
+        a.touch = touch;
+        a.showTurns = turns;
+        a.play(true);
+        Object.defineProperty(a.input, 'active', { value: active, writable: true, configurable: true });
+        a.message('');
+        a.feedbackTime = 0;
+        a.stoppedAt = stopped ? -9 : null;
+        a.rideHint(a.run);
+        hints.push(hint.innerText);
+      }
+  if (pad) Object.defineProperty(a.input, 'active', pad);
+  else delete a.input.active;
+  a.touch = a.freeSki = false;
+  a.showTurns = true;
+  // El reto de virajes: antes de enlazar, enlazando y cumplido.
+  a.freeSki = true;
+  a.play(true);
+  const series = document.querySelector('#turnSeries');
+  out['reto de virajes'] = [[0, 0, 1], [1, 1, 1], [2, 2, -1], [3, 3, 1], [0, 3, 1]].map(([current, best, next]) => {
+    a.feedbackTime = 0;
+    a.challenge.update({ turns: { current, best, next }, clock: 1, airborne: false });
+    return series.innerText.replace(/\\s+/g, ' ');
+  });
+  a.freeSki = false;
+  return out;
+}"""
+
+# Las hojas de la meta en cada resultado: el motivo cambia el título y el
+# consejo. Se parte de una bajada de verdad y se cambia lo que haga falta.
+FINISHES = """(name) => {
+  const a = cerler, run = a.finishedRun, last = a.last;
+  const keep = (window.clean ??= { ...last, gains: null });
+  const goal = { index: 0, gate: 1, gain: 0, target: 700 };
+  const report = { times: [700, 800, 500], best: [700, 800, 500], gains: [0, 0, 0], goal, saved: true };
+  run.outcomes.forEach((o) => (o.ok = true));
+  a.previous = null;
+  Object.assign(last, keep, { penalty: 0, recovered: 0, pass: run.outcomes.length });
+  const cases = {
+    'meta sin marca': () => { report.gains = null; },
+    'meta mejorada': () => {
+      a.previous = { ...last, time: last.time + 1.2 };
+      report.gains = [45, -10, 0];
+      Object.assign(goal, { index: 1, gain: 12, target: 790 });
+    },
+    'meta con fallo a la derecha': () => {
+      a.previous = { ...last, time: last.time - 3 };
+      Object.assign(last, { penalty: 2, pass: run.outcomes.length - 1 });
+      Object.assign(run.outcomes[1], { ok: false, gap: -9 });
+      report.saved = false;
+    },
+    'meta con fallo a la izquierda': () => { Object.assign(run.outcomes[1], { ok: false, gap: 9 }); },
+    'meta sin tramo': () => { goal.target = null; last.recovered = 1; },
+    'meta con ritmo': () => {
+      report.gains = [-40, 0, 0];
+      Object.assign(goal, { gain: 20, target: 660 });
+    },
+    'meta con tiempo pendiente': () => { last.time = 24; },
+    'meta sin ayudas': () => { last.time = 15; a.mode = 'guia'; },
+    'meta otra pista': () => { last.time = 15; a.mode = 'libre'; a.surface = 'dura'; },
+  };
+  cases[name]();
+  a.splitReport = report;
+  a.dialog.show('finish');
+  for (const d of document.querySelectorAll('#dialog details')) d.open = true;
+  Object.assign(last, keep);
+  a.mode = 'guia';
+  a.surface = 'pista';
+}"""
+FINISH_CASES = [
+    "meta sin marca", "meta mejorada", "meta con fallo a la derecha", "meta con fallo a la izquierda",
+    "meta sin tramo", "meta con ritmo", "meta con tiempo pendiente", "meta sin ayudas", "meta otra pista",
+]
+
+# Una práctica y su resultado, de una puerta o de un tramo.
+DRILL = """([sector, result]) => {
+  const a = cerler, run = a.finishedRun;
+  a.dialog.hide();
+  a.play(true, sector ? run.sectors[0] : run.entries[1]);
+  a.updateRide(0);
+  if (!result) return;
+  a.event('practiceEnd', result);
+}"""
+
+
+def act(page, orders):
+    """Da órdenes a la página sin recoger nada: devolver el juego entero la atasca."""
+    page.evaluate("()=>{" + orders + "}")
+
+
+def opened(page, name):
+    """La hoja abierta por su nombre, con todos sus desplegables a la vista."""
+    page.evaluate(
+        "name=>{cerler.dialog.show(name);document.querySelectorAll('#dialog details')"
+        ".forEach(d=>{d.removeAttribute('name');d.open=true})}",
+        name,
+    )
+    return visible(page, "#dialog")
+
+
+def ampriu(site, browser, locale, phone=None, size=(1280, 720)):
+    """La portada de Ampriu en el modo compatible, con la imagen parada."""
+    track = "localStorage.setItem('cerler.v1.options',JSON.stringify({track:1290234898}));"
+    ctx = site.context(browser, locale, phone, size, track)
+    page = site.page(ctx)
+    page.goto(BASE + "#cpu", wait_until="commit")
+    page.wait_for_function(READY)
+    page.evaluate("document.fonts.ready.then(()=>0)")
+    page.evaluate(LISTEN)
+    return ctx, page
+
+
+def corners(site, browser, locale):
+    """Lo que la portada y la lista de pistas sólo enseñan a veces."""
+    out = {}
+    ctx, page = ampriu(site, browser, locale)
+    act(page, "cerler.action('homeProfile')")
+    out["perfil"] = visible(page, "#homeProfile")
+    act(page, "cerler.action('homeProfile')")
+    # Otra pista, con la descarga de su nieve por medio y otra que falla.
+    page.evaluate("async()=>{said.length=0;await cerler.selectCourse(27160513)}")
+    page.evaluate(
+        "async()=>{const real=window.fetch;window.fetch=()=>Promise.reject(Error('sin red'));"
+        "await cerler.selectCourse(27161171);window.fetch=real}"
+    )
+    out["cambio de pista"] = page.evaluate("[...said]")
+    act(page, "cerler.flight.routes(true)")
+    out["trazados"] = page.evaluate(
+        "[...document.querySelectorAll('#flightLabels .flightName')].map(e=>e.innerText.replace(/\\s+/g,' '))"
+    )
+    act(page, "cerler.flight.routes(false)")
+    # Quien ya ha bajado, en cada nieve y sin reloj.
+    act(page, "cerler.records.x={time:63.21};cerler.records[cerler.recordName(cerler.course.def,'guia','dura')]={time:61.5}")
+    act(page, "Object.assign(cerler,{surface:'dura'});cerler.saveOptions()")
+    out["portada con marca"] = visible(page, "#landing")
+    act(page, "Object.assign(cerler,{surface:'suelta',mode:'libre'});cerler.saveOptions()")
+    out["portada con temporada"] = visible(page, "#landing")
+    act(page, "Object.assign(cerler,{freeSki:true});cerler.turnBests.set(cerler.seriesKey,5);cerler.saveOptions()")
+    out["portada libre"] = visible(page, "#landing")
+    act(page, "cerler.action('courses')")
+    out["pistas en libre"] = visible(page, "#dialog")
+    act(page, "cerler.action('dismiss')")
+    act(page, "Object.assign(cerler,{surface:'pista',mode:'guia'});cerler.saveOptions()")
+    out["portada libre con guía"] = visible(page, "#landing")
+    ctx.close()
+    return out
+
+
+def sheets(site, browser, locale):
+    """Tu bajada, los modos, los controles y «Sobre», con cada equipo."""
+    out = {}
+    ctx, page = ampriu(site, browser, locale)
+    act(page, "cerler.freeSki=true")
+    out["tu bajada libre"] = opened(page, "settings")
+    # Lo que sólo sale con tarjeta gráfica, con el dedo o con un mando.
+    act(
+        page,
+        "Object.assign(cerler,{touch:true,freeSki:false,surface:'suelta',mode:'libre',vibration:true});"
+        "cerler.render.gpu=true;navigator.vibrate??=()=>1;0"
+    )
+    out["tu bajada en el móvil"] = opened(page, "settings")
+    act(page, "cerler.surface='dura'")
+    out["tu bajada en dura"] = opened(page, "settings")
+    act(page, "cerler.render.gpu=null;Object.assign(cerler,{surface:'pista',mode:'guia'})")
+    out["controles en el móvil"] = opened(page, "help")
+    act(page, "cerler.touch=false")
+    out["controles"] = opened(page, "help")
+    act(page, "cerler.dem.detailed=cerler.loadingTerrain=false")
+    out["sobre"] = opened(page, "about")
+    for key, patch in (("mini", "data.mini"), ("detalle", "dem.detailed"), ("cargando", "loadingTerrain")):
+        act(page, f"window.before=cerler.{patch};cerler.{patch}=true")
+        out["sobre " + key] = opened(page, "about")["lines"][:6]
+        act(page, f"cerler.{patch}=window.before")
+    act(page, "cerler.dialog.hide()")
+    # Los modos desde la pausa y los botones que cambian de nombre.
+    page.evaluate(RUN, "pausa")
+    act(page, "cerler.action('modes')")
+    out["modos"] = visible(page, "#dialog")
+    out["cambio de modo"] = page.evaluate(
+        "[...document.querySelectorAll('#dialog [data-destination]')].map(b=>{cerler.dialog.chooseMode(b.dataset.destination);"
+        "return document.querySelector('#dialog [data-action=switchMode]').textContent})"
+    )
+    act(page, "cerler.dialog.back()")
+    act(
+        page,
+        "said.length=0;Object.defineProperty(document,'fullscreenElement',{get:()=>document.body,configurable:true});"
+        "cerler.syncFull();delete document.fullscreenElement;cerler.audio.set=()=>true;cerler.action('audio')"
+    )
+    out["botones"] = page.evaluate("[...document.querySelectorAll('#bar button')].map(b=>b.title)")
+    act(page, "cerler.audio.set=()=>false;cerler.action('audio')")
+    out["sonido"] = page.evaluate("[...said]")
+    ctx.close()
+    return out
+
+
+def race(site, browser, locale):
+    """La carrera, la práctica, la repetición y la foto, en el ordenador."""
+    out = {}
+    ctx, page = ampriu(site, browser, locale)
+    out.update(page.evaluate(NOTICES))
+    act(
+        page,
+        "Object.assign(cerler,{freeSki:false,technique:true,showMeter:true});cerler.play(true);cerler.meter.toggle(true);"
+        "cerler.count=-1;for(let i=0;i<360;i++)cerler.run.advance(1/120,{tuck:true,brake:false,jump:false,steer:0,digital:true});"
+        "Object.assign(cerler.run,{penalty:2});cerler.updateRide(0);cerler.meter.update(1e6,cerler.run,false)"
+    )
+    out["marcador completo"] = visible(page, "#ride")
+    # La foto de la pausa y sus créditos.
+    act(page, "cerler.action('photo')")
+    out["foto"] = visible(page, "#photo")
+    page.evaluate("(async()=>{drawn.length=0;await cerler.photo.save()})()")
+    out["créditos de la foto"] = page.evaluate("[...drawn]")
+    act(page, "cerler.action('closePhoto')")
+    act(page, "cerler.freeSki=true;cerler.play(true);cerler.action('pause')")
+    out["pausa en libre"] = visible(page, "#dialog")
+    act(page, "cerler.dialog.hide();cerler.freeSki=false")
+    page.evaluate(RUN, "meta")
+    for name in FINISH_CASES:
+        page.evaluate(FINISHES, name)
+        out[name] = visible(page, "#dialog")
+    act(page, "cerler.finishedRun.outcomes.forEach(o=>o.ok=true)")
+    # Practicar una puerta y un tramo, con cada resultado.
+    page.evaluate(DRILL, [False, None])
+    out["práctica de puerta"] = visible(page, "#ride")
+    act(page, "cerler.action('pause')")
+    out["pausa de puerta"] = visible(page, "#dialog")
+    for key, result in (
+        ("puerta superada", dict(success=True, gap=-2.4, speed=14)),
+        ("puerta fallada a la izquierda", dict(success=False, gap=-9.3, speed=14)),
+        ("puerta fallada a la derecha", dict(success=False, gap=9.3, speed=14)),
+        ("puerta sin llegar", dict(success=False, gap=None, speed=0)),
+    ):
+        page.evaluate("ok=>{cerler.finishedRun.outcomes[1].ok=ok}", key != "puerta superada")
+        page.evaluate(DRILL, [False, result])
+        out[key] = visible(page, "#dialog")
+    page.evaluate(DRILL, [True, None])
+    out["práctica de tramo"] = visible(page, "#ride")
+    act(page, "cerler.run.next=cerler.run.drill.index+cerler.run.drill.count;cerler.updateRide(0)")
+    out["final del tramo"] = visible(page, "#raceInfo")
+    act(page, "cerler.action('pause')")
+    out["pausa de tramo"] = visible(page, "#dialog")
+    for key, result in (
+        ("tramo mejorado", dict(success=True, clock=1, speed=14, missed=None)),
+        ("tramo completado", dict(success=True, clock=40, speed=14, missed=None)),
+        ("tramo con puerta perdida", dict(success=False, clock=4, speed=14, missed=1)),
+        ("tramo fuera", dict(success=False, clock=4, speed=14, missed=None)),
+    ):
+        page.evaluate(DRILL, [True, result])
+        out[key] = visible(page, "#dialog")
+    # Sin puertas: el resultado con serie y sin ella.
+    act(
+        page,
+        "cerler.dialog.hide();cerler.freeSki=true;cerler.play(true);cerler.count=-1;"
+        "for(let i=0;i<120*90&&!cerler.run.completed;i++)"
+        "cerler.run.advance(1/120,{tuck:true,brake:false,jump:false,steer:0,digital:true})"
+    )
+    for best, previous in ((0, 0), (4, 3), (2, 5)):
+        page.evaluate(
+            "([best,previous])=>{const a=cerler;a.run.turns.best=best;a.challenge.previous=previous;a.last.maxJump=best*2;"
+            "a.run.season={changes:best?['Labert']:[]};a.dialog.show('finish')}",
+            [best, previous],
+        )
+        out[f"meta libre con {best} virajes"] = visible(page, "#dialog")
+    # La repetición: cada cámara, cada momento y «Ver puerta».
+    act(page, "cerler.freeSki=false")
+    page.evaluate(RUN, "meta")
+    act(page, "cerler.action('review')")
+    out["repetición"] = visible(page, "#replay")
+    out["cámaras"] = page.evaluate(
+        "[0,1,2,3,4].map(n=>(cerler.replay.view=n-1,cerler.replay.camera(n),document.getElementById('replayView').textContent))"
+    )
+    out["momentos"] = page.evaluate(
+        """() => {
+          const r = cerler.replay, q = (id) => document.getElementById(id), seen = [];
+          for (const _ of r.moments) {
+            r.action('replayMoment');
+            seen.push(q('replayLabel').textContent, q('replayName').textContent, q('replayMoment').title,
+              q('replayMoment').getAttribute('aria-label'), q('replayMoment').innerText);
+          }
+          return seen;
+        }"""
+    )
+    out["ver puerta"] = page.evaluate(
+        """() => [[true, 2], [false, -9.3], [false, 9.3]].flatMap(([ok, gap]) => {
+          Object.assign(cerler.run.outcomes[1], { ok, gap });
+          cerler.replay.study(1);
+          return ['replayLabel', 'replayName'].map((id) => document.getElementById(id).textContent);
+        })"""
+    )
+    act(page, "cerler.replay.pause(true)")
+    out["repetición en pausa"] = visible(page, "#replay")
+    ctx.close()
+    return out
+
+
+def phone(site, browser, locale):
+    """Lo que sólo se ve en el teléfono, de pie."""
+    out = {}
+    ctx, page = ampriu(site, browser, locale, PHONE, (390, 844))
+    out["portada en el móvil"] = visible(page, "#stage")
+    out["ajustes en el móvil"] = opened(page, "settings")
+    act(page, "cerler.dialog.hide()")
+    act(page, "cerler.freeSki=false;cerler.play(true);cerler.count=-1;cerler.updateRide(0)")
+    out["marcador en el móvil"] = visible(page, "#ride")
+    act(page, "cerler.action('pause')")
+    out["pausa en el móvil"] = visible(page, "#dialog")
     ctx.close()
     return out
 
@@ -337,8 +772,15 @@ def imperial(site, browser):
     return out, problems
 
 
-def capture(site, browser, locale):
-    return {**loading(site, browser, locale), **screens(site, browser, locale)}
+# Cada grupo de pantallas carga su propia página, así que pueden ir a la vez.
+GROUPS = {
+    "carga": loading,
+    "pantallas": screens,
+    "rincones": corners,
+    "hojas": sheets,
+    "carrera": race,
+    "movil": phone,
+}
 
 
 def compare(saved, now):
@@ -355,7 +797,10 @@ def compare(saved, now):
                     for line in [x for x in b if x not in a][:6]:
                         print(f"  {key} · sobra: {line}")
             else:
-                print(f"  {key} · antes {old}\n  {key} · ahora {new}")
+                for line in [x for x in old if x not in new][:6]:
+                    print(f"  {key} · falta: {line}")
+                for line in [x for x in new if x not in old][:6]:
+                    print(f"  {key} · sobra: {line}")
     return problems
 
 
@@ -430,43 +875,75 @@ def choices(site, browser):
     return len(cases) + 5, bad
 
 
-def main(o):
-    site = Site(o.dist)
+def work(dist, name, locale):
+    """Una parte de la prueba con su navegador. Devuelve su resultado y los errores JS."""
+    site, start = Site(dist), time.time()
     with sync_playwright() as pw:
         chrome = shutil.which("google-chrome") or shutil.which("chromium")
         browser = pw.chromium.launch(executable_path=chrome, args=ARGS)
-        spanish = capture(site, browser, "es-ES")
-        if o.guardar:
-            REFERENCE.write_text(json.dumps(spanish, indent=1, ensure_ascii=False) + "\n")
-            print("Referencia en español guardada en", REFERENCE.relative_to(ROOT))
-            browser.close()
-            assert not site.errors, site.errors[:4]
-            return
-        saved = json.loads(REFERENCE.read_text())
-        differ = compare(saved, spanish)
-        print(f"Español · {len(saved)} pantallas, {len(differ)} distintas de la referencia.")
+        job = {"elección": choices, "imperiales": imperial}.get(name)
+        result = job(site, browser) if job else GROUPS[name](site, browser, locale)
+        browser.close()
+    print(f"  {name} {locale} · {time.time() - start:.0f} s", flush=True)
+    return result, site.errors
 
-        english = capture(site, browser, "en-US")
-        found = []
-        for key in TRADUCIDAS + ["instalar 26", "salida preparada", "estados"]:
-            for text, why in leaks(texts(english.get(key))):
-                found.append((key, text, why))
+
+def main(o):
+    locales = ["es-ES"] if o.guardar else ["es-ES", "en-US"]
+    jobs = [(name, locale) for name in GROUPS for locale in locales]
+    if not o.guardar:
+        jobs += [("elección", ""), ("imperiales", "")]
+    if o.solo:
+        jobs = [job for job in jobs if job[0] in o.solo]
+    # Dos navegadores a la vez y no más: es lo que aguanta un portátil.
+    with ProcessPoolExecutor(o.a_la_vez, mp_context=get_context("spawn")) as pool:
+        waiting = {job: pool.submit(work, o.dist, *job) for job in jobs}
+        done = {job: future.result() for job, future in waiting.items()}
+    errors = [error for _, found in done.values() for error in found]
+    spanish, english = (
+        {k: v for (_, lang), (part, _) in done.items() if lang == locale for k, v in part.items()}
+        for locale in ("es-ES", "en-US")
+    )
+    if o.guardar:
+        saved = json.loads(REFERENCE.read_text()) if o.solo else {}
+        REFERENCE.write_text(json.dumps({**saved, **spanish}, indent=1, ensure_ascii=False) + "\n")
+        print(f"Referencia en español guardada en {REFERENCE.relative_to(ROOT)}: {len(spanish)} pantallas.")
+        assert not errors, errors[:4]
+        return
+    differ = found = bad = wrong = []
+    saved_all = json.loads(REFERENCE.read_text())
+    if spanish:
+        saved = saved_all
+        if o.solo:
+            saved = {k: v for k, v in saved.items() if k in spanish}
+        differ = compare(saved, spanish)
+        missing = sorted(spanish.keys() - saved.keys())
+        print(f"Español · {len(saved)} pantallas, {len(differ)} distintas de la referencia.", *missing)
+        assert not missing, "Pantallas sin referencia: guardarla antes de tocar sus textos"
+    if english:
+        # Lo que falta por traducir no cuenta, pero se dice cuánto es.
+        pending = [key for key in english if key not in TRADUCIDAS]
+        found = [
+            (key, text, why)
+            for key in english
+            if key in TRADUCIDAS
+            for text, why in leaks(texts(english[key])) + untouched(texts(english[key]), texts(saved_all.get(key)))
+        ]
         for key, text, why in found:
             print(f"  fuga en {key}: «{text}» ({why})")
-        print(f"Inglés · {len(found)} fugas en {len(TRADUCIDAS) + 3} pantallas traducidas.")
+        print(f"Inglés · {len(found)} fugas en {len(english) - len(pending)} pantallas traducidas.")
+        if pending:
+            print("Sin traducir:", ", ".join(pending))
         if o.detalle:
-            print(json.dumps({k: english[k] for k in TRADUCIDAS}, indent=1, ensure_ascii=False))
-
-        count, bad = choices(site, browser)
+            print(json.dumps(english, indent=1, ensure_ascii=False))
+    if ("elección", "") in done:
+        count, bad = done["elección", ""][0]
         print(f"Elección del idioma · {count} casos, {len(bad)} fallos.", *bad)
-
-        shown, wrong = imperial(site, browser)
+    if ("imperiales", "") in done:
+        shown, wrong = done["imperiales", ""][0]
         print(f"Imperiales · {len(shown)} pantallas, {len(wrong)} cifras en métrico.", *wrong[:6])
-        if o.detalle:
-            print(json.dumps(shown, indent=1, ensure_ascii=False))
-        browser.close()
-    print(f"{len(site.errors)} errores JS.", *site.errors[:4])
-    assert not differ and not found and not bad and not wrong and not site.errors
+    print(f"{len(errors)} errores JS.", *errors[:4])
+    assert not differ and not found and not bad and not wrong and not errors
 
 
 if __name__ == "__main__":
@@ -474,4 +951,6 @@ if __name__ == "__main__":
     p.add_argument("dist", nargs="?", type=Path, default=ROOT / "dist")
     p.add_argument("--guardar", action="store_true", help="Escribir la referencia en español")
     p.add_argument("--detalle", action="store_true", help="Enseñar el texto en inglés")
+    p.add_argument("--solo", nargs="+", choices=[*GROUPS, "elección", "imperiales"], help="Sólo estas partes")
+    p.add_argument("--a-la-vez", type=int, default=2, help="Navegadores abiertos a la vez")
     main(p.parse_args())

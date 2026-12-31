@@ -589,6 +589,10 @@
   #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
     display: block;
   }
+  /* «Free roam» cabe en una línea; «Montaña libre», no. */
+  :root[lang='en'] #stage[data-view='home'] #bar #modes #mountainLabel .modeFree {
+    display: inline;
+  }
   #stage[data-view='home'] #bar #modes #mountainLabel {
     line-height: 1.05;
   }

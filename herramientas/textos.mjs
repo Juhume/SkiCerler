@@ -34,10 +34,13 @@ export const sharedTexts = {
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: '\u00a0' };
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => entities[name]);
 
+const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr']);
+
 // El HTML lleva el español escrito, para pintarlo sin esperar a nadie, y
 // es.js es la referencia. Cada data-t, data-t-aria y data-t-title debe
 // decir exactamente lo mismo que su clave, y la clave existir en los dos
-// idiomas. Un elemento con data-t sólo puede llevar texto.
+// idiomas. Un elemento con data-t tiene un solo trozo de texto propio; a su
+// lado puede llevar iconos y otros elementos.
 export function checkMarkup(html, { es, en } = catalogs) {
   const problems = [];
   const known = (key) => {
@@ -45,30 +48,41 @@ export function checkMarkup(html, { es, en } = catalogs) {
     else if (!(key in en)) problems.push('Falta en en.js: ' + key);
     return key in es;
   };
-  for (const tag of html.match(/<[a-z][\w-]*\b[^>]*>/gi) ?? []) {
-    const attr = (name) => {
-      const found = new RegExp('\\s' + name + '="([^"]*)"').exec(tag);
+  const same = (what, key, text) => {
+    if (known(key) && text !== es[key])
+      problems.push(what + ' de ' + key + ': «' + text + '» y en es.js «' + es[key] + '»');
+  };
+  // Los elementos abiertos, con los trozos de texto que cuelgan de cada uno.
+  const open = [];
+  const close = (name) => {
+    while (open.length) {
+      const el = open.pop();
+      if (el.key) same('texto', el.key, el.own.join(' | '));
+      if (el.name === name) return;
+    }
+  };
+  for (const [token, slash, name, attributes] of html.matchAll(
+    /<!--[\s\S]*?-->|<(\/?)([a-z][\w-]*)\b((?:"[^"]*"|[^">])*)>|[^<]+/gi
+  )) {
+    if (!name) {
+      const text = token.startsWith('<') ? '' : decode(token.replace(/\{\{\w+\}\}/g, '')).trim();
+      if (text) open.at(-1)?.own.push(text);
+      continue;
+    }
+    if (slash) {
+      close(name);
+      continue;
+    }
+    const attr = (mark) => {
+      const found = new RegExp('\\s' + mark + '="([^"]*)"').exec(attributes);
       return found && decode(found[1]);
     };
-    for (const [mark, name] of [
+    for (const [mark, target] of [
       ['data-t-aria', 'aria-label'],
       ['data-t-title', 'title'],
-    ]) {
-      const key = attr(mark);
-      if (key && known(key) && attr(name) !== es[key])
-        problems.push(name + ' de ' + key + ': «' + attr(name) + '» y en es.js «' + es[key] + '»');
-    }
+    ])
+      if (attr(mark)) same(target, attr(mark), attr(target));
+    if (!VOID.has(name) && !attributes.endsWith('/')) open.push({ name, key: attr('data-t'), own: [] });
   }
-  const marked = html.match(/\sdata-t="/g)?.length ?? 0;
-  let simple = 0;
-  for (const [, , key, text] of html.matchAll(
-    /<([a-z][\w-]*)\b[^>]*\sdata-t="([^"]+)"[^>]*>([^<]*)<\/\1>/gi
-  )) {
-    simple++;
-    if (known(key) && decode(text) !== es[key])
-      problems.push(key + ': «' + decode(text) + '» y en es.js «' + es[key] + '»');
-  }
-  if (simple !== marked)
-    problems.push('Hay ' + (marked - simple) + ' elementos data-t con otros elementos dentro');
   return problems;
 }
