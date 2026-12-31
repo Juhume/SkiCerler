@@ -54,12 +54,15 @@
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
-- Los pies de la silla seguida (`footing`, `reposapies.js`) son función de los metros a la estación, la hora y el `id`, y deben volver a peso 0 antes de 2,6 m: ahí `embarque.js` dibuja la postura de siempre. El cruce de la almohadilla con la parte delantera de la tabla es inevitable; con la bota, la pierna o el asiento, no. Al tocar el gesto, la barra, el asiento o las tablas, pasar `pruebas/reposapies.mjs`.
+- El gesto de la silla seguida (`reposapies.js`) es función de los segundos al cierre o a la apertura de la barra (`line.shut`, `line.unlock`), la hora y el `id`. Debe volver a la postura de siempre antes de 2,6 m: ahí dibuja `embarque.js`. Nada se atraviesa: tablas, botas, piernas, bastones, manos y cabeza contra la barra, el tubo, el apoyo, el asiento, el vecino y uno mismo. Al tocar el gesto, la barra, el asiento, las tablas o los bastones, pasar `pruebas/reposapies.mjs` (`--fino` recorre todos los conjuntos).
+- Las sillas con T llevan un apoyo de 61 cm compartido por dos plazas y Castanesa (`line.single`), un taco por plaza entre las piernas. `BAR` y `WEDGE` repiten las medidas de la malla (`sillas.py`). La paridad del `id` decide la mano de los bastones y `paletteFor` la reparte para que caigan lejos de las piernas al apartarlas.
 - La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
 - El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
 - `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
 - `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
+- La guía de contrarreloj sólo mira la puerta cuando el jugador gira (`gateHeading` e `intent`, `dinamica.js`). Sin órdenes debe bajar paso a paso igual que por el eje, o `predictable` y las marcas cambian. Al tocarla, pasar `pruebas/guia.mjs`; con `--todas 200` mide las seis pistas puerta a puerta.
+- El estado de la bajada y el del cuerpo comparten objeto (`INITIAL` y `bodyState`). Un nombre repetido, como `reach`, se pisa en cada paso sin avisar.
 - Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
@@ -73,3 +76,6 @@
 - `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.
 - La luz de la nieve en el aire sale de `airlight` (`rociada.js`), que `pruebas/rociada.mjs` evalúa como JavaScript: dejarla en aritmética pura y sin pasar del brillo de la nieve al sol.
 - La oclusión de contacto se aplica al acabar lo opaco (`creases`, `contacto.js`) y ahí se resuelve la profundidad. Todo material transparente lleva `depthWrite: false`. Lo vigilan `pruebas/rociada.mjs` y, en el navegador, `pruebas/nieve_web.py`.
+- `npm run test:gesto -- [pistas]` salta en las pistas reales y no entra en `npm test`: pasarlo al tocar el salto, la recepción, `boots`, `settle` o los brazos (`esquiador.js`). Sus límites no se suben; el fallo dice dónde ir a mirar.
+- `landing` y `bootRise` (`cuerpo.js`) también colocan el cuerpo de los golpes. Cómo se apoya la tabla se ajusta en `Athlete.settle`, que sólo dibuja.
+- El giro del rumbo al despegar y al caer pasa por `reorient` (`cuerpo.js`), que lo apunta en `veer` para que los brazos no salten.

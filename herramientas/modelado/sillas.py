@@ -304,11 +304,104 @@ def cab(n, kind, small=False):
     return m
 
 
-def restraint(n, small=False):
-    """Eje X por los dos cojinetes laterales. El juego aplica el ángulo."""
+def rest_bar(m, u, small):
+    """T de dos plazas: 61 cm de punta a punta, con el tubo en el centro.
+
+    La goma queda justo bajo la suela de quien ya va sentado en la línea.
+    """
+    k = 5 if small else 9
+    m.tube(
+        [
+            (u, -0.117, -0.768),
+            (u, -0.23, -0.81),
+            (u, -0.986, -0.81),
+            (u, -1.016, -0.835),
+        ],
+        0.02,
+        STEEL,
+        k,
+    )
+    m.rod((u - 0.279, -1.018, -0.835), (u + 0.279, -1.018, -0.835), 0.026, IRON, k)
+    if small:
+        return
+    for sign in SIDES:
+        x = u + sign * 0.17
+        m.box((x, -1.009, -0.835), (0.27, 0.04, 0.096), RUBBER, 0.014)
+        for z in SIDES:
+            m.rod(
+                (x - 0.118, -0.985, -0.835 + 0.027 * z),
+                (x + 0.118, -0.985, -0.835 + 0.027 * z),
+                0.005,
+                ZINC,
+                5,
+            )
+    m.box((u, -0.146, -0.804), (0.078, 0.106, 0.066), ORANGE, 0.014)
+    m.box((u, -0.144, -0.839), (0.06, 0.046, 0.006), ICE)
+
+
+def rest_wedge(m, u, small):
+    """Apoyo individual de Castanesa: tubo acodado entre las piernas, tope
+    contra el deslizamiento a media altura y un taco triangular para las dos
+    tablas, con el lado ancho hacia delante."""
+    m.tube(
+        [
+            (u, -0.113, -0.774),
+            (u, -0.17, -0.812),
+            (u, -0.47, -0.868),
+            (u, -1.002, -0.829),
+        ],
+        0.016,
+        STEEL,
+        4 if small else 9,
+        None if small else 0.09,
+        3,
+    )
+    if small:
+        m.rod((u - 0.09, -1.0, -0.86), (u + 0.09, -1.0, -0.86), 0.02, RUBBER, 4)
+        return
+    outline = rounded_plan([(-0.112, -0.893), (0.112, -0.893), (0, -0.757)], 0.026)
+    rows = []
+    for y, inset in ((-1.029, 0.92), (-1.022, 1), (-0.988, 1), (-0.98, 0.93)):
+        rows.append([(u + x * inset, y, -0.848 + (z + 0.848) * inset) for x, z in outline])
+    m.loft(rows, RUBBER, top=RUBBER, bottom=RUBBER)
+    # Tope delgado del lado de la persona, soldado al tubo.
+    guard = [(-0.262, -0.82), (-0.392, -0.845), (-0.372, -0.774), (-0.318, -0.758)]
+    m.loft(
+        [[(u + sign * 0.013, y, z) for y, z in guard] for sign in SIDES],
+        RUBBER,
+        top=RUBBER,
+        bottom=RUBBER,
+    )
+
+
+def rounded_plan(corners, radius, steps=3):
+    """Contorno en planta (x, z) con las esquinas redondeadas."""
+    out = []
+    for i, b in enumerate(corners):
+        a, c = corners[i - 1], corners[(i + 1) % len(corners)]
+        arms = []
+        for q in (a, c):
+            d = ((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2) ** 0.5
+            arms.append((b[0] + (q[0] - b[0]) * radius / d, b[1] + (q[1] - b[1]) * radius / d))
+        for j in range(steps + 1):
+            t = j / steps
+            out.append(
+                tuple(
+                    (1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * r
+                    for p, q, r in zip(arms[0], b, arms[1])
+                )
+            )
+    return out
+
+
+def restraint(n, small=False, single=False):
+    """Eje X por los dos cojinetes laterales. El juego aplica el ángulo.
+
+    Las sillas de los noventa llevan un tubo cada dos plazas y una T. En
+    Castanesa (`single`) cada plaza tiene el suyo.
+    """
     m = Mesh()
     half = n * PITCH * 0.5 + 0.101
-    k = 5 if small else 9
     m.tube(
         [
             (-half, 0, 0),
@@ -320,46 +413,19 @@ def restraint(n, small=False):
         ],
         0.024,
         ZINC,
-        k,
+        5 if small else 9,
         0.078,
         2 if small else 5,
     )
-    for i in range(1, n, 2):
-        u = (i - 0.5 * n) * PITCH
-        m.tube(
-            [
-                (u, -0.117, -0.768),
-                (u, -0.23, -0.81),
-                (u, -0.978, -0.81),
-                (u, -1.008, -0.835),
-            ],
-            0.02,
-            STEEL,
-            k,
-        )
-        m.rod((u - 0.444, -1.01, -0.835), (u + 0.444, -1.01, -0.835), 0.026, IRON, k)
+    for i in range(n) if single else range(1, n, 2):
+        u = (i + 0.5 * single - 0.5 * n) * PITCH
+        (rest_wedge if single else rest_bar)(m, u, small)
         if small:
             continue
-        for sign in SIDES:
-            x = u + sign * 0.254
-            m.box((x, -1.001, -0.835), (0.391, 0.04, 0.096), RUBBER, 0.014)
-            for z in SIDES:
-                m.rod(
-                    (x - 0.178, -0.977, -0.835 + 0.027 * z),
-                    (x + 0.178, -0.977, -0.835 + 0.027 * z),
-                    0.005,
-                    ZINC,
-                    5,
-                )
-            m.rod(
-                (x - 0.142, -0.111, -0.778),
-                (x + 0.142, -0.111, -0.778),
-                0.031,
-                RUBBER,
-                10,
-            )
-        m.box((u, -0.146, -0.804), (0.078, 0.106, 0.066), ORANGE, 0.014)
-        m.box((u, -0.144, -0.839), (0.06, 0.046, 0.006), ICE)
+        # Fundas de agarre a los dos lados del tubo.
+        reach, grip = (0.134, 0.082) if single else (0.254, 0.142)
+        for x in (u - reach, u + reach):
+            m.rod((x - grip, -0.111, -0.778), (x + grip, -0.111, -0.778), 0.031, RUBBER, 10)
     if not small:
         for i in SIDES:
             q = i * half
@@ -621,11 +687,15 @@ def run():
         coll = f"{n} plazas · {kind}"
         w.add(f"silla-{n}-{kind}", cab(n, kind), coll, pos, 10)
         w.add(f"mordaza-{n}-{kind}", grip(kind == "fija"), coll, pos, 6)
-        w.add(f"seguro-{n}-{kind}", restraint(n), coll, (x, 3.8 - 2.173, 0.245), 6)
+        bar = restraint(n, single=kind == "nueva")
+        w.add(f"seguro-{n}-{kind}", bar, coll, (x, 3.8 - 2.173, 0.245), 6)
     wheel = None
     for n, r in [(4, 2.44), (6, 2.76)]:
         w.add(f"silla-{n}-linea", cab(n, "clasica", True), "", small=True, samples=4)
         w.add(f"seguro-{n}-linea", restraint(n, True), "", small=True, samples=2)
+        if n == 6:
+            bar = restraint(n, True, True)
+            w.add(f"seguro-{n}-nueva-linea", bar, "", small=True, samples=2)
         for sign in SIDES:
             modern = sign > 0
             x = 4.27 * sign
@@ -667,7 +737,7 @@ def run():
         and (
             not k.startswith("mordaza-") or k in ("mordaza-4-fija", "mordaza-4-clasica")
         )
-        and (not k.startswith("seguro-") or k.endswith(("clasica", "linea")))
+        and (not k.startswith("seguro-") or k.endswith(("clasica", "nueva", "linea")))
     }
     w.save("Cerler-telesillas.blend", "sillas.json")
 

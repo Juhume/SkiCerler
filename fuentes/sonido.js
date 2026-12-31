@@ -2,7 +2,7 @@ import { clamp, smooth } from './dem.js';
 import { snowTextureSampler } from './huellas.js';
 import { Nearby } from './cercania.js';
 import { paletteFor } from './embarque.js';
-import { landings } from './reposapies.js';
+import { landings, tubeSide } from './reposapies.js';
 import { jackets } from './vestuario.js';
 
 // Las lonas de las puertas sólo existen en contrarreloj. En las dos
@@ -45,11 +45,9 @@ export function rollerContacts(line) {
 // Fase del cable en que cada esquí del jugador, sentado en la última plaza de
 // la silla seguida, llega al reposapiés.
 export function footrestContacts(line) {
-  const id = (line.data.seats + paletteFor(line, 0)) % jackets.length;
-  return landings(id).map((metres) => {
-    const b = line.spans.find((b) => b.up && !b.turn && b.fromStation <= metres && metres < b.toStation);
-    return b.progress + ((metres - b.fromStation) / (b.toStation - b.fromStation)) * b.interval;
-  });
+  const seats = line.data.seats;
+  const id = (seats + paletteFor(line, 0)) % jackets.length;
+  return landings(tubeSide(line, seats - 1), id).map((s) => line.shut + s * line.speed);
 }
 
 // Ruido filtrado generado localmente. La suela, los dos cantos, el viento y
