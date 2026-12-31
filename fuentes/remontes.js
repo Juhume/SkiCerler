@@ -7,7 +7,7 @@ import { boarding, clearOfBuildings, flatY } from './accesos.js';
 import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } from './embarque.js';
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
-import { chairGuest, SeatedRider } from './visitantes.js';
+import { chairGuest, chairLegs, strides, SeatedRider } from './visitantes.js';
 import { CLOSED, footrest, restraintEvents } from './reposapies.js';
 import { jackets, clothes } from './vestuario.js';
 
@@ -994,7 +994,11 @@ export class SkiLifts {
               : w.quality === 1
                 ? 41
                 : 22);
-      const close = selected || (load && level === 0 && d < (w.cpu ? 6 : w.quality === 0 ? 9 : 22));
+      // Mientras la barra se mueve se ven los pies hasta donde el andén dibuja
+      // a la misma gente sentada (transfer): las cajas lejanas no los apartan.
+      const busy = strides(w) && w.quality > 0 && (distance < l.calm || distance > l.stir);
+      const close =
+        selected || (load && level === 0 && d < (w.cpu ? 6 : w.quality === 0 ? 9 : busy ? 35 : 22));
       const occupants = close ? 0 : load;
       // Una paleta estable por vehículo, idéntica al cambiar de malla.
       const palette = load ? paletteFor(l, index) : 0;
@@ -1079,16 +1083,11 @@ export class SkiLifts {
               );
               rider.add(0, 0, 0);
             } else {
-              g.use('pasajero' + id, () => chairGuest(w, id), 4, true, true).hinge(
-                X,
-                Y,
-                Z,
-                yaw,
-                pitch,
-                d,
-                0.91,
-                0.97
-              );
+              const rider = g.use('pasajero' + id, () => chairGuest(w, id), 4, true, true);
+              rider.hinge(X, Y, Z, yaw, pitch, d, 0.91, 0.97);
+              // Sus pies esquivan la barra igual que en la silla seguida.
+              const legs = chairLegs(w, l, distance, i, id);
+              if (legs) rider.legs(legs);
             }
           }
       }

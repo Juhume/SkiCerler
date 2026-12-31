@@ -30,7 +30,7 @@ const companion = {
     companions++;
   },
 };
-const batch = { add() {}, hinge() {} };
+const batch = { add() {}, hinge() {}, legs() {} };
 const world = {
   kit: conjunto('bruma'),
   stats: { carriers: 0 },

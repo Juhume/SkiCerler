@@ -276,6 +276,14 @@ const w = {
         hinge(...args) {
           this.add(...args);
         },
+        // Cuatro enteros exactos en un flotante, con el dos que los distingue.
+        legs(feet) {
+          assert.equal(feet.length, 4);
+          assert.ok(
+            feet.every((v) => Number.isInteger(v) && v >= 0 && v + 2 <= 2 ** 24),
+            key
+          );
+        },
         add(...args) {
           assert.ok(args.every(Number.isFinite), key);
           placed++;

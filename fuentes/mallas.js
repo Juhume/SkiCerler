@@ -28,6 +28,7 @@ import {
 import { RiderRig } from './articulacion.js';
 import { articulatedShadow, receiveSun, lightUniforms, lightSkier } from './sombras.js';
 import { reflection, station, vegetation } from './acabados.js';
+import { stride } from './reposapies.js';
 
 export const iron = 0x465465,
   steel = 0x89949c,
@@ -174,6 +175,20 @@ export class Model {
 
 const setup = `
  attribute vec4 paint, site, axes, pitch;
+ #ifdef STRIDE
+ ${stride}
+ #endif
+ // Coseno e inclinación de una silla. Con las piernas en marcha (Group.legs)
+ // esos huecos llevan los pies y la inclinación sale del propio giro.
+ vec2 tilt(){
+  #ifdef STRIDE
+  if(site.w>=2.){
+    float depth=length(axes.zw),s=pitch.w*depth;
+    return vec2(sqrt(1.-s*s),-s*depth);
+  }
+  #endif
+  return pitch.xy;
+ }
  // El cuaternión incluye la talla. El color y la sombra giran en el
  // mismo plano de nieve que las botas de la postura articulada.
  vec3 skierFrame(vec3 p){
@@ -181,6 +196,15 @@ const setup = `
    return p*(axes.w*axes.w-dot(q,q))+2.*(q*dot(q,p)+axes.w*cross(q,p));
  }
  vec3 place(){
+  #ifdef STRIDE
+  if(site.w>=2.){
+    vec3 p=position;
+    if(paint.w>=32.)stride(p,paint.w,vec2(site.w-2.,pitch.x),pitch.yz);
+    vec2 t=tilt();
+    vec2 at=vec2(p.x,pitch.w*p.y+t.x*p.z);
+    return site.xyz+vec3(dot(axes.xz,at),dot(t,p.yz),dot(axes.yw,at));
+  }
+  #endif
   vec2 foot=position.xz;
   float height=position.y;
   if(pitch.w!=0.){
@@ -216,15 +240,22 @@ const vert =
  void main(){
   vec3 p=place();
   siteWorld=p-cameraPosition;
-  rgb=paint.rgb*(site.w<0.?1.:site.w);
-  float kind=floor(.5*paint.a+.001);
-  coating=vec3(kind,snow*clamp(paint.a-kind*2.,0.,1.),pitch.z);
-  vec3 x=vec3(axes.x,0.,axes.y),y=vec3(0.,pitch.x,0.),z=vec3(axes.z,pitch.y,axes.w);
+  float finish=paint.a;
+  bool actor=site.w<0.;
+  #ifdef STRIDE
+  if(finish>=32.)finish=0.;
+  actor=actor||site.w>=2.;
+  #endif
+  rgb=paint.rgb*(actor?1.:site.w);
+  float kind=floor(.5*finish+.001);
+  coating=vec3(kind,snow*clamp(finish-kind*2.,0.,1.),pitch.z);
+  if(actor)coating.z=length(site.xyz-cameraPosition)*.000173;
+  vec2 slope=tilt();
+  vec3 x=vec3(axes.x,0.,axes.y),y=vec3(0.,slope.x,0.),z=vec3(axes.z,slope.y,axes.w);
   if(site.w<0.){
     smoothN=skierFrame(normal);
-    coating.z=length(site.xyz-cameraPosition)*.000173;
   }else{
-    if(pitch.w!=0.){y.xz=axes.zw*pitch.w;z.xz*=pitch.x;}
+    if(pitch.w!=0.){y.xz=axes.zw*pitch.w;z.xz*=slope.x;}
     smoothN=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
   }
   faceUV=position.xz;
@@ -263,8 +294,9 @@ const anchor = new Vector3(),
 export function intersectsInstance(a, i, bounds, planes) {
   const { x, y, z } = bounds;
   const depth = a[i + 11] ? Math.abs(a[i + 11]) * y + Math.abs(a[i + 8]) * z : z;
-  // El mismo radio que Skiers.move cubre cualquier giro de las tablas.
-  const rider = a[i + 3] < 0;
+  // El mismo radio que Skiers.move cubre cualquier giro de las tablas y las
+  // piernas que se apartan en una silla.
+  const rider = a[i + 3] < 0 || a[i + 3] >= 2;
   const dx = rider ? 2.4 : Math.abs(a[i + 4]) * x + Math.abs(a[i + 6]) * depth;
   const dy = rider ? 2.4 : Math.abs(a[i + 8]) * y + Math.abs(a[i + 9]) * z;
   const dz = rider ? 2.4 : Math.abs(a[i + 5]) * x + Math.abs(a[i + 7]) * depth;
@@ -376,6 +408,14 @@ class Group {
     this.arr[i + 9] = -sn * depth;
     this.arr[i + 11] = sn / depth;
   }
+  // Pies del último pasajero añadido con `hinge` (chairLegs, visitantes.js).
+  // Ocupan la luz, siempre uno en una silla, la inclinación y la bruma, que el
+  // programa deduce de los demás valores.
+  legs(feet) {
+    const i = 12 * (this.used - 1);
+    this.arr[i + 3] = 2 + feet[0];
+    for (let k = 1; k < 4; k++) this.arr[i + 7 + k] = feet[k];
+  }
   // Los doce valores de una instancia bastan para girar ambos esquís en
   // el plano inclinado y conservar la posición de cada bota durante el freno.
   skier(x, y, z, yaw, size, slope, d, turn, lower, pose = null, cross = 0, motion = 0) {
@@ -449,7 +489,10 @@ export class Batches {
     this.stats = {};
     if (this.gpu) {
       const uniforms = { snow: { value: 1 }, designs: { value: null }, ...lightUniforms(render.u) };
+      // En el móvil las piernas no se mueven y el programa no las lleva.
+      const defines = render.compact ? {} : { STRIDE: 1 };
       this.material = new ShaderMaterial({
+        defines,
         vertexShader: vert,
         fragmentShader: frag,
         side: DoubleSide,
@@ -505,6 +548,7 @@ export class Batches {
       this.frustum = new Frustum();
       this.vp = new Matrix4();
       this.shade = new ShaderMaterial({
+        defines,
         vertexShader:
           setup +
           'varying vec3 sampleAt;void main(){sampleAt=vec3(paint.xy/2048.,paint.w);gl_Position=projectionMatrix*viewMatrix*vec4(place(),1.);}',

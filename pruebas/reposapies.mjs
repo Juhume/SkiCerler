@@ -4,10 +4,25 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Vector3 } from 'three';
 import { Catalogue } from '../fuentes/taller.js';
-import { SeatedRider } from '../fuentes/visitantes.js';
+import { Batches } from '../fuentes/mallas.js';
+import { SeatedRider, chairGuest, chairLegs, guest } from '../fuentes/visitantes.js';
 import { SkiLifts, armAngle, cabinType } from '../fuentes/remontes.js';
-import { occupied, paletteFor } from '../fuentes/embarque.js';
-import { footrest, footing, gather, landings, tubeSide, BAR, WEDGE } from '../fuentes/reposapies.js';
+import { occupancy, occupied, paletteFor } from '../fuentes/embarque.js';
+import {
+  footrest,
+  footing,
+  gather,
+  landings,
+  packFoot,
+  stride as legProgram,
+  tubeSide,
+  BAR,
+  HIP,
+  KNEE,
+  LIMB,
+  SEATED,
+  WEDGE,
+} from '../fuentes/reposapies.js';
 import { eyes } from '../fuentes/telesilla.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { coleccion, conjunto } from '../fuentes/coleccion.js';
@@ -17,7 +32,9 @@ import { jackets } from '../fuentes/vestuario.js';
 // (reposapies.js). Se recorre el ciclo con el cuerpo real de SeatedRider y las
 // mallas de la silla y de la barra, en el marco del pasador, y no se admite
 // ni un triángulo cruzado: tablas, botas, piernas, bastones, brazos y cabeza
-// contra la barra, el tubo, el apoyo y el asiento, y contra el vecino.
+// contra la barra, el tubo, el apoyo y el asiento, y contra el vecino. En las
+// demás sillas se exige lo mismo a las instancias que mueve el programa de
+// vértices.
 //
 //   node pruebas/reposapies.mjs            batería
 //   node pruebas/reposapies.mjs --fino     todas las personas con cada conjunto
@@ -486,12 +503,20 @@ function measures() {
     const taken = [...Array(n).keys()].filter((i) => occupied(1, i, n));
     assert.deepEqual(taken, [0, 1, n - 1], name);
     for (const i of taken) {
-      const { mate, tube } = footrest(line, line.shut, i);
+      const { mate } = footrest(line, line.shut, i);
       assert.equal(mate, taken.includes(i + 1) ? 1 : taken.includes(i - 1) ? -1 : 0);
-      for (let index = 0; index < 8; index++) {
-        // Bastones junto al tubo en la T y por el lado libre en Castanesa.
-        const side = (i + 1 + paletteFor(line, index)) % 2 ? 1 : -1;
-        assert.equal(side, line.single ? (i === 0 ? -1 : 1) : tube, name + ' · mano de los bastones');
+    }
+    // Bastones junto al tubo en la T y por el lado libre en Castanesa. También
+    // en las sillas a medio llenar, con una persona en cada par de plazas.
+    for (let index = 0; index < 20; index++) {
+      const load = occupancy(index);
+      for (let i = 0; i < n; i++) {
+        if (!occupied(load, i, n)) continue;
+        const palette = paletteFor(line, index);
+        assert.equal(palette % 2, line.single || load === 2 ? 1 : 0);
+        const side = (i + load + palette) % 2 ? 1 : -1,
+          free = i === 0 || load === 2 ? -1 : 1;
+        assert.equal(side, line.single ? free : tubeSide(line, i), name + ' · mano de los bastones');
       }
     }
   }
@@ -786,6 +811,265 @@ function sight() {
   assert.ok(least > 0.19, 'la barra a ' + least.toFixed(3) + ' m de los ojos');
 }
 
+// ---------- 9. Las demás sillas ----------
+// Sus pasajeros son instancias de una postura horneada y las piernas las mueve
+// la GPU. Aquí se ejecuta el mismo texto del programa (`stride`, reposapies.js), con los
+// números que el lote le manda.
+const GLSL = {
+  floor: Math.floor,
+  sqrt: Math.sqrt,
+  sin: Math.sin,
+  cos: Math.cos,
+  max: Math.max,
+  min: Math.min,
+  mod: (a, b) => a - b * Math.floor(a / b),
+  mix: (a, b, k) => a + (b - a) * k,
+  clamp: (x, a, b) => Math.min(b, Math.max(a, x)),
+};
+const move = new Function(
+  ...Object.keys(GLSL),
+  'return ' +
+    legProgram
+      .trim()
+      .replace(/^void stride\(.*\)\{/, 'function(p,limb,left,right){')
+      .replace(/\bfloat /g, 'let ')
+)(...Object.values(GLSL));
+const station = { cpu: false, renderer: {}, state: { seconds: 0 } };
+const lot = new Batches({
+  api: { memory: { buffer: new ArrayBuffer(12 * 2048 * 4) }, transforms: () => 0 },
+});
+const bake = (id) => lot.use('pasajero' + id, () => chairGuest(station, id), 1);
+// Vértices de esa persona en el marco del pasador. Null si no aparta los pies.
+function carried(line, phase, i, id, clock) {
+  station.state.seconds = clock;
+  const group = bake(id),
+    { model } = group;
+  group.used = 0;
+  group.hinge(0, 0, 0, 0, 0, 3, SCALE.x, SCALE.z);
+  const legs = chairLegs(station, line, phase, i, id);
+  if (legs) group.legs(legs);
+  const { arr } = group,
+    { data, n } = model;
+  const left = { x: arr[3] - 2, y: arr[8] },
+    right = { x: arr[9], y: arr[10] };
+  const at = new Float64Array(3 * n),
+    p = {};
+  for (let k = 0, q = 0; q < at.length; k += 7, q += 3) {
+    p.x = data[k];
+    p.y = data[k + 1];
+    p.z = data[k + 2];
+    if (legs && data[k + 6] >= LIMB) move(p, data[k + 6], left, right);
+    at[q] = SCALE.x * p.x;
+    at[q + 1] = RIDER.y + p.y;
+    at[q + 2] = RIDER.z + SCALE.z * p.z;
+  }
+  return { at, model, moved: !!legs };
+}
+// Reparto de los índices por la marca del primer vértice de cada triángulo.
+const shares = new Map();
+function share(model) {
+  const { data, index } = model,
+    parts = new Map();
+  for (let k = 0; k < index.length; k += 3) {
+    const mark = data[7 * index[k] + 6] - LIMB,
+      group = Math.floor(mark / 4),
+      weight = mark - 4 * group;
+    const name =
+      mark < 0 ? 'cuerpo' : group > 1 ? 'bastones' : weight >= 2 ? 'tabla' : weight >= 1 ? 'caña' : 'muslo';
+    const side = mark < 0 ? 0 : group % 2 ? 1 : -1;
+    if (!parts.has(name + side)) parts.set(name + side, { name, side, list: [] });
+    parts.get(name + side).list.push(index[k], index[k + 1], index[k + 2]);
+  }
+  shares.set(model, [...parts.values()]);
+  return shares.get(model);
+}
+const limbs = ({ at, model }) =>
+  (shares.get(model) ?? share(model)).map(({ name, side, list }) => {
+    const flat = new Float64Array(3 * list.length);
+    for (let k = 0, q = 0; k < list.length; k++) {
+      const e = 3 * list[k];
+      flat[q++] = at[e];
+      flat[q++] = at[e + 1];
+      flat[q++] = at[e + 2];
+    }
+    return { name, side, ...piece(flat) };
+  });
+// El mismo ciclo de `cycle`, con los ocho repartos de una silla cualquiera: dos
+// maneras de llenarla y cuatro paletas. En cada línea se dan cuatro de ellos.
+const crews = [0, 1, 2, 3].flatMap((palette) => [1, 2].map((load) => ({ load, palette: 2 * palette })));
+function neighbours({ name, from, to, step, closing }) {
+  const line = seated.find((l) => l.data.name === name),
+    n = line.data.seats;
+  const shell = shape('silla-' + n + '-' + cabinType(line)),
+    parts = split(barKey(line));
+  const seats = Array.from({ length: n }, (_, i) => ({
+    solid: new Grid([reach(shell, seatAt(i, n))]),
+    bar: parts.map((part) => reach(part, seatAt(i, n))),
+  }));
+  const found = new Map();
+  let poses = 0;
+  const count = Math.round((to - from) / step);
+  for (let k = 0; k < count; k++) {
+    const s = from + k * step,
+      phase = (closing ? line.shut : line.unlock) + s * line.speed;
+    if (phase < line.mount || phase >= line.release) continue;
+    const theta = line.restraint(phase),
+      turned = seats.map(({ bar }) => new Grid(bar.map((part) => rotate(part, theta))));
+    for (const { load, palette } of FINE ? crews : [crews[(3 * k) % crews.length]]) {
+      const crew = [];
+      for (let i = 0; i < n; i++) {
+        if (!occupied(load, i, n)) continue;
+        // Pares o impares, como los reparte paletteFor (lo exige `measures`).
+        const id = (i + load + palette + (line.single || load === 2 ? 1 : 0)) % people;
+        const pieces = limbs(carried(line, phase, i, id, 100 + s));
+        const note = (a, b, hit) => {
+          const what = a.name + ' × ' + b;
+          if (!hit) return;
+          const seen = found.get(what),
+            spot = [hit.at[0], hit.at[1] - RIDER.y, hit.at[2]].map((v) => v.toFixed(3)).join(' ');
+          if (seen) ((seen.n += 1), (seen.last = s));
+          else
+            found.set(what, {
+              n: 1,
+              first: s,
+              last: s,
+              who: 'vecina, plaza ' + i + ' persona ' + id,
+              at: spot,
+              theta,
+            });
+        };
+        poses++;
+        const poles = pieces.find((p) => p.name === 'bastones');
+        for (const p of pieces) {
+          const hit = turned[i].crossing(p);
+          if (hit) note(p, PARTS[hit.piece], hit);
+          if (p.name === 'cuerpo') continue;
+          // El muslo descansa en el cojín y la mano sujeta los bastones.
+          if (p.name !== 'muslo') note(p, 'asiento', seats[i].solid.crossing(p));
+          if (p !== poles) note(poles, p.name + ' propia', meeting(poles, p));
+        }
+        const legs = pieces.filter((p) => ['tabla', 'caña'].includes(p.name));
+        for (const a of legs)
+          for (const b of legs) if (a.side < b.side) note(a, b.name + ' de la otra pierna', meeting(a, b));
+        crew.push({ i, pieces, note });
+      }
+      for (const a of crew) {
+        const b = crew.find((c) => c.i === a.i + 1);
+        if (!b) continue;
+        for (const { flat, box } of b.pieces) {
+          for (let e = 0; e < flat.length; e += 3) flat[e] += NEXT;
+          box[0] += NEXT;
+          box[3] += NEXT;
+        }
+        for (const p of a.pieces)
+          for (const q of b.pieces) a.note(p, q.name + ' del vecino', meeting(p, q));
+      }
+    }
+  }
+  return { name, closing, poses, found: [...found] };
+}
+function instances() {
+  // La postura horneada tiene las articulaciones que supone el programa.
+  const body = traveller(null, false);
+  for (let id = 0; id < people; id++) {
+    for (const { side, joints } of body.pose(id, 2.606, null, null).pieces()) {
+      if (!joints) continue;
+      const [ankle, knee, upper] = joints,
+        near = (p, q, z = 0.001) =>
+          Math.hypot(p.x - side * q.x, p.y - q.y) < 0.001 && Math.abs(p.z - q.z) < z;
+      assert.ok(near(knee, KNEE) && near(upper, HIP), 'rodilla y cadera de la persona ' + id);
+      // Cada persona adelanta un pie menos de dos centímetros.
+      assert.ok(
+        near(ankle, { x: SEATED.x, y: SEATED.y + 0.17, z: SEATED.z + 0.02 }, 0.0185),
+        'tobillo de la persona ' + id
+      );
+    }
+    // Sin nada que esquivar el programa deja cada vértice donde estaba.
+    const { data } = bake(id).model,
+      p = {};
+    const [x, y] = packFoot([], 0, { aside: 0, lift: 0, pitch: 0, yaw: 0, spread: 0 }, 0);
+    for (let k = 0; k < data.length; k += 7) {
+      if (data[k + 6] < LIMB) continue;
+      [p.x, p.y, p.z] = data.subarray(k, k + 3);
+      move(p, data[k + 6], { x, y }, { x, y });
+      const d = Math.hypot(p.x - data[k], p.y - data[k + 1], p.z - data[k + 2]);
+      assert.ok(d < 1e-5, 'el reposo mueve la pierna ' + d);
+    }
+  }
+  const range = [Infinity, -Infinity];
+  let jump = 0;
+  for (const line of [kinds.get('4 fija 2.3'), kinds.get('6 nueva 5')]) {
+    const pads = split(barKey(line))[0],
+      n = line.data.seats,
+      half = (line.shut + line.unlock) / 2;
+    for (let id = 0; id < people; id++)
+      for (const i of [0, 1]) {
+        const where = line.data.name + ' · vecina, plaza ' + i + ' persona ' + id;
+        // Al subir y al bajar la dibuja embarque.js con la postura de siempre.
+        for (const phase of [line.mount, line.release - 1e-3])
+          assert.equal(chairLegs(station, line, phase, i, id), null, 'salto al enlazar · ' + where);
+        // Con la barra cerrada las tablas pisan el apoyo.
+        const pad = rotate(reach(pads, seatAt(i, n)), 0),
+          clock = calm(footrest(line, half, i), id);
+        for (const ski of limbs(carried(line, half, i, id, clock)).filter((p) => p.name === 'tabla')) {
+          const { least, points } = gap(ski, pad);
+          assert.ok(points > 25, 'tabla fuera del apoyo · ' + where);
+          assert.ok(
+            least > 0.0003 && least < 0.0045,
+            'apoyo a ' + (least * 1000).toFixed(2) + ' mm · ' + where
+          );
+          range[0] = Math.min(range[0], least);
+          range[1] = Math.max(range[1], least);
+        }
+        // Todas las imágenes a 120 Hz, con uno de cada cuarenta vértices.
+        const { data } = bake(id).model,
+          some = [];
+        for (let k = 0; k < data.length; k += 7) if (data[k + 6] >= LIMB) some.push(k);
+        const chosen = some.filter((_, q) => q % 40 === 0);
+        for (const [ref, a, b] of [
+          [line.shut, -5.3, 6],
+          [line.unlock, -4, 5.3],
+        ]) {
+          let before = null;
+          for (let k = 0; k <= (b - a) / dt; k++) {
+            const s = a + k * dt,
+              phase = ref + s * line.speed;
+            if (phase < line.mount || phase >= line.release) continue;
+            station.state.seconds = 500 + s;
+            const legs = chairLegs(station, line, phase, i, id);
+            const left = legs && { x: legs[0], y: legs[1] },
+              right = legs && { x: legs[2], y: legs[3] };
+            const now = chosen.map((v) => {
+              const p = { x: data[v], y: data[v + 1], z: data[v + 2] };
+              if (legs) move(p, data[v + 6], left, right);
+              return p;
+            });
+            if (before)
+              now.forEach((p, q) => {
+                const o = before[q];
+                jump = Math.max(jump, Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z));
+              });
+            before = now;
+          }
+        }
+      }
+  }
+  assert.ok(jump < 0.022, 'salto de ' + (jump * 1000).toFixed(1) + ' mm en una silla vecina');
+  // El móvil y la CPU conservan la postura fija, sin marcas que interpretar.
+  for (const w of [
+    { ...station, cpu: true },
+    { ...station, renderer: { compact: true } },
+  ]) {
+    const line = kinds.get('4 fija 2.3');
+    assert.equal(chairLegs(w, line, line.shut, 0, 1), null);
+    const plain = chairGuest(w, 1).freeze(),
+      marked = guest('silla', 1).freeze();
+    assert.deepEqual(plain.index, marked.index);
+    plain.data.forEach((v, k) => assert.equal(v, k % 7 === 6 ? 0 : marked.data[k]));
+  }
+  return { range, jump };
+}
+
 // Una línea por cada número de plazas, silla y velocidad: lo demás se repite.
 const kinds = new Map();
 for (const l of seated) {
@@ -804,6 +1088,8 @@ function everyone() {
 }
 const CHECKS = {
   cycle,
+  neighbours,
+  instances,
   resting: () => resting(everyone()),
   continuity: ({ part }) => continuity(everyone().filter((_, k) => k % 3 === part)),
   handover: () => handover(everyone()),
@@ -837,12 +1123,18 @@ if (!isMainThread) {
       for (const [from, to] of [
         [a, half],
         [half, b],
-      ])
-        tasks.push({ check: 'cycle', name: line.data.name, closing, from: from + late, to, step });
+      ]) {
+        const task = { name: line.data.name, closing, from: from + late, to, step };
+        tasks.push({ check: 'cycle', ...task });
+        // Las instancias comparten postura en las cuatro sillas con T: entre
+        // todas completan el paso más fino.
+        const wide = FINE ? (line.single ? 1 : shared.length) : 2;
+        tasks.push({ check: 'neighbours', ...task, from: from + wide * late, step: wide * step });
+      }
     }
   }
   for (const part of [0, 1, 2]) tasks.push({ check: 'continuity', part });
-  for (const check of ['resting', 'handover', 'gestures']) tasks.push({ check });
+  for (const check of ['resting', 'handover', 'gestures', 'instances']) tasks.push({ check });
   tasks.reverse();
   const results = [];
   await Promise.all(
@@ -862,7 +1154,7 @@ if (!isMainThread) {
   );
   const of = (check) => results.filter((r) => r[0] === check).map((r) => r[1]);
   let crossed = 0;
-  for (const { name, closing, found } of of('cycle'))
+  for (const { name, closing, found } of [...of('cycle'), ...of('neighbours')])
     for (const [what, e] of found) {
       crossed++;
       console.log(
@@ -877,7 +1169,8 @@ if (!isMainThread) {
       );
     }
   assert.equal(crossed, 0, 'algo atraviesa la silla, la barra, al vecino o a uno mismo');
-  const poses = of('cycle').reduce((a, r) => a + r.poses, 0);
+  const poses = of('cycle').reduce((a, r) => a + r.poses, 0),
+    others = of('neighbours').reduce((a, r) => a + r.poses, 0);
   const jump = Math.max(...of('continuity').map((r) => r.jump));
   const [low, high] = of('resting')[0].map((d) => (d * 1000).toFixed(1));
   console.log(
@@ -891,5 +1184,15 @@ if (!isMainThread) {
     of('gestures')[0],
     'gestos ·',
     ((performance.now() - started) / 1000).toFixed(1) + ' s'
+  );
+  const [{ range, jump: hop }] = of('instances');
+  console.log(
+    'Sillas vecinas ·',
+    others,
+    'posturas sin un cruce · apoyo a',
+    range.map((d) => (d * 1000).toFixed(1)).join('-'),
+    'mm · salto máximo',
+    (hop * 1000).toFixed(1),
+    'mm a 120 Hz'
   );
 }
