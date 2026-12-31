@@ -452,7 +452,7 @@ def mountain(page):
     )
     assert requested.count("terreno/jornada.bin") == 1
     print(
-        "Montaña · mapa, pausa, foto, nieve suelta, dos embarques, subida y vuelta a",
+        "Montaña · mapa, pausa, foto, polvo, dos embarques, subida y vuelta a",
         original,
         flush=True,
     )
