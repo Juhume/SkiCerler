@@ -498,29 +498,27 @@ export class Dialogs {
         btn('switchMode', t('modo.volver'), '', 'primary');
     }
     if (name === 'mountain') {
-      eyebrow = 'Cerler · Sin ayudas';
-      title = 'Montaña libre';
+      eyebrow = t('mapa.sinAyudas');
+      title = t('modo.montana');
       headerAction = a.mountain.orientation();
-      if (a.mountain.card) headerAction += btn('mountainCard', 'Postal', 'Image', 'cardButton');
+      if (a.mountain.card) headerAction += btn('mountainCard', t('postal.boton'), 'Image', 'cardButton');
       content = a.mountain.panel();
     }
     if (name === 'trailProfile') {
-      eyebrow = 'Perfil 1:1 · Pendiente sobre la nieve';
+      eyebrow = t('corte.titulo');
       title = a.mountain.point.trail.name;
-      content = sectionPanel;
+      content = sectionPanel();
     }
     if (name === 'valleyCard') {
       const card = a.mountain.card;
-      title = 'Mi bajada al valle';
+      title = t('postal.valle');
       eyebrow = 'Gallinero · El Molino';
       content =
-        '<canvas id="valleyCard" width="1080" height="1350" role="img" aria-label="Cinco pasos. ' +
-        Math.round(card.meters) +
-        ' metros esquiados en ' +
-        raceTime(card.passages.at(-1).clock) +
+        '<canvas id="valleyCard" width="1080" height="1350" role="img" aria-label="' +
+        t('postal.valleVoz', { metros: Math.round(card.meters), tiempo: raceTime(card.passages.at(-1).clock) }) +
         '"></canvas>' +
-        (a.data.frame ? '' : btn('mountainSave', 'Descargar PNG', 'Download', 'primary')) +
-        btn('dismiss', 'Volver al mapa', 'ArrowLeft');
+        (a.data.frame ? '' : btn('mountainSave', t('comun.descargar'), 'Download', 'primary')) +
+        btn('dismiss', t('postal.volverMapa'), 'ArrowLeft');
     }
     if (name === 'daySettings') {
       title = 'En pista';

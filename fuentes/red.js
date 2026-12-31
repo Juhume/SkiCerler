@@ -4,10 +4,14 @@ import { smooth, wrap } from './dem.js';
 import { gridFor, openGrid } from './nieve.js';
 import { localWorker } from './codec.js';
 import { readSnow } from './teselas_nieve.js';
+import { t } from './idioma.js';
 
 const LEVELS = ['novice', 'easy', 'intermediate', 'advanced'];
 export const COLORS = ['#54d596', '#439dfb', '#fc5847', '#182639'];
-export const LEVEL = ['Verde', 'Azul', 'Roja', 'Negra'];
+export const LEVEL = LEVELS.map((name) => t('nivel.' + name));
+// De una parada sólo se traduce lo descriptivo («Pie de Rincón»). El resto
+// son nombres propios y salen de los datos.
+const DESCRIBED = ['rincon', 'gallinero', 'alto'];
 const distance = ([x, z], [u, v]) => Math.hypot(u - x, v - z);
 
 // Todas las alternativas que comparten salida se esquían sobre la misma
@@ -222,7 +226,8 @@ export function lineOfSight(course) {
 
 export class TrailNetwork {
   constructor(data) {
-    this.stops = layout.stops;
+    this.stops = { ...layout.stops };
+    for (const id of DESCRIBED) this.stops[id] = t('parada.' + id);
     const paths = new Map(data.paths.map((p) => [p.id, p]));
     this.routes = layout.routes.map((a, i) => describe(a, i, paths));
     this.lifts = layout.lifts.map(([id, from, to]) => {

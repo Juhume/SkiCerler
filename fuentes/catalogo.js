@@ -2,6 +2,7 @@ import fichas from '../datos/catalogo.json' with { type: 'json' };
 import enlaces from '../datos/enlaces.json' with { type: 'json' };
 import cotas from '../datos/perfiles_enlaces.json' with { type: 'json' };
 import descensos from '../datos/perfiles_catalogo.json' with { type: 'json' };
+import { t } from './idioma.js';
 
 // Un mismo tramo puede servir a dos descensos, y algunos ejes de OSM
 // tienen varias ramas. Conservamos todos en la nieve. Para la salida y el
@@ -18,18 +19,18 @@ export function perfiles(originales) {
 
 const cache = new WeakMap();
 export const grados = {
-  novice: 'Verde',
-  easy: 'Azul',
-  intermediate: 'Roja',
-  advanced: 'Negra',
-  itinerary: 'Itinerario',
+  novice: t('nivel.novice'),
+  easy: t('nivel.easy'),
+  intermediate: t('nivel.intermediate'),
+  advanced: t('nivel.advanced'),
+  itinerary: t('nivel.itinerary'),
 };
 export const sectores = ['Cerler', 'Ampriu', 'Castanesa'];
 
 export function precision(ruta) {
-  if (ruta.status === 'ambigua') return 'Nombre orientativo';
-  if (ruta.status === 'parcial') return ruta.shared?.length ? 'Final compartido' : 'Tramo cartografiado';
-  if (ruta.status !== 'cubierta') return 'Trazado estimado';
+  if (ruta.status === 'ambigua') return t('precision.nombre');
+  if (ruta.status === 'parcial') return t(ruta.shared?.length ? 'precision.compartido' : 'precision.tramo');
+  if (ruta.status !== 'cubierta') return t('precision.estimado');
   return '';
 }
 

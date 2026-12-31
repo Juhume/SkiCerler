@@ -1,4 +1,5 @@
 import { distanceParts, height, speed } from './unidades.js';
+import { t } from './idioma.js';
 
 const dark = '#071e2d',
   paper = '#f7faf8',
@@ -225,7 +226,7 @@ export function drawPostcard(canvas, map, log) {
 export function savePostcard(canvas, message, filename = 'Cerler-Mi-jornada.png') {
   canvas.toBlob((blob) => {
     if (!blob) {
-      message('No se pudo preparar la postal.');
+      message(t('postal.fallo'));
       return;
     }
     const link = document.createElement('a');
