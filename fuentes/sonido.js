@@ -1,6 +1,9 @@
 import { clamp, smooth } from './dem.js';
 import { snowTextureSampler } from './huellas.js';
 import { Nearby } from './cercania.js';
+import { occupied, paletteFor } from './embarque.js';
+import { landings } from './reposapies.js';
+import { jackets } from './vestuario.js';
 
 // Las lonas de las puertas sólo existen en contrarreloj. En las dos
 // modalidades cuentan las balizas y los carteles situados junto a la nieve.
@@ -37,6 +40,22 @@ export function rollerContacts(line) {
       }
     }
   return events.sort((a, b) => a - b);
+}
+
+// Fase del cable en que cada esquí de la silla seguida llega al reposapiés.
+// El jugador ocupa la última plaza; los de al lado se oyen de fondo.
+export function footrestContacts(line) {
+  const n = line.data.seats,
+    events = [];
+  for (let i = 0; i < n; i++) {
+    if (!occupied(1, i, n)) continue;
+    for (const metres of landings((i + 1 + paletteFor(line, 0)) % jackets.length)) {
+      const b = line.spans.find((b) => b.up && !b.turn && b.fromStation <= metres && metres < b.toStation);
+      const t = (metres - b.fromStation) / (b.toStation - b.fromStation);
+      events.push({ phase: b.progress + t * b.interval, level: i === n - 1 ? 1 : 0.3 });
+    }
+  }
+  return events;
 }
 
 // Ruido filtrado generado localmente. La suela, los dos cantos, el viento y
@@ -271,6 +290,7 @@ export class MountainAudio {
       this.update(null);
       this.lift = line;
       this.rollers = rollerContacts(line);
+      this.landings = footrestContacts(line);
     }
     const d = ride.start + time * line.speed;
     const seconds = this.ctx.currentTime;
@@ -290,9 +310,16 @@ export class MountainAudio {
       wheel = Math.max(wheel, 1 - smooth(gap / (0.19 + 0.021 * rate)));
       if (this.lastContact < phase && d >= phase && d - this.lastContact < 1.8) wheel = 1;
     }
+    // Las tablas llegan despacio a la goma: un toque sordo, sin timbre.
+    let touch = 0;
+    for (const { phase, level } of this.landings) {
+      const passed = this.lastContact < phase && d >= phase && d - this.lastContact < 1.8;
+      touch = Math.max(touch, level * (passed ? 1 : 1 - smooth(Math.abs(d - phase) / (0.17 + 0.021 * rate))));
+    }
     this.lastContact = d;
     this.silent = false;
     const roller = (inside * wheel) / Math.sqrt(rate);
+    touch *= inside / Math.sqrt(rate);
     const ramp = (layer, level, hz, tau) => {
       layer.v.gain.setTargetAtTime(level, seconds, tau);
       layer.f.frequency.setTargetAtTime(hz, seconds, tau);
@@ -302,8 +329,8 @@ export class MountainAudio {
     ramp(this.airR, wind * (0.39 - 0.41 * gust), 745 - 120 * gust, 0.09);
     ramp(this.powder, 0.021 + 0.18 * station, 159 + line.speed * 22, 0.096);
     ramp(this.glide, 0.019 + 0.03 * station + inside * 0.068 * near, 440 + line.speed * 33, 0.04);
-    ramp(this.left, 0.018 * near + 0.21 * roller, 235 + line.speed * 16, 0.014);
-    ramp(this.right, 0.01 * near + 0.075 * roller, 1020 + line.speed * 25, 0.011);
+    ramp(this.left, 0.018 * near + 0.21 * roller + 0.13 * touch, 235 + line.speed * 16, 0.014);
+    ramp(this.right, 0.01 * near + 0.075 * roller + 0.045 * touch, 1020 + line.speed * 25, 0.011);
   }
   update(s, trails, traffic) {
     const idle = !this.enabled || !s;
