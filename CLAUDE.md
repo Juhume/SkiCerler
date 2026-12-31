@@ -67,9 +67,10 @@
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
-- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- `pruebas/idiomas.py` recorre todas las pantallas en los dos idiomas. Una pantalla nueva necesita sus pasos (`pruebas/idiomas_modos.py` si es de otro modo) y su referencia. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- Los ejes y remontes de los datos con nombre descriptivo («Enlace de Pinar») pasan por `nombre()` (`catalogo.js`) al arrancar. Una forma nueva necesita su clave `via.`; los nombres propios salen como están.
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
-- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.
+- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. No hay zonas pendientes: lo nuevo nace en los dos idiomas.
 - En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
 - Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
