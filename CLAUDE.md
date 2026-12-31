@@ -27,6 +27,7 @@
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
+- Los telesquís (`telesquis.js`) suben por la izquierda y más abajo que bajan. `TOW` repite las medidas de `herramientas/modelado/telesquis.py`: cambiarlas a la vez. Al tocar una pieza, el cable o el almacén, pasar `pruebas/telesquis.mjs`, que busca cruces cara a cara.
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - Si una lona se suelta lo decide `respond` (`golpes.js`) con `tearLoad`. Queda en el golpe (`loose`), en el estado (`st.loose`) y en la bajada (`run.loose`). `TEAR.momentum` sólo lo cambian las pruebas.

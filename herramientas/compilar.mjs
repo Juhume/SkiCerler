@@ -208,6 +208,7 @@ const common = {
   models: {
     ...data('sillas'),
     ...data('terminales'),
+    ...data('telesquis'),
     ...data('accesos'),
     ...data('canones'),
     ...data('pinos'),

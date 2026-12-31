@@ -272,7 +272,7 @@ El botón de ruta junto a la lista de lugares abre los perfiles. También se pue
 
 [Cerler-terreno.glb](modelos/Cerler-terreno.glb) contiene la superficie en metros con normales y UV para Three.js o Blender. Tiene 346.474 vértices y 691.999 triángulos. La simplificación adaptativa usa una tolerancia de 1,1 m sobre una rejilla intermedia de 2 m. El GLB mantiene los límites de 8.000 × 6.500 m. El navegador usa su propia pirámide de resolución variable y genera el bosque, los edificios, los remontes, los carteles y los esquiadores al abrir el juego. El GLB contiene solo el relieve.
 
-Los archivos de Blender están en metros y agrupados por familia. [Sillas y pilonas](modelos/Cerler-telesillas.blend), [terminales](modelos/Cerler-terminales.blend), [accesos](modelos/Cerler-accesos.blend), [producción de nieve](modelos/Cerler-nieve.blend) y [árboles](modelos/Cerler-pinar.blend) contienen las piezas de partida. Pulsa **F12** en cada archivo para ver el conjunto con la cámara del taller. El navegador coloca y anima cada pieza y aplica los colores de la línea, los acabados y la luz de la estación.
+Los archivos de Blender están en metros y agrupados por familia. [Sillas y pilonas](modelos/Cerler-telesillas.blend), [terminales](modelos/Cerler-terminales.blend), [telesquís](modelos/Cerler-telesquis.blend), [accesos](modelos/Cerler-accesos.blend), [producción de nieve](modelos/Cerler-nieve.blend) y [árboles](modelos/Cerler-pinar.blend) contienen las piezas de partida. Pulsa **F12** en cada archivo para ver el conjunto con la cámara del taller. El navegador coloca y anima cada pieza y aplica los colores de la línea, los acabados y la luz de la estación.
 
 Puedes editar una copia en Blender y [llevar los cambios al juego](#pasar-un-retoque-de-blender-al-juego). Otra posibilidad es cambiar los [generadores](herramientas/modelado/) para reconstruir las piezas de forma repetible. Conserva una copia de los retoques manuales antes de ejecutar los generadores, que sustituyen los cinco originales.
 
@@ -321,7 +321,7 @@ uv pip install --python .venv-blender/bin/python -r herramientas/modelado/requir
 1. Guarda una copia del archivo fuera de `modelos/`. En el objeto con `exportar_cerler` activado, conserva la clave y el origen. Cambia la forma en modo Edición. Aplica la rotación, la escala y los modificadores. La pieza final debe ser una malla sin padre ni claves de forma.
 2. Usa materiales del archivo o duplícalos. El [exportador](herramientas/modelado/exportar.py) toma el color de visualización del material y sus propiedades `acabado` (0 a 13) y `nieve` (0 a 1). Los nodos de Cycles se quedan en Blender. Cada pieza admite hasta 16.384 vértices y 114.688 índices tras triangular y separar normales y materiales.
 3. En los árboles puedes mover, girar y escalar brotes o duplicarlos con **Alt+D** manteniendo el vínculo con su malla maestra. El exportador vuelve a renderizar las ramas y las copas con Cycles al escribir el pinar. Puedes añadir `--motor OPTIX` o `--motor CUDA` si tienes un equipo compatible.
-4. Sin `--escribir`, el comando compara las mallas y los ejes de las ramas con los datos del juego. Sin rutas de archivos, procesa los cinco originales. Para probar una copia sin tocar el juego, añade `--destino prueba` a la orden de escritura. Cuando estés conforme, ejecuta la orden sin ese parámetro y recompila.
+4. Sin `--escribir`, el comando compara las mallas y los ejes de las ramas con los datos del juego. Sin rutas de archivos, procesa los seis originales. Para probar una copia sin tocar el juego, añade `--destino prueba` a la orden de escritura. Cuando estés conforme, ejecuta la orden sin ese parámetro y recompila.
 
 ```sh
 .venv-blender/bin/python herramientas/modelado/exportar.py
@@ -340,7 +340,7 @@ Para conservar el retoque como nuevo original, sustituye el archivo de la famili
 Este procedimiento parte de los generadores y sobrescribe las ediciones manuales en los originales.
 
 ```sh
-for modelo in sillas terminales accesos nieve pinar
+for modelo in sillas terminales telesquis accesos nieve pinar
 do
   .venv-blender/bin/python "herramientas/modelado/$modelo.py"
 done

@@ -14,7 +14,7 @@ import { accessGuest, visitor } from '../fuentes/accesos.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const packed = {};
-for (const src of ['sillas', 'terminales', 'accesos', 'pinos', 'canones']) {
+for (const src of ['sillas', 'terminales', 'telesquis', 'accesos', 'pinos', 'canones']) {
   for (const [key, value] of Object.entries(get(src))) {
     assert.ok(!(key in packed), 'Pieza duplicada ' + key);
     packed[key] = value;
@@ -68,7 +68,7 @@ for (const name of Object.keys(packed)) {
   }
   branches += count;
 }
-assert.equal(catalogue.loaded.size, 49);
+assert.equal(catalogue.loaded.size, 58);
 // Simular la frontera entre hilos con transferencia de propiedad real.
 // Dos mallas se solicitan antes de recibir la respuesta del segundo hilo.
 const originalWorker = globalThis.Worker;
@@ -99,8 +99,8 @@ try {
   awaiting.prepare('/* local */');
   const second = awaiting.get('fuste-1');
   self.onmessage({ data: request });
-  assert.equal(awaiting.prepared, 47);
-  assert.equal(awaiting.loaded.size, 49);
+  assert.equal(awaiting.prepared, 56);
+  assert.equal(awaiting.loaded.size, 58);
   assert.ok(closed);
   assert.equal(awaiting.get('ventilador'), first);
   assert.equal(awaiting.get('fuste-1'), second);
