@@ -124,7 +124,8 @@ function within({ flat, box }, B, keep) {
       const p = flat[k + a],
         q = flat[k + 3 + a],
         r = flat[k + 6 + a];
-      apart = (p > B[12 + a] && q > B[12 + a] && r > B[12 + a]) || (p < B[9 + a] && q < B[9 + a] && r < B[9 + a]);
+      apart =
+        (p > B[12 + a] && q > B[12 + a] && r > B[12 + a]) || (p < B[9 + a] && q < B[9 + a] && r < B[9 + a]);
     }
     if (!apart && (!keep || keep(flat, k))) out.push(boxed(flat.subarray(k, k + 9)));
   }
@@ -156,7 +157,8 @@ function rotate(list, theta) {
   return group(
     list.map((T) => {
       const t = [];
-      for (let k = 0; k < 9; k += 3) t.push(T[k], HINGE.y + T[k + 1] * c - T[k + 2] * s, HINGE.z + T[k + 1] * s + T[k + 2] * c);
+      for (let k = 0; k < 9; k += 3)
+        t.push(T[k], HINGE.y + T[k + 1] * c - T[k + 2] * s, HINGE.z + T[k + 1] * s + T[k + 2] * c);
       return boxed(t);
     })
   );
@@ -169,10 +171,19 @@ for (const n of [4, 6]) {
   for (const T of triangles(models.get('seguro-' + n + '-clasica'))) {
     const y = (T[1] + T[4] + T[7]) / 3,
       z = (T[2] + T[5] + T[8]) / 3;
-    parts[y < -0.96 && z < -0.77 && z > -0.9 ? 'almohadilla' : Math.abs(z + 0.81) < 0.035 && y < -0.21 ? 'tubo' : 'barra'].push(T);
+    parts[
+      y < -0.96 && z < -0.77 && z > -0.9
+        ? 'almohadilla'
+        : Math.abs(z + 0.81) < 0.035 && y < -0.21
+          ? 'tubo'
+          : 'barra'
+    ].push(T);
   }
   for (let i = 0; i < n; i++)
-    bars.set(n + '·' + i, Object.fromEntries(Object.entries(parts).map(([kind, list]) => [kind, reach(list, seatAt(i, n))])));
+    bars.set(
+      n + '·' + i,
+      Object.fromEntries(Object.entries(parts).map(([kind, list]) => [kind, reach(list, seatAt(i, n))]))
+    );
 }
 const shells = new Map();
 for (const [key, f] of families) {
@@ -187,14 +198,17 @@ function shapes(places, flatten) {
     const [key, i] = place.split('·');
     const side = own[+i === parseInt(key) - 1 ? 'player' : 'others'];
     const list = flatten(value);
-    const same = (o) => o.list.length === list.length && o.list.every((T, k) => T.every((c, q) => Math.abs(c - list[k][q]) < 1e-5));
+    const same = (o) =>
+      o.list.length === list.length &&
+      o.list.every((T, k) => T.every((c, q) => Math.abs(c - list[k][q]) < 1e-5));
     if (!side.some(same)) side.push({ place, value, list });
   }
   return own;
 }
 const seatShapes = shapes(shells, (list) => list);
 const barShapes = shapes(bars, (parts) => Object.values(parts).flat());
-for (const side of ['player', 'others']) for (const shape of seatShapes[side]) shape.solid = group(shape.value);
+for (const side of ['player', 'others'])
+  for (const shape of seatShapes[side]) shape.solid = group(shape.value);
 
 // ---------- viajero con sus piezas separadas ----------
 const world = {
@@ -242,7 +256,20 @@ function traveller(kit, detail) {
       world.state.seconds = clock;
       const c = Math.cos(pitch),
         s = Math.sin(pitch);
-      rider.ride(world, id, false, 0, RIDER.y * c - RIDER.z * s, RIDER.y * s + RIDER.z * c, 0, theta, 1, pitch, kit, ride);
+      rider.ride(
+        world,
+        id,
+        false,
+        0,
+        RIDER.y * c - RIDER.z * s,
+        RIDER.y * s + RIDER.z * c,
+        0,
+        theta,
+        1,
+        pitch,
+        kit,
+        ride
+      );
       return this;
     },
     pieces() {
@@ -284,7 +311,12 @@ function shin({ joints }) {
 
 // Tramo sintético a `metres` de la estación, alejándose (cierre) o
 // acercándose (apertura).
-const span = (metres, leaving) => ({ fromStation: metres, toStation: metres + (leaving ? 1 : -1), up: true, turn: false });
+const span = (metres, leaving) => ({
+  fromStation: metres,
+  toStation: metres + (leaving ? 1 : -1),
+  up: true,
+  turn: false,
+});
 const barAt = (metres, leaving) => armAngle(span(metres, leaving), 0, 1);
 const rideAt = (metres, leaving) => footrest(span(metres, leaving), 0, {});
 
@@ -293,10 +325,15 @@ const rideAt = (metres, leaving) => footrest(span(metres, leaving), 0, {});
 const people = jackets.length;
 assert.equal(people, 8);
 const crew = [];
-for (let id = 0; id < people; id++) crew.push({ id, name: 'acompañante ' + id, body: traveller(null, false) });
+for (let id = 0; id < people; id++)
+  crew.push({ id, name: 'acompañante ' + id, body: traveller(null, false) });
 coleccion.forEach(({ design }, k) => {
   // Entre los seis conjuntos aparecen las ocho personas.
-  crew.push({ id: (k + 3) % people, name: design + ' ' + ((k + 3) % people), body: traveller(conjunto(design), false) });
+  crew.push({
+    id: (k + 3) % people,
+    name: design + ' ' + ((k + 3) % people),
+    body: traveller(conjunto(design), false),
+  });
   crew.push({ id: k, name: design + ' detallado ' + k, body: traveller(conjunto(design), true) });
 });
 const light = crew.filter((p) => !p.body.detail);
@@ -307,8 +344,14 @@ for (const [place, parts] of bars) {
   const { box, list } = rotate(parts.almohadilla, 0);
   assert.ok(list.length > 20 && parts.tubo.length && parts.barra.length > 100, place);
   assert.ok(Math.abs(box[13] - RIDER.y - PAD.top) < 0.001, place + ' · tope de la almohadilla');
-  assert.ok(Math.abs(box[11] - RIDER.z - SCALE.z * PAD.front) < 0.002, place + ' · frente de la almohadilla');
-  assert.ok(Math.abs(box[14] - RIDER.z - SCALE.z * PAD.back) < 0.002, place + ' · trasera de la almohadilla');
+  assert.ok(
+    Math.abs(box[11] - RIDER.z - SCALE.z * PAD.front) < 0.002,
+    place + ' · frente de la almohadilla'
+  );
+  assert.ok(
+    Math.abs(box[14] - RIDER.z - SCALE.z * PAD.back) < 0.002,
+    place + ' · trasera de la almohadilla'
+  );
 }
 
 // ---------- 2. Ciclo de la barra ----------
@@ -331,24 +374,42 @@ for (const leaving of [true, false])
     const turned = Object.fromEntries(
       Object.entries(barShapes).map(([who, list]) => [
         who,
-        list.map(({ place, value }) => ({ place, parts: Object.entries(value).map(([kind, part]) => [kind, rotate(part, theta)]) })),
+        list.map(({ place, value }) => ({
+          place,
+          parts: Object.entries(value).map(([kind, part]) => [kind, rotate(part, theta)]),
+        })),
       ])
     );
     for (const { id, name, body } of crew) {
       if (body.detail && k % (m > 8.7 && m < 9.8 ? 8 : 40)) continue;
       const pieces = body.pose(id, theta, ride, 100 + m).pieces(),
         who = body.kit ? 'player' : 'others';
-      const fail = (piece, what) => assert.fail(piece.name + ' atraviesa ' + what + ' · ' + name + (leaving ? ' cierre' : ' apertura') + ' m ' + m.toFixed(3));
+      const fail = (piece, what) =>
+        assert.fail(
+          piece.name +
+            ' atraviesa ' +
+            what +
+            ' · ' +
+            name +
+            (leaving ? ' cierre' : ' apertura') +
+            ' m ' +
+            m.toFixed(3)
+        );
       for (const piece of pieces) {
         // El muslo descansa en el asiento; la pantorrilla no lo toca.
         const keep = piece.name === 'pierna' ? shin(piece) : null;
         // Hacia el asiento la pierna va despacio: basta mirar cada 20 cm.
-        if (k % 8 === 0) for (const { place, solid } of seatShapes[who]) crossings(piece, solid, () => fail(piece, 'el asiento ' + place), keep);
+        if (k % 8 === 0)
+          for (const { place, solid } of seatShapes[who])
+            crossings(piece, solid, () => fail(piece, 'el asiento ' + place), keep);
         for (const { place, parts } of turned[who])
           for (const [kind, bar] of parts)
             crossings(piece, bar, (A) => {
-              if (piece.name !== 'tabla' || kind !== 'almohadilla') fail(piece, kind + ' en la plaza ' + place);
-              const ankle = local(pieces.find((p) => p.name === 'pierna' && p.side === piece.side).joints[0]);
+              if (piece.name !== 'tabla' || kind !== 'almohadilla')
+                fail(piece, kind + ' en la plaza ' + place);
+              const ankle = local(
+                pieces.find((p) => p.name === 'pierna' && p.side === piece.side).joints[0]
+              );
               nearest = Math.min(nearest, ankle[2] - A[14]);
               assert.ok(theta > 0.12, 'tabla y almohadilla con la barra ya cerrada · ' + name + ' m ' + m);
               const pass = [name, place, piece.side, leaving].join();
@@ -375,7 +436,7 @@ function calm(id) {
   for (let c = 0; c < 44; c += 0.5) {
     let lift = 0;
     for (const sign of [-1, 1]) lift += footing(ride, id, sign, c, 0, () => 0).lift;
-    if (lift < low - 1e-12) (low = lift), (best = c);
+    if (lift < low - 1e-12) ((low = lift), (best = c));
   }
   return best;
 }
@@ -403,7 +464,7 @@ function gap(ski, pad) {
   for (let x = Math.max(ski.box[9], pad.box[9]); x <= Math.min(ski.box[12], pad.box[12]); x += 0.005)
     for (let z = pad.box[11]; z <= pad.box[14]; z += 0.005) {
       const g = height(sole, x, z, Math.min, Infinity) - height(pad.list, x, z, Math.max, -Infinity);
-      if (Number.isFinite(g)) (least = Math.min(least, g)), points++;
+      if (Number.isFinite(g)) ((least = Math.min(least, g)), points++);
     }
   return { least, points };
 }
@@ -427,14 +488,17 @@ for (const { id, name, body } of crew)
   for (const pitch of [-0.09, 0.07]) {
     const c = Math.cos(pitch),
       s = Math.sin(pitch);
-    body.pose(id, 0, ride, 5, pitch).coordinates().forEach((moved, k) => {
-      for (let q = 0; q < moved.length; q += 3) {
-        const y = moved[q + 1] * c + moved[q + 2] * s,
-          z = moved[q + 2] * c - moved[q + 1] * s;
-        const d = Math.hypot(moved[q] - still[k][q], y - still[k][q + 1], z - still[k][q + 2]);
-        assert.ok(d < 1e-4, 'la suspensión separa los pies del reposapiés ' + d);
-      }
-    });
+    body
+      .pose(id, 0, ride, 5, pitch)
+      .coordinates()
+      .forEach((moved, k) => {
+        for (let q = 0; q < moved.length; q += 3) {
+          const y = moved[q + 1] * c + moved[q + 2] * s,
+            z = moved[q + 2] * c - moved[q + 1] * s;
+          const d = Math.hypot(moved[q] - still[k][q], y - still[k][q + 1], z - still[k][q + 2]);
+          assert.ok(d < 1e-4, 'la suspensión separa los pies del reposapiés ' + d);
+        }
+      });
   }
 }
 
@@ -463,7 +527,11 @@ for (const { id, name, body } of light)
       for (const f of [0, 1]) {
         const a = before[f],
           b = now[f];
-        d = Math.max(d, Math.hypot(b.lift - a.lift, b.reach - a.reach) + lever * (Math.abs(b.pitch - a.pitch) + Math.abs(b.yaw - a.yaw)));
+        d = Math.max(
+          d,
+          Math.hypot(b.lift - a.lift, b.reach - a.reach) +
+            lever * (Math.abs(b.pitch - a.pitch) + Math.abs(b.yaw - a.yaw))
+        );
         edge ||= a.weight > 0 !== b.weight > 0;
       }
       pace.push({ k, d, edge });
@@ -471,20 +539,26 @@ for (const { id, name, body } of light)
     }
     const chosen = new Set(pace.filter((p) => p.edge || p.k % 40 === 0).map((p) => p.k));
     for (const p of pace.sort((a, b) => b.d - a.d).slice(0, 5)) chosen.add(p.k);
-    const pose = (k) => body.pose(id, barAt(at(k), leaving), rideAt(at(k), leaving), 500 + k * dt).coordinates();
+    const pose = (k) =>
+      body.pose(id, barAt(at(k), leaving), rideAt(at(k), leaving), 500 + k * dt).coordinates();
     const seen = [];
     for (const k of [...chosen].sort((a, b) => a - b)) {
       const a = pose(k - 1),
         b = pose(k);
       a.forEach((flat, i) => {
         assert.equal(flat.length, b[i].length, 'cambia la malla de ' + name);
-        for (let q = 0; q < flat.length; q += 3) jump = Math.max(jump, Math.hypot(flat[q] - b[i][q], flat[q + 1] - b[i][q + 1], flat[q + 2] - b[i][q + 2]));
+        for (let q = 0; q < flat.length; q += 3)
+          jump = Math.max(
+            jump,
+            Math.hypot(flat[q] - b[i][q], flat[q + 1] - b[i][q + 1], flat[q + 2] - b[i][q + 2])
+          );
       });
       seen.push([k, b]);
       poses += 2;
     }
     // Rebobinar: cada instante devuelve exactamente la misma postura.
-    for (const [k, b] of seen.reverse().filter((_, i) => i % 3 === 0)) assert.deepEqual(pose(k), b, 'la postura depende del orden · ' + name);
+    for (const [k, b] of seen.reverse().filter((_, i) => i % 3 === 0))
+      assert.deepEqual(pose(k), b, 'la postura depende del orden · ' + name);
   }
 assert.ok(jump < 0.022, 'salto de ' + (jump * 1000).toFixed(1) + ' mm a 120 Hz');
 
@@ -500,7 +574,11 @@ for (const { id, name, body } of light)
   ]) {
     const theta = barAt(m, leaving);
     const a = body.pose(id, theta, rideAt(m, leaving), 300 + m).coordinates();
-    assert.deepEqual(body.pose(id, theta, null, 300 + m).coordinates(), a, 'salto al enlazar · ' + name + ' m ' + m);
+    assert.deepEqual(
+      body.pose(id, theta, null, 300 + m).coordinates(),
+      a,
+      'salto al enlazar · ' + name + ' m ' + m
+    );
   }
 
 // ---------- 6. Gestos con la barra cerrada ----------
@@ -511,7 +589,10 @@ let gestures = 0,
 const minutes = 11,
   ride = { metres: 23, leaving: true };
 for (const { id, name, body } of light.filter((p) => p.body.kit || p.id % 2)) {
-  const bar = Object.entries(bars.get(body.kit ? '6·5' : '4·0')).map(([kind, list]) => [kind, rotate(list, 0)]);
+  const bar = Object.entries(bars.get(body.kit ? '6·5' : '4·0')).map(([kind, list]) => [
+    kind,
+    rotate(list, 0),
+  ]);
   const base = [-1, 1].map((sign) => footing(ride, id, sign, calm(id), 0, () => 0).lift);
   const starts = [],
     moments = [];
@@ -525,20 +606,28 @@ for (const { id, name, body } of light.filter((p) => p.body.kit || p.id % 2)) {
     if (before)
       now.forEach((f, i) => {
         const p = before[i];
-        shake = Math.max(shake, (Math.abs(f.lift - p.lift) + lever * (Math.abs(f.pitch - p.pitch) + Math.abs(f.yaw - p.yaw))) / 4);
+        shake = Math.max(
+          shake,
+          (Math.abs(f.lift - p.lift) + lever * (Math.abs(f.pitch - p.pitch) + Math.abs(f.yaw - p.yaw))) / 4
+        );
       });
     active = moving;
     before = now;
   }
   gestures += starts.length;
-  assert.ok(starts.length >= minutes * 0.4 && starts.length <= minutes * 3, name + ': ' + starts.length + ' gestos');
+  assert.ok(
+    starts.length >= minutes * 0.4 && starts.length <= minutes * 3,
+    name + ': ' + starts.length + ' gestos'
+  );
   // Sin bucle: las pausas entre gestos no se repiten.
   const pauses = starts.slice(1).map((t, i) => (t - starts[i]).toFixed(1));
   assert.ok(new Set(pauses).size > pauses.length * 0.75, 'gestos a intervalos fijos · ' + name);
   for (const c of moments.filter((_, i) => i % 3 === 0)) {
     const pieces = body.pose(id, 0, ride, c).pieces();
     const why = ' en un gesto · ' + name + ' reloj ' + c.toFixed(2);
-    for (const piece of pieces) for (const [kind, part] of bar) crossings(piece, part, () => assert.fail(piece.name + ' atraviesa ' + kind + why));
+    for (const piece of pieces)
+      for (const [kind, part] of bar)
+        crossings(piece, part, () => assert.fail(piece.name + ' atraviesa ' + kind + why));
     const [left, right] = pieces.filter((p) => p.name === 'tabla');
     crossings(left, group(within(right, left.box)), () => assert.fail('las tablas se atraviesan' + why));
   }
@@ -547,7 +636,21 @@ for (const { id, name, body } of light.filter((p) => p.body.kit || p.id % 2)) {
 assert.ok(shake < dt, 'gesto brusco: ' + (shake / dt).toFixed(2) + ' m/s');
 
 console.log(
-  'reposapiés · ' + bars.size + ' plazas · la almohadilla cruza la tabla en ' + (longest * 100).toFixed(0) + ' cm de cable, a ' + (nearest * 100).toFixed(0) +
-    ' cm del tobillo · apoyo a ' + rest.map((v) => (v * 1000).toFixed(1)).join('-') + ' mm · mayor paso a 120 Hz ' + (jump * 1000).toFixed(1) +
-    ' mm · ' + gestures + ' gestos en ' + minutes + ' min · ' + ((performance.now() - started) / 1000).toFixed(0) + ' s'
+  'reposapiés · ' +
+    bars.size +
+    ' plazas · la almohadilla cruza la tabla en ' +
+    (longest * 100).toFixed(0) +
+    ' cm de cable, a ' +
+    (nearest * 100).toFixed(0) +
+    ' cm del tobillo · apoyo a ' +
+    rest.map((v) => (v * 1000).toFixed(1)).join('-') +
+    ' mm · mayor paso a 120 Hz ' +
+    (jump * 1000).toFixed(1) +
+    ' mm · ' +
+    gestures +
+    ' gestos en ' +
+    minutes +
+    ' min · ' +
+    ((performance.now() - started) / 1000).toFixed(0) +
+    ' s'
 );
