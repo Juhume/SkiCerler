@@ -71,12 +71,17 @@
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
-- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
+- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
+- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.
+- La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.
 - En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
 - Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
 - Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
 - `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.
+- La luz de la nieve en el aire sale de `airlight` (`rociada.js`), que `pruebas/rociada.mjs` evalúa como JavaScript: dejarla en aritmética pura y sin pasar del brillo de la nieve al sol.
+- La oclusión de contacto se aplica al acabar lo opaco (`creases`, `contacto.js`) y ahí se resuelve la profundidad. Todo material transparente lleva `depthWrite: false`. Lo vigilan `pruebas/rociada.mjs` y, en el navegador, `pruebas/nieve_web.py`.
 - `npm run test:gesto -- [pistas]` salta en las pistas reales y no entra en `npm test`: pasarlo al tocar el salto, la recepción, `boots`, `settle` o los brazos (`esquiador.js`). Sus límites no se suben; el fallo dice dónde ir a mirar.
 - `landing` y `bootRise` (`cuerpo.js`) también colocan el cuerpo de los golpes. Cómo se apoya la tabla se ajusta en `Athlete.settle`, que sólo dibuja.
 - El giro del rumbo al despegar y al caer pasa por `reorient` (`cuerpo.js`), que lo apunta en `veer` para que los brazos no salten.

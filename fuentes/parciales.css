@@ -567,7 +567,8 @@
   }
 }
 @container (width < 400px) or ((width >= 550px) and (height <= 515px)) {
-  #stage #dialog.lateral .pauseActions :is([data-action='dayReturn'], [data-action='summary']) {
+  #stage #dialog.lateral .pauseActions :is([data-action='dayReturn'], [data-action='summary']),
+  :root[lang='en'] #stage #dialog.lateral .pauseActions [data-action='recover'] {
     grid-column: 1 / -1;
   }
 }

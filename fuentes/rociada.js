@@ -40,10 +40,26 @@ ${sunMap}
 attribute vec4 place,motion,trait;
 attribute float crest;
 uniform vec3 slope;
+uniform vec4 rider;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float relief,back;
+varying float relief,back,level;
+varying vec3 fold;
+varying vec2 cloth;
+// Bultos de la cortina, anclados al aire y no a cada jirón: los vecinos
+// comparten pliegue y la nube se lee como un solo cuerpo.
+float knot(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+float billow(vec3 p){
+  p=vec3(mod(p.xz,vec2(211.)),p.y).xzy;
+  vec3 i=floor(p),f=p-i;
+  f*=f*(3.-2.*f);
+  vec2 e=vec2(0.,1.);
+  return mix(
+    mix(mix(knot(i),knot(i+e.yxx),f.x),mix(knot(i+e.xyx),knot(i+e.yyx),f.x),f.y),
+    mix(mix(knot(i+e.xxy),knot(i+e.yxy),f.x),mix(knot(i+e.xyy),knot(i+e.yyy),f.x),f.y),f.z);
+}
+float swelling(vec3 p){return .66*billow(p*1.7)+.34*billow(p*4.3+3.7);}
 void main(){
   vec3 p=place.xyz;
   vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
@@ -75,7 +91,7 @@ void main(){
     float climb=max(0.,p.y-trait.z);
     p=vec3(p.x,trait.z,p.z)-climb*(sun-slope*dot(sun,slope))/max(.2,dot(sun,slope));
     p+=slope*.035;
-    fade=1.-smoothstep(.45,1.,t);
+    fade=(1.-smoothstep(.45,1.,t))*mix(.4,1.,smoothstep(.25,1.1,crest));
     right=side;up=along;
     offset=corner*(.09+place.w*1.45+.12*climb);
   }else if(kind>1.5){
@@ -83,16 +99,16 @@ void main(){
     appear=smoothstep(0.,.18,t);
     fade=1.-smoothstep(.3,1.,t);
     offset=corner*place.w*vec2(1.75,.62);
-    sunSide=vec3(dot(sun,right),dot(sun,up),-(viewMatrix*vec4(sun,0.)).z);
+    sunSide=vec3(dot(sun,right),dot(sun,up),(viewMatrix*vec4(sun,0.)).z);
     // Pasa por delante de la cámara de seguimiento: abrirse a su paso.
     appear*=smoothstep(1.,4.2,depth);
   }else{
     // Cada jirón se estira en la dirección en la que vuela la nieve.
     float pull=min(1.,speed*.22)*(1.-.75*t);
     vec2 across=vec2(dir.y,-dir.x);
-    offset=(dir*corner.y*(1.+.8*pull)+across*corner.x*(1.-.22*pull))*place.w;
+    offset=(dir*corner.y*(1.+.55*pull)+across*corner.x*(1.-.15*pull))*place.w;
     vec2 s=vec2(dot(sun,right),dot(sun,up));
-    sunSide=vec3(dot(s,across),dot(s,dir),-(viewMatrix*vec4(sun,0.)).z);
+    sunSide=vec3(dot(s,across),dot(s,dir),(viewMatrix*vec4(sun,0.)).z);
     fade=1.-smoothstep(.42,1.,t);
   }
   look=vec4(t,seed,appear*fade*trait.w,kind);
@@ -100,10 +116,40 @@ void main(){
   look.z*=smoothstep(.3,1.25,depth);
   vec3 world=p+right*offset.x+up*offset.y;
   relief=(world.y-trait.z)/max(.12,crest);
-  float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.0001),.72*bodyShade(p,.00005)));
+  // En cada esquina y no en el centro: con un valor por jirón, el que cae en
+  // la sombra del cuerpo se recorta entero como un óvalo gris.
+  float lit=directAt(world.xz-.25)*cloudSun(p)*(1.-max(stationShade(world,.0001),.72*bodyShade(world,.00005)));
   sunFlux=sunlight*lit;
   skyFlux=skylight;
   back=max(0.,dot(normalize(p-cameraPosition),sun));
+  // Lo que recibe la nieve de esta ladera, y algo más: un grano en el aire no
+  // está tumbado con ella. En una pista de espaldas al sol la nube clarea.
+  level=mix(clamp(dot(slope,sun),.3,1.),1.,.35);
+  if(kind<2.5){
+    // Quien juega ve siempre a su esquiador y la puerta siguiente. La nube se
+    // aclara al acercarse al visor y se abre entre la cámara y la figura.
+    look.z*=mix(.12,1.,smoothstep(.8,3.1,depth));
+    vec3 axis=vec3(rider.x,rider.z+.85,rider.y)-cameraPosition,gap=world-cameraPosition;
+    float far=length(axis),along=dot(gap,axis)/far;
+    float aside=length(gap-axis*along/far)*far/max(.4,along);
+    look.z*=1.-.66*smoothstep(.15,1.1,far-along)*(1.-smoothstep(.4,1.25,aside));
+  }
+  fold=vec3(.5);
+  cloth=vec2(0.);
+  if(kind>.5&&kind<1.5){
+    // La densidad aquí y un palmo más cerca del sol: su diferencia dice qué
+    // cara del bulto recibe la luz.
+    float here=swelling(world);
+    // Vista desde arriba, una estela rasa es una capa fina y deja ver la pista.
+    // De lado se atraviesan metros de ella.
+    float over=abs(dot(normalize(world-cameraPosition),slope));
+    look.z*=mix(1.,mix(.22,.85,smoothstep(.25,1.1,crest)),smoothstep(.58,.92,over));
+    // Un hilo bajo es tan fino que la luz lo cruza y no guarda sombra dentro.
+    fold=vec3(here,here-swelling(world+sun*.21),1.-smoothstep(.22,.6,crest));
+    // La misma esquina en metros: el terrón mide lo mismo en un jirón que en
+    // otro, y estirado en la dirección del vuelo.
+    cloth=corner*place.w*vec2(1.,.8);
+  }
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 
@@ -113,7 +159,17 @@ uniform float film,cloudiness;
 varying vec2 spot;
 varying vec4 look;
 varying vec3 sunFlux,skyFlux,sunSide;
-varying float relief,back;
+varying float relief,back,level;
+varying vec3 fold;
+varying vec2 cloth;
+// Cuánto cielo y cuánto sol devuelve la cortina. «level» es lo que recibe la
+// nieve de esta ladera. De frente la nube se parece a ella, y ni siquiera a
+// contraluz pasa de lo que brilla la nieve que mira al sol de cara.
+vec2 airlight(float rise,float face,float through,float front,float level){
+  float reach=mix(mix(.3,.8,front),1.,rise);
+  return vec2(mix(.83,.94,rise)*mix(.9,1.,face),
+              reach*.94*mix(level*mix(.32,1.,face),1.,through));
+}
 void main(){
   float r2=dot(spot,spot);
   if(r2>1.)discard;
@@ -121,10 +177,10 @@ void main(){
   vec3 light;
   float sunny=min(1.,dot(sunFlux,vec3(.36)));
   // Los cristales en suspensión reenvían la luz hacia delante: a contraluz
-  // la nieve en el aire brilla mucho más que la del suelo.
-  float forward=back*back*back*back;
+  // la nieve en el aire brilla más que la ladera, que queda de espaldas.
+  float forward=back*back;
   if(look.w>2.5){
-    alpha*=(1.-r2)*(1.-r2)*.56*min(1.,1.15*sunny)*(1.-cloudiness);
+    alpha*=(1.-r2)*(1.-r2)*.46*min(1.,1.15*sunny)*(1.-cloudiness);
     light=skyFlux*.74;
   }else if(look.w<.5){
     // Terrones rotos y cristales, no discos.
@@ -132,31 +188,34 @@ void main(){
     float rim=.72+.17*sin(a*3.+seed*41.)+.11*sin(a*5.+seed*97.);
     alpha*=1.-smoothstep(.3*rim,rim,r2);
     float spark=.72+1.9*step(.86,fract(seed*37.7))*(1.-cloudiness);
-    light=skyFlux*1.02+sunFlux*(.82+1.5*back*forward)*spark;
+    vec2 share=airlight(1.,.85,forward,1.,level);
+    light=skyFlux*share.x+sunFlux*share.y*spark;
   }else if(look.w>1.5){
     vec2 q=spot*vec2(.17,.052)+vec2(fract(seed*7.13)+.05*t,fract(seed*3.71));
     float n=.6*texture2D(grain,q).r+.4*texture2D(grain,q*2.3+.41).r;
     alpha*=(1.-r2)*(1.-r2)*smoothstep(.2,.74,n)*smoothstep(-.1,.5,relief);
-    float side=.5+.5*dot(vec3(spot*.8,.5),sunSide);
-    light=skyFlux*(1.+.35*(1.-sunny))+sunFlux*(.42+.34*side+1.35*forward);
+    vec2 share=airlight(1.,.85,min(1.,1.6*forward),1.,level);
+    light=skyFlux*share.x+sunFlux*share.y;
   }else{
-    // Hebras finas a lo largo del vuelo y grumos que se abren con la edad.
-    vec2 q=vec2(spot.x*.103,spot.y*.066)+vec2(fract(seed*7.13),fract(seed*3.71));
-    float n=.56*texture2D(grain,q).r+.44*texture2D(grain,q*2.9+vec2(.31,.17-.07*t)).r;
-    float fine=texture2D(grain,q*8.7+.63).r;
-    float dense=(1.-r2)*1.3-(1.-n)*(.8+1.05*t);
-    float body=smoothstep(0.,mix(.36,.68,t),dense);
+    float rise=smoothstep(0.,.8,relief);
+    // Terrones de un palmo, grumos de dos dedos y granos sueltos.
+    vec2 q=vec2(fract(seed*7.13),fract(seed*3.71));
+    float n=.55*texture2D(grain,cloth*.052+q).r+.45*texture2D(grain,cloth*.16+q.yx).r;
+    float fine=texture2D(grain,cloth*.55+q+.37).r;
+    // El pie es compacto. La cresta se rasga por donde el bulto es más flojo.
+    float torn=max(t,rise);
+    float dense=(1.-r2)*2.1-(1.-n)*(1.2+.8*t)-(1.-fine)*.5-(1.-fold.x)*.7*torn;
+    float body=smoothstep(0.,mix(.34,.6,t),dense);
     // De cerca se ve que está hecha de granos.
-    alpha*=body*mix(smoothstep(.24,.66,fine),1.,.35+.65*t);
+    alpha*=body*mix(smoothstep(.1,.7,fine),1.,.5+.5*t);
+    float face=smoothstep(-.24,.02,fold.y+.04*sunSide.z+.34*(n-.5));
     // El sol llega a la cresta y se pierde hacia la base. Ese núcleo gris
     // azulado es lo que distingue la nieve en el aire de un desenfoque.
-    float high=clamp(relief,0.,1.);
-    float reach=mix(.27,1.,high*high*(3.-2.*high));
-    reach=mix(reach,1.,.45*t);
-    vec3 normal=normalize(vec3(spot*(.85+.5*n),sqrt(max(.02,1.-r2))));
-    float side=.5+.5*dot(normal,sunSide);
-    float through=forward*(1.75-1.2*body);
-    light=skyFlux*(.66+.46*high+(.16+.34*high)*(1.-sunny))+sunFlux*reach*(.3+.82*side*side+through);
+    vec2 share=airlight(max(max(rise,fold.z),smoothstep(.04,.5,t)),max(face,fold.z),min(1.,forward*(2.9-1.5*body)),
+                        smoothstep(-.1,.7,sunSide.z),level);
+    light=(skyFlux*share.x+sunFlux*share.y)*mix(vec3(1.),vec3(.92,1.,1.09),sunny);
+    // Terrón y grano se ven también de frente, cuando el sol borra los pliegues.
+    light*=mix(mix(vec3(.87,.89,.93),vec3(.7,.75,.84),sunny),vec3(1.),smoothstep(.28,.66,.5*n+.5*fine));
     alpha*=smoothstep(-.12,.2,relief);
   }
   if(alpha<.004)discard;
@@ -197,7 +256,11 @@ export class Plume {
     this.mesh = new Mesh(
       geo,
       new ShaderMaterial({
-        uniforms: { ...lightUniforms(render.u), slope: (this.slope = { value: new Vector3(0, 1, 0) }) },
+        uniforms: {
+          ...lightUniforms(render.u),
+          slope: (this.slope = { value: new Vector3(0, 1, 0) }),
+          rider: render.u.rider,
+        },
         vertexShader,
         fragmentShader,
         transparent: true,
@@ -247,7 +310,9 @@ export class Plume {
     a[k + 14] = crest;
   }
   move(dt) {
-    const a = this.pool;
+    const a = this.pool,
+      n = this.slope.value,
+      rest = Math.exp(-7 * dt);
     this.beat++;
     for (let i = this.count - 1; i >= 0; i--) {
       const k = FIELDS * i;
@@ -266,10 +331,16 @@ export class Plume {
       if (a[k + 10] === GRAIN) {
         if (low < -0.01) a[k + 6] = a[k + 7];
       } else if (low < 0.03) {
+        // Lo que toca la pista sigue su pendiente. Frenarlo en seco lo dejaba
+        // flotando, y yendo recto el hilo subía hasta la rodilla.
         a[k + 1] = a[k + 12] + 0.03;
-        a[k + 4] = Math.max(0, a[k + 4]);
+        a[k + 4] = Math.max(-(n.x * a[k + 3] + n.z * a[k + 5]) / n.y, a[k + 4]);
         // Lo que vuelve a la pista se posa. No resbala como una niebla.
-        if (a[k + 10] === SHEET) a[k + 6] += 1.1 * dt;
+        if (a[k + 10] === SHEET) {
+          a[k + 6] += 3.2 * dt;
+          a[k + 3] *= rest;
+          a[k + 5] *= rest;
+        }
       }
       if (a[k + 6] >= a[k + 7]) {
         const last = FIELDS * --this.count;
@@ -299,16 +370,27 @@ export class Plume {
         oldTip.copy(tip);
       }
       if (!s.airborne && dt > 0) {
-        const slip = Math.abs(k.slip),
-          edge = Math.abs(k.edge);
+        // Un esquí nunca va del todo derecho: a 84 km/h cruza un metro por
+        // segundo sin arrancar nieve. Hasta unos cuatro grados, el canto
+        // corta. Sólo lo que pasa de ahí la lanza.
+        const slip = Math.max(0, Math.abs(k.slip) - 0.075 * s.speed),
+          edge = Math.max(0, Math.abs(k.edge) - 0.1) / 0.9;
         const cut = Math.min(
           1.9,
-          slip * 0.3 + 1.22 * edge * smooth((s.speed - 2.4) / 10) + 0.7 * s.impact + 0.52 * s.brake
+          slip * 0.3 +
+            1.22 * edge * smooth((s.speed - 2.4) / 10) +
+            0.7 * s.impact +
+            0.7 * Math.max(0, s.brake - 0.28)
         );
         const weight = Math.sqrt(Math.max(0, k.weight)) * (0.5 + 0.5 * clamp(s.load, 0, 2));
         const pace = smooth((s.speed - 1.6) / 10.5);
-        const wake = 0.09 * smooth((s.speed - 7) / 16);
+        // Deslizando queda un hilo fino detrás de cada cola. En nieve suelta
+        // el esquí va hundido y abre estela siempre.
+        const loose = smooth(fluff - 1);
+        const wake = (0.3 + 0.14 * loose) * smooth((s.speed - 7) / 16);
         this.trail[j] += s.speed * dt;
+        // Recto, la nieve sale sólo de la cola y el hilo no se abre.
+        const spread = Math.min(1, cut + 0.7 * loose);
         // Dos escalas de tirones: el mordisco del canto y la presión del giro.
         const bite = chatter(this.trail[j] / 0.38, j + 1),
           press = chatter(this.trail[j] / 1.25, j + 5);
@@ -321,17 +403,19 @@ export class Plume {
         // El canto aparta la nieve hacia fuera de la curva.
         const side = Math.abs(k.force) < 0.65 ? k.side : -Math.sign(k.force);
         // Por fuerte que muerda el canto, la cortina rara vez pasa de la cintura.
-        const lift = 4.9 * Math.tanh(((0.7 + 2.75 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
-        const throwing = (0.5 + 0.27 * s.speed) * (0.3 + 0.62 * cut);
+        const lift =
+          4.9 *
+          Math.tanh(((1.9 + 0.6 * loose + 2.6 * cut) * (0.55 + 0.45 * pace) * (0.66 + 0.7 * gust)) / 4.9);
+        const throwing = (0.5 + 0.27 * s.speed) * (0.07 + 0.24 * loose + 0.85 * cut);
         const crest = clamp(0.12 + 0.045 * lift * lift, 0.16, 1.5);
-        const solid = clamp(0.36 + 0.7 * cut * weight + 0.06 * (fluff - 1), 0.25, 0.92);
+        const solid = clamp(0.6 + 0.7 * cut * weight + 0.2 * loose, 0.25, 0.92);
         for (const kind of [GRAIN, SHEET, VEIL]) {
           const slot = j + 2 * kind;
           const n = Math.min(90, Math.floor(this.debt[slot]));
           this.debt[slot] -= n;
           for (let m = 0; m < n; m++) {
             const t = (m + roll()) / n,
-              along = roll() ** 1.6;
+              along = roll() ** 1.6 * mix(0.2, 0.78, spread);
             // Repartir a lo largo del canto que trabaja, no sólo en la cola.
             const ax = mix(oldTail.x, tail.x, t),
               ay = mix(oldTail.y, tail.y, t),
@@ -340,9 +424,9 @@ export class Plume {
               by = mix(oldTip.y, tip.y, t),
               bz = mix(oldTip.z, tip.z, t);
             const lat = side * (0.03 + 0.07 * roll());
-            const x = mix(ax, bx, along * 0.78) + cs * lat,
-              y = mix(ay, by, along * 0.78) - 0.012,
-              z = mix(az, bz, along * 0.78) + sn * lat;
+            const x = mix(ax, bx, along) + cs * lat,
+              y = mix(ay, by, along) - 0.012,
+              z = mix(az, bz, along) + sn * lat;
             // Una sola energía para subir, abrirse y avanzar: lo que sale con
             // más fuerza llega más alto y más lejos, y juntos forman la lámina.
             const force = 0.18 + 0.82 * Math.sqrt(roll()),
@@ -356,8 +440,22 @@ export class Plume {
               const lump = roll() < 0.07;
               const size = lump ? 0.005 + 0.008 * roll() ** 2 : 0.0022 + 0.0036 * roll() ** 2;
               const fling = lump ? 0.7 : 1.1;
-              this.add(x, y, z, vx * fling, rise * fling, vz * fling, 0.35 + 0.8 * roll(), size, 0, GRAIN, 1);
-            } else if (kind === SHEET)
+              this.add(
+                x,
+                y,
+                z,
+                vx * fling,
+                rise * fling,
+                vz * fling,
+                0.35 + 0.8 * roll(),
+                size,
+                0,
+                GRAIN,
+                1
+              );
+            } else if (kind === SHEET) {
+              // Muchos jirones pequeños y pocos grandes, como se rompe la nieve.
+              const tuft = roll() ** 1.35;
               this.add(
                 x,
                 y + 0.02,
@@ -366,13 +464,13 @@ export class Plume {
                 rise,
                 vz,
                 0.7 + 0.75 * roll() + 0.25 * Math.min(1, cut),
-                0.035 + 0.05 * roll(),
-                0.17 + 0.4 * roll() * (0.5 + 0.6 * cut),
+                0.032 + 0.055 * tuft,
+                (0.15 + 0.5 * tuft * (0.5 + 0.6 * cut)) * mix(0.55, 1, spread),
                 SHEET,
                 solid * (0.75 + 0.25 * gust),
                 crest
               );
-            else
+            } else
               this.add(
                 x,
                 y + 0.07,

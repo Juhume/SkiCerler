@@ -1,4 +1,5 @@
 import { clamp, mix } from './dem.js';
+import { t as say } from './idioma.js';
 import { degrees, roughLength, span } from './unidades.js';
 
 // Las muestras de los cuatro CSV conservan la distancia sobre el relieve,
@@ -86,15 +87,25 @@ export class HomeProfile {
     pin.setAttribute('aria-hidden', 'true');
     document.querySelector('#endpoints').append(pin);
     panel.innerHTML =
-      '<div class="profileHead"><span class="profileTitle">Perfil de pista</span><output class="profileRead" for="homeDistance"></output></div>' +
+      '<div class="profileHead"><span class="profileTitle">' +
+      say('perfil.titulo') +
+      '</span><output class="profileRead" for="homeDistance"></output></div>' +
       '<div class="profileGraph"><svg viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true" overflow="visible">' +
       '<defs><linearGradient id="snowField" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c1e7f2" stop-opacity=".42"/><stop offset="1" stop-color="#c1e7f2" stop-opacity=".04"/></linearGradient></defs>' +
       '<path d="M0 17H300M0 34H300M0 51H300" stroke="#c1e7f2" opacity=".26" stroke-dasharray="2 4"/>' +
       '<polygon fill="url(#snowField)"/><polyline fill="none" stroke="#f7faf8" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
       '<line y1="0" y2="68" stroke="#ff9262" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
       '</svg><i class="profileDot" aria-hidden="true"></i>' +
-      '<input id="homeDistance" type="range" min="0" step="1" aria-label="Distancia desde la salida" title="Recorre el trazado para consultar la cota"></div>' +
-      '<div class="profileFoot"><span>Salida</span><span class="profileSlope"></span><span>Meta</span></div>';
+      '<input id="homeDistance" type="range" min="0" step="1" aria-label="' +
+      say('perfil.distancia') +
+      '" title="' +
+      say('perfil.recorre') +
+      '"></div>' +
+      '<div class="profileFoot"><span>' +
+      say('comun.salida') +
+      '</span><span class="profileSlope"></span><span>' +
+      say('comun.meta') +
+      '</span></div>';
     this.slider = panel.querySelector('input');
     this.dot = panel.querySelector('.profileDot');
     this.line = panel.querySelector('line');
@@ -143,8 +154,10 @@ export class HomeProfile {
     const shape = section.graph(300, 68, 6);
     this.panel.querySelector('polygon').setAttribute('points', '0,68 ' + shape + ' 300,68');
     this.panel.querySelector('polyline').setAttribute('points', shape);
-    this.panel.querySelector('.profileSlope').textContent =
-      'Máx. ' + degrees(section.peak) + ' en ' + roughLength(50, ' ');
+    this.panel.querySelector('.profileSlope').textContent = say('perfil.maxima', {
+      grados: degrees(section.peak),
+      tramo: roughLength(50, ' '),
+    });
     this.slider.max = Math.ceil(section.length);
     this.slider.value = Math.round(section.middle);
     this.update(+this.slider.value, false);
@@ -157,10 +170,13 @@ export class HomeProfile {
     this.dot.style.top = ((6 + 56 * s.y) / 68) * 100 + '%';
     this.line.setAttribute('x1', x);
     this.line.setAttribute('x2', x);
-    this.read.textContent = span(s.distance, true) + ' · Cota ' + span(s.height, true);
+    this.read.textContent = say('perfil.lectura', {
+      distancia: span(s.distance, true),
+      cota: span(s.height, true),
+    });
     this.slider.setAttribute(
       'aria-valuetext',
-      span(s.distance) + ' desde la salida, cota ' + span(s.height)
+      say('perfil.lecturaVoz', { distancia: span(s.distance), cota: span(s.height) })
     );
     if (!active) return;
     this.point = pointOnAxis(this.axis, s.run);

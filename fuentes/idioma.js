@@ -7,13 +7,15 @@
 // 1. Cada frase visible pasa a textos/es.js con el texto exacto de hoy, y a
 //    en.js con la misma clave. Las claves dicen dónde salen: `meta.repetir`.
 // 2. Frases enteras con huecos, nunca trozos pegados: el inglés ordena
-//    distinto. `t('meta.puerta', { n })`, no 'Puerta ' + n.
+//    distinto. `t('carrera.puerta', { n })`, no 'Puerta ' + n.
 // 3. Plurales con un objeto { one, other } y el número en el hueco `n`.
 // 4. Las cifras con unidad, con los formateadores de unidades.js.
 // 5. En el HTML, data-t pone el texto, data-t-aria la etiqueta y data-t-title
-//    el título. El elemento con data-t sólo lleva texto: los iconos van al
-//    lado. La compilación exige que el HTML diga lo mismo que es.js.
-// 6. Añadir la pantalla a TRADUCIDAS en pruebas/idiomas.py, que busca restos
+//    el título. Junto al texto puede haber iconos y otros elementos, pero un
+//    solo trozo de texto suelto. La compilación exige que diga lo de es.js.
+// 6. Las tablas con nombres (pistas, nieves, luces) llaman a t() al cargarse:
+//    el idioma ya está decidido y quien las usa no tiene que saberlo.
+// 7. Añadir la pantalla a TRADUCIDAS en pruebas/idiomas.py, que busca restos
 //    de español en inglés y comprueba que el español no cambia.
 import catalogs from './textos/catalogo.js';
 
@@ -98,7 +100,18 @@ export function translate(root = document) {
     ...(root.matches?.(selector) ? [root] : []),
     ...root.querySelectorAll(selector),
   ];
-  for (const el of all('[data-t]')) el.textContent = t(el.dataset.t);
-  for (const el of all('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
-  for (const el of all('[data-t-title]')) el.setAttribute('title', t(el.dataset.tTitle));
+  // Cada marca se usa una vez: si el juego escribe luego otra cosa en ese
+  // sitio, traducir de nuevo una zona mayor no debe devolverla al principio.
+  const once = (el, mark) => {
+    const text = t(el.getAttribute(mark));
+    el.removeAttribute(mark);
+    return text;
+  };
+  // Se cambia sólo el texto propio: los iconos y lo demás siguen en su sitio.
+  for (const el of all('[data-t]')) {
+    const own = [...el.childNodes].find((node) => node.nodeType === 3 && node.data.trim());
+    own.data = own.data.replace(/\S(?:[\s\S]*\S)?/, () => once(el, 'data-t'));
+  }
+  for (const el of all('[data-t-aria]')) el.setAttribute('aria-label', once(el, 'data-t-aria'));
+  for (const el of all('[data-t-title]')) el.setAttribute('title', once(el, 'data-t-title'));
 }

@@ -2,11 +2,12 @@
 // La dirección está en metros locales X este, Y cenit, Z sur. La posición
 // solar y las tres componentes de las máscaras nacen del mismo cálculo.
 import { Vector3 } from 'three';
+import { t } from './idioma.js';
 import positions from '../datos/sol.json' with { type: 'json' };
 
 const scenes = [
   {
-    label: 'Mañana',
+    label: t('luz.manana'),
     icon: 'Sunrise',
     map: 'manana',
     channel: 0,
@@ -17,7 +18,7 @@ const scenes = [
     mist: 1.04,
   },
   {
-    label: 'Mediodía',
+    label: t('luz.dia'),
     icon: 'Sun',
     map: 'dia',
     channel: 1,
@@ -28,7 +29,7 @@ const scenes = [
     mist: 0.82,
   },
   {
-    label: 'Tarde',
+    label: t('luz.tarde'),
     icon: 'Sunset',
     map: 'tarde',
     channel: 2,
@@ -39,13 +40,13 @@ const scenes = [
     mist: 1.18,
   },
   {
-    label: 'Cubierto',
+    label: t('luz.cubierto'),
     icon: 'Cloudy',
     map: 'nublado',
     channel: 1,
     sky: [0.632, 0.695, 0.792],
     key: [0.112, 0.105, 0.093],
-    haze: [0.677, 0.755, 0.821],
+    haze: [0.726, 0.772, 0.826],
     glow: [0.864, 0.893, 0.911],
     mist: 1.85,
   },
@@ -56,7 +57,7 @@ export const LIGHTS = scenes.map((config, id) => {
   const dx = -sun.x / sun.y,
     dz = -sun.z / sun.y;
   const span = Math.max(Math.abs(dx), Math.abs(dz)) > 2.7 ? 10 : 8;
-  const time = id === 3 ? 'Cubierto' : p.hour;
+  const time = id === 3 ? config.label : p.hour;
   // Desgaste visual respecto al mediodía. No interviene en la simulación.
   const passages = [0.41, 1, 1.49][config.channel];
   return {
@@ -66,7 +67,7 @@ export const LIGHTS = scenes.map((config, id) => {
     sun,
     time,
     passages,
-    title: id === 3 ? 'Cubierto · 14:00' : config.label + ' · ' + time,
+    title: config.label + ' · ' + (id === 3 ? '14:00' : time),
     cloudy: id === 3 ? 1 : 0,
     channelMask: new Vector3().setComponent(config.channel, 1),
     projection: new Vector3(dx, dz, 1 / span),
@@ -93,7 +94,7 @@ export function syncLighting(light, icons) {
     field.value = light.id;
     item.querySelector('span').innerHTML =
       icons[light.icon] + '<b>' + light.time + '</b>' + icons.ChevronDown;
-    item.title = 'Luz en Cerler · ' + light.title + ' · T';
+    item.title = t('luz.boton', { luz: light.title });
   }
   for (const item of document.querySelectorAll('#stage .lightChoice')) item.value = light.id;
 }

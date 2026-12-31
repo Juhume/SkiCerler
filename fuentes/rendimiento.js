@@ -1,3 +1,4 @@
+import { t } from './idioma.js';
 import { number, speed } from './unidades.js';
 
 // Objetivo de cadencia para el modo automático. Los tres primeros niveles
@@ -387,7 +388,7 @@ export class FrameBudget {
 }
 
 const decimal = (n) => number(n, 1);
-const profile = { alta: 'Alta', media: 'Equilibrada', baja: 'Fluida' };
+const profile = { alta: t('opcion.alta'), media: t('opcion.media'), baja: t('opcion.baja') };
 
 // Se cuentan únicamente dibujos del juego que ya han sido enviados al
 // navegador, independientemente de cuántos pasos de física hayan necesitado.
@@ -478,11 +479,14 @@ export class RideMeter extends FrameMeter {
       const degrees = (Math.atan(Math.abs(slope)) * 180) / Math.PI;
       this.label = (degrees < 0.5 ? '→ ' : slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
       const grade = steepestGrade(s.snow, s.x, s.z, slope);
-      const label = 'Ladera ' + decimal(Math.atan(grade) * 180 / Math.PI) + '° · ' + Math.round(100 * grade) + ' %';
+      const label = t('carrera.ladera', {
+        grados: decimal(Math.atan(grade) * 180 / Math.PI) + '°',
+        porcentaje: Math.round(100 * grade),
+      });
       if (this.hill.textContent !== label) this.hill.textContent = label;
     }
     const reading =
-      speed(standing ? 0 : s.speed, 1) + ' · ' + (s.airborne ? 'En vuelo' : this.label);
+      speed(standing ? 0 : s.speed, 1) + ' · ' + (s.airborne ? t('carrera.enVuelo') : this.label);
     if (this.sensor.textContent !== reading) this.sensor.textContent = reading;
   }
 }
