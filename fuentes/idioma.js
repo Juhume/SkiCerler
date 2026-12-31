@@ -47,7 +47,7 @@ export function settleLanguage(win = globalThis) {
 let active = null;
 // Fuera del navegador, y en páginas sin el guion, se habla español.
 export function language() {
-  active ??= globalThis.document?.documentElement.lang === 'en' ? 'en' : 'es';
+  active ??= globalThis.document?.documentElement?.lang === 'en' ? 'en' : 'es';
   return active;
 }
 // Para las pruebas, que no tienen cabecera.
