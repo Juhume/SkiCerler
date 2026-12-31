@@ -1,4 +1,4 @@
-# Cerler en pista
+# Ski Cerler
 
 **Esquía en el navegador por una estación real del Pirineo, reconstruida a escala con datos láser del terreno.**
 

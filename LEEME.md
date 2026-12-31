@@ -1,4 +1,4 @@
-# Cerler 3D · Descenso, montaña libre, jornada, exploración y travesía
+# Ski Cerler · Descenso, montaña libre, jornada, exploración y travesía
 
 Este juego independiente recrea el entorno de Cerler a escala real. Puedes encadenar 76 itinerarios y nueve telesillas, esquiar seis pistas en contrarreloj o en esquí libre y explorar la montaña. Todo se ejecuta en el navegador. Para orientarse en la montaña hay que consultar la información oficial de la estación.
 

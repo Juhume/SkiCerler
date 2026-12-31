@@ -1,4 +1,4 @@
-# Cerler en pista
+# Ski Cerler
 
 - Código, comentarios y documentos en español. Leer `DECISIONES.md` antes de añadir un efecto: muchas ideas ya se descartaron con motivo.
 - `npm run build -- --rapido` compila; `npm test` pasa la batería completa. Cada prueba de `pruebas/*.mjs` se puede lanzar por separado y en paralelo.
