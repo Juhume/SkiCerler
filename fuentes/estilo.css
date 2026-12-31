@@ -3202,6 +3202,17 @@ body {
     margin-bottom: 0;
   }
 }
+/* Seis pistas son tres filas. A poca altura las fichas se compactan y, con
+   marca, el tiempo ocupa la línea de la técnica: así caben enteras. */
+@container (width >= 480px) and (height <= 360px) {
+  #stage #dialog .courseOption {
+    padding-block: 8px;
+    row-gap: 3px;
+  }
+  #stage #dialog .courseOption:has(.raceScore) .raceSkill {
+    display: none;
+  }
+}
 
 /* Fichas de pista. El perfil representa la forma de la ladera elegida. */
 #stage #dialog .courseOption {
