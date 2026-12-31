@@ -21,11 +21,15 @@ RELLANOS = {
     # figura en OSM, deja un rellano casi llano de 4-5 m algo sesgado entre
     # la pala de 35-39° y una caída de 25-30°. Recto en recogido despegaba a
     # 108 km/h y volaba 36 m; con freno, 15 m.
-    49343132: {"llano": (278, 298), "tramo": (255, 325), "ancho": 44},
+    49343132: {"llano": (278, 298), "tramo": (270, 345), "ancho": 44},
 }
 PASO = 0.5  # metros entre muestras de cada sección
 LLANO = 12  # grados por debajo de los cuales un tramo cuenta como rellano
-HOLGURA = 0.02  # la cuerda puede quedar 2 cm bajo el terreno
+PIE = 30  # grados por debajo de los cuales la ladera ya no es el muro
+RADIO = 120  # metros: la rampa se empina como mucho 1/RADIO por metro
+TOPE = 24  # grados: la rampa deja de empinarse al alcanzar la caída de abajo
+CONCAVO = 10  # metros: radio con que se redondean el pie del muro y la unión
+HOLGURA = 0.02  # la rampa puede quedar 2 cm bajo el terreno
 SUAVE = (2.0, 1.2)  # suavizado de lado a lado y a lo largo, en metros
 BORDE = 14  # metros en los que el relleno se apaga hacia los lados
 ESCALA = 64  # como la nieve: 1/64 m
@@ -80,28 +84,52 @@ def situar(e, x, z, desde, hasta):
     return d, (x - cx) * np.cos(y) + (z - cz) * np.sin(y)
 
 
-def rampa(h, llano):
-    """La superficie de una sección: el terreno y, sobre el rellano, una cuerda.
+def cerrar(t, radio):
+    """Cierre con una parábola: rellena los cambios cóncavos más cerrados que
+    `radio` y deja como están los convexos y los tramos rectos."""
+    x = np.arange(len(t)) * PASO
+    q = (x[:, None] - x[None, :]) ** 2 / (2 * radio)
+    return ((t[None, :] - q).max(1)[None, :] + q).min(1)
 
-    La cuerda empieza lo más abajo posible en la pala y acaba en cuanto deja
-    de quedar bajo el terreno. Devuelve la superficie y los extremos, o None.
+
+def rampa(h, llano):
+    """La superficie de una sección: el muro intacto y, desde su pie, una rampa.
+
+    El esquiador baja el muro y entra en la rampa con un cambio cóncavo, que
+    solo comprime. La rampa sale tan inclinada como deja el rellano, se
+    empina a lo sumo 1/RADIO por metro y se une por encima a la ladera de
+    abajo, otra vez en cóncavo. Con menos radio se despega a 115 km/h, y una
+    rampa que empezara en la pala la ablandaría. Los dos cambios cóncavos se
+    redondean con CONCAVO: en uno de medio metro se clavaban las espátulas.
+    Devuelve la superficie y los extremos, o None.
     """
     grados = np.degrees(np.arctan2(h[:-1] - h[1:], PASO))
     llanos = np.flatnonzero(llano[1:] & (grados < LLANO)) + 1
     if not len(llanos):
         return None
-    inicio, fin = llanos[0], llanos[-1]
-    for subida in range(4, 41):
-        a = inicio - subida
-        for bajada in range(4, 41):
-            b = fin + bajada
-            if a < 0 or b >= len(h):
-                continue
-            cuerda = h[a] + (h[b] - h[a]) * np.arange(b - a + 1) / (b - a)
-            if np.all(cuerda >= h[a : b + 1] - HOLGURA):
-                t = h.copy()
-                t[a : b + 1] = np.maximum(h[a : b + 1], cuerda)
-                return t, a, b
+    # El pie del muro, sin salir del tramo del rellano.
+    zona = np.flatnonzero(llano)
+    a = llanos[0]
+    while a > zona[0] and grados[a - 1] < PIE:
+        a -= 1
+    # La unión, ya pasado el labio y sin que la ladera se empine después.
+    fin = zona[-1]
+    cuatro = int(4 / PASO)
+    x = np.arange(len(h) - a) * PASO
+    for salida in np.arange(TOPE, 0, -0.05):
+        pendiente = np.minimum(np.tan(np.radians(salida)) + x / RADIO, np.tan(np.radians(TOPE)))
+        g = h[a] - np.r_[0, np.cumsum((pendiente[1:] + pendiente[:-1]) / 2 * PASO)]
+        bajo = np.flatnonzero(g < h[a:] - HOLGURA)
+        if not len(bajo) or a + bajo[0] < fin:
+            continue
+        b = a + bajo[0]
+        if b + cuatro >= len(h) or h[b] - h[b + cuatro] > pendiente[b - a] * 4:
+            continue
+        t = h.copy()
+        t[a:b] = np.maximum(h[a:b], g[: b - a])
+        lo, hi = max(0, a - cuatro), min(len(h), b + cuatro)
+        t[lo:hi] = cerrar(t[lo:hi], CONCAVO)
+        return t, lo + np.flatnonzero(t[lo:] > h[lo:])[0], b
     return None
 
 
@@ -118,13 +146,15 @@ def relleno(nieve, x0, z0, linea, rellano):
     llano = (ds > rellano["llano"][0]) & (ds < rellano["llano"][1])
     # Se suaviza la superficie final, no el relleno. Suavizar solo el relleno
     # dejaba pasar las aristas del rellano bajo la rampa: 20° entre 27° y 26°.
+    # La zona empieza donde empieza el relleno: más arriba, el suavizado
+    # echaría nieve en la pala.
     superficie, zona = h.copy(), np.zeros_like(h)
     margen = int(np.ceil(3 * SUAVE[1] / PASO))
     for j in range(len(os)):
         r = rampa(h[j], llano)
         if r is not None:
             superficie[j], a, b = r
-            zona[j, max(0, a - margen) : b + margen + 1] = 1
+            zona[j, a : b + margen + 1] = 1
     sigma = (SUAVE[0], SUAVE[1] / PASO)
     superficie = gaussian_filter(superficie, sigma, mode="nearest", truncate=3)
     lado = np.clip((ancho - np.abs(os)) / BORDE, 0, 1)

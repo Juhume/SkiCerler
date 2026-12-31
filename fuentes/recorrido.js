@@ -1,4 +1,5 @@
 import { BOUNDS, clamp } from './dem.js';
+import { ruler } from './unidades.js';
 
 // El mismo punto del terreno tiene que servir para dibujar, rotular y tocar.
 // El relieve comparte el origen UTM y el norte arriba con el plano de jornada.
@@ -174,11 +175,11 @@ function furniture(c, w, h, k, s) {
   c.lineTo(x + 7 * s, y + 30 * s);
   c.closePath();
   c.fill();
-  const span = [100, 200, 500, 1000, 2000].find((n) => n * k >= 42 * s) ?? 2000;
+  const [span, name] = ruler([100, 200, 500, 1000, 2000], (n) => n * k >= 42 * s, (m) => (m === 1000 ? '1 km' : m + ' m'));
   const start = w - 19 * s - span * k,
     base = h - 17 * s;
   c.font = '700 ' + 11.7 * s + 'px Inter, sans-serif';
-  c.fillText(span === 1000 ? '1 km' : span + ' m', start + (span * k) / 2, base - 13 * s);
+  c.fillText(name, start + (span * k) / 2, base - 13 * s);
   c.beginPath();
   c.moveTo(start, base - 4 * s);
   c.lineTo(start, base);

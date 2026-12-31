@@ -4,11 +4,11 @@ import { LinkedTurns } from './virajes.js';
 import { apoyo, patin } from './patines.js';
 import { RideMotion, crossingSpeed } from './movimiento.js';
 import { advancePoles, strikeGates } from './golpes.js';
+import { number } from './unidades.js';
 
 export { STEP };
 export const PENALTY = 2;
 export const kmh = (speed) => speed * 3.6;
-export const speedText = (speed) => String(Math.round(kmh(speed)));
 export const defaultInput = { steer: 0, brake: false, tuck: false, jump: false };
 // Centésimas enteras de un tiempo. El reloj avanza en pasos de 1/120 s y uno
 // de cada seis cae justo en media centésima. Ahí la coma flotante redondeaba
@@ -28,7 +28,7 @@ export function raceTime(t, precise = true) {
 // Una diferencia que se redondea a cero se escribe sin signo.
 export function deltaTime(t) {
   const c = hundredths(Math.abs(t));
-  return (c && t > 0 ? '+' : c && t < 0 ? '−' : '') + (c / 100).toFixed(2).replace('.', ',') + ' s';
+  return (c && t > 0 ? '+' : c && t < 0 ? '−' : '') + number(c / 100, 2) + ' s';
 }
 
 // Conservar también la proyección sobre el trazado y la parábola del último

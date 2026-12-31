@@ -2,6 +2,7 @@
 // barras del navegador se comen parte del juego, sobre todo en horizontal.
 // Añadida a la pantalla de inicio se abre como una app, sin barras. El iPad
 // sí tiene pantalla completa y se queda fuera.
+import { t } from './idioma.js';
 
 // La web ya abierta desde la pantalla de inicio.
 export function installed(nav = navigator, media = (query) => matchMedia(query).matches) {
@@ -26,8 +27,8 @@ export function appIcon({ size = 64, radius = 0, scale = 0.85 } = {}) {
 // Con las esquinas de iOS, en proporción al lado.
 export const homeIcon = (size) => appIcon({ size, radius: 14.3 });
 
-export const HOME_EYEBROW = 'Sin las barras del navegador';
-export const HOME_TITLE = 'Instálalo como una app';
+export const homeEyebrow = () => t('inicio.entradilla');
+export const homeTitle = () => t('inicio.titulo');
 
 // Los dos gestos de iOS con sus mismos iconos: la bandeja con flecha de
 // Compartir y el cuadrado con un más de «Añadir a pantalla de inicio».
@@ -48,11 +49,13 @@ export function homeSteps(agent = navigator.userAgent) {
     '<li><span class="homeGlyph share">' +
     glyph(SHARE) +
     '</span><span>' +
-    (tucked ? 'Toca <b>···</b> y luego <b>Compartir</b>' : 'Toca <b>Compartir</b>') +
+    t(tucked ? 'inicio.compartir26' : 'inicio.compartir') +
     '</span></li>' +
     '<li><span class="homeGlyph">' +
     glyph(ADD) +
-    '</span><span>Elige <b>Añadir a pantalla de inicio</b></span></li>' +
+    '</span><span>' +
+    t('inicio.anadir') +
+    '</span></li>' +
     '</ol>'
   );
 }

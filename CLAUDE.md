@@ -12,6 +12,7 @@
 - `snowfall.update` va antes que `spindrift.update`: la ventisca mira si la nevada está visible para no duplicar copos.
 - `selectCourse` es asíncrono, porque en la web descarga la nieve de la pista. Esperarlo antes de leer `app.course`.
 - `servir.mjs` comprime `index.html` al arrancar. Reiniciarlo tras cada compilación o se prueba la versión vieja.
+- `servir.mjs` sirve `dist/`, que solo rehace `npm run build:web` (admite `--rapido`). `npm run build` no la toca.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
@@ -22,7 +23,7 @@
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
-- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`. Para medir algo de la carga, retener `estacion.bin` (`hold`): en local la portada llega en un segundo.
+- Los consejos de la carga (`#bootDesk`) salen de uno en uno y se marcan (`cerler.v1.ordenador`, `girar` e `inicio`) al responderlos o tras 6 s a la vista. Si la carga acaba antes, la tarjeta pasa a la portada (`#stage > #bootDesk`) y no puede tapar sus mandos. Al tocar la carga o la portada, pasar `pruebas/aviso_ordenador.py`. Para medir algo de la carga, retener `estacion.bin` (`hold`): en local la portada llega en un segundo.
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
@@ -34,6 +35,7 @@
 - La tela, cosida o suelta, queda a nieve + `ABOVE` (`palos.js`) y su sombra a nieve + 0,012.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
+- Al mover una puerta, la línea ideal (por los centros de puerta) debe quedar a 8 m de redes, carteles y cañones (`estacion.mjs`), y el piloto de prueba no puede rozar una lona: un golpe rompe `velocimetro.mjs`.
 - Las cuatro pistas de siempre tienen huella de puertas, parciales y nieve en `pruebas/circuitos.mjs`. Cambiarlas invalida marcas, fantasmas y repeticiones.
 - `sectores` (`mobiliario.mjs`) crece por el final: el mobiliario se coloca en ese orden y lo ya situado conserva su sitio.
 - Los carteles de dirección son dos piezas, flecha y nombre, en el atlas de rótulos, que está al 80 %.
@@ -53,3 +55,13 @@
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
 - Los pies de la silla seguida (`footing`, `reposapies.js`) son función de los metros a la estación, la hora y el `id`, y deben volver a peso 0 antes de 2,6 m: ahí `embarque.js` dibuja la postura de siempre. El cruce de la almohadilla con la parte delantera de la tabla es inevitable; con la bota, la pierna o el asiento, no. Al tocar el gesto, la barra, el asiento o las tablas, pasar `pruebas/reposapies.mjs`.
+- La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
+- El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
+- `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
+- Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
+- `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
+- Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
+- Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
+- Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
+- El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
+- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.

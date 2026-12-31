@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
-import { wrap, Survey } from '../fuentes/dem.js';
+import { wrap, smooth as smoothstep, Survey, DEG } from '../fuentes/dem.js';
 import { ContactBody, gatePanels, replayPanel, GATE, PARTS, TEAR, tearLoad } from '../fuentes/golpes.js';
 import { GateHits, armKnock } from '../fuentes/palos.js';
 import { Athlete, markers, markerShadows } from '../fuentes/esquiador.js';
@@ -13,6 +13,8 @@ import { TrailSigns } from '../fuentes/balizas.js';
 import { SkiLifts } from '../fuentes/remontes.js';
 import { Lodges } from '../fuentes/refugios.js';
 import { Walkways } from '../fuentes/paseo.js';
+import { Rig } from '../fuentes/camara.js';
+import { Arrival } from '../fuentes/frenada.js';
 
 // Golpes contra las puertas de contrarreloj y choques con estructuras fijas.
 // Un paso limpio no cambia ni una centésima, un roce casi nada y un golpe
@@ -35,9 +37,9 @@ function bare(c) {
   return ghost;
 }
 
-function pilot(c, s) {
+function pilot(c, s, line = (d) => c.racingLine(d)) {
   const look = 7 + s.speed * 0.87;
-  const target = c.at(s.d + look, c.racingLine(s.d + look));
+  const target = c.at(s.d + look, line(s.d + look));
   const err = wrap(Math.atan2(target.x - s.x, s.z - target.z) - s.yaw);
   const arc = wrap(c.at(s.d + look + 12).yaw - s.yaw);
   const turn = err * 3.1 - s.turn * 0.26;
@@ -50,6 +52,113 @@ function pilot(c, s) {
     tuck: !brake,
     jump: s.d > jumpAt && s.d < jumpAt + 10,
   };
+}
+
+// Como en el juego, la contrarreloj choca con lo construido.
+let world = null;
+function built() {
+  if (world) return world;
+  const resort = get('estacion');
+  world = {
+    dem: new Survey(get('ligero')),
+    data: resort,
+    forest: new Forest(get('copas')),
+    trails: new TrailSigns({ paths, resort }),
+    lifts: new SkiLifts(resort.lifts, resort.houses),
+    lodges: new Lodges(resort.houses),
+  };
+  world.space = new Walkways(world);
+  return world;
+}
+
+// Piloto de carrera. Pasa cada puerta a clear[i] metros del palo de giro, el
+// de la bandera hacia la que vuelve la línea, por dentro de la puerta. Como
+// quien entrena un trazado, repite la bajada y corrige en cada puerta lo que
+// se ha quedado corto o largo hasta pasar a la distancia pedida.
+function racer(c, mode, clear) {
+  const want = c.gates.map((g, i) => {
+    const prev = c.gates[i - 1]?.offset ?? 0,
+      next = c.gates[i + 1]?.offset ?? 0;
+    return (Math.sign((prev + next) / 2 - g.offset) || 1) * (g.r - clear[i]);
+  });
+  const offs = c.gates.map((g, i) => g.offset + want[i]);
+  // Como racingLine, con el vértice de cada giro en la puerta.
+  const line = (d) => {
+    let prev = 0,
+      x = 0;
+    for (let i = 0; i < c.gates.length; i++) {
+      const g = c.gates[i];
+      if (d < g.d) return x + (offs[i] - x) * smoothstep((d - prev) / (g.d - prev));
+      prev = g.d;
+      x = offs[i];
+    }
+    return x * (1 - smoothstep((d - prev) / (c.length - prev)));
+  };
+  const space = built().space;
+  let run;
+  for (let k = 0; k < 6; k++) {
+    run = new SkiRun(c, mode);
+    run.collision = () => (space.fixed(run.x, run.z, run.height) ? null : 'fixed');
+    let keys = {};
+    while (!run.completed && run.clock < 190) {
+      if (run.ticks % 4 === 0) keys = pilot(c, run, line);
+      run.step(keys);
+    }
+    let worst = 0;
+    run.outcomes.forEach((o, i) => {
+      worst = Math.max(worst, Math.abs(want[i] - o.gap));
+      offs[i] += 0.85 * (want[i] - o.gap);
+    });
+    if (worst < 0.03) break;
+  }
+  // Una bajada buena pasa todas las puertas y no choca con nada.
+  run.good =
+    run.completed &&
+    !run.penalty &&
+    run.outcomes.length === c.gates.length &&
+    run.outcomes.every((o) => o.ok);
+  return run;
+}
+// Holguras al azar, pero siempre las mismas: agresivo roza el palo de giro en
+// casi todas las puertas; holgado pasa a más de medio metro.
+const STYLES = { agresivo: [0.05, 0.6], holgado: [0.6, 1.5] };
+function clearances(c, style, seed) {
+  const [lo, hi] = STYLES[style];
+  let a = (7919 * seed + 17) >>> 0;
+  return c.gates.map(() => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return lo + ((hi - lo) * ((t ^ (t >>> 14)) >>> 0)) / 4294967296;
+  });
+}
+
+// Con --frecuencia [pistas] [bajadas] [estilos] se mide cuántas lonas se
+// sueltan por cada 100 bajadas buenas, con cada piloto. Tarda: cada bajada
+// aprendida son hasta seis bajadas enteras.
+if (process.argv.includes('--frecuencia')) {
+  const at = process.argv.indexOf('--frecuencia');
+  const list = process.argv[at + 1]?.split(',') ?? CIRCUITS.map((d) => d.slug);
+  const n = +(process.argv[at + 2] ?? 100);
+  for (const style of process.argv[at + 3]?.split(',') ?? Object.keys(STYLES))
+    for (const mode of ['guia', 'libre'])
+      for (const slug of list) {
+        const c = course(slug);
+        let good = 0,
+          loose = 0;
+        const parts = [];
+        for (let seed = 0; seed < n; seed++) {
+          const run = racer(c, mode, clearances(c, style, seed));
+          if (!run.good) continue;
+          good++;
+          for (const h of run.hits.filter((h) => h.loose)) {
+            loose++;
+            parts.push(PARTS[h.part]);
+          }
+        }
+        console.log(JSON.stringify({ style, mode, slug, runs: n, good, loose, parts }));
+      }
+  process.exit(0);
 }
 
 // Colocar al esquiador en (d, desplazamiento) con el rumbo de la pista.
@@ -195,7 +304,7 @@ for (const k of cases) {
     ghost = bare(c);
   const gates = markers(c),
     shadows = markerShadows(c);
-  for (let e = -0.4; e <= 1.61; e += 0.1) {
+  for (let e = -0.4; e <= 2.61; e += 0.1) {
     const a = pass(c, k.gi, k.side, e, k.speed),
       b = pass(ghost, k.gi, k.side, e, k.speed);
     // La misma pasada con la lona siempre cosida. Si no se suelta, ni una
@@ -272,6 +381,53 @@ assert.ok(
 assert.ok(tearLoad(2, 70 / 30, 0.5) >= 70);
 assert.ok(tearLoad(5, 30, 0.5) < 70 && tearLoad(4, 27.7, 0.5) < 70);
 assert.ok(tearLoad(2, 15, 0.05) < 70, 'junto al palo cede el tubo');
+// El casco y los hombros metidos en la lona la sueltan; rozando el palo, no.
+assert.ok(tearLoad(3, 18, 0.3) >= 70 && tearLoad(3, 18, 0.15) < 70);
+// Una lona ya tumbada se va con el cuerpo, que la arrastra o le pasa por encima.
+assert.ok(tearLoad(2, 15, 0.5, 20 * DEG) >= 70 && tearLoad(2, 15, 0.5, 60 * DEG) === 0);
+
+// 3 bis. Giros de verdad. El piloto de carrera pasa a pocos centímetros del
+// palo de giro, como en gigante, y lo aparta con el brazo, el casco o el
+// hombro. En una pasada buena la lona se suelta a veces: cuando el casco, los
+// hombros o el tronco entran fuerte en ella mientras sigue de pie. Un roce, la
+// mano, el brazo o un golpe contra el palo no la sueltan. A más de medio
+// metro, nunca. pruebas/golpes.mjs --frecuencia lo cuenta en cien bajadas.
+const turns = [];
+{
+  const c = course('tempestades');
+  for (const [mode, seed] of [
+    ['guia', 1],
+    ['libre', 5],
+  ]) {
+    const run = racer(c, mode, clearances(c, 'agresivo', seed));
+    assert.ok(run.good, 'bajada buena ' + mode);
+    // Aparta varias banderas de giro, sobre todo por los palos.
+    const flags = new Set(run.hits.map((h) => h.key)).size;
+    const poles = run.hits.filter((h) => h.piece < 2).length;
+    assert.ok(
+      flags >= 4 && poles > run.hits.length / 2,
+      'aparta los palos ' + mode + ' ' + flags + ' ' + poles
+    );
+    // Solo cede el contacto que llega al velcro, y ninguno antes que él.
+    for (const h of run.hits)
+      if (h.piece === 2) assert.equal(!!h.loose, tearLoad(h.part, h.approach, h.a, h.lean) >= 70);
+    const torn = run.hits.filter((h) => h.loose);
+    assert.ok(torn.length >= 1, 'una pasada buena suelta la lona ' + mode);
+    for (const h of torn) {
+      assert.ok(run.outcomes[h.gate].ok, 'puerta bien pasada');
+      assert.ok(h.part === 2 || h.part === 3, 'suelta con ' + PARTS[h.part]);
+      assert.ok(h.approach > 10 && h.lean < 55 * DEG);
+      turns.push({ mode, ...h });
+    }
+    checks++;
+  }
+  for (const mode of ['guia', 'libre']) {
+    const run = racer(c, mode, clearances(c, 'holgado', 0));
+    assert.ok(run.good);
+    assert.equal(run.loose.size, 0, 'holgado ' + mode);
+    checks++;
+  }
+}
 
 // 4. Mismo golpe a cualquier cadencia de pantalla, y la bandera que se
 // reconstruye desde los golpes es idéntica a la de la simulación.
@@ -533,19 +689,108 @@ assert.ok(tearLoad(2, 15, 0.05) < 70, 'junto al palo cede el tubo');
   checks++;
 }
 
+// 5 ter. La meta. El crono se para, pero las banderas no: la lona que se ha
+// soltado en la última puerta sigue cayendo durante la frenada y acaba
+// tendida. También tras la práctica, que termina al cruzar la puerta, cuando
+// la lona apenas ha empezado a caer. La repetición posterior la cose antes
+// del golpe y la suelta después, y al cerrarla la meta la enseña como estaba.
+{
+  const c = course('ampriu');
+  const gi = c.gates.length - 1,
+    g = c.gates[gi];
+  const run = new SkiRun(c, 'guia');
+  place(run, g.d - 7, g.offset - (g.r + 1.6), 22, gi);
+  while (!run.completed && run.ticks < 2400) run.step({});
+  assert.ok(run.completed, 'llega a la meta');
+  const tear = run.hits.find((h) => h.loose);
+  assert.equal(tear?.gate, gi, 'se suelta en la última puerta');
+  const gates = markers(c),
+    shadows = markerShadows(c);
+  const rest = gates.data.slice(),
+    shade = shadows.data.slice();
+  const camera = { position: new Vector3(), matrixWorld: { elements: new Array(16).fill(0) } };
+  const f = gates.panels[tear.key];
+  const lying = (data, label) => {
+    for (let i = 7 * f.edges[0]; i < 7 * f.edges.at(-1); i += 7)
+      assert.ok(data[i + 1] - c.snow.height(data[i], data[i + 2]) < 0.07, label);
+  };
+  // Lo que se ve a una hora dada, saltando directamente a ella desde el
+  // reposo. Comparte los búferes con la escena: se le devuelven como estaban.
+  const jump = (hits, clock) => {
+    const keep = [gates.data.slice(), shadows.data.slice(), f.struck];
+    gates.data.set(rest);
+    shadows.data.set(shade);
+    const other = new GateHits(gates, shadows, c);
+    other.update({ hits, clock }, camera, 0);
+    const out = gates.data.slice();
+    other.reset();
+    gates.data.set(keep[0]);
+    shadows.data.set(keep[1]);
+    f.struck = keep[2];
+    return out;
+  };
+  const dt = 1 / 60;
+  const { dem, space } = built();
+  const rig = new Rig(dem);
+  rig.resize(1280, 720);
+  // Frenar como en la aplicación, dibujando las banderas con la postura.
+  const arrive = (ride, scene) => {
+    rig.ski(ride, dt, true, true, false);
+    const arrival = new Arrival();
+    arrival.begin(ride, rig, (x, z, h) => space.fixed(x, z, h), false, null);
+    assert.equal(arrival.run, ride, 'frena');
+    let pose,
+      frames = 0;
+    while (arrival.active && frames < 900) {
+      pose = arrival.pose(dt);
+      arrival.shot(rig, pose, dt, null);
+      scene.update(pose, camera, dt);
+      frames++;
+    }
+    assert.equal(pose.clock, ride.clock, 'el crono avanza en la frenada');
+    assert.ok(Math.abs(pose.scene - ride.clock - frames * dt) < 1e-9 && frames * dt > 2);
+    assert.deepEqual(gates.data, jump(ride.hits, pose.scene), 'la frenada dibuja lo mismo que un salto');
+    return pose;
+  };
+  const scene = new GateHits(gates, shadows, c);
+  for (let t = tear.t - 0.3; t < run.clock; t += dt) scene.update({ hits: run.hits, clock: t }, camera, dt);
+  scene.update(run, camera, dt);
+  const finish = gates.data.slice();
+  const pose = arrive(run, scene);
+  const after = gates.data.slice();
+  lying(after, 'tendida tras la frenada');
+  // La repetición vuelve al principio y llega otra vez a la meta.
+  for (let t = 0; t < run.clock; t += dt) {
+    scene.update({ hits: run.hits, clock: t }, camera, dt);
+    if (t < run.hits[0].t) assert.deepEqual(gates.data, rest);
+  }
+  scene.update({ hits: run.hits, clock: run.clock }, camera, dt);
+  assert.deepEqual(gates.data, finish, 'la repetición acaba como la bajada');
+  // Cerrada la repetición, la meta como estaba.
+  scene.update(pose, camera, 0);
+  assert.deepEqual(gates.data, after);
+  scene.reset();
+  // La práctica de la misma puerta acaba al cruzarla, con la lona recién suelta.
+  const drill = new SkiRun(c, 'guia');
+  drill.startDrill(run.entries[gi]);
+  while (!drill.completed && drill.ticks < 600) drill.step({});
+  const late = drill.hits.find((h) => h.loose);
+  assert.ok(late && drill.clock - late.t < 0.05, 'se suelta al acabar la práctica');
+  const practice = new GateHits(gates, shadows, c);
+  practice.update(drill, camera, dt);
+  const ended = gates.data.slice();
+  arrive(drill, practice);
+  assert.notDeepEqual(gates.data, ended, 'la lona se queda en el aire');
+  lying(gates.data, 'tendida tras la práctica');
+  practice.reset();
+  assert.deepEqual(gates.data, rest);
+  checks++;
+}
+
 // 6. Estructuras fijas en contrarreloj: el cartel de Ampriu y la pilona de
 // Cogulla devuelven a la pista con 3 s. Dos metros al lado, nada.
 {
-  const resort = get('estacion');
-  const world = {
-    dem: new Survey(get('ligero')),
-    data: resort,
-    forest: new Forest(get('copas')),
-    trails: new TrailSigns({ paths, resort }),
-    lifts: new SkiLifts(resort.lifts, resort.houses),
-    lodges: new Lodges(resort.houses),
-  };
-  const space = new Walkways(world);
+  const { space, forest } = built();
   const crash = (slug, d, offset, speed) => {
     const c = course(slug);
     const run = new SkiRun(c, 'guia');
@@ -573,7 +818,7 @@ assert.ok(tearLoad(2, 15, 0.05) < 70, 'junto al palo cede el tubo');
     checks++;
   }
   // Los árboles estimados no cuentan en contrarreloj.
-  const { points: p, count: n, cells } = world.forest;
+  const { points: p, count: n, cells } = forest;
   let trees = 0;
   for (const cell of cells.filter((_, i) => i % 7 === 0)) {
     // Las copas se guardan respecto al origen de su celda.
@@ -594,7 +839,9 @@ console.log(
     (1000 * Math.max(...costs)).toFixed(0) +
     ' ms en 30 m · lona suelta en ' +
     torn.length +
-    ' pasadas de cuerpo entero, nunca con roces · tela sin saltos (' +
+    ' pasadas de cuerpo entero, nunca con roces · en giros de verdad la sueltan ' +
+    [...new Set(turns.map((h) => PARTS[h.part]))].join(' y ') +
+    ', nunca con holgura · tela sin saltos (' +
     (100 * smooth).toFixed(0) +
-    ' % del paso en un cuarto) · idéntico a cualquier cadencia y al repetir · cartel y pilona +3 s'
+    ' % del paso en un cuarto) · idéntico a cualquier cadencia y al repetir · tendida en la frenada · cartel y pilona +3 s'
 );

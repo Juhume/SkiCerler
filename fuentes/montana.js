@@ -9,15 +9,16 @@ import { catalogo, grados, precision, salida, sectores, medidas } from './catalo
 import { valleyRoute, ValleyRun } from './valle.js';
 import { drawValleyCard } from './postal_valle.js';
 import { savePostcard } from './postal.js';
+import { degrees, distance as meters, height, roughLength, span, spanRange } from './unidades.js';
 
 const $ = (s) => document.querySelector(s);
 function put(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
-const distance = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km');
+const distance = (m) => meters(m);
 const place = (p) =>
   p.onPiste ? (p.path?.name && p.path.name !== '-' ? p.path.name : 'En pista') : 'Fuera de pista';
-const altitude = (y) => Math.round(y) + ' m';
+const altitude = (y) => height(y);
 
 export function departures(network) {
   const starts = new Map();
@@ -280,12 +281,12 @@ export class Mountain {
     );
     const toggle = $('#valleyToggle');
     const progress = p.current && this.app.run.itinerary;
-    const length = (this.route.meters / 1000).toFixed(1).replace('.', ',');
+    const length = meters(this.route.meters, { long: true, digits: 1 });
     toggle.hidden = !(p.stop === 'pico' || progress);
     toggle.setAttribute('aria-pressed', String(!!p.valley));
     put(
       toggle,
-      p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length + ' km'
+      p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length
     );
     let hint = this.overview
       ? 'Toca una pista o un punto libre. La lupa amplía la zona de salida.'
@@ -301,15 +302,15 @@ export class Mountain {
       const {distancia,desnivel}=medidas(p.trail);
       const note=precision(p.trail);
       const { peak, where } = p.trail.profile;
-      const angle = peak.toFixed(1).replace('.', ',') + '°';
-      hint = (p.from ? 'Salida 25 m antes del tramo' : distance(distancia)+' · '+Math.round(desnivel)+' m de desnivel')+
-        (note?' · '+note:'')+' · Máx. del terreno '+angle+' en 50 m';
+      const angle = degrees(peak);
+      hint = (p.from ? 'Salida ' + roughLength(25, ' ') + ' antes del tramo' : distance(distancia)+' · '+height(desnivel)+' de desnivel')+
+        (note?' · '+note:'')+' · Máx. del terreno '+angle+' en '+roughLength(50, ' ');
       put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Probar el tramo más inclinado');
-      shortcut.title = 'El tramo de 50 m empieza a ' + Math.round(where) + ' m del inicio, medidos en planta.';
+      shortcut.title = 'El tramo de ' + roughLength(50, ' ') + ' empieza a ' + span(where) + ' del inicio, medidos en planta.';
       if (p.segment) {
         const m = Math.round(p.segment.where);
-        hint = 'Tramo ' + m + '–' + (m + p.segment.span) + ' m · ' +
-          (p.from ? 'Salida 25 m antes' : 'Salida al inicio') + (note ? ' · ' + note : '');
+        hint = 'Tramo ' + spanRange(m, m + p.segment.span) + ' · ' +
+          (p.from ? 'Salida ' + roughLength(25, ' ') + ' antes' : 'Salida al inicio') + (note ? ' · ' + note : '');
         put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Ver la pista completa');
         shortcut.removeAttribute('title');
       }
@@ -559,7 +560,7 @@ export class Mountain {
       const fresh = !this.stamps.has(lift.id);
       this.stamps.add(lift.id);
       a.season.lift(lift.key);
-      const persisted = this.save([...this.stamps]);
+      this.save([...this.stamps]);
       if (this.start(this.stops.get(lift.to))) {
         if (fresh)
           a.message(
@@ -568,8 +569,7 @@ export class Mountain {
               this.stamps.size +
               ' de ' +
               this.network.lifts.length +
-              ' remontes' +
-              (persisted ? '' : ' · Solo esta sesión'),
+              ' remontes',
             2700
           );
         return;

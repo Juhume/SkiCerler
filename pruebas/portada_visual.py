@@ -154,18 +154,22 @@ def exercise(page, options):
     w, h = page.viewport_size["width"], page.viewport_size["height"]
     if options.movil:
         # El gesto genera una secuencia táctil nativa con captura del puntero.
+        # El dedo se para antes de soltar. Si se suelta en pleno movimiento,
+        # Chrome deja una inercia en marcha y el toque siguiente solo la
+        # detiene, sin llegar a ser clic: se perdían 6 de cada 8.
         cdp = page.context.new_cdp_session(page)
+        end = {"x": w * 0.72, "y": h * 0.49}
         for event, points in (
             ("touchStart", [{"x": w * 0.60, "y": h * 0.47}]),
-            ("touchMove", [{"x": w * 0.72, "y": h * 0.49}]),
+            ("touchMove", [end]),
+            ("touchMove", [end]),
             ("touchEnd", []),
         ):
             cdp.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+            if event == "touchMove":
+                page.wait_for_timeout(200)
         cdp.detach()
-        # Chrome descarta un toque pegado al final de un arrastre. Esperar a
-        # que la página lo haya atendido, también con el equipo ocupado.
         page.wait_for_function("yaw => Math.abs(cerler.rig.yaw - yaw) > .01", arg=yaw)
-        page.wait_for_timeout(250)
     else:
         page.mouse.move(w * 0.6, h * 0.47)
         page.mouse.down()

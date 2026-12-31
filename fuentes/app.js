@@ -19,10 +19,12 @@ import { Replay } from './repeticion.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
-import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, needsHomeScreen } from './pantalla_inicio.js';
+import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
+import { t } from './idioma.js';
+import { area, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
-import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
+import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, hundredths, timeGap } from './esqui.js';
 import { Sports } from './deporte.js';
 import { Resort } from './estacion.js';
 import { preparePassengers } from './visitantes.js';
@@ -50,7 +52,7 @@ function showText(node, value) {
   if (node.textContent !== text) node.textContent = text;
 }
 const high = (preset) => preset === 'alta' || preset === 'ultra';
-const fmt = (n) => n.toFixed(1).replace('.', ',');
+const fmt = (n) => number(n, 1);
 const readData = (k, fb) => {
   if (window.cerlerProbe?.preset) return k === 'options' ? window.cerlerProbe.preset : fb;
   try {
@@ -59,10 +61,28 @@ const readData = (k, fb) => {
     return fb;
   }
 };
+// El navegador puede negarse a guardar: datos de los sitios bloqueados, la
+// navegación privada de algún Safari antiguo o el espacio lleno. Se avisa una
+// vez por visita, con el motivo y lo que se pierde. Recordar que ya se avisó
+// tampoco se podría guardar.
+const UNSAVED =
+  'Tu navegador no deja guardar datos a esta web.\nCuando la cierres perderás tus marcas, tu progreso y tus ajustes.';
+let unsaved = null;
 function storeData(k, v) {
   if (window.cerlerProbe?.preset) return true;
   try {
     localStorage.setItem('cerler.v1.' + k, JSON.stringify(v));
+    return true;
+  } catch {
+    unsaved?.();
+    return false;
+  }
+}
+function storable() {
+  if (window.cerlerProbe?.preset) return true;
+  try {
+    localStorage.setItem('cerler.v1.prueba', '1');
+    localStorage.removeItem('cerler.v1.prueba');
     return true;
   } catch {
     return false;
@@ -284,11 +304,10 @@ class App {
     this.homeProfile.select(this.course, prof);
     $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;
-    $('#courseDistance').innerHTML =
-      prof.distance < 1000
-        ? Math.round(prof.distance) + ' <small>m</small>'
-        : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
-    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + Math.round(start - end) + ' <small>m</small>';
+    const [far, farUnit] = distanceParts(prof.distance),
+      [drop, dropUnit] = heightParts(start - end);
+    $('#courseDistance').innerHTML = far + ' <small>' + farUnit + '</small>';
+    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + drop + ' <small>' + dropUnit + '</small>';
     $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
     $('#gateScore small').textContent = '/ ' + gates.length;
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
@@ -485,6 +504,14 @@ class App {
     this.runner = $('#progressBar em');
     this.speedBar = $('#velocityBar');
     this.speedValue = $('#velocity strong');
+    // Las unidades se cambian sin recargar: lo que se escribe una sola vez
+    // vuelve a escribirse.
+    unitLabels();
+    addEventListener('cerler:unidades', () => {
+      unitLabels();
+      this.setupCourse();
+      this.dirty = true;
+    });
     this.meter = new RideMeter($('#telemetry'), this.render, this.showMeter, this.gpuName);
     if (!this.render.gpu) {
       $('#quality option[value=auto]').remove();
@@ -583,7 +610,16 @@ class App {
     // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
     // se haya fundido para no congelar la llegada.
     await gone;
-    if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
+    // El aviso de que no se guarda espera a que se vea el juego. Si el
+    // navegador deja de guardar más tarde, lo da el primer guardado que
+    // falle, después del mensaje de quien guardaba.
+    unsaved = () => {
+      unsaved = null;
+      this.unsavedNotice = true;
+      setTimeout(() => this.noticeUnsaved());
+    };
+    if (!storable()) unsaved();
+    else if (this.boot.safe && this.view === 'home') this.message('Modo compatible activo', 3600);
     if (this.boot.finish) {
       // Esperar al primer dibujo visible, también en las entradas directas.
       requestAnimationFrame(() => requestAnimationFrame(this.boot.finish));
@@ -869,7 +905,7 @@ class App {
       const btn = document.createElement('button');
       btn.dataset.place = i;
       btn.innerHTML =
-        '<span>' + b.name + '</span><small>' + (i ? Math.round(h) + ' m' : '52 km²') + '</small>';
+        '<span>' + b.name + '</span><small>' + (i ? height(h) : area(52)) + '</small>';
       el.appendChild(btn);
       const point = document.createElement('button');
       point.dataset.place = i;
@@ -920,6 +956,14 @@ class App {
     if (this.day.active) return 'day';
     return this.view === 'race' ? 'home' : this.view;
   }
+  // En una contrarreloj el aviso espera a la meta o a dejar la bajada:
+  // encima de la cuenta atrás tapaba el número.
+  noticeUnsaved() {
+    const run = this.view === 'race' && this.run;
+    if (!this.unsavedNotice || (run && !run.completed && !run.freeSki)) return;
+    this.unsavedNotice = false;
+    this.message(UNSAVED, 8000);
+  }
   setView(name) {
     this.season?.flush();
     this.selection = null;
@@ -953,6 +997,7 @@ class App {
     this.resort.skiers.traffic.reset();
     this.audio.update(null);
     this.message('');
+    if (this.unsavedNotice && name !== 'race') setTimeout(() => this.noticeUnsaved());
     this.cursor = null;
     this.dirty = true;
   }
@@ -1152,10 +1197,12 @@ class App {
       '<header class="tipHead"><span class="tipIcon app">' +
       homeIcon(46) +
       '</span><div><h2 id="homePopTitle">' +
-      HOME_TITLE +
+      homeTitle() +
       '</h2><p class="tipEyebrow">' +
-      HOME_EYEBROW +
-      '</p></div><button class="close" data-action="dismiss" aria-label="Cerrar">' +
+      homeEyebrow() +
+      '</p></div><button class="close" data-action="dismiss" aria-label="' +
+      t('comun.cerrar') +
+      '">' +
       this.data.icons.X +
       '</button></header>' +
       homeSteps();
@@ -1673,7 +1720,7 @@ class App {
             ? 'Recepción limpia'
             : 'Salto';
       this.feedback(
-        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : fmt(info.distance) + ' m'),
+        label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : length(info.distance)),
         sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
@@ -1698,17 +1745,16 @@ class App {
       this.audio.update(null);
       if (s.freeSki && s.turns.best > this.bestSeries) {
         this.turnBests.set(this.seriesKey, s.turns.best);
-        if (!storeData(this.seriesKey, s.turns.best))
-          this.message('Mejor serie disponible hasta cerrar esta ventana.', 4500);
+        storeData(this.seriesKey, s.turns.best);
       }
       // La marca se guarda si mejora lo que se lee: una milésima no es récord.
       if (!s.freeSki && (!this.previous || hundredths(info.time) < hundredths(this.previous.time))) {
         this.records[this.recordKey] = info;
-        if (!storeData(this.recordKey, info))
-          this.message('Marca disponible hasta cerrar esta ventana.', 4500);
+        storeData(this.recordKey, info);
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
+      this.noticeUnsaved();
       this.brakeAfter(s);
       this.dirty = true;
     }
@@ -1769,7 +1815,7 @@ class App {
     this.sports.render(pose, ghost, this.chase || arriving, dt);
     if (arriving && this.arrival.active) this.dirty = true;
     const speed = this.count > 0 ? 0 : pose.speed;
-    showText(this.speedValue, speedText(speed));
+    showText(this.speedValue, speedParts(speed)[0]);
     // El subrayado clásico y la escala graduada tienen recorridos distintos.
     const scaleKmh = this.w > this.h ? 140 : 200;
     this.speedBar.style.transform = 'scaleX(' + clamp(kmh(speed) / scaleKmh, 0, 1) + ')';
@@ -1812,7 +1858,7 @@ class App {
     const gate = end ? this.course.at(this.course.splits[s.drill.sector]) : this.course.gates[s.next] || this.course.finish;
     const [label, reach] = $('#nextText').children;
     showText(label, end ? 'Fin del tramo' : gate === this.course.finish ? 'Meta' : 'Puerta ' + (s.next + 1));
-    showText(reach, Math.round(Math.max(0, gate.d - s.d)) + ' m');
+    showText(reach, span(Math.max(0, gate.d - s.d)));
     const p = this.rig.project(gate.x, gate.y + 1.6, gate.z);
     const arrow = $('#direction');
     // Pasada la meta ya no hay adónde ir. Sin esto, al cerrar la hoja de la
@@ -1930,10 +1976,10 @@ class App {
     const { x, z } = here ? this.rig.p : h;
     const y = this.dem.get(x, z),
       step = this.dem.stepAt(x, z);
-    $('#sampleHeight').textContent = fmt(y) + ' m';
+    $('#sampleHeight').textContent = height(y, 1);
     $('#sampleSlope').textContent = Math.round(this.dem.slope(x, z, Math.max(2, step))) + '°';
     $('#sampleLabel').textContent = here ? 'Bajo cámara' : 'Terreno';
-    $('#sampleGrid').textContent = step === 0.5 ? '0,5 m' : step + ' m';
+    $('#sampleGrid').textContent = length(step, step % 1 ? 1 : 0);
     $('#reading').title =
       'E ' + (300500 + x).toFixed(1) + '  N ' + (4715250 - z).toFixed(1) + ' · EPSG:25831';
   }

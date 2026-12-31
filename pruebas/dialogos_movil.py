@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from zonas_tactiles import SCREENS
+from zonas_tactiles import LOCALES, SCREENS
 
 # El jugador usa la guía del juego. Acelerar únicamente las llamadas al reloj
 # del esquiador, sin modificar tiempos, trayectoria ni pasos por las puertas.
@@ -82,6 +82,7 @@ def main(o):
             device_scale_factor=1,
             has_touch=True,
             reduced_motion="reduce",
+            locale=LOCALES[o.idioma],
         )
         page.set_default_timeout(120000)
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -91,6 +92,7 @@ def main(o):
         client = page.context.new_cdp_session(page)
         page.goto(o.url + "#cpu", wait_until="commit")
         page.wait_for_function("window.cerler?.stage.classList.contains('ready')")
+        assert page.evaluate("document.documentElement.lang") == o.idioma
         page.evaluate(
             "async ()=>{await document.fonts.ready;window.requestAnimationFrame=()=>0}"
         )
@@ -144,6 +146,7 @@ if __name__ == "__main__":
     parser.add_argument("--url", default="http://127.0.0.1:4173/")
     parser.add_argument("--salida", required=True, type=Path)
     parser.add_argument("--css", type=Path)
+    parser.add_argument("--idioma", choices=sorted(LOCALES), default="es")
     views = ["pausa", "meta", "segunda", "libre"]
     parser.add_argument("--vistas", nargs="+", choices=views, default=views)
     parser.add_argument("--capturas", action="store_true")
