@@ -2014,7 +2014,10 @@ class App {
     }
     this.dirty = false;
     if (racing) {
-      this.updateRide(this.dialog.opened && !this.arrival.active ? 0 : dt);
+      // Sólo frena la bajada en curso: si se repite antes de que acabe la
+      // frenada anterior, la pausa vuelve a parar el reloj.
+      const braking = this.arrival.active && this.arrival.run === this.run;
+      this.updateRide(this.dialog.opened && !braking ? 0 : dt);
     } else {
       rig.update(dt, this.keys, this.joy, this.view === 'home');
       this.sports.clear?.();
