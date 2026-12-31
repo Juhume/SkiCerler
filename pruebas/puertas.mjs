@@ -141,7 +141,80 @@ for (const [slug, gi, side, e, speed] of [
 }
 assert.ok(lowest > 0.002, 'la tela tapa el emblema ' + (100 * lowest).toFixed(1) + ' cm');
 
-// 2. El dibujo cabe en la lona y está del derecho: el emblema a lo ancho crece
+// 2. Los palos miden lo que manda la norma, 32 mm como mucho, y giran a ras de
+// su propia nieve: también el exterior, que suele estar más alto o más bajo.
+let hinge = 0;
+const spoke = (b, i, base, u) => {
+  // Distancia de un vértice al eje del palo, y su altura a lo largo de él.
+  const p = [0, 1, 2].map((k) => b.data[7 * i + k] - base[k]);
+  const h = dot(p, u);
+  return [
+    Math.hypot(
+      ...sub(
+        p,
+        u.map((v) => v * h)
+      )
+    ),
+    h,
+  ];
+};
+for (const c of courses.values()) {
+  const b = markers(c),
+    scene = new GateHits(b, markerShadows(c), c);
+  b.flags.forEach((flag, key) => {
+    const geo = scene.geo[key];
+    [flag.inner, flag.outer].forEach(([start, end], k) => {
+      const n = flag.sides[k],
+        ground = c.snow.height(geo.x[k], geo.z[k]);
+      hinge = Math.max(hinge, Math.abs(ground - geo.y));
+      const base = [geo.x[k], ground, geo.z[k]];
+      let level = false;
+      for (let i = start; i < end; i++) {
+        const [r, h] = spoke(b, i, base, [0, 1, 0]);
+        if (i < end - 1) assert.ok(Math.abs(r - (k ? 0.014 : 0.016)) < 5e-4, 'grosor ' + r);
+        assert.ok(Math.abs(b.relief[RELIEF * i + 4] - h) < 6e-4);
+        level ||= Math.abs(h) < 6e-4;
+      }
+      assert.ok(level && (end - start) % n === 1, 'el palo gira a ras de nieve');
+    });
+  });
+  checks++;
+}
+assert.ok(hinge > 0.5, 'hay laderas donde se nota');
+// Tumbado sigue siendo un tubo: ni se aplana ni pierde la luz.
+{
+  const c = courses.get('marmotas'),
+    b = markers(c),
+    scene = new GateHits(b, markerShadows(c), c);
+  const worst = scene.geo.reduce((a, g) => (Math.abs(g.rise) > Math.abs(a.rise) ? g : a));
+  const flag = b.flags[worst.key],
+    still = b.relief.slice();
+  const down = { ux: 0.8, uy: 0.28, uz: Math.sqrt(1 - 0.64 - 0.0784) };
+  scene.prepare(worst.key);
+  const saved = scene.live.get(worst.key);
+  for (const k of [0, 1]) {
+    const foot = k ? worst.rise : 0,
+      base = [worst.x[k], worst.y + foot, worst.z[k]];
+    const [start, rest] = saved.rest[k];
+    scene.pole(rest, start, base, down, { x: 0, y: 0, z: 0 }, GATE.tops[k] - foot, saved.facing[k][1]);
+    const u = [down.ux, down.uy, down.uz],
+      [first, end] = k ? flag.outer : flag.inner;
+    for (let i = first + 2 * flag.sides[k]; i < end - 1; i++) {
+      const [r, h] = spoke(b, i, base, u);
+      const n = [...b.relief.subarray(RELIEF * i, RELIEF * i + 3)];
+      assert.ok(Math.abs(r - (k ? 0.014 : 0.016)) < 5e-4 && h > 0.04);
+      assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-5 && Math.abs(dot(n, u)) < 1e-5);
+    }
+    // El muelle no se mueve de la nieve.
+    for (let i = first; i < first + 2 * flag.sides[k]; i++)
+      for (let a = 0; a < 3; a++) assert.equal(b.data[7 * i + a], rest[7 * (i - start) + a]);
+  }
+  scene.restore(worst.key);
+  assert.deepEqual(b.relief, still);
+  checks++;
+}
+
+// 3. El dibujo cabe en la lona y está del derecho: el emblema a lo ancho crece
 // hacia la derecha de quien llega en las dos banderas de cada puerta.
 for (const peak of PEAKS)
   for (const [x, y] of peak) {
@@ -161,7 +234,7 @@ for (const c of courses.values()) {
   checks++;
 }
 
-// 3. En reposo cada lona cuelga a su manera, siempre la misma, sin exagerar.
+// 4. En reposo cada lona cuelga a su manera, siempre la misma, sin exagerar.
 let alike = Infinity;
 for (const c of courses.values()) {
   const b = markers(c),
@@ -187,5 +260,5 @@ for (const c of courses.values()) {
 assert.ok(alike > 0.002, 'dos lonas calcadas ' + (1000 * alike).toFixed(1) + ' mm');
 
 console.log(
-  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más`
+  `Puertas · ${checks} comprobaciones · emblema entre ${(1000 * lowest).toFixed(1)} y ${(1000 * highest).toFixed(0)} mm sobre la tela, en pie, golpeada, suelta y tendida · palos de 32 y 28 mm que giran a ras de su nieve · dos lonas se distinguen en ${(1000 * alike).toFixed(1)} mm o más`
 );

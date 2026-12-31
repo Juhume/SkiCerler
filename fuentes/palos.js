@@ -105,7 +105,12 @@ export class GateHits {
     this.course = course;
     this.snow = course.snow;
     this.gpu = gpu;
-    this.geo = course.route ? [] : gatePanels(course);
+    // El palo exterior se clava en su propia nieve, rise metros por encima de
+    // la del interior. Sólo es dibujo: los golpes miden los dos desde la misma.
+    this.geo = (course.route ? [] : gatePanels(course)).map((g) => ({
+      ...g,
+      rise: this.snow.height(g.x[1], g.z[1]) - g.y,
+    }));
     this.live = new Map();
     this.veiled = new Set();
     this.reset();
@@ -257,6 +262,10 @@ export class GateHits {
       g.data.set(data, 7 * start);
       upload(g.stream, 7 * start, 7 * start + data.length);
     }
+    for (const [start, data] of saved.facing) {
+      g.relief.set(data, RELIEF * start);
+      upload(g.reliefStream, RELIEF * start, RELIEF * start + data.length);
+    }
     if (saved.shade) {
       const b = this.shadows;
       for (const [start, data] of saved.shade) {
@@ -280,9 +289,11 @@ export class GateHits {
       const g = this.gates,
         flag = g.flags[key],
         f = g.panels[key];
-      saved = { rest: [], shade: null };
-      for (const [start, end] of [flag.inner, flag.outer])
+      saved = { rest: [], facing: [], shade: null };
+      for (const [start, end] of [flag.inner, flag.outer]) {
         saved.rest.push([start, g.data.slice(7 * start, 7 * end)]);
+        if (g.relief) saved.facing.push([start, g.relief.slice(RELIEF * start, RELIEF * end)]);
+      }
       // La copia de la lona la comparte el viento. Si aún no existía, se toma
       // ahora, antes de deformarla por primera vez.
       f.rest ??= g.data.slice(7 * f.edges[0], 7 * f.edges.at(-1));
@@ -326,8 +337,10 @@ export class GateHits {
     const settled = st.idle && clock - list.at(-1).t > MEMORY;
     if (!(torn && settled && saved.upright)) {
       for (let k = 0; k < 2; k++) {
-        const [start, rest] = saved.rest[k];
-        this.pole(rest, start, geo.x[k], geo.y, geo.z[k], st.poles[k], bend[k], GATE.tops[k]);
+        const [start, rest] = saved.rest[k],
+          foot = k ? geo.rise : 0;
+        const base = [geo.x[k], geo.y + foot, geo.z[k]];
+        this.pole(rest, start, base, st.poles[k], bend[k], GATE.tops[k] - foot, saved.facing[k]?.[1]);
         upload(g.stream, 7 * start, 7 * start + rest.length);
       }
       saved.upright = settled;
@@ -407,8 +420,9 @@ export class GateHits {
     return new LooseCloth(geo, list, hit, this.snow, at(hit.tick), at(hit.tick - 1));
   }
   // Girar el palo alrededor del muelle, a ras de nieve. Lo enterrado no se mueve.
-  pole(rest, start, bx, by, bz, p, bend, top) {
-    const out = this.gates.data;
+  pole(rest, start, [bx, by, bz], p, bend, top, facing) {
+    const out = this.gates.data,
+      relief = this.gates.relief;
     const { ux, uy, uz } = p;
     const t = Math.sqrt(ux * ux + uz * uz);
     // Rodrigues: el eje horizontal k lleva la vertical hasta u.
@@ -436,7 +450,18 @@ export class GateHits {
       out[at] = bx + ux * ry + gx + bend.x * f;
       out[at + 1] = by + uy * ry + gy + bend.y * f;
       out[at + 2] = bz + uz * ry + gz + bend.z * f;
+      if (!facing) continue;
+      const i = (RELIEF * q) / 7,
+        o = RELIEF * start + i;
+      const nx = facing[i],
+        ny = facing[i + 1],
+        nz = facing[i + 2],
+        along = (kx * nx + kz * nz) * (1 - c);
+      relief[o] = nx * c - kz * ny * s + kx * along;
+      relief[o + 1] = ny * c + (kz * nx - kx * nz) * s;
+      relief[o + 2] = nz * c + kx * ny * s + kz * along;
     }
+    if (facing) upload(this.gates.reliefStream, RELIEF * start, RELIEF * start + facing.length);
   }
   // La lona va de un palo a otro. Se pliega si se acercan, envuelve donde
   // entra el cuerpo y sacude con una onda que corre hacia el borde libre.
@@ -481,15 +506,17 @@ export class GateHits {
   point(geo, st, bend, frame, u, h, lift, out, at) {
     const [a, b] = st.poles,
       [c, d] = frame.back;
-    const W = GATE.width;
+    const W = GATE.width,
+      foot = geo.rise,
+      g = h - foot;
     const fi = (h / GATE.tops[0]) ** 2,
-      fo = (h / GATE.tops[1]) ** 2;
+      fo = (g / (GATE.tops[1] - foot)) ** 2;
     const px = geo.x[0] + a.ux * h + bend[0].x * fi,
       py = geo.y + a.uy * h + bend[0].y * fi,
       pz = geo.z[0] + a.uz * h + bend[0].z * fi;
-    const qx = geo.x[1] + b.ux * h + bend[1].x * fo,
-      qy = geo.y + b.uy * h + bend[1].y * fo,
-      qz = geo.z[1] + b.uz * h + bend[1].z * fo;
+    const qx = geo.x[1] + b.ux * g + bend[1].x * fo,
+      qy = geo.y + foot + b.uy * g + bend[1].y * fo,
+      qz = geo.z[1] + b.uz * g + bend[1].z * fo;
     const dx = qx - px,
       dy = qy - py,
       dz = qz - pz;
@@ -604,10 +631,12 @@ export class GateHits {
     const shift = (k, h, o) => {
       const p = st.poles[k],
         e = bend[k],
-        f = (h / GATE.tops[k]) ** 2;
-      const x = geo.x[k] + p.ux * h + e.x * f,
-        y = geo.y + p.uy * h + e.y * f,
-        z = geo.z[k] + p.uz * h + e.z * f;
+        foot = k ? geo.rise : 0,
+        g = h - foot,
+        f = (g / (GATE.tops[k] - foot)) ** 2;
+      const x = geo.x[k] + p.ux * g + e.x * f,
+        y = geo.y + foot + p.uy * g + e.y * f,
+        z = geo.z[k] + p.uz * g + e.z * f;
       // Proyección del punto deformado menos la del punto en reposo.
       const t = (y - y0 - gx * (x - bx) - gz * (z - bz)) / down;
       const r = (geo.y + h - y0 - gx * (geo.x[k] - bx) - gz * (geo.z[k] - bz)) / down;

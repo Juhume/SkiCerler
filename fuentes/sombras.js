@@ -1,6 +1,6 @@
 import { poseShader } from './articulacion.js';
 import { reflection, equipment } from './acabados.js';
-import { fabric } from './banderas.js';
+import { fabric, stout } from './banderas.js';
 import {
   DepthTexture,
   DoubleSide,
@@ -285,12 +285,14 @@ float siteLight(vec3 p,vec3 n,float cosine) {
     return directAt(p.xz-.25)*cloudSun(p)*(1.-max(coarse,close));
     #endif
 }
+// Sol que llega a este punto, para los brillos que se suman después.
+float sunny;
 // through: parte de la luz que atraviesa la pieza hasta la cara en sombra.
 vec3 daylight(vec3 base,vec3 n,float through,float directional){
     vec3 p=siteWorld+cameraPosition;
     float d=length(siteWorld);
     float facing=dot(n,sun);
-    float lit=siteLight(p,n,facing);
+    float lit=sunny=siteLight(p,n,facing);
     float ao=normalMap(p.xz-.25).b;
     vec3 indirect=skylight*(.8+.16*n.y)+vec3(.117,.109,.094)*(.95-.64*n.y);
     indirect*=.692+.385*ao;
@@ -349,7 +351,8 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   // pecho y radio del cuerpo. Con el radio a cero no se aparta nada.
   mat.uniforms.subject = { value: new Vector4() };
   mat.uniforms.subjectTop = { value: new Vector3() };
-  mat.vertexShader = `
+  mat.uniforms.screenPixel = uniforms.screenPixel;
+  mat.vertexShader = stout + `
  varying vec4 tone;
  varying vec3 siteWorld,screen;
  varying vec3 thread,facing;
@@ -359,8 +362,9 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
    tone=paint;
    facing=relief;
    thread=weave;
-   siteWorld=position-cameraPosition;
-   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+   vec3 p=stout(position,relief,weave);
+   siteWorld=p-cameraPosition;
+   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    screen=gl_Position.xyw;
  }`;
   // Solo las puertas usan esta rama. Lo que pasa rozando la cámara se
@@ -373,6 +377,14 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
     receiveSun +
     fabric +
     `
+ // Plástico liso: refleja el cielo de canto y el sol en una raya fina.
+ vec3 gloss(vec3 color,vec3 n,vec3 eye){
+   float grazing=fifth(1.-clamp(dot(n,eye),0.,1.));
+   vec3 ray=reflect(-eye,n);
+   vec3 around=mix(vec3(.74,.81,.9),skySample(ray,4.),smoothstep(-.02,.2,ray.y));
+   float glint=pow(max(0.,dot(ray,sun)),70.)*sunny*(1.-cloudiness);
+   return mix(color,around,.035+.4*grazing)+glow*glint*.3;
+ }
  uniform vec4 subject;
  uniform vec3 subjectTop;
  varying vec4 tone;
@@ -399,8 +411,12 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
      if(detailLevel>.5)n=crease(n,creases(thread.xy,fract(thread.z),pixel)*front);
      base=.94*mix(base,vec3(.98,1.,.97),emblem(thread.xy)*(front>0.?1.:.5));
      through=hemmed(thread.xy)?.14:.34;
+   }else if(thread.z>.5){
+     n=normalize(facing);
+     base=enamel(base,thread);
    }
    vec3 color=daylight(base,n,through,0.);
+   if(thread.z>.5 && thread.z<1.5)color=gloss(color,n,normalize(-siteWorld));
    // Descartar al final: las derivadas necesitan a los píxeles vecinos.
    float keep=smoothstep(.34,.8,length(siteWorld))*clearing();
    if(keep<1.){

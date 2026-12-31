@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { GATE } from './golpes.js';
 import { NU, NV } from './tela.js';
 
@@ -14,10 +15,19 @@ export const COUNT = NU * NV;
 // Normal y, sobre la tela, a lo ancho de izquierda a derecha vista de frente,
 // altura sobre la base del palo y qué es la pieza.
 export const RELIEF = 6;
-export const CLOTH = 2;
+export const TUBE = 1,
+  CLOTH = 2;
+
+// Palos a la medida de la norma: 32 mm el interior y 28 mm el exterior. El
+// cuerpo sigue chocando con los radios de golpes.js, que deciden los tiempos.
+const GAUGE = [0.016, 0.014];
+// Lo que asoma del muelle de goma, a ras de nieve.
+const HINGE = 0.05;
 
 const SPAN = GATE.high - GATE.low;
 const BLANK = 0xfafff7;
+// Banda blanca del palo interior, en metros sobre la nieve.
+const BAND = [0.785, 0.99];
 
 // Las dos cumbres de la chaqueta. Tres polígonos convexos, en anchos de lona
 // desde el centro y en metros desde la altura CENTRE. Los dos de la primera se
@@ -65,6 +75,58 @@ export function slack(seed) {
     // El borde de arriba no tiene quien lo sujete entre los dos palos.
     drop: (u) => -sag * Math.sin(Math.PI * u),
   };
+}
+
+// Un palo de pie sobre su nieve, que está a la altura foot del marco. Devuelve
+// sus vértices y cuántos lados tiene. El tramo que asoma del muelle es corto:
+// es lo único que se dobla cuando el palo se tumba.
+export function tube(b, k, x, foot, top, color) {
+  const first = b.n,
+    L = top - foot;
+  if (!b.relief) {
+    // Por CPU no hay ancho mínimo en pantalla, y un tubo de 32 mm se rompe en
+    // trozos a partir de veinte metros. Conserva el grosor con el que se lee.
+    const r = GATE.radii[k],
+      sides = k ? 5 : 6;
+    const at = (h) => (h + 0.32) / (L + 0.32);
+    const rings = k
+      ? [-0.32, 0, L / 3, L / 1.5, L].map((h) => [at(h), r, r, color])
+      : [
+          [0, r, r, color],
+          [at(0), r, r, color],
+          [at(BAND[0]), r, r, color],
+          [at(BAND[0] + 0.02), r, r, BLANK],
+          [at(BAND[1] - 0.02), r, r, BLANK],
+          [at(BAND[1]), r, r, color],
+          [at(1.65), r, r, color],
+          [1, r, r, color],
+        ];
+    b.loft(new Vector3(x, foot - 0.32, 0), new Vector3(x, top, 0), rings, sides);
+    return { range: [first, b.n], sides };
+  }
+  const r = GAUGE[k],
+    sides = k ? 8 : 10,
+    m = b.transform.elements;
+  const put = (h, c, s, up) => {
+    const i = b.pt(x + r * c, foot + h, r * s, color);
+    b.relief.set(
+      [m[0] * c + m[8] * s, up, m[2] * c + m[10] * s, up ? 0 : r, h, TUBE + 0.25 * k],
+      RELIEF * i
+    );
+    return i;
+  };
+  // Se curva al golpearlo: varios tramos.
+  for (const h of [-0.4, 0, HINGE, 0.3 * L, 0.56 * L, 0.8 * L, L])
+    for (let i = 0; i < sides; i++) {
+      const angle = (2 * Math.PI * i) / sides;
+      const now = put(h, Math.cos(angle), Math.sin(angle), 0),
+        next = now + (i === sides - 1 ? 1 - sides : 1);
+      if (h >= 0) b.quad(now - sides, now, next, next - sides);
+    }
+  // El tapón, algo abombado.
+  const cap = put(L + 0.4 * r, 0, 0, 1);
+  for (let i = 0; i < sides; i++) b.tri(cap, cap - sides + ((i + 1) % sides), cap - sides + i);
+  return { range: [first, b.n], sides };
 }
 
 // Las cuatro esquinas de una celda de la rejilla, en sentido antihorario
@@ -225,6 +287,22 @@ function drape(b, f) {
 
 // --- Sombreador ---
 
+// Un palo de 32 mm se queda en menos de un píxel a cincuenta metros y se
+// rompería en puntos. De lejos se ensancha hasta casi dos píxeles, sin pasar
+// nunca de tres veces su grosor. En calidad baja no hay bordes suaves: basta
+// un píxel, pero entero siempre. De cerca y en las fotos mide lo que mide.
+export const stout = `
+uniform vec2 screenPixel;
+uniform float detailLevel;
+vec3 stout(vec3 p,vec3 outward,vec3 piece){
+  if(piece.z<.5||piece.z>1.5||piece.x<=0.)return p;
+  float z=-(viewMatrix*vec4(p,1.)).z;
+  vec2 limit=detailLevel<.5?vec2(1.15,5.):vec2(1.8,2.);
+  float slim=limit.x*screenPixel.y*z/projectionMatrix[1].y;
+  return p+outward*clamp(slim-piece.x,0.,limit.y*piece.x);
+}
+`;
+
 const point = ([x, y]) => `vec2(${x.toFixed(3)},${y.toFixed(3)})`;
 const shape = (poly) =>
   poly
@@ -246,6 +324,13 @@ float emblem(vec2 t){
     ${shape(PEAKS[2])});
   float w=.75*max(length(dFdx(p)),length(dFdy(p)));
   return smoothstep(-w,w,inside);
+}
+// El palo: muelle negro a ras de nieve y, en el interior, la banda blanca.
+vec3 enamel(vec3 base,vec3 t){
+  float w=max(fwidth(t.y),.0008);
+  base=mix(vec3(.17,.175,.19),base,smoothstep(-w,w,t.y-${HINGE.toFixed(3)}));
+  if(t.z<1.1)base=mix(base,vec3(.98,1.,.97),smoothstep(-w,w,t.y-${BAND[0].toFixed(3)})*(1.-smoothstep(-w,w,t.y-${BAND[1].toFixed(3)})));
+  return base;
 }
 bool hemmed(vec2 t){
   vec2 q=min(vec2(t.x*${GATE.width.toFixed(2)},t.y-${GATE.low.toFixed(2)}),vec2(${GATE.width.toFixed(2)}-t.x*${GATE.width.toFixed(2)},${GATE.high.toFixed(2)}-t.y));

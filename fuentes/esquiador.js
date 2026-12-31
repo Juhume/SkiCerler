@@ -17,7 +17,8 @@ import {
 } from 'three';
 import { clamp, mix, smooth } from './dem.js';
 import { armKnock } from './palos.js';
-import { RELIEF, flag } from './banderas.js';
+import { GATE } from './golpes.js';
+import { RELIEF, flag, tube } from './banderas.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -332,49 +333,33 @@ export function markers(course, gpu = true) {
       const p = course.at(gate.d, (gate.offset || 0) + gate.r * side);
       top = Math.max(top, p.y);
       b.frame(p.x, p.y, p.z, p.yaw);
-      const h = finish ? 5 : 2.25,
-        r = finish ? 0.19 : 0.048;
-      const inner = b.n;
-      // Los palos de las puertas pivotan en el muelle, a ras de nieve, y el
-      // tubo se curva al golpearlo. Los anillos añadidos no cambian el color.
-      b.loft(
-        vec(0, -0.32, 0),
-        vec(0, h, 0),
-        finish
-          ? [
-              [0, r, r, shade],
-              [0.43, r, r, shade],
-              [0.44, r, r, white],
-              [0.5, r, r, white],
-              [0.51, r, r, shade],
-              [1, r, r, shade],
-            ]
-          : [
-              [0, r, r, shade],
-              [0.1245, r, r, shade],
-              [0.3, r, r, shade],
-              [0.43, r, r, shade],
-              [0.44, r, r, white],
-              [0.5, r, r, white],
-              [0.51, r, r, shade],
-              [0.75, r, r, shade],
-              [0.88, r, r, shade],
-              [1, r, r, shade],
-            ],
-        7
-      );
       if (!finish) {
-        const w = 0.99 * side,
-          outer = b.n;
-        b.loft(
-          vec(w, -0.52, 0),
-          vec(w, h - 0.14, 0),
-          [0, 0.1977, 0.4639, 0.73, 1].map((t) => [t, 0.035, 0.035, shade]),
-          6
-        );
-        b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = { inner: [inner, outer], outer: [outer, b.n] };
+        // El exterior se clava en su propia nieve, más alta o más baja.
+        const w = GATE.width * side,
+          rise = course.snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
+        const inner = tube(b, 0, 0, 0, GATE.tops[0], shade),
+          outer = tube(b, 1, w, rise, GATE.tops[1], shade);
+        b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = {
+          inner: inner.range,
+          outer: outer.range,
+          sides: [inner.sides, outer.sides],
+        };
         flag(b, p, side, shade);
       } else {
+        const r = 0.19;
+        b.loft(
+          vec(0, -0.32, 0),
+          vec(0, 5, 0),
+          [
+            [0, r, r, shade],
+            [0.43, r, r, shade],
+            [0.44, r, r, white],
+            [0.5, r, r, white],
+            [0.51, r, r, shade],
+            [1, r, r, shade],
+          ],
+          7
+        );
         b.loft(
           vec(0, -0.45, 0),
           vec(0, 2.15, 0),
