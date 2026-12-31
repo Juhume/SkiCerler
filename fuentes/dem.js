@@ -142,7 +142,9 @@ export class Survey {
     this.onChange = onChange;
     this.tiles = new Map();
     this.pending = new Set();
-    this.failed = new Set();
+    // Tesela que falló → intentos y momento a partir del cual se repite.
+    this.failed = new Map();
+    this.retryAt = Infinity;
     this.wanted = [];
     this.limit = 30;
     this.revision = 0;
@@ -227,14 +229,17 @@ export class Survey {
     if (!force && clearance > (local ? 78 : 1300)) return this.pauseDetail();
     const radius = local ? 64 : quality === 'alta' ? 1078 : clearance < 390 ? 446 : 850;
     this.limit = local ? 5 : quality === 'alta' ? 39 : 26;
+    const now = performance.now();
     if (
       !force &&
       this.active &&
       Math.hypot(this.lastX - x, this.lastZ - z) < (local ? 28 : 68) &&
-      this.radius === radius
+      this.radius === radius &&
+      now < this.retryAt
     )
       return;
     this.active = true;
+    this.retryAt = Infinity;
     this.radius = radius;
     this.lastX = x;
     this.lastZ = z;
@@ -250,8 +255,11 @@ export class Survey {
         if (data) {
           this.tiles.delete(key);
           this.tiles.set(key, data);
-        } else if (!this.pending.has(key) && !this.failed.has(key))
-          q.push({ i, j, key, d: gap + Math.hypot(dx, dz) * 0.01 });
+        } else if (!this.pending.has(key)) {
+          const until = this.failed.get(key)?.until ?? 0;
+          if (until <= now) q.push({ i, j, key, d: gap + Math.hypot(dx, dz) * 0.01 });
+          else this.retryAt = Math.min(this.retryAt, until);
+        }
       }
     // Se puede bajar de Alta a Auto sin llegar a insertar otra tesela.
     // Ordenar primero las que rodean la cámara y después liberar las viejas.
@@ -274,10 +282,8 @@ export class Survey {
         }
         this.loads.delete(key);
         this.pending.delete(key);
-        if (!this.tiles.has(key)) {
-          this.failed.add(key);
-          if (this.failed.size === 1) this.onChange('missing');
-        }
+        if (this.tiles.has(key)) this.failed.delete(key);
+        else this.miss(key);
         tag.remove();
         this.pump();
       };
@@ -285,6 +291,20 @@ export class Survey {
       tag.onerror = finish;
       tag.src = 'terreno/' + i + '_' + j + '.js';
       document.head.appendChild(tag);
+    }
+  }
+  // Un corte de red no deja un hueco para toda la visita: la tesela se vuelve
+  // a pedir a los 2, 4, 8, 16 y 30 s si sigue a la vista. Sin servidor, falta
+  // la carpeta y no tiene sentido esperar. El aviso sale al rendirse.
+  miss(key) {
+    const tries = (this.failed.get(key)?.tries ?? 0) + 1;
+    const local = globalThis.location?.protocol === 'file:';
+    const until = local || tries > 5 ? Infinity : performance.now() + Math.min(30000, 1000 * 2 ** tries);
+    this.failed.set(key, { tries, until });
+    this.retryAt = Math.min(this.retryAt, until);
+    if (until === Infinity && !this.warned) {
+      this.warned = true;
+      this.onChange('missing');
     }
   }
   trimTiles(limit) {

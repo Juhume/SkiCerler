@@ -164,9 +164,9 @@ export class Temporada {
     const seen=level=>this.routes.some(t=>t.sector==='Castanesa'&&t.level===level&&this.done.has(t.key));
     const blue=seen('easy'),red=seen('intermediate');
     return [
-      {id:'limpia',sector:'Cerler',title:'De una vez',description:'Completa una pista del sector sin tener que volver atrás.',goal:1,value:Number(this.clean),key:'labert'},
-      {id:'virajes',sector:'Ampriu',title:'Tres virajes',description:'Enlaza tres virajes en una misma pista en esquí libre.',goal:3,value:this.linked,key:'debutante-ampriu'},
-      {id:'valle',sector:'Castanesa',title:'Dos colores',description:'Recorre una pista azul y otra roja del sector.',goal:2,value:Number(blue)+Number(red),key:blue?'els-salineras':'nou-fons'},
+      {id:'limpia',sector:'Cerler',title:'De una vez',description:'Una pista entera sin salirte.',goal:1,value:Number(this.clean),key:'labert'},
+      {id:'virajes',sector:'Ampriu',title:'Tres virajes',description:'3 virajes seguidos en esquí libre.',goal:3,value:this.linked,key:'debutante-ampriu'},
+      {id:'valle',sector:'Castanesa',title:'Dos colores',description:'Una azul y una roja.',goal:2,value:Number(blue)+Number(red),key:blue?'els-salineras':'nou-fons'},
     ];
   }
   data(){

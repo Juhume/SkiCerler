@@ -101,9 +101,10 @@ def learning(page):
     page.locator("#tune").click()
     page.locator("#dialog .prefs summary").click()
     choose('[data-session="free"]')
-    assert "79 km/h" in page.locator("#guideTip").text_content()
+    # En esquí libre no hay puertas que penalizar.
+    assert page.locator("#guideTip").text_content() == "Te ayuda a girar y frenar."
     choose('[data-difficulty="libre"]')
-    assert "Tú controlas" in page.locator("#guideTip").text_content()
+    assert page.locator("#guideTip").text_content() == "Todo depende de ti."
     choose('[data-snow="dura"]')
     assert "agarre" in page.locator("#snowTip").text_content()
     choose('[data-camera="chase"]')
@@ -451,7 +452,7 @@ def mountain(page):
     )
     assert requested.count("terreno/jornada.bin") == 1
     print(
-        "Montaña · mapa, pausa, foto, nieve suelta, dos embarques, subida y vuelta a",
+        "Montaña · mapa, pausa, foto, polvo, dos embarques, subida y vuelta a",
         original,
         flush=True,
     )
@@ -684,7 +685,18 @@ with sync_playwright() as pw:
     elif case == "visita":
         page.wait_for_function("cerler.view==='explore'&&cerler.watch.active")
     page.wait_for_function("cerler.dem.detailed")
-    if page.evaluate("!!cerler.details") and case not in {"explora", "anterior", "clasica"}:
+    # Una bajada de ordenador tampoco pide los anillos del valle ni el plano.
+    racing = page.evaluate(
+        "!cerler.render.compact && cerler.view==='race' && !cerler.day.active && !cerler.mountain.active"
+    )
+    if racing:
+        page.wait_for_function("!cerler.loadingTerrain")
+        assert "recursos/mapa.webp" not in requested, requested
+        # Con WebGL, la luz de 2 m ya acompaña a la primera bajada.
+        if page.evaluate("!!cerler.render.gpu"):
+            assert requested.count("recursos/luz.webp") == 1, requested
+            assert page.evaluate("cerler.fineLight && cerler.render.u.lightSize.value===4097")
+    if (racing or page.evaluate("!!cerler.details")) and case not in {"explora", "anterior", "clasica"}:
         assert "terreno/valle.bin" not in requested, requested
         assert page.evaluate("cerler.dem.grids[0].step===4")
         if case == "visita":
@@ -700,6 +712,7 @@ with sync_playwright() as pw:
         assert requested.count("terreno/valle.bin") == 1
         assert requested.count("recursos/mapa.webp") == 1
     page.wait_for_function("cerler.full")
+    assert requested.count("recursos/luz.webp") <= 1, requested
     file = "terreno/base.js" if case in {"anterior", "clasica"} else "terreno/base.bin"
     assert requested.count(file) == 1, requested
     assert page.evaluate("cerler.dem.grids[0].step===4")

@@ -7,9 +7,6 @@
   fill: currentColor;
   width: 15px;
 }
-#stage[data-view='home'] #modes small :is(.linkedLifts, .interactive) {
-  display: inline;
-}
 @container (width <= 1360px) {
   #stage[data-view='home'] #bar #modes button {
     padding-inline: 13px;
@@ -24,9 +21,6 @@
   }
 }
 @container (width <= 970px) {
-  #stage[data-view='home'] #bar #modes small :is(.linkedLifts, .interactive) {
-    display: none;
-  }
   #stage[data-view='home'] #bar #modes button {
     padding-inline: 6px;
   }
@@ -58,9 +52,8 @@
   }
 }
 /* En vertical los cinco modos tienen su propia fila. Dar más ancho
-   a Jornada para conservar el recuento y el aviso de partida en curso. */
+   a Jornada para conservar el aviso de partida en curso. */
 @container ((width <= 715px) and (height > 515px)) or (width < 480px) {
-  #stage[data-view='home'] #bar #modes #dayDetail .linkedLifts,
   #stage[data-view='home'] #bar #dayBtn.saved .resumeDay {
     display: inline;
   }

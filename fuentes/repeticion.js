@@ -53,24 +53,30 @@ export class Replay {
     if (this.enabled && !this.app.day.active && !this.app.mountain.active)
       run.take = new Take(run, party, this.app.company);
   }
-  start(index) {
+  start() {
     const a = this.app;
     const take = a.run?.take;
     if (!take || a.dialog.opened !== 'finish' || !(take.end > take.start)) return;
-    this.gate = index === undefined ? null : take.gate(index, a.run);
-    if (index !== undefined && !this.gate) return;
-    this.index = index;
+    this.gate = null;
     this.take = take;
     this.active = true;
     this.rate = 1;
-    this.time = this.gate?.from ?? take.start;
+    this.time = take.start;
     this.moments = take.moments();
+    // La puerta de la meta, la del consejo o la elegida en «Parciales», es un
+    // momento más: primero si se falló y al final si se pasó.
+    const pick = Number($('practiceGate')?.value ?? NaN);
+    const studied = Number.isInteger(pick) && take.gate(pick, a.run);
+    if (studied) {
+      const moment = { kind: 'Puerta ' + (pick + 1), gate: pick, time: studied.time };
+      if (studied.ok) this.moments.push(moment);
+      else this.moments.unshift(moment);
+    }
     this.moment = this.moments[0];
     this.nextMoment = 0;
     this.highlight = false;
-    const button = $('replayMoment');
-    button.hidden = !!this.gate || !this.moment;
-    $('replayTrain').hidden = !this.gate;
+    $('replayMoment').hidden = !this.moment;
+    $('replayTrain').hidden = true;
     $('replayMeasure').setAttribute('hidden', '');
     if (this.moment) this.labelMoment();
     this.state = { ...a.state, guide: 0, company: null, seconds: 0 };
@@ -80,15 +86,11 @@ export class Replay {
     this.level = 0.12;
     this.scrub.min = take.start;
     this.scrub.max = take.end;
-    $('replayName').textContent = this.gate?.cue ?? a.course.def.name;
-    $('replayLabel').textContent = this.gate
-      ? 'Puerta ' + (index + 1) + (this.gate.ok ? ' · Paso' : ' · Fallo')
-      : take.first
-        ? 'Últimos minutos'
-        : 'Repetición';
+    $('replayName').textContent = a.course.def.name;
+    $('replayLabel').textContent = take.first ? 'Últimos minutos' : 'Repetición';
     $('replaySave').hidden = !!a.data.frame;
-    $('replayRate').textContent = this.gate ? 'Auto' : '1×';
-    this.camera(this.gate ? 3 : a.stable ? 1 : 0);
+    $('replayRate').textContent = '1×';
+    this.camera(a.stable ? 1 : 0);
     this.pause(false);
     this.scroll = a.dialog.panel.scrollTop;
     a.dialog.hide();
@@ -99,6 +101,23 @@ export class Replay {
     this.panel.hidden = false;
     $('replayPlay').focus({ preventScroll: true });
     a.lastFrame = performance.now();
+  }
+  // La vista aérea de una puerta, a cámara lenta y con su «Practicar». El
+  // botón de momentos sigue a la vista y lleva al siguiente.
+  study(index) {
+    const gate = this.take.gate(index, this.app.run);
+    if (!gate) return;
+    this.endHighlight();
+    this.duo = false;
+    this.gate = gate;
+    this.time = gate.from;
+    this.cut = true;
+    $('replayMoment').hidden = this.moments.length < 2;
+    $('replayTrain').hidden = false;
+    $('replayName').textContent = gate.cue;
+    $('replayLabel').textContent = 'Puerta ' + (index + 1) + (gate.ok ? ' · Paso' : ' · Fallo');
+    $('replayRate').textContent = 'Auto';
+    this.camera(3);
   }
   leave() {
     if (!this.active) return;
@@ -113,13 +132,8 @@ export class Replay {
     a.resort.skiers.arrivals.follow(a.run);
     a.resetCamera = true;
     a.dialog.show('finish');
-    if (this.index !== undefined && $('practiceGate')) {
-      $('practiceGate').value = String(this.index);
-      $('practiceGate').onchange?.();
-    }
     a.dialog.panel.scrollTop = this.scroll;
-    const button = this.index === undefined ? 'review' : 'reviewGate';
-    a.dialog.panel.querySelector('[data-action="' + button + '"]')?.focus({ preventScroll: true });
+    a.dialog.panel.querySelector('[data-action="review"]')?.focus({ preventScroll: true });
     a.lastFrame = performance.now();
     a.dirty = true;
   }
@@ -201,13 +215,19 @@ export class Replay {
     if (name === 'replayView') return this.camera((this.view + 1) % titles.length);
     if (name === 'replayPlay') return this.pause(!this.paused);
     if (name === 'replayTrain' && this.gate) {
+      const gate = String(this.gate.index);
       this.leave();
-      return this.app.action('practice');
+      return this.app.action('practice', { dataset: { gate } });
     }
     if (name === 'replayMoment' && this.moment) {
       this.moment = this.moments[this.nextMoment];
       this.nextMoment = (this.nextMoment + 1) % this.moments.length;
       this.labelMoment();
+      if (this.moment.gate !== undefined) {
+        this.study(this.moment.gate);
+        return this.pause(false);
+      }
+      this.endGate();
       this.time = this.moment.from;
       this.highlight = true;
       this.camera(this.app.stable ? 1 : 0);
@@ -314,7 +334,8 @@ export class Replay {
       layer.setAttribute('hidden', '');
       return;
     }
-    const project = (p) => this.app.rig.project(p.x, p.y + 0.14, p.z);
+    const rig = this.app.rig;
+    const project = (p) => rig.project(p.x, p.y + 0.14, p.z);
     const l = project(gate.left),
       r = project(gate.right),
       p = project(gate.cross);
@@ -323,15 +344,51 @@ export class Replay {
       return;
     }
     const line = (a, b) => 'M' + a.x + ' ' + a.y + ' L' + b.x + ' ' + b.y;
-    const [range, loss, outline, ring] = layer.children;
+    const [range, loss, outline, ring, label] = layer.children;
     layer.removeAttribute('hidden');
+    const size = this.sizeMeasure(layer, rig);
     range.setAttribute('d', line(l, r));
-    loss.setAttribute('d', gate.ok ? '' : line(gate.gap < 0 ? l : r, p));
+    const pole = gate.gap < 0 ? l : r;
+    loss.setAttribute('d', gate.ok ? '' : line(pole, p));
     for (const outlineOrRing of [outline, ring]) {
       outlineOrRing.setAttribute('cx', p.x);
       outlineOrRing.setAttribute('cy', p.y);
     }
     ring.setAttribute('stroke', gate.ok ? '#0c8877' : '#f25322');
+    const text = gate.ok ? '' : gate.meters;
+    if (label.textContent !== text) label.textContent = text;
+    if (gate.ok) return;
+    // La distancia perdida, junto a su tramo y del lado por el que se llega:
+    // al otro lado cuelga la lona y sigue el esquiador tras el cruce.
+    const length = Math.hypot(r.x - l.x, r.y - l.y) || 1;
+    let nx = (l.y - r.y) / length,
+      ny = (r.x - l.x) / length;
+    const up = project(gate.uphill);
+    if (up ? (up.x - p.x) * nx + (up.y - p.y) * ny < 0 : ny < 0) [nx, ny] = [-nx, -ny];
+    const away = size.ring + size.font * 0.75;
+    const half = (size.font * gate.meters.length * 0.5) / 2 + size.font * 0.2;
+    const x = clamp((pole.x + p.x) / 2 + nx * away, half, rig.w - half);
+    const y = clamp((pole.y + p.y) / 2 + ny * away, size.font, rig.h - size.font);
+    label.setAttribute('x', x);
+    label.setAttribute('y', y);
+  }
+  // En un teléfono el aro de 9 px se perdía. Las marcas crecen con el lado
+  // corto de la vista y nunca quedan por debajo de lo que ya había.
+  sizeMeasure(layer, { w, h }) {
+    const u = 0.013 * Math.min(w, h);
+    if (this.measureSize?.u === u) return this.measureSize;
+    const [range, loss, outline, ring, label] = layer.children;
+    const size = { u, ring: Math.max(13, 2.4 * u), stroke: Math.max(3.5, 0.5 * u), font: Math.max(24, 3.8 * u) };
+    const dash = Math.max(2.5, 0.32 * u);
+    range.setAttribute('stroke-width', dash);
+    range.setAttribute('stroke-dasharray', 2.4 * dash + ' ' + 2.4 * dash);
+    loss.setAttribute('stroke-width', Math.max(5, 0.8 * u));
+    for (const outlineOrRing of [outline, ring]) outlineOrRing.setAttribute('r', size.ring);
+    ring.setAttribute('stroke-width', size.stroke);
+    outline.setAttribute('stroke-width', size.stroke + Math.max(2, 0.3 * u));
+    label.setAttribute('font-size', size.font);
+    label.setAttribute('stroke-width', size.font * 0.22);
+    return (this.measureSize = size);
   }
   rebuild(recovered) {
     // Recuperar sólo los 2,7 s de huellas visibles. Las posiciones de
@@ -396,7 +453,7 @@ export class Replay {
     a.resort.skiers.arrivals.follow(s);
     state.cut = cut || (this.view === 4 && this.director.cut);
     const external = this.view === 4 ? this.director.key !== 'ojos' : this.view !== 2;
-    a.sports.render(s, null, external, dt);
+    a.sports.render(s, null, external, dt, false, external && !this.gate);
     if (dt > 0) a.render.tune?.(elapsed, false);
     a.resort.prepare(a.rig.cam, state);
     a.render.render(a.rig.cam, state);

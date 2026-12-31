@@ -2,6 +2,7 @@ import { clamp, smooth } from './dem.js';
 import { palette } from './webgl.js';
 import { pointOnAxis } from './perfil_pista.js';
 import { alongSlope } from './camara.js';
+import { FlightLoad } from './rendimiento.js';
 
 // Posiciones locales (este, cota, sur) y óptica de cada ladera. La toma de
 // Ampriu mira valle abajo, desde el otro lado de la pista de debutantes.
@@ -243,7 +244,7 @@ export class Flight {
     if (!this.air) this.frame();
     this.active = !(this.reduced.matches || a.stable || document.hidden);
     this.elapsed = 0;
-    this.slowFrames = 0;
+    this.load = new FlightLoad();
     if (this.active) this.pose(0);
     a.dirty = true;
   }
@@ -276,10 +277,10 @@ export class Flight {
     if (!this.active) return;
     this.elapsed += dt;
     const t = clamp(this.elapsed / seconds, 0, 1);
-    if (this.a.render.budget && t > 0.055 && t < 0.8) {
-      this.slowFrames = dt > 0.031 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
-      if (this.slowFrames >= 4) this.air.lite = true;
-      if (this.a.render.budget.flight(dt, this.air.lite)) this.a.preloadStart();
+    const budget = this.a.render.budget;
+    if (budget && t > 0.055 && t < 0.8 && !budget.holding(dt)) {
+      this.air.lite = this.load.update(dt);
+      if (budget.flight(dt, this.air.lite)) this.a.preloadStart();
     }
     this.pose(t);
     this.a.dirty = true;
@@ -290,8 +291,8 @@ export class Flight {
     if (!this.air || a.view !== 'home') return;
     this.stop();
     this.mapped = show;
+    // «Trazados» no cambia: el botón pulsado ya se ve encendido.
     this.toggle.setAttribute('aria-pressed', String(show));
-    this.toggle.querySelector('span').textContent = show ? 'Ocultar trazados' : 'Ver trazados';
     this.air.id = (show ? 1 : -1) * a.course.def.id;
     this.air.tracks = show
       ? a.data.paths.filter(

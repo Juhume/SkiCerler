@@ -62,8 +62,12 @@ vec4 crag(vec3 n,float broad,float high,float d) {
         pigment+=k*.95*chips.z;
     }
     if(d<330. && detailLevel>.5){
+        // Mezclar las dos muestras, nunca las coordenadas: entre 17° y 44°
+        // la coordenada intermedia se pliega en cada faceta del MDT y dibuja
+        // espigas en la roca que se esquía fuera de pista.
         vec2 face=vec2(dot(wp.xz,vec2(.827,-.562)),-wp.y+.27*wp.z);
-        vec3 rough=texture2D(rockMap,mix(face,wp.xz,smoothstep(.72,.958,n.y))/5.7).xyz-.5;
+        vec3 rough=mix(texture2D(rockMap,face/5.7).xyz,texture2D(rockMap,wp.xz/5.7).xyz,
+                       smoothstep(.72,.958,n.y))-.5;
         float k=1.-smoothstep(20.,330.,d);
         tangent+=k*.57*vec3(rough.x,-rough.y,.41*rough.y-.53*rough.x);
         pigment+=k*.52*rough.z;

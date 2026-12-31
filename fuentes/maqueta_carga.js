@@ -1,6 +1,7 @@
 import model from './laminas.js';
 import { clamp, ease, lens, mix, still, travel, unpack } from './maqueta.js';
 import { touchControls } from './tactil.js';
+import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, installed, needsHomeScreen } from './pantalla_inicio.js';
 
 // Cerler se levanta en papel mientras carga. Cada imagen recibida coloca una
 // lámina recortada por su curva de nivel, del valle a la cumbre. Al terminar,
@@ -377,6 +378,9 @@ function stop() {
 }
 function end(action) {
   const { finish, limit } = landing ?? {};
+  // Omitir el vuelo deja el rótulo a medio camino: termina el trayecto
+  // mientras se funde el papel. Con una acción se sale sin portada.
+  if (finish && action === null) requestAnimationFrame(settle);
   clearTimeout(limit);
   landing = null;
   stop();
@@ -445,8 +449,42 @@ function relay(el, goal, shape = '') {
       mix(1, sy, k) +
       ')');
 }
+const tilt = Math.tan((7 * Math.PI) / 180);
+// Lleva un rótulo inclinado de la caja «from» a la «to», las dos medidas en
+// pantalla. El ancho visible incluye la inclinación, que depende de la altura.
+function onto(from, to) {
+  const sx = (to.width - tilt * to.height) / (from.width - tilt * from.height),
+    sy = to.height / from.height,
+    dx = to.left + to.width / 2 - from.left - from.width / 2,
+    dy = to.top + to.height / 2 - from.top - from.height / 2;
+  return 'translate(' + dx + 'px,' + dy + 'px) skewX(-7deg) scale(' + sx + ',' + sy + ')';
+}
+// Sin vuelo, el papel se funde sobre la portada. Los dos rótulos bajan juntos
+// hasta el de la portada con la misma curva: donde se solapan coinciden y se
+// lee un solo nombre que se asienta detrás de la cresta, sin salto ni copia.
+function settle() {
+  const goal = get('summitName');
+  if (!goal || preference.matches || document.hidden) return;
+  calm(goal);
+  const to = goal.getBoundingClientRect(),
+    shown = word.getBoundingClientRect();
+  if (!to.width || !shown.width) return;
+  const moving = word.style.transform;
+  word.style.transform = '';
+  const base = word.getBoundingClientRect();
+  word.style.transform = moving;
+  const timing = { duration: 700, easing: 'cubic-bezier(0.16, 0.71, 0.24, 1)' };
+  word.animate([{ transform: onto(base, to) }], { ...timing, fill: 'forwards' });
+  goal.animate([{ transform: onto(to, shown) }, { transform: 'skewX(-7deg)' }], timing);
+}
+// El rótulo de la portada sube al aparecer. Si llega relevado desde la carga
+// ya está en su sitio: la subida sólo dibujaría un segundo nombre debajo.
+function calm(goal) {
+  for (const a of goal.getAnimations()) if (a.animationName === 'alpineRise') a.cancel();
+}
 function arrive(immediate = false, rig) {
   if (compact || immediate || done || !rig || preference.matches || document.hidden) {
+    if (compact && !immediate && !done && rig) requestAnimationFrame(settle);
     end(null);
     return null;
   }
@@ -499,6 +537,7 @@ const settled = (x) =>
 // El juego ya se mueve debajo. El papel sigue a su cámara mientras se funde.
 async function melt(rig) {
   root.classList.add('melting');
+  calm(get('summitName'));
   let live = true;
   let push = 0;
   const track = () => {
@@ -521,25 +560,89 @@ async function melt(rig) {
   live = false;
 }
 
-// En el teléfono se recomienda una vez el ordenador, con el enlace a mano
-// para abrirlo luego. Sin almacenamiento no sale: se repetiría cada visita.
-function suggestDesktop() {
-  try {
-    if (localStorage.getItem('cerler.v1.ordenador')) return;
-    localStorage.setItem('cerler.v1.ordenador', 'true');
-  } catch {
-    return;
-  }
+// Consejos para jugar mejor en el teléfono, de uno en uno y cada uno una
+// sola vez: el ordenador, girar el móvil si está en vertical y, en el
+// iPhone, instalarlo para quitar las barras de Safari. Girarlo con el
+// consejo a la vista ya lo cumple y pasa al siguiente. La tableta no se
+// manda girar: en vertical se juega bien. Abierta desde la pantalla de
+// inicio no se aconseja nada: ya se eligió el teléfono. Sin almacenamiento
+// tampoco, porque se repetirían en cada visita.
+const TIP = 'cerler.v1.';
+const TURN =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="turn"><rect x="7.25" y="2.75" width="9.5" height="18.5" rx="2.25"/><path d="M11 5.6h2"/></g></svg>';
+
+function suggest() {
+  if (installed()) return;
+  const portrait = matchMedia('(orientation: portrait)'),
+    calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tips = [
+    ['ordenador', () => true],
+    ['girar', () => portrait.matches && innerWidth < 600, TURN, 'Para una mejor experiencia', 'Gira el móvil', 'Vale'],
+    ['inicio', () => needsHomeScreen(), homeIcon(46), HOME_EYEBROW, HOME_TITLE, 'Entendido'],
+  ];
+  // Se marca al enseñarlo. Si no se puede guardar, no sale.
+  const fresh = (key) => {
+    try {
+      if (localStorage.getItem(TIP + key)) return false;
+      localStorage.setItem(TIP + key, 'true');
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const card = get('bootDesk'),
+    icon = get('bootDeskIcon'),
     send = get('bootDeskSend'),
+    stay = get('bootDeskStay'),
     note = get('bootDeskText');
+  let at = -1;
+  const close = () => {
+    portrait.removeEventListener('change', turned);
+    if (card.hidden) return;
+    if (calm.matches) return void (card.hidden = true);
+    card.inert = true;
+    const out = card.animate([{}, { opacity: 0, transform: 'translateY(8px)' }], { duration: 180, easing: 'ease-in' });
+    out.onfinish = out.oncancel = () => (card.hidden = true);
+  };
+  const next = () => {
+    const found = tips.findIndex(([key, wanted], i) => i > at && wanted() && fresh(key));
+    if (found < 0) return close();
+    at = found;
+    const [key, , art, line, title, done] = tips[at];
+    card.dataset.step = key;
+    if (art) {
+      icon.innerHTML = art;
+      icon.classList.toggle('app', key === 'inicio');
+      get('bootDeskEyebrow').textContent = line;
+      get('bootDeskTitle').textContent = title;
+      // En una pantalla baja el botón se queda en una X: el texto sigue
+      // ahí para quien no ve la pantalla.
+      stay.querySelector('span').textContent = done;
+      note.hidden = send.hidden = true;
+      card.querySelector('.homeSteps')?.remove();
+      if (key === 'inicio') card.querySelector('.tipHead').insertAdjacentHTML('afterend', homeSteps());
+    }
+    if (card.hidden) return void (card.hidden = false);
+    // El cambio de consejo entra escalonado, sin mover la tarjeta.
+    if (!calm.matches)
+      [...card.children].forEach((part, i) =>
+        part.animate([{ opacity: 0, transform: 'translateY(6px)' }, {}], {
+          duration: 420,
+          delay: i * 60,
+          easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)',
+          fill: 'backwards',
+        })
+      );
+  };
+  const turned = () => card.dataset.step === 'girar' && !portrait.matches && next();
+  portrait.addEventListener('change', turned);
+  card.addEventListener('click', (e) => e.stopPropagation());
+  stay.addEventListener('click', next);
+
   const url = location.origin + location.pathname + location.search;
   const share = typeof navigator.share === 'function';
   if (share) send.textContent = 'Enviármelo';
   else if (!navigator.clipboard?.writeText) send.hidden = true;
-  const close = () => (card.hidden = true);
-  card.addEventListener('click', (e) => e.stopPropagation());
-  get('bootDeskStay').addEventListener('click', close);
   send.addEventListener('click', async () => {
     try {
       if (share) await navigator.share({ title: document.title, url });
@@ -549,16 +652,17 @@ function suggestDesktop() {
       // queda la dirección a la vista para copiarla a mano.
       if (e?.name !== 'AbortError') {
         note.textContent = url;
+        note.hidden = false;
         send.hidden = true;
       }
       return;
     }
-    if (share) return close();
-    note.textContent = 'Enlace copiado.';
-    send.hidden = true;
-    setTimeout(close, 1600);
+    if (share) return next();
+    send.textContent = 'Enlace copiado';
+    send.disabled = true;
+    setTimeout(() => card.dataset.step === 'ordenador' && next(), 1400);
   });
-  card.hidden = false;
+  next();
 }
 
 // Ocultar un canvas o retirarlo del DOM no libera necesariamente su búfer.
@@ -594,10 +698,14 @@ if (demo) {
   // En el móvil se puede pedir la bajada mientras se levanta la maqueta. El
   // juego arranca ya esquiando, sin pasar por la portada. Con un reto no
   // hace falta: el juego sale directamente en esa pista.
+  // Con el manifiesto, Chrome para Android ofrecería instalar la web con su
+  // propia barra al pie, encima de los mandos. Allí ya hay pantalla
+  // completa, así que se calla. Desde su menú se puede instalar igual.
+  addEventListener('beforeinstallprompt', (e) => e.preventDefault());
   const search = new URLSearchParams(location.search);
   const web = !!get('dataset')?.dataset.src && touchControls() && !search.has('medir');
   const quick = web && !location.hash && !search.has('reto');
-  if (web) suggestDesktop();
+  if (web) suggest();
   if (quick || location.hash === '#libre') {
     const play = get('bootPlay');
     if (quick) play.textContent = 'Salida rápida · Esquí libre';

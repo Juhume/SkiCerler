@@ -11,6 +11,9 @@ import { ejes } from '../fuentes/catalogo.js';
 import { Part } from '../fuentes/taller.js';
 import { openGrid } from '../fuentes/nieve.js';
 import { readSnow } from '../fuentes/teselas_nieve.js';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { SITE } from '../herramientas/sitio.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
@@ -94,8 +97,26 @@ for (let j = -7; j < 7; j++)
     const path = 'terreno/' + i + '_' + j + '.js';
     assert.ok(web(path).equals(old(path)), path);
   }
+// La tarjeta de los enlaces: imagen absoluta con la huella de su contenido,
+// escrita antes de los estilos en las dos páginas que se publican.
+const print = (path) => createHash('sha256').update(web(path)).digest('hex').slice(0, 16);
+for (const name of ['index.html', 'Pendientes-Cerler.html']) {
+  const head = web(name).toString().split('<style')[0];
+  const image = head.match(/<meta property="og:image" content="([^"]+)">/)?.[1];
+  assert.equal(image, SITE.url + 'recursos/tarjeta.jpg?v=' + print('recursos/tarjeta.jpg'), name);
+  const icon = head.match(/<link rel="apple-touch-icon" href="([^"]+)">/)?.[1];
+  assert.equal(icon, 'recursos/icono-180.png?v=' + print('recursos/icono-180.png'), name);
+  assert.ok(head.includes('<meta name="twitter:card" content="summary_large_image">'), name);
+  assert.equal(head.match(/<title>/g)?.length, 1, name);
+}
+assert.ok(page.includes('<title>' + SITE.title + '</title>'));
+const card = await sharp(web('recursos/tarjeta.jpg')).metadata();
+assert.deepEqual([card.format, card.width, card.height], ['jpeg', 1200, 630]);
+assert.ok(web('recursos/tarjeta.jpg').length <= 300 * 1024, 'WhatsApp descarta las tarjetas pesadas');
+const touch = await sharp(web('recursos/icono-180.png')).metadata();
+assert.deepEqual([touch.format, touch.width, touch.height], ['png', 180, 180]);
 console.log(
   'Datos idénticos · ' +
     (images.length + Object.keys(initial.materials).length) +
-    ' imágenes iniciales, panorámica, nueve hojas de vestuario, perfiles, modelos, nieve de Jornada, mapas y 224 teselas.'
+    ' imágenes iniciales, panorámica, nueve hojas de vestuario, perfiles, modelos, nieve de Jornada, mapas, 224 teselas y la tarjeta de los enlaces.'
 );

@@ -37,7 +37,7 @@ def readings(folder, viewport):
             raise ValueError(f"Comprueba los datos de {name} en {folder}")
         if run["mode"] != "libre" or run["surface"] != "pista":
             raise ValueError(
-                "Se necesita el mismo piloto sin ayudas sobre nieve pisada"
+                "Se necesita el mismo piloto sin ayudas sobre polvo dura"
             )
         # La serie segundo a segundo ya está en descent. Evitar duplicarla.
         run["all"].pop("browser", None)

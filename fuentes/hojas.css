@@ -361,12 +361,20 @@
   margin-top: 0;
 }
 
-/* En pantallas bajas los ajustes se desplazan y «Esquiar» espera abajo. */
-#stage[data-view] #dialog:has(> .runSetup) > .primary {
+/* En pantallas bajas los ajustes se desplazan y «Esquiar» espera abajo.
+   Su banda pone el relleno inferior de la hoja y llega hasta el borde: lo
+   que pasa por debajo ni se ve ni recibe toques. Una sombra no los para. */
+#stage #dialog:has(> .runGo) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 100px;
+}
+#stage #dialog > .runGo {
+  /* Sin colapsar el margen de Esquiar, para que el degradado lo cubra. */
+  display: flow-root;
   position: sticky;
-  bottom: 12px;
-  background: linear-gradient(transparent, var(--noche) 10px);
-  box-shadow: 0 14px 0 var(--noche);
+  bottom: 0;
+  padding-bottom: 26px;
+  background: linear-gradient(transparent, var(--noche) 14px);
 }
 
 /* Cambiar de modo termina la bajada y se confirma aparte. */
@@ -575,6 +583,9 @@
   #stage #dialog {
     padding: 18px 18px 22px;
   }
+  #stage #dialog > .runGo {
+    padding-bottom: 22px;
+  }
   #stage #modal:has(> .lateral) {
     --hoja: 100%;
     place-items: end stretch;
@@ -642,6 +653,22 @@
   #stage #dialog {
     max-height: calc(100% - 14px);
     padding: 12px 16px 16px;
+  }
+  #stage #dialog > .runGo {
+    padding-bottom: 16px;
+  }
+  /* Tu bajada: que «Más opciones» asome entero sobre la banda de Esquiar. */
+  #stage #dialog .runSetup h3 {
+    margin: 12px 0 6px;
+  }
+  #stage #dialog .runSetup .detail {
+    margin-top: 6px;
+  }
+  #stage #dialog:has(> .runGo) .prefs {
+    margin-top: 8px;
+  }
+  #stage #dialog:has(> .runGo) .prefs summary {
+    min-height: 44px;
   }
   #stage #dialog header {
     margin-bottom: 8px;

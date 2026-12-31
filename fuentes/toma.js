@@ -136,9 +136,12 @@ export class Take {
       yaw: g.yaw,
       radius: g.r,
       gap,
+      meters,
       left: point(-g.r),
       right: point(g.r),
       cross: point(gap),
+      // Tres metros más arriba por la misma línea: de ahí llega el esquiador.
+      uphill: run.course.at(g.d - 3, g.offset + gap),
     };
   }
   // Se busca una sola vez, al abrir la repetición. Usar muestras guardadas

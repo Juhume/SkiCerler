@@ -112,7 +112,7 @@ function medir(id, nieve) {
 }
 
 function cruzarBorde(id) {
-  // Dos franjas compactas separadas por nieve suelta. Cruzarlas a favor
+  // Dos franjas compactas separadas por polvo (`suelta`). Cruzarlas a favor
   // de pendiente obliga a la superficie y al esquí a cambiar en marcha.
   const dura = pista(id, 'dura', 12);
   const polvo = pista(id, 'suelta', 12);

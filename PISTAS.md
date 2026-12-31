@@ -1,6 +1,6 @@
 # Inventario de descensos de Cerler
 
-Corte del [parte de Aramón Cerler](https://www.aramon.com/cerler/partes/parteNieve) del 29 de diciembre de 2026. Las 75 fichas aparecen en el mapa y tienen salida en Montaña libre. La columna «Pruebas» cuenta las llegadas con nieve de pista, dura y suelta. Las dos columnas de Jornada miden qué porcentaje de cada trazado figura en sus rutas dirigidas. La columna «Reloj» identifica los seis circuitos cronometrados.
+Corte del [parte de Aramón Cerler](https://www.aramon.com/cerler/partes/parteNieve) del 29 de diciembre de 2026. Las 75 fichas aparecen en el mapa y tienen salida en Montaña libre. La columna «Pruebas» cuenta las llegadas con polvo dura, nieve dura y polvo. Las dos columnas de Jornada miden qué porcentaje de cada trazado figura en sus rutas dirigidas. La columna «Reloj» identifica los seis circuitos cronometrados.
 
 La etiqueta «cubierta» identifica las 68 pistas asociadas a un eje de origen. «Ambigua» advierte de dos nombres que requieren confirmación. «Parcial» corresponde a Padellasos y a La Olla, que se completa con un final compartido. Las tres «estimadas» carecían de eje propio. Los números negativos son identificadores locales. El [plano de Aramón](https://www.aramon.com/cerler/conoce-la-estacion-cerler.html) permite reconocer los enlaces, pero sus distancias dibujadas carecen de escala topográfica.
 

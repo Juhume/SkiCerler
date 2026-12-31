@@ -19,6 +19,7 @@ import { Replay } from './repeticion.js';
 import { Spectator } from './espectador.js';
 import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
+import { HOME_EYEBROW, HOME_TITLE, homeIcon, homeSteps, needsHomeScreen } from './pantalla_inicio.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, speedText, hundredths, timeGap } from './esqui.js';
@@ -38,6 +39,7 @@ import { DEFAULT_LIGHT, LIGHTS, syncLighting } from './luz.js';
 import { RideMeter } from './rendimiento.js';
 import { FramePacer } from './cadencia.js';
 import { textures, painting, playable, failed } from './carga.js';
+import { Arrival } from './frenada.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -155,6 +157,7 @@ class App {
     this.dialog = new Dialogs(this);
     this.photo = new Photo(this);
     this.replay = new Replay(this);
+    this.arrival = new Arrival();
     this.watch = new Spectator(this);
     this.profiles = new Profiles(this);
     this.homeProfile = new HomeProfile(this);
@@ -271,25 +274,20 @@ class App {
     const start = prof.points[0] / 10,
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
-    $('#courseIndex').textContent = String(CIRCUITS.indexOf(def) + 1).padStart(2, '0');
-    const count = $('#courseCount');
-    if (count) count.textContent = ' / ' + String(CIRCUITS.length).padStart(2, '0');
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
     // El tamaño del título se ajusta a su longitud en portada.css.
     $('#landing').style.setProperty('--letras', def.title.length);
     this.homeProfile.select(this.course, prof);
-    $('#levelLabel').textContent = 'Pista ' + def.level.toLowerCase();
+    $('#levelLabel').textContent = def.level;
     $('#coursesBtn .red').style.background = def.color;
     $('#courseDistance').innerHTML =
       prof.distance < 1000
         ? Math.round(prof.distance) + ' <small>m</small>'
         : (prof.distance / 1000).toFixed(2).replace('.', ',') + ' <small>km</small>';
-    $('#courseDrop').innerHTML = Math.round(start - end) + ' <small>m</small>';
-    $('#gateCount').textContent = gates.length;
+    $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + Math.round(start - end) + ' <small>m</small>';
+    $('#gateCount').innerHTML = gates.length + ' <small>puertas</small>';
     $('#gateScore small').textContent = '/ ' + gates.length;
-    $('#topPin b').textContent = Math.round(start) + ' m';
-    $('#endPin b').textContent = Math.round(end) + ' m';
     $('#highlightTrack').textContent = 'Destacar ' + def.title;
     $('#trackSelect').value = def.id;
     $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
@@ -346,25 +344,27 @@ class App {
       this.day.settings();
       return;
     }
-    const badge = $('#gateCount');
-    const prof = this.data.profiles[this.course.def.id];
-    badge.textContent = this.freeSki
-      ? Math.round(prof.points[0] / 10) + ' m'
-      : String(this.course.gates.length);
-    badge.nextElementSibling.textContent = this.freeSki ? 'Salida' : 'Puertas';
+    // Sin reloj no hay puertas. Las cotas de salida y meta están en el perfil.
+    $('#gateFact').hidden = this.freeSki;
     $('#modeName').textContent = this.freeSki
       ? 'Esquí libre'
       : this.mode === 'guia'
         ? 'Con guía'
         : 'Sin ayudas';
-    $('#snowName').textContent = this.freeSki
-      ? (this.mode === 'guia' ? 'Con guía' : 'Sin ayudas') + ' · ' + SNOWS[this.surface].name
-      : 'Nieve ' + SNOWS[this.surface].name.toLowerCase();
-    // Quien aún no ha bajado ninguna pista tiene la verde a un clic.
-    $('#firstRun').hidden = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    // La nieve solo se nombra si no es la de siempre, como en la meta.
+    const snow = this.surface === 'pista' ? '' : SNOWS[this.surface].name;
+    const snowName = $('#snowName');
+    snowName.textContent = this.freeSki
+      ? [this.mode === 'guia' ? 'Con guía' : 'Sin ayudas', snow].filter(Boolean).join(' · ')
+      : snow && 'Nieve ' + snow.toLowerCase();
+    snowName.hidden = !snowName.textContent;
+    // Quien aún no ha bajado ninguna pista tiene la verde a un clic. Mi
+    // temporada espera a la primera llegada: antes estaría a cero.
+    const arrived = Object.keys(this.records).length > 0 || this.season?.done.size > 0;
+    $('#firstRun').hidden = arrived;
     const b = $('#homeBest');
     const showRecord=this.freeSki?this.showTurns && this.bestSeries>=2:!!this.best;
-    b.hidden=false;
+    b.hidden = !arrived && !showRecord;
     b.dataset.action=showRecord?'records':'season';
     b.querySelector('span').textContent = !showRecord?'Mi temporada':this.freeSki
         ? 'Mejor serie · ' + this.bestSeries + ' virajes'
@@ -383,13 +383,14 @@ class App {
   }
   async start(gl) {
     let canvas = $('#vista');
-    if (gl) {
+    const identify = () => {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
       this.softGL = /swiftshader|llvmpipe/i.test(name);
       this.gpuName = name;
-    }
-    const hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
+    };
+    if (gl) identify();
+    let hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
     const data = this.data;
     // La cabecera aún no sabe si habrá WebGL. Consumir los mismos mapas
     // al arrancar también si hay que dibujar con el rasterizador local.
@@ -407,11 +408,20 @@ class App {
         group[name] = url;
       }
     }
-    const [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
+    let [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
       textures(sources, image, !!preview),
       data.modelUrl && !preview ? readPack(data.modelUrl) : null,
       hardware ? null : Software.compile(data),
     ]);
+    // El teléfono puede retirar la tarjeta gráfica mientras llegan las
+    // texturas, por ejemplo al volver de otra aplicación. Three no sabe
+    // arrancar sobre un contexto perdido: se espera a que vuelva y, si no
+    // vuelve, la estación se abre en el modo compatible.
+    if (hardware && gl.isContextLost() && !(await restoredContext(gl)) && data.raster) {
+      hardware = false;
+      this.boot.safe = true;
+      raster = await Software.compile(data);
+    } else if (hardware && !this.gpuName) identify();
     if (catalogue) Object.assign(data, catalogue);
     this.map = map;
     data.light = data.map = data.cover = data.pines = data.horizon = null;
@@ -481,8 +491,16 @@ class App {
     await painting(this.data);
     this.setupCourse();
     controls(this);
-    if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
-      $$('.fs').forEach((el) => (el.hidden = true));
+    // Una pérdida durante la preparación ya la ha atendido Three, pero no
+    // la partida: repetir el aviso para que se detenga hasta recuperarla.
+    if (this.render.gpu?.getContext().isContextLost())
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    // En el iPhone no hay pantalla completa: el botón de la portada enseña
+    // cómo instalar la web, que así se abre sin barras. El de la travesía
+    // se oculta, como en cualquier navegador sin pantalla completa.
+    const full = !!(this.stage.requestFullscreen || this.stage.webkitRequestFullscreen);
+    if (!full && needsHomeScreen()) this.homePop = this.initHomePop();
+    for (const b of $$('.fs')) b.hidden = !full && !(this.homePop && b.closest('#bar'));
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
     let preferred = this.options.quality;
@@ -572,6 +590,7 @@ class App {
     if (this.render.gpu && !this.render.compact) {
       this.resort.models?.prepare(this.data.worker);
       this.resort.passengers = preparePassengers(this.data.passengers);
+      this.render.budget?.hold();
     }
     this.data.passengers = null;
     if (this.data.mini) this.data.worker = null;
@@ -585,7 +604,10 @@ class App {
     // El plano de 8 × 6,5 km se puede leer sin cargar las cumbres lejanas.
     const map = name === 'day' || name === 'mountain';
     const explore = name === 'explore' && !this.watch.active;
-    return this.requestTerrain(explore || name === 'home', map);
+    // En ordenador, Jornada, Montaña y las sillas siguen mostrando el valle
+    // entero, como antes. Sólo la bajada se conforma con el núcleo de 4 m.
+    const wide = !this.render.compact && name !== 'race';
+    return this.requestTerrain(explore || wide || name === 'home', map);
   }
   stationMap(url) {
     return (this.mapJob ??= image(url).then(
@@ -603,13 +625,10 @@ class App {
   async requestTerrain(complete = true, map = false) {
     if (this.data.mini || !this.stage.classList.contains('ready')) return;
     // Todas las pistas están en el cuadrado central. Los anillos a más de
-    // 4 km conservan el relieve de portada hasta explorar o elegir Alta.
-    const valley =
-      complete ||
-      !this.data.terrain?.valley ||
-      !this.render.compact ||
-      high(this.quality) ||
-      this.fullDetail;
+    // 4 km conservan el relieve de portada hasta explorar o elegir Alta,
+    // también en ordenador: en bajada sólo afinan crestas a más de 10 km
+    // y son 6 MB que llegaban en plena cuenta atrás.
+    const valley = complete || !this.data.terrain?.valley || high(this.quality) || this.fullDetail;
     // Los modelos paramétricos ya se ven mientras viaja el catálogo. Las
     // peticiones concurrentes, incluso desde el mapa, comparten el trabajo.
     const loads = [this.ensureTerrain(valley)];
@@ -633,7 +652,9 @@ class App {
     try {
       const img = await image(this.data.terrain.light);
       this.render.lightMap(img, await this.render.compactLight(img));
+      this.render.budget?.hold();
       this.mobileLight = false;
+      this.fineLight = true;
       this.dirty = true;
     } catch {
       this.change('missing');
@@ -650,6 +671,7 @@ class App {
       jobs.push(
         readPack(this.data.modelUrl).then(({ models }) => {
           this.resort.installModels(models);
+          this.render.budget?.hold();
           this.dirty = true;
         })
       );
@@ -660,6 +682,7 @@ class App {
         image(url).then((img) => {
           // El atlas del valle puede haber llegado antes que el de la pista.
           if (key !== 'light' || !this.full) this.render.upgradeMap(key, img);
+          this.render.budget?.hold();
           delete this.details[key];
           this.dirty = true;
         })
@@ -685,6 +708,7 @@ class App {
   async loadTerrain(valley) {
     this.loadingTerrain = true;
     this.loadingValley = valley;
+    let budget;
     try {
       // Instalar en bloque. Un fallo de red conserva el nivel anterior.
       const pack = this.data.terrain ?? (await localTerrain());
@@ -693,23 +717,30 @@ class App {
         pack.mobileLight &&
         (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
       );
+      // Las normales cada 2 m afinan la roca a media distancia y se notan ya
+      // en la primera bajada de ordenador. El móvil las deja para el valle.
+      const sharp = !compact && !this.fineLight && (valley || (this.render.gpu && !this.render.compact));
+      const light = valley && compact ? pack.mobileLight : sharp ? pack.light : null;
       const [lighting, , core, outer] = await Promise.all([
-        valley &&
-          image(compact ? pack.mobileLight : pack.light).then(async (img) => [
-            img,
-            await this.render.compactLight?.(img),
-          ]),
+        light && image(light).then(async (img) => [img, await this.render.compactLight?.(img)]),
         valley && this.stationMap(pack.map),
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
       ]);
+      // Descodificar, instalar y subir la luz alarga varias imágenes en
+      // plena cuenta atrás. La calidad automática no debe aprender de ellas.
+      budget = this.render.budget;
+      if (budget) budget.busy++;
       await this.dem.upgrade(core.concat(outer), this.data.worker);
       this.dem.localDetail = !valley && !!this.details && !this.continuousDetail;
       this.data.worker = null;
       if (valley) {
         this.full = true;
         this.mobileLight = compact;
+      }
+      if (lighting) {
         this.render.lightMap(...lighting);
+        this.fineLight ||= !compact;
       } else this.render.reflectionMaps();
       for (const g of [this.render.ground, this.render.close, this.render.fast])
         g?.upgrade(core.length !== 0, valley);
@@ -720,6 +751,7 @@ class App {
       this.change('missing');
       console.error(e);
     } finally {
+      if (budget) budget.busy--;
       this.loadingTerrain = false;
     }
   }
@@ -744,6 +776,7 @@ class App {
     this.render.resize(w, h);
     this.rig.resize(w, h);
     if (changed) this.placeNotice();
+    if (changed && this.pop === 'homePop') this.placeHomePop();
     if (changed && this.dialog.opened === 'mountain') this.mountain.refresh();
     if (this.view === 'home' && changed) {
       this.flight?.clear();
@@ -914,6 +947,8 @@ class App {
         rig.resize(this.w, this.h);
         rig.ski(ride, 0, this.chase, true, this.stable);
         this.render.prepareMaterials(rig.cam, this.sports.player);
+        // Compilar los programas de la bajada no es coste de dibujo.
+        this.render.budget?.hold();
         const ground = this.render.raceGround();
         const { arrivals } = this.resort.skiers;
         work = (function* () {
@@ -1052,6 +1087,42 @@ class App {
       if (button.matches(':focus-visible')) panel.querySelector('button').focus();
     }
   }
+  // Hoja del botón de pantalla completa en el iPhone, con las piezas del
+  // consejo de la carga (carga.css).
+  initHomePop() {
+    const pop = document.createElement('div');
+    pop.id = 'homePop';
+    pop.className = 'sheet popover';
+    pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-labelledby', 'homePopTitle');
+    pop.innerHTML =
+      '<header class="tipHead"><span class="tipIcon app">' +
+      homeIcon(46) +
+      '</span><div><h2 id="homePopTitle">' +
+      HOME_TITLE +
+      '</h2><p class="tipEyebrow">' +
+      HOME_EYEBROW +
+      '</p></div><button class="close" data-action="dismiss" aria-label="Cerrar">' +
+      this.data.icons.X +
+      '</button></header>' +
+      homeSteps();
+    $('#bar').after(pop);
+    const button = $('#bar .fs');
+    button.setAttribute('aria-controls', 'homePop');
+    button.setAttribute('aria-expanded', 'false');
+    return pop;
+  }
+  // Cuelga bajo su botón, que cambia de sitio con el tamaño de la barra.
+  placeHomePop() {
+    const stage = this.stage.getBoundingClientRect(),
+      button = $('#bar .fs').getBoundingClientRect(),
+      s = this.homePop.style;
+    const top = button.bottom - stage.top + 10;
+    s.top = top + 'px';
+    s.right = Math.max(stage.right - button.right, 10) + 'px';
+    s.maxHeight = stage.height - top - 10 + 'px';
+  }
   syncFull() {
     const yes = !!(document.fullscreenElement || document.webkitFullscreenElement);
     for (const b of $$('.fs')) {
@@ -1060,7 +1131,7 @@ class App {
       b.setAttribute('aria-label', b.title);
     }
   }
-  async action(name) {
+  async action(name, source = null) {
     if (this.selection) {
       if (name === 'play') {
         this.selection.play = true;
@@ -1081,7 +1152,6 @@ class App {
     if (this.watch.active) return this.watch.action(name);
     if (this.replay.active) return this.replay.action(name);
     if (name === 'review') return this.replay.start();
-    if (name === 'reviewGate') return this.replay.start(Number($('#practiceGate').value));
     if (name === 'photo') return this.photo.enter();
     if (this.photo.active) {
       if (name === 'closePhoto' || name === 'dismiss') return this.photo.leave();
@@ -1124,7 +1194,7 @@ class App {
       d.seasonTab=name==='personalMap'?'map':'goals';
       return d.showChild('season');
     }
-    if (name === 'modes' && ['pause', 'finish', 'practiceEnd'].includes(d.opened))
+    if (name === 'modes' && ['pause', 'practiceEnd'].includes(d.opened))
       return d.showChild('modes');
     if (name === 'switchMode' && d.opened === 'modes') {
       const destination = d.panel.querySelector('#modeChoices [aria-pressed="true"]')?.dataset.destination;
@@ -1194,12 +1264,20 @@ class App {
       return;
     }
     if (name === 'practice') {
-      const index = Number($('#practiceGate').value);
+      const index = Number(source?.dataset.gate ?? $('#practiceGate').value);
       this.play(true, this.finishedRun.entries[index]);
     }
     if(name==='repeatSection' && d.opened==='finish') {
-      const entry=this.finishedRun?.sectors?.[this.splitReport?.goal.index];
+      const entry=this.finishedRun?.sectors?.[source?.dataset.section ?? this.splitReport?.goal.index];
       if(entry)return this.play(true,entry);
+    }
+    // El escalón que propone la meta: sin la guía o en otra pista.
+    if (name === 'nextStep' && d.opened === 'finish' && d.step) {
+      const { mode, course } = d.step;
+      if (course) return this.selectCourse(course.id, true);
+      this.mode = mode;
+      this.saveOptions();
+      return this.play(false);
     }
     if (d.opened === 'records' && (name === 'compete' || name === 'play')) {
       this.mode = d.category.mode;
@@ -1233,6 +1311,7 @@ class App {
       d.show('pause');
     }
     if (name === 'resume' && d.opened === 'pause') {
+      this.guardHistory();
       d.hide();
       this.meter.reset();
       this.render.budget?.reset();
@@ -1296,7 +1375,10 @@ class App {
       }
       this.message(active ? 'Sonido activado' : 'Sonido desactivado', 1450);
     }
-    if (name === 'full') {
+    if (name === 'full' && this.homePop) {
+      this.placeHomePop();
+      this.togglePop('homePop');
+    } else if (name === 'full') {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
         else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
@@ -1307,7 +1389,8 @@ class App {
       }
     }
     this.dirty = true;
-    if (!d.opened && name !== 'places' && name !== 'layers') this.stage.focus({ preventScroll: true });
+    const popped = name === 'places' || name === 'layers' || (name === 'full' && this.homePop);
+    if (!d.opened && !popped) this.stage.focus({ preventScroll: true });
   }
   message(text, delay = 2400) {
     const m = $('#notice');
@@ -1370,8 +1453,30 @@ class App {
     s.left = sheet.left + sheet.width / 2 - stage.left + 'px';
     s.top = y + h / 2 - stage.top + 'px';
   }
+  // El botón atrás del navegador sube un nivel, como en una aplicación: de
+  // la bajada a la pausa y de la pausa o la meta a la portada. Para eso la
+  // bajada deja una entrada propia en el historial, con la misma dirección.
+  guardHistory() {
+    const log = globalThis.history;
+    if (!log || this.data.frame || log.state?.cerler) return;
+    try {
+      log.pushState({ cerler: true }, '');
+    } catch {
+      // Safari limita las entradas por segundo. Atrás sigue saliendo de la web.
+    }
+  }
+  back() {
+    if (this.view !== 'race' || !this.run) return;
+    const d = this.dialog;
+    const overlay = this.photo.active || this.replay.active;
+    if (['pause', 'finish', 'practiceEnd'].includes(d.opened) || (this.run.completed && !d.opened && !overlay))
+      return this.action('home');
+    this.action(d.opened || overlay ? 'dismiss' : 'pause');
+    this.guardHistory();
+  }
   play(restart, entry = null, skis = this.kit.skis) {
     if (restart && this.mountain.active) this.mountain.account();
+    this.guardHistory();
     this.setView('race');
     this.rig.motion = null;
     const emit = (type, data) => this.event(type, data);
@@ -1473,11 +1578,8 @@ class App {
       this.passGate(info.g.i, info.ok);
       this.input.pulse(info.ok ? 10 : 24);
       if (s.drill) return;
-      this.feedback(
-        info.ok ? 'Puerta ' + (info.g.i + 1) + ' ¡Bien!' : 'Puerta perdida +2 s',
-        info.ok ? 'good' : 'bad',
-        0.77
-      );
+      // El marcador ya cuenta las puertas: el aviso solo dice cómo ha ido.
+      this.feedback(info.ok ? '¡Bien!' : 'Puerta perdida +2 s', info.ok ? 'good' : 'bad', 0.77);
     }
     if (type === 'recover') {
       this.resetCamera = true;
@@ -1523,13 +1625,10 @@ class App {
         sideways || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
-    if (type === 'split' && info.n < 2) {
-      const diff = this.prior ? timeGap(info.time, this.prior.splits[info.n]) : 0;
-      this.feedback(
-        'Parcial ' + (info.n + 1) + '  ' + (this.prior ? deltaTime(diff) : raceTime(info.time)),
-        diff > 0 ? 'bad' : 'good',
-        2.2
-      );
+    // Un parcial solo dice algo frente a una bajada anterior.
+    if (type === 'split' && info.n < 2 && this.prior) {
+      const diff = timeGap(info.time, this.prior.splits[info.n]);
+      this.feedback('Parcial ' + (info.n + 1) + '  ' + deltaTime(diff), diff > 0 ? 'bad' : 'good', 2.2);
     }
     if (type === 'practiceEnd') {
       this.audio.update(null);
@@ -1557,6 +1656,10 @@ class App {
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
+      // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
+      const space = this.walkways;
+      const clear = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
+      this.arrival.begin(s, this.rig, clear, this.stable);
       this.dirty = true;
     }
   }
@@ -1574,6 +1677,9 @@ class App {
   }
   updateRide(dt) {
     const s = this.run;
+    // Terminada la bajada no queda nada que mandar. Al cerrar la meta, los
+    // mandos táctiles no se quedan sobre la imagen quieta.
+    (this.rideKeys ??= $('#rideKeys')).classList.toggle('retired', !!s.completed);
     // Jornada y Montaña libre no tienen la cuenta atrás de una carrera.
     // Con Auto, dejar al menos seis imágenes quietas para evaluar el coste de
     // la escena antes de soltar los esquís. En marcha se usa el dt completo.
@@ -1593,15 +1699,19 @@ class App {
     }
     this.feedbackTime -= dt;
     if (this.feedbackTime <= 0) $('#feedback').toggleAttribute('hidden', true);
-    const pose = s.visiblePose();
-    this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
+    // Tras la meta se dibuja la frenada, que nadie más conoce.
+    const arriving = s.completed && this.arrival.run === s;
+    const pose = arriving ? this.arrival.pose(dt) : s.visiblePose();
+    if (arriving) this.arrival.shot(this.rig, pose, dt, this.freeArea());
+    else this.rig.ski(pose, dt, this.chase, this.resetCamera, this.stable);
     this.input.glance(this.rig.cam, dt);
     this.resetCamera = false;
     const ref=this.sectionReference;
     const reference = ref?.record ?? (s.drill ? this.last : this.prior);
     const ghost =
-      this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
-    this.sports.render(pose, ghost, this.chase, dt);
+      !s.completed && this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
+    this.sports.render(pose, ghost, this.chase || arriving, dt);
+    if (arriving && this.arrival.active) this.dirty = true;
     const speed = this.count > 0 ? 0 : pose.speed;
     showText(this.speedValue, speedText(speed));
     // El subrayado clásico y la escala graduada tienen recorridos distintos.
@@ -1657,6 +1767,20 @@ class App {
       arrow.style.left = right ? '83%' : '17%';
       arrow.style.rotate = right ? '' : '180deg';
     }
+  }
+  // Lo que deja a la vista la hoja de la meta, en píxeles del escenario: a su
+  // derecha en una pantalla ancha y encima en un teléfono. Sin hoja, nada.
+  freeArea() {
+    const d = this.dialog;
+    if (d.opened !== 'finish') return null;
+    const stage = this.stage.getBoundingClientRect(),
+      r = d.panel.getBoundingClientRect();
+    const { w, h } = this;
+    const right = { left: clamp(r.right - stage.left, 0, w), right: w, top: 0, bottom: h },
+      above = { left: 0, right: w, top: 0, bottom: clamp(r.top - stage.top, 0, h) };
+    const size = (a) => (a.right - a.left) * (a.bottom - a.top);
+    const best = size(right) >= size(above) ? right : above;
+    return size(best) > 0.12 * w * h ? best : null;
   }
   // Un golpe por cifra, como los pitidos de la caseta de salida.
   countDown(cd) {
@@ -1725,16 +1849,16 @@ class App {
         : this.touch
           ? 'Desliza sobre la nieve · Toca el mapa para elegir otra salida'
           : '← → Gira · ↓ Frena · B Mapa · E Subir al telesilla';
+    // Una sola indicación, la del gesto. Qué hace la guía se cuenta en Tu
+    // bajada, y el carril y el número de la puerta enseñan adónde ir.
     else if (s.freeSki && this.showTurns) text = this.challenge.hint();
-    else if (!s.freeSki && s.mode === 'guia' && s.clock < 1.6)
-      text = 'La guía sigue la pista · Tú buscas las puertas';
     else if (this.input.active)
       text = race
         ? 'Palanca para girar · LT Frena'
         : 'Palanca para girar · Gatillos para frenar y agacharte · A para saltar';
     else
       text = this.touch
-        ? 'Desliza sobre la nieve o mantén una flecha'
+        ? 'Desliza el dedo para girar'
         : race
           ? '← → Gira · ↓ Frena'
           : '← → Gira · ↓ Frena · ↑ Impulso · Mantén y suelta Espacio para saltar';
@@ -1887,7 +2011,7 @@ class App {
     }
     this.dirty = false;
     if (racing) {
-      this.updateRide(this.dialog.opened ? 0 : dt);
+      this.updateRide(this.dialog.opened && !this.arrival.active ? 0 : dt);
     } else {
       rig.update(dt, this.keys, this.joy, this.view === 'home');
       this.sports.clear?.();
@@ -1919,6 +2043,19 @@ class App {
     }
   }
 }
+// Espera a que el navegador devuelva un contexto WebGL perdido. Responde
+// null si no ha vuelto en el plazo.
+function restoredContext(gl, wait = 5000) {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      gl.canvas.removeEventListener('webglcontextrestored', finish);
+      resolve(gl.isContextLost() ? null : gl);
+    };
+    const timer = setTimeout(finish, wait);
+    gl.canvas.addEventListener('webglcontextrestored', finish);
+  });
+}
 async function start() {
   const script = $('#dataset');
   const boot = script.boot ?? {};
@@ -1926,9 +2063,11 @@ async function start() {
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
   // El reto sólo cambia la salida de esta visita. Se guarda como cualquier
-  // elección si después se toca una preferencia.
+  // elección si después se toca una preferencia. Las puertas se leen desde
+  // atrás: en primera persona sólo se ven los esquís y, en el móvil, ni eso.
   const challenge = challengeFrom(location);
-  if (challenge) Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false });
+  if (challenge)
+    Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false, chase: true });
   const first = (circuitById(options.track) || DEFAULT).id;
   const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
   const pending = script.dataset.src
@@ -1952,6 +2091,9 @@ async function start() {
       // que cuando getContext devuelve null.
       gl = null;
     }
+    // Sin preventDefault, el navegador no devuelve un contexto que se pierda
+    // mientras llegan los datos. Three y los controles lo atienden después.
+    gl?.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   }
   const [data, snow] = await Promise.all([
     pending,

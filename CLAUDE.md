@@ -22,7 +22,9 @@
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
-- El aviso del ordenador (`#bootDesk`) sale una vez por navegador (`cerler.v1.ordenador`). Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.
+- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.
+- Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
+- `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
@@ -34,3 +36,14 @@
 - El título de portada se encaja por su número de letras (`--letras`). No añadir reglas de tamaño por pista.
 - El rellano de Quebrantahuesos se cubre en `herramientas/rellanos.py`. Tras `circuitos.py` hay que repetir `jornada.py`, o `pruebas/nieve.mjs` falla.
 - Lo que compara nieve con MDT (`pendiente.mjs`, `laderas.mjs`, `pendientes_catalogo.py`) descuenta `datos/rellanos.json`, que es nieve añadida a propósito.
+- `cerler.full` sólo se cumple con el valle. En ordenador la bajada se queda en el núcleo de 4 m con la luz de 2 m (`fineLight`): no esperar `full` en carrera, pedirlo con `requestTerrain()`.
+- El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
+- Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.
+- Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
+- El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
+- Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
+- La frenada tras la meta (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, o al tocar el arco de meta, pasar `pruebas/frenada.mjs`.
+- `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
+- La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
+- La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
+- El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.

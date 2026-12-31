@@ -91,7 +91,7 @@ export class MountainCourse {
       const edge = mix(a[side] ?? 16, b[side] ?? 16, fraction);
       out.onPiste = out.error <= edge;
       // Cibollés es un itinerario de nieve natural. Se puede seguir su
-      // trazado, pero conserva la resistencia y el agarre de la suelta.
+      // trazado, pero conserva la resistencia y el agarre del polvo.
       out.mix = match.path.type==='itinerary'?1:smooth((out.error - edge + 2) / 8);
     }
     return out;

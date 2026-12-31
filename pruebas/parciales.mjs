@@ -149,6 +149,8 @@ const temporary = finish(slower);
 assert.deepEqual(temporary.best, mixed.best);
 assert.deepEqual(finish(first).goal, afterReload.goal);
 
+// La tarjeta de la propuesta, la única con botón propio.
+const card = (html) => html.match(/<div class="nextGoal" id="splitGoal">(.*?)<\/div>/)?.[1] ?? '';
 // Volver al resumen tras practicar solo pinta el informe original.
 function summary(run, report, prior = previous) {
   const panel = { classList: { toggle() {} } };
@@ -171,32 +173,54 @@ function summary(run, report, prior = previous) {
     dialogs.show('finish');
     assert.equal(panel.innerHTML, html);
     assert.doesNotMatch(html, /undefined|NaN|Infinity/);
-    assert.match(html, /data-action="modes"/);
+    // Una sola propuesta: sin Modos en la cabecera, sin «Ver puerta», que
+    // vive en la repetición, y sin el rótulo «Otra bajada».
+    assert.doesNotMatch(html, /data-action="(modes|reviewGate)"|Ver puerta|Otra bajada|en pista \+/);
     assert.match(html, /aria-describedby="finishTime splitGoal"/);
+    const tarjeta = card(html);
+    if (tarjeta) assert.ok((tarjeta.match(/<button/g) ?? []).length <= 1, tarjeta);
+    // El selector de puertas y un «Repetir» por tramo bajan a «Parciales».
+    const detail = html.slice(html.indexOf('<details class="prefs splitDetail">'));
+    assert.match(detail, /^<details class="prefs splitDetail"><summary>Parciales<\/summary>/);
+    assert.match(detail, /id="practiceGate"/);
+    for (const n of run.sectors ? Object.keys(run.sectors) : [])
+      assert.match(detail, new RegExp('data-action="repeatSection" data-section="' + n + '"'));
     return html;
   } finally {
     delete globalThis.document;
   }
 }
+// Cada tramo guarda su entrada al cruzarlo. Con ella, la meta ofrece repetirlo.
+slower.sectors = slower.course.splits.map((_, sector) => ({ sector }));
 const html = summary(slower, mixed);
-assert.match(summary(first, baseline, null), /Primera bajada limpia/);
-assert.match(summary(first, baseline, result(skipped)), /Primera bajada limpia/);
+assert.match(summary(first, baseline, null), /¡Sin fallos!/);
+assert.match(summary(first, baseline, result(skipped)), /¡Sin fallos!/);
 const sweepHtml = summary(quicker, sweep);
 assert.match(sweepHtml, /Nueva mejor marca/);
 // Con los tres tramos en su mejor tiempo no se propone repetir lo ya hecho.
-assert.doesNotMatch(sweepHtml, /Repite el tramo|Repetir tramo/);
-// Si falta la meta de tiempo, se propone con lo que queda; si ya se tiene,
-// no hay tarjeta. 29,67 s frente a 00:20.00: hay que llegar a 19,99.
-assert.match(sweepHtml, /<b>Bajar de 00:20\.00<\/b><br>Te faltan 9,68 s\./);
-assert.doesNotMatch(summary(quicker, sweep, { ...result(quicker), time: 19.5 }), /id="splitGoal"/);
+assert.doesNotMatch(card(sweepHtml), /Repite el tramo|Repetir tramo/);
+// Si falta la meta de tiempo, se propone con lo que queda. 29,67 s frente a
+// 00:20.00: hay que llegar a 19,99. Si ya se tiene, el escalón siguiente:
+// con guía, probar Sin ayudas.
+assert.match(sweepHtml, /<b>Bajar de 00:20\.00<\/b><br>Te faltan 9,68 s\.<\/span><\/div>/);
+const done = card(summary(quicker, sweep, { ...result(quicker), time: 19.5 }));
+assert.match(done, /<b>¿Pruebas Sin ayudas\?<\/b>/);
+assert.match(done, /data-action="nextStep"/);
 assert.match(html, /«Giros amplios» en 0,30 s/);
-assert.match(html, /Recorta 0,50 s para hacer 00:11\.00/);
+// El paso es de medio segundo. Lo que falta hasta el mejor tramo se cuenta aparte.
+assert.match(card(html), /<b>Salida<\/b><br>A 1,50 s de tu mejor tramo\. Recorta 0,50 s para hacer 00:11\.00\./);
+assert.match(card(html), /data-action="repeatSection" data-section="0"/);
 assert.doesNotMatch(html, /Nueva mejor marca|00:29\.70/);
 assert.match(summary(slower, temporary), /solo en esta ventana/);
 const correction = summary(skipped, missed);
-assert.match(correction, /Llegada · Puerta 4/);
-assert.match(correction, /0,1 m más a la derecha/);
+// La puerta fallada se practica desde la tarjeta, con su número.
+assert.match(card(correction), /<b>Puerta 4<\/b><br>Pasa 0,1 m más a la derecha\./);
+assert.match(card(correction), /data-action="practice" data-gate="3"/);
 assert.match(correction, /value="3" selected/);
+// La penalización va junto al tiempo, sin repetir el tiempo en pista.
+assert.match(correction, /<small class="penalty">\+2 s<span class="oculto"> de penalización<\/span><\/small>/);
 assert.doesNotMatch(correction, /Nueva mejor marca|Has mejorado/);
-assert.match(summary(rescued, recovery), /sin salirte/);
-console.log('OK · parciales limpios, 24 categorías, práctica, rescates, persistencia y objetivo de meta.');
+assert.match(card(summary(rescued, recovery)), /<b>Giros amplios<\/b><br>Termina el tramo sin salirte\./);
+console.log(
+  `OK · parciales limpios, ${CIRCUITS.length * 2 * Object.keys(SNOWS).length} categorías, práctica, rescates, persistencia y objetivo de meta.`
+);

@@ -466,19 +466,21 @@ export function markers(course) {
         b.limb(vec(side * gate.r, -2, 0), vec(side * gate.r, 5.1, 0), 0.18, 0.18, orange);
       }
       b.panel(vec(-15, 3.8, 0), vec(15, 3.8, 0), vec(15, 5.2, 0), vec(-15, 5.2, 0), ink);
-      for (let m = -30; m < 30; m++)
-        for (let r = 0; r < 2; r++)
-          if ((m < -9 || m >= 9) && (m + r) & 1) {
-            const x = m * 0.5,
-              y = 3.98 + r * 0.5;
-            b.panel(
-              vec(x, y, 0.032),
-              vec(x + 0.5, y, 0.032),
-              vec(x + 0.5, y + 0.5, 0.032),
-              vec(x, y + 0.5, 0.032),
-              white
-            );
-          }
+      // El damero por las dos caras: la cámara de la llegada mira la meta desde abajo.
+      for (const z of [0.032, -0.032])
+        for (let m = -30; m < 30; m++)
+          for (let r = 0; r < 2; r++)
+            if ((m < -9 || m >= 9) && (m + r) & 1) {
+              const x = m * 0.5,
+                y = 3.98 + r * 0.5;
+              b.panel(
+                vec(x, y, z),
+                vec(x + 0.5, y, z),
+                vec(x + 0.5, y + 0.5, z),
+                vec(x, y + 0.5, z),
+                white
+              );
+            }
     }
   }
   b.done();

@@ -12,17 +12,14 @@ import { patin } from './patines.js';
 import { MiTemporada, enlacesTemporada, noticia } from './temporada_ui.js';
 const skiName=id=>modelo(id)?.name??'Original';
 const fmt = (n) => n.toFixed(1).replace('.', ',');
+// Centésimas enteras, como las guardan los parciales, escritas en segundos.
+const seconds = (cs) => (cs / 100).toFixed(2).replace('.', ',');
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
 
+// Qué hace la ayuda, sin las cifras del ajuste. La guía también frena.
 function tip(a) {
-  const guide = a.mode === 'guia';
-  const assist = guide
-    ? 'La guía corrige el rumbo y frena en curva o desde unos 79 km/h en recta.'
-    : 'Tú controlas el giro y la frenada. Anticipa las curvas para conservar el agarre.';
-  if (a.freeSki) return assist;
-  return (
-    assist + (guide ? ' Tú buscas las puertas. Cada fallo suma 2 s.' : ' Cada puerta perdida suma 2 s.')
-  );
+  const assist = a.mode === 'guia' ? 'Te ayuda a girar y frenar.' : 'Todo depende de ti.';
+  return a.freeSki ? assist : assist + ' Puerta fallada: +2 s.';
 }
 const keys = (values) =>
   values
@@ -230,6 +227,14 @@ export class Dialogs {
     const condition = SNOWS[a.surface];
     const preferences = () => {
       const vibration = a.input.actuator?.playEffect || a.vibration;
+      // Automática dice con qué nivel se esquía cuando no es Alta. Antes de
+      // la primera bajada vale el que midió el vuelo de portada.
+      const budget = a.render.budget;
+      const level = budget && (budget.fresh ? budget.initial : budget.active).quality;
+      const qualityName = (o) =>
+        o.value === 'auto' && level && level !== 'alta'
+          ? o.textContent + ' · ' + document.querySelector('#quality option[value="' + level + '"]').textContent
+          : o.textContent;
       return (
         '<label class="lightRow">Luz en Cerler<select data-light class="lightChoice" aria-label="Luz en Cerler">' +
         lightOptions(a.lighting) +
@@ -243,7 +248,7 @@ export class Dialogs {
             '"' +
             (o.value === a.quality ? ' selected' : '') +
             '>' +
-            o.textContent +
+            qualityName(o) +
             '</option>'
         ).join('') +
         '</select></label>' +
@@ -426,7 +431,8 @@ export class Dialogs {
       eyebrow = '',
       headerAction = '',
       close = 'dismiss';
-    if (['pause', 'finish', 'practiceEnd'].includes(name))
+    // La meta no lo necesita: abajo ofrece Cambiar pista y Volver al inicio.
+    if (['pause', 'practiceEnd'].includes(name))
       headerAction =
         '<button class="modeShortcut" data-action="modes" aria-label="Modos de juego">Modos' +
         i.ChevronRight +
@@ -595,14 +601,12 @@ export class Dialogs {
     }
     if (name === 'settings') {
       title = 'Tu bajada';
-      eyebrow = course.name + ' · Pista ' + course.level.toLowerCase();
+      eyebrow = course.name;
       content =
         '<div class="runSetup"><div>' +
         session +
-        (a.freeSki
-          ? '<p class="detail">Baja sin puertas ni cronómetro. Si chocas, volverás al centro de la pista.</p>'
-          : '') +
-        '<h3>Giro y frenada</h3>' +
+        (a.freeSki ? '<p class="detail">Sin puertas ni reloj.</p>' : '') +
+        '<h3>Ayuda</h3>' +
         difficulty +
         '<p class="detail" id="guideTip">' +
         tip(a) +
@@ -612,14 +616,18 @@ export class Dialogs {
         condition.detail +
         '.</p><h3>Cámara</h3>' +
         camera +
-        '</div></div><details class="prefs"><summary>Luz, sonido y preferencias</summary>' +
+        '</div></div><details class="prefs"><summary>Más opciones</summary>' +
         preferences() +
         '</details>' +
-        btn('play', 'Esquiar', 'Play', 'primary');
+        // La banda que lleva Esquiar tapa lo que pasa por debajo hasta el borde.
+        '<div class="runGo">' +
+        btn('play', 'Esquiar', 'Play', 'primary') +
+        '</div>';
     }
     if (name === 'season') {
       title='Mi temporada';
-      eyebrow='Cerler · '+(a.season.durable?'En este navegador':'Solo esta sesión');
+      // Solo se avisa cuando el progreso no se guarda.
+      eyebrow=a.season.durable?'':'Solo esta sesión';
       headerAction='<div class="sTabs" role="group" aria-label="Mi temporada"><button data-sview="goals">'+i.Medal+'Retos</button><button data-sview="map">'+i.Map+'Mi mapa</button></div>';
       content='<div id="seasonBody"></div>';
     }
@@ -690,7 +698,7 @@ export class Dialogs {
             '<p>Desde el inicio, Jornada o Explorar, pulsa <kbd>B</kbd> para ver el mapa de Montaña libre' +
             (a.data.frame ? '.' : ' o <kbd>G</kbd> para empezar la Travesía.') +
             ' Pulsa <kbd>Esc</kbd> para volver.</p>' +
-            '<p>Pulsa <kbd>L</kbd> en el inicio o entra en Configurar bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
+            '<p>Pulsa <kbd>L</kbd> en el inicio o abre Tu bajada para alternar entre contrarreloj y esquí libre. En libre puedes elegir tu trazada dentro de la pista sin puertas, penalizaciones ni rival.</p>' +
             '<p>Usa el selector del sol o pulsa <kbd>T</kbd> para cambiar la luz, también en modo foto. Elige mañana, mediodía, tarde o cielo cubierto. El tipo de nieve se ajusta por separado.</p>' +
             '<p>Desde la pausa, entra en Modo foto o pulsa <kbd>V</kbd> durante el descenso. Arrastra para girar y usa dos dedos o la rueda para acercarte. Pulsa <kbd>Esc</kbd> para volver a la pausa.</p>' +
             '<p>En Explorar, abre el menú de lugares y elige Subir en telesilla. Las flechas del panel cambian de línea. Pulsa A bordo o <kbd>C</kbd> y arrastra para mirar a tu alrededor. Pausa para saltar a la llegada.</p>'
@@ -715,7 +723,7 @@ export class Dialogs {
               : 'La portada incluye las bases y terminales a 1 m. Al elegir pista o entrar en la estación se carga el relieve de 4 m.') +
         ' Las montañas de fondo combinan el MDT05 del IGN y Copernicus GLO-30.</p>' +
         '<p>El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.</p>' +
-        '<p>La nieve, las balizas y las puertas son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
+        '<p>La nieve, las balizas, las puertas y los trazados estimados son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
         '<p class="fine">Motor ' +
         a.render.mode +
         ' · ETRS89 / UTM 31N · EPSG:25831</p>' +
@@ -878,24 +886,32 @@ export class Dialogs {
       const res = a.last,
         prev = a.previous,
         report = a.splitReport;
-      eyebrow =
-        course.name + ' · ' + condition.name + ' · ' + (a.mode === 'guia' ? 'Con guía' : 'Sin ayudas');
-      title = report?.times && !report.gains ? '¡Primera bajada limpia!' : '¡Meta!';
+      // La nieve solo se nombra si no es la de siempre.
+      eyebrow = [course.name, a.surface !== 'pista' && condition.name, a.mode === 'guia' ? 'Con guía' : 'Sin ayudas']
+        .filter(Boolean)
+        .join(' · ');
+      title = report?.times && !report.gains ? '¡Sin fallos!' : '¡Meta!';
       if (prev && !res.penalty && hundredths(res.time) < hundredths(prev.time)) title = '¡Nueva mejor marca!';
       const delta = prev ? timeGap(res.time, prev.time) : 0;
       const gain = report?.gains ? Math.max(...report.gains) : 0;
-      const note = res.penalty
-        ? '<p>' + raceTime(res.clock) + ' en pista + ' + res.penalty + ' s de penalización.</p>'
-        : gain > 0
+      // La penalización va pegada al tiempo. Qué puerta la costó lo cuenta la tira.
+      const penalty = res.penalty
+        ? '<small class="penalty">+' + res.penalty + ' s<span class="oculto"> de penalización</span></small>'
+        : '';
+      const note =
+        !res.penalty && gain > 0
           ? '<p class="positive">Has mejorado «' +
             course.sections[report.gains.indexOf(gain)] +
             '» en ' +
-            (gain / 100).toFixed(2).replace('.', ',') +
+            seconds(gain) +
             ' s.</p>'
           : '';
+      // Primero el tiempo, después qué pasó en cada puerta y luego una sola
+      // propuesta. Lo que se consulta sin decidir nada queda en «Parciales».
       content =
         '<div class="raceFinish"><div id="finishTime"><div class="bigTime">' +
         raceTime(res.time) +
+        penalty +
         (prev
           ? '<small class="' +
             (delta < 0 && !res.penalty ? 'win' : delta > 0 ? 'loss' : '') +
@@ -910,26 +926,22 @@ export class Dialogs {
         '<button class="primary" data-action="restart" aria-describedby="finishTime splitGoal">' +
         i.RotateCcw +
         'Repetir bajada</button>' +
-        (a.run.take
-          ? '<div class="reviewChoices">' +
-            btn('review', 'Ver bajada', 'Play') +
-            btn('reviewGate', '<span>Ver puerta</span>', 'FlagTriangleRight') +
-            '</div>'
-          : '') +
-        this.advice(report?.goal) +
+        (a.run.take ? '<div class="reviewChoices">' + btn('review', 'Ver bajada', 'Play') + '</div>' : '') +
+        this.advice(report) +
         this.goals(res, prev) +
-        this.training(report?.goal.gate) +
-        this.splits(res, report) +
-        this.stats(res, false) +
-        noticia(a)+
-        (report?.saved === false
-          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
-          : '') +
+        noticia(a) +
         '<div class="freeOptions">' +
         btn('courses', 'Cambiar pista', 'FlagTriangleRight') +
         btn('home', 'Volver al inicio', 'Home') +
         '</div>' +
-        '</div>';
+        '<details class="prefs splitDetail"><summary>Parciales</summary>' +
+        this.splits(res, report, true) +
+        this.training(report?.goal.gate) +
+        this.stats(res, false) +
+        (report?.saved === false
+          ? '<p class="fine">Los parciales se conservan solo en esta ventana.</p>'
+          : '') +
+        '</details></div>';
     }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
@@ -949,22 +961,6 @@ export class Dialogs {
       content;
     this.modal.hidden = false;
     a.placeNotice?.();
-    const gate = name === 'finish' && a.run.take && this.panel.querySelector('#practiceGate');
-    const review = gate && this.panel.querySelector('[data-action="reviewGate"]');
-    if (review) {
-      gate.onchange = () => {
-        const index = Number(gate.value);
-        const time = a.run.take.gates[index];
-        review.disabled = !(time >= a.run.take.start && time <= a.run.take.end);
-        review.title = review.disabled
-          ? 'Fuera de los tres últimos minutos'
-          : 'Ver el paso por la puerta ' + (index + 1);
-        // El selector queda más abajo. El botón dice cuál se va a ver.
-        review.querySelector('span').textContent = 'Ver puerta ' + (index + 1);
-        review.setAttribute('aria-label', review.title);
-      };
-      gate.onchange();
-    }
     this.panel.scrollTop = scroll;
     if (name === 'modes') this.chooseMode(a.currentMode);
     if(name==='season') {
@@ -1045,8 +1041,21 @@ export class Dialogs {
       '</p>'
     );
   }
-  splits(r, report) {
+  // En la meta, cada tramo se puede repetir desde su fila. Mis marcas solo
+  // enseña los tiempos.
+  splits(r, report, retry = false) {
     const sections = this.app.course.def.sections;
+    const sectors = retry ? (this.app.finishedRun?.sectors ?? []) : [];
+    const again = (n) =>
+      sectors[n]
+        ? '<button class="rowRetry" data-action="repeatSection" data-section="' +
+          n +
+          '" aria-label="Repetir ' +
+          sections[n] +
+          '">' +
+          this.icon.RotateCcw +
+          '<span>Repetir</span></button>'
+        : '';
     if (report?.gains) {
       const rows = sections.map((text, n) => {
         const gain = report.gains[n];
@@ -1063,12 +1072,16 @@ export class Dialogs {
           raceTime(report.times[n] / 100) +
           '</td><td>' +
           best +
-          '</td></tr>'
+          '</td>' +
+          (retry ? '<td>' + again(n) + '</td>' : '') +
+          '</tr>'
         );
       });
       return (
         '<table class="splitTimes"><thead><tr><th scope="col">Tramo</th>' +
-        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th></tr></thead><tbody>' +
+        '<th scope="col">Tiempo</th><th scope="col">Mejor limpio</th>' +
+        (retry ? '<td></td>' : '') +
+        '</tr></thead><tbody>' +
         rows.join('') +
         '</tbody></table>'
       );
@@ -1082,7 +1095,9 @@ export class Dialogs {
           raceTime(report?.times ? report.times[n] / 100 : split(r.splits, n)) +
           '</small><small>' +
           speedText(r.speeds[n]) +
-          ' km/h</small></div>'
+          ' km/h</small>' +
+          again(n) +
+          '</div>'
       )
       .join('');
   }
@@ -1105,57 +1120,87 @@ export class Dialogs {
       'Practicar</button></div>'
     );
   }
-  advice(goal) {
+  // Una sola propuesta para la siguiente bajada y un solo botón: la puerta
+  // fallada se practica y el tramo lento se repite. Sin margen en los tramos
+  // queda la meta de tiempo y, si ya está, el escalón siguiente.
+  advice(report) {
+    const goal = report?.goal;
     if (!goal) return '';
     const { index, gate, gain, target } = goal;
     const run = this.app.finishedRun;
     const outcome = run.outcomes[gate];
-    let cue;
+    const section = run.course.def.sections[index];
+    const retry = run.sectors?.[index]
+      ? this.button('repeatSection', 'Repetir tramo', 'RotateCcw', 'data-section="' + index + '"')
+      : '';
     if (!outcome.ok) {
       const side = outcome.gap < 0 ? 'derecha' : 'izquierda';
       const by = Math.ceil((Math.abs(outcome.gap) - run.course.gates[gate].r) * 10) / 10;
-      cue = 'Prueba a pasar ' + fmt(by) + ' m más a la ' + side + '.';
-    } else if (!target) {
-      cue = 'Completa el tramo sin salirte de la pista.';
-    } else if (gain) {
-      cue =
-        'Recorta ' +
-        (gain / 100).toFixed(2).replace('.', ',') +
-        ' s para hacer ' +
-        raceTime(target / 100) +
-        '.';
-    } else {
-      // Los tres tramos ya son tu mejor tiempo: repetir uno no enseña nada.
-      return this.timeGoal();
+      return this.card(
+        'Puerta ' + (gate + 1),
+        'Pasa ' + fmt(by) + ' m más a la ' + side + '.',
+        this.button('practice', 'Practicar', 'FlagTriangleRight', 'data-gate="' + gate + '"')
+      );
     }
-    const loss=this.app.splitReport?.gains?.[index];
-    const detail=loss<0?'A '+(-loss/100).toFixed(2).replace('.',',')+' s de tu mejor tramo. ':'';
-    const retry=run.sectors?.[index]?
-      '<button class="sectionRetry" data-action="repeatSection" aria-describedby="splitGoal">'+this.icon.RotateCcw+'Repetir tramo</button>':'';
+    if (!target) return this.card(section, 'Termina el tramo sin salirte.', retry);
+    if (gain) {
+      // Lo que falta para el mejor tramo solo se dice si el paso es menor.
+      const behind = -(report.gains?.[index] ?? 0);
+      return this.card(
+        section,
+        (behind > gain ? 'A ' + seconds(behind) + ' s de tu mejor tramo. ' : '') +
+          'Recorta ' +
+          seconds(gain) +
+          ' s para hacer ' +
+          raceTime(target / 100) +
+          '.',
+        retry
+      );
+    }
+    // Los tres tramos ya son tu mejor tiempo: repetir uno no enseña nada.
+    return this.timeGoal() || this.nextStep();
+  }
+  card(head, cue, button = '') {
+    return '<div class="nextGoal" id="splitGoal"><span><b>' + head + '</b><br>' + cue + '</span>' + button + '</div>';
+  }
+  button(action, text, icon, data = '') {
     return (
-      '<div class="nextGoal" id="splitGoal">' +
-      '<span><small>Otra bajada</small><b>' +
-      run.course.def.sections[index] +
-      ' · Puerta ' +
-      (gate + 1) +
-      '</b><br>' +
-      detail + cue +
-      '</span>'+retry+'</div>'
+      '<button class="sectionRetry" data-action="' +
+      action +
+      '" ' +
+      data +
+      ' aria-describedby="splitGoal">' +
+      this.icon[icon] +
+      text +
+      '</button>'
     );
   }
-  // Con cada tramo en su mejor tiempo, se propone la meta de tiempo que
-  // falte. Si ya está conseguida, no queda nada útil que proponer.
+  // Con cada tramo en su mejor tiempo, se propone la meta de tiempo que falte.
   timeGoal() {
     const { course, last, previous } = this.app;
     const pending = metas(course, [last, previous]).find((m) => m.id === 'tiempo' && !m.done);
     if (!pending) return '';
-    const short = (hundredths(last.time) - hundredths(course.def.target) + 1) / 100;
-    return (
-      '<div class="nextGoal" id="splitGoal"><span><small>Otra bajada</small><b>' +
-      pending.text +
-      '</b><br>Te faltan ' +
-      short.toFixed(2).replace('.', ',') +
-      ' s.</span></div>'
+    const short = hundredths(last.time) - hundredths(course.def.target) + 1;
+    return this.card(pending.text, 'Te faltan ' + seconds(short) + ' s.');
+  }
+  // Bajada limpia, sin margen y con la meta de tiempo hecha: se propone el
+  // escalón siguiente, primero sin la guía y después otra pista sin marca.
+  nextStep() {
+    const a = this.app;
+    const order = CIRCUITS.indexOf(a.course.def);
+    const course =
+      a.mode === 'libre' &&
+      CIRCUITS.map((_, k) => CIRCUITS[(order + 1 + k) % CIRCUITS.length]).find(
+        (c) => c !== a.course.def && !a.records?.[a.recordName?.(c)]
+      );
+    this.step = a.mode === 'guia' ? { mode: 'libre' } : course ? { course } : null;
+    if (!this.step) return '';
+    return this.card(
+      '¿Pruebas ' + (course ? course.name : 'Sin ayudas') + '?',
+      course
+        ? 'Pista ' + course.level.toLowerCase() + ' · ' + course.gates.length + ' puertas.'
+        : 'Todo depende de ti.',
+      this.button('nextStep', 'Probar', 'Play')
     );
   }
   releaseWardrobe() {

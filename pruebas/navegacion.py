@@ -393,16 +393,20 @@ def exercise(page, opt):
         dialog("finish")
         shot("meta")
         record = state("a.best.time")
+        # El selector de puertas está dentro de «Parciales».
+        click("#dialog .splitDetail summary")
         page.locator("#practiceGate").select_option("2")
         click('#dialog [data-action="courses"]')
         dialog("courses")
         key("Escape")
         dialog("finish")
         assert page.locator("#practiceGate").input_value() == "2"
-        modes("home")
-        choose("home")
-        dialog("finish")
-        click('#dialog [data-action="practice"]')
+        # La meta no lleva Modos: abajo ya están Cambiar pista y Volver al inicio.
+        assert page.locator('#dialog [data-action="modes"]').count() == 0
+        if not page.locator("#dialog .splitDetail").evaluate("d => d.open"):
+            click("#dialog .splitDetail summary")
+        click('#dialog .practiceRow [data-action="practice"]')
+        wait("a.run.drill?.index===2")
         finish()
         dialog("practiceEnd")
         modes("home")
@@ -429,8 +433,10 @@ def exercise(page, opt):
         finish()
         dialog("finish")
         assert "virajes" in page.locator("#dialog").inner_text()
-        modes("home")
-        choose("day")
+        assert page.locator('#dialog [data-action="modes"]').count() == 0
+        click('#dialog [data-action="home"]')
+        view("home")
+        key("j")
         view("day")
         click("#descentBtn")
         view("home")
