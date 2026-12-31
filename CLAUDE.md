@@ -22,7 +22,7 @@
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
-- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.
+- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`. Para medir algo de la carga, retener `estacion.bin` (`hold`): en local la portada llega en un segundo.
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
@@ -43,7 +43,7 @@
 - Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
 - El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
 - Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
-- La frenada tras la meta (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, o al tocar el arco de meta, pasar `pruebas/frenada.mjs`.
+- La frenada tras la meta y tras la práctica (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, el arco de meta o las hojas de meta y práctica, pasar `pruebas/frenada.mjs`.
 - `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
