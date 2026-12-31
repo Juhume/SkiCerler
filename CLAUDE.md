@@ -38,6 +38,7 @@
 - Lo que compara nieve con MDT (`pendiente.mjs`, `laderas.mjs`, `pendientes_catalogo.py`) descuenta `datos/rellanos.json`, que es nieve añadida a propósito.
 - `cerler.full` sólo se cumple con el valle. En ordenador la bajada se queda en el núcleo de 4 m con la luz de 2 m (`fineLight`): no esperar `full` en carrera, pedirlo con `requestTerrain()`.
 - El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
+- `datos/tarjeta.jpg` es una imagen fija con el rótulo de `#summitName` ya compuesto. Si cambia el rótulo de la portada, rehacerla con `herramientas/tarjeta.py`.
 - Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.
 - Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
 - El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
