@@ -36,7 +36,7 @@
 - El título de portada se encaja por su número de letras (`--letras`). No añadir reglas de tamaño por pista.
 - El rellano de Quebrantahuesos se cubre en `herramientas/rellanos.py`. Tras `circuitos.py` hay que repetir `jornada.py`, o `pruebas/nieve.mjs` falla.
 - Lo que compara nieve con MDT (`pendiente.mjs`, `laderas.mjs`, `pendientes_catalogo.py`) descuenta `datos/rellanos.json`, que es nieve añadida a propósito.
-- `cerler.full` sólo se cumple con el valle. En ordenador la bajada se queda en el núcleo de 4 m con la luz de 2 m (`fineLight`): no esperar `full` en carrera, pedirlo con `requestTerrain()`.
+- `cerler.full` sólo se cumple con el valle. En ordenador la bajada empieza en el núcleo de 4 m con la luz de portada y sube la de 2 m (`fineLight`) con la imagen quieta (`laterLight`): no esperar `full` ni `fineLight` en carrera, pedirlos con `requestTerrain()`.
 - El título y la dirección pública viven en `herramientas/sitio.mjs`; la plantilla sólo lleva `<!--SITIO-->`. Un archivo nuevo en `dist/` (como `tarjeta.jpg`) también hay que darlo de alta en el contrato del despliegue (`salida.mjs`) o la publicación lo rechaza.
 - `datos/tarjeta.jpg` es una imagen fija con el rótulo de `#summitName` ya compuesto. Si cambia el rótulo de la portada, rehacerla con `herramientas/tarjeta.py`.
 - Una bajada deja una entrada propia en el historial (`guardHistory`) y atrás la pausa (`App.back`). Otra # en la misma pestaña recarga: no añadir entradas por # que esperen la página abierta.

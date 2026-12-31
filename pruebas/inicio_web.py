@@ -692,10 +692,17 @@ with sync_playwright() as pw:
     if racing:
         page.wait_for_function("!cerler.loadingTerrain")
         assert "recursos/mapa.webp" not in requested, requested
-        # Con WebGL, la luz de 2 m ya acompaña a la primera bajada.
+        # Con WebGL, la luz de 2 m no se pide al empezar: llega con los esquís
+        # en marcha y se sube con la imagen quieta, por ejemplo en la pausa.
         if page.evaluate("!!cerler.render.gpu"):
+            page.wait_for_function("cerler.fineLight || !!cerler.lightReady")
             assert requested.count("recursos/luz.webp") == 1, requested
-            assert page.evaluate("cerler.fineLight && cerler.render.u.lightSize.value===4097")
+            assert requested.index("terreno/base.bin") < requested.index("recursos/luz.webp"), requested
+            if page.evaluate("!cerler.run.completed && !cerler.dialog.opened"):
+                page.wait_for_timeout(300)
+                assert page.evaluate("!cerler.fineLight && cerler.render.u.lightSize.value<4097")
+                page.evaluate("cerler.action('pause')")
+            page.wait_for_function("cerler.fineLight && cerler.render.u.lightSize.value===4097")
     if (racing or page.evaluate("!!cerler.details")) and case not in {"explora", "anterior", "clasica"}:
         assert "terreno/valle.bin" not in requested, requested
         assert page.evaluate("cerler.dem.grids[0].step===4")
