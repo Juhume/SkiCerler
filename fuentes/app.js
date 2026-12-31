@@ -413,14 +413,11 @@ class App {
     // texturas, por ejemplo al volver de otra aplicación. Three no sabe
     // arrancar sobre un contexto perdido: se espera a que vuelva y, si no
     // vuelve, la estación se abre en el modo compatible.
-    if (hardware && gl.isContextLost()) {
-      if (await restoredContext(gl)) identify();
-      else if (data.raster) {
-        hardware = false;
-        this.boot.safe = true;
-        raster = await Software.compile(data);
-      }
-    }
+    if (hardware && gl.isContextLost() && !(await restoredContext(gl)) && data.raster) {
+      hardware = false;
+      this.boot.safe = true;
+      raster = await Software.compile(data);
+    } else if (hardware && !this.gpuName) identify();
     if (catalogue) Object.assign(data, catalogue);
     this.map = map;
     data.light = data.map = data.cover = data.pines = data.horizon = null;
