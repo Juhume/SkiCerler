@@ -1,5 +1,6 @@
 import { clamp, mix, wrap, smooth } from './dem.js';
-import { raceTime, speedText } from './esqui.js';
+import { raceTime } from './esqui.js';
+import { plain, speed } from './unidades.js';
 import { saveScene } from './foto.js';
 import { Take } from './toma.js';
 import { Director, together } from './realizacion.js';
@@ -188,7 +189,7 @@ export class Replay {
   endHighlight() {
     if (!this.highlight) return;
     this.highlight = false;
-    $('replayRate').textContent = String(this.rate).replace('.', ',') + '×';
+    $('replayRate').textContent = plain(this.rate) + '×';
     $('replayLabel').textContent = this.take.first ? 'Últimos minutos' : 'Repetición';
   }
   endGate() {
@@ -241,7 +242,7 @@ export class Replay {
       this.endHighlight();
       this.endGate();
       this.rate = this.rate === 1 ? 0.5 : this.rate === 0.5 ? 0.25 : 1;
-      $('replayRate').textContent = String(this.rate).replace('.', ',') + '×';
+      $('replayRate').textContent = plain(this.rate) + '×';
     }
     if (name === 'replaySave' && !this.app.data.frame) {
       this.pause();
@@ -461,7 +462,7 @@ export class Replay {
     this.scrub.value = this.time;
     this.scrub.style.setProperty('--pos', (this.time - this.take.start) / (this.take.end - this.take.start));
     $('replayClock').textContent = raceTime(this.time);
-    $('replaySpeed').textContent = speedText(s.speed) + ' km/h';
+    $('replaySpeed').textContent = speed(s.speed);
     this.cut = false;
     a.dirty = false;
   }

@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { sharedTexts, textsScript } from './textos.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const file = (path) => resolve(root, path);
@@ -15,6 +16,7 @@ const script = async (name) => {
     target: 'es2020',
     minify: true,
     legalComments: 'inline',
+    plugins: [sharedTexts],
   });
   return code.outputFiles[0].text.replaceAll('</script', '<\\/script');
 };
@@ -63,7 +65,7 @@ ${screen.css}
 #stage #demoScrub{position:absolute;left:15%;bottom:0;width:70%;height:28px;opacity:0;cursor:ew-resize;margin:0;accent-color:#0b2a44}
 #stage #demoScrub:is(:focus-visible,:hover){opacity:1}
 </style></head>
-<body><main id="stage">${content}<noscript>Activa JavaScript para ver la maqueta.</noscript></main>
+<body><main id="stage">${textsScript()}${content}<noscript>Activa JavaScript para ver la maqueta.</noscript></main>
 <script type="text/plain" id="licenses">Obra derivada del servicio MDT05 del IGN · Elevacion25830_5 · CC BY 4.0 scne.es
 https://creativecommons.org/licenses/by/4.0/
 ${notice}</script><script>${demo}</script></body></html>`;

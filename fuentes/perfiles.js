@@ -2,9 +2,9 @@ import { circuitById } from './circuitos.js';
 import { Vector3 } from 'three';
 import { clamp, mix } from './dem.js';
 import { catalogo, grados, precision, sectores } from './catalogo.js';
+import { degrees, distance, height, roughLength, span } from './unidades.js';
 
 const $ = (s) => document.querySelector(s);
-const distance = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km');
 
 export class Profiles {
   constructor(app) {
@@ -75,11 +75,14 @@ export class Profiles {
     $('#trackKind').textContent = (p.lift ? 'Remonte' : grados[p.level] || (p.type==='connection'?'Enlace':'Sin clasificar')) + ' · ' + source;
     $('#trackLength').textContent = distance(data.distance);
     const v = data.points;
-    $('#trackDrop').textContent = Math.round(Math.abs(v[0] - v.at(-1)) * 0.1) + ' m';
-    $('#trackMax').textContent = data.peak === null ? '—' : data.peak.toFixed(1).replace('.', ',') + '°';
+    $('#trackDrop').textContent = height(Math.abs(v[0] - v.at(-1)) * 0.1);
+    $('#trackMax').textContent = data.peak === null ? '—' : degrees(data.peak);
+    $('#steepest small').textContent = 'Máx. ' + roughLength(50, ' ');
     $('#steepest').disabled = data.peak === null;
     $('#steepest').title =
-      data.peak === null ? 'El tramo tiene menos de 50 m' : 'Localizar los 50 m más inclinados';
+      data.peak === null
+        ? 'El tramo tiene menos de ' + roughLength(50, ' ')
+        : 'Localizar los ' + roughLength(50, ' ') + ' más inclinados';
     const high = Math.max(...v),
       low = Math.min(...v);
     const profile = (this.values = v.map((value, i) => [
@@ -145,14 +148,14 @@ export class Profiles {
     const dy = mix(this.values[idx][1], this.values[idx + 1][1], k - idx);
     this.slider.value = String(Math.round(f * 1000));
     $('#profileStation').textContent = 'A ' + distance(d) + ' del inicio';
-    $('#profileAltitude').textContent = Math.round(y) + ' m';
+    $('#profileAltitude').textContent = height(y);
     $('#profileDot').setAttribute('cx', f * 260);
     $('#profileDot').setAttribute('cy', dy);
     $('#profileCursor').setAttribute('x1', f * 260);
     $('#profileCursor').setAttribute('x2', f * 260);
     this.slider.setAttribute(
       'aria-valuetext',
-      Math.round(d) + ' m del inicio, cota ' + Math.round(y) + ' m'
+      span(d) + ' del inicio, cota ' + height(y)
     );
     this.project();
   }

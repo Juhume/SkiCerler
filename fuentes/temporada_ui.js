@@ -3,14 +3,16 @@ import { modelo } from './coleccion.js';
 import { retos } from './dominio.js';
 import { dibujarRecorrido } from './recorrido.js';
 import { sello } from './sellos.js';
+import { distance, height, progressParts } from './unidades.js';
 
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-const distance=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2).replace('.',',')+' km';
 const count=(rows,done)=>rows.reduce((n,t)=>n+Number(done.has(t.key)),0);
 
 function card(t,value,action,heading,label,icon){
   const ready=value>=t.goal;
-  const progress=value+' / '+t.goal+(t.unit==='m'?' m':'');
+  // Una meta en metros se escribe redondeada en pies, y lo recorrido a su escala.
+  const [done,goal,unit]=t.unit==='m'?progressParts(value,t.goal):[value,t.goal];
+  const progress=done+' / '+goal+(unit?' '+unit:'');
   return '<button class="sGoal'+(ready?' achieved':'')+'" '+action+' aria-label="'+
     heading+' · '+t.title+'. '+t.description+' '+progress+'. '+label+'">'+
     '<span class="sArt">'+sello(t.id)+'</span><span class="sText"><span class="sBrand">'+heading+
@@ -176,7 +178,7 @@ export class MiTemporada {
     if(t.lift) data=s.stops[t.from]+' → '+s.stops[t.to];
     else {
       const {distancia,desnivel}=medidas(t);
-      data=[t.sector,grados[t.level],distance(distancia),Math.round(desnivel)+' m de desnivel',precision(t)].filter(Boolean).join(' · ');
+      data=[t.sector,grados[t.level],distance(distancia),height(desnivel)+' de desnivel',precision(t)].filter(Boolean).join(' · ');
     }
     this.root.querySelector('#seasonPick').innerHTML='<div><strong>'+t.name+
       (s.done.has(key)?a.data.icons.Check:'')+'</strong><span>'+data+'</span></div>'+

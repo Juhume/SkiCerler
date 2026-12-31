@@ -7,6 +7,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+# El idioma del navegador. Sin fijarlo, se hereda el del sistema.
+LOCALES = {"es": "es-ES", "en": "en-US"}
 SCREENS = [
     (320, 568, 0, 0, 0),
     (360, 628, 0, 0, 0),
@@ -122,6 +124,7 @@ def main(o):
             device_scale_factor=1,
             has_touch=True,
             reduced_motion="reduce",
+            locale=LOCALES[o.idioma],
         )
         page.set_default_timeout(120000)
         client = page.context.new_cdp_session(page)
@@ -129,6 +132,7 @@ def main(o):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(o.url + "#cpu", wait_until="commit")
         page.wait_for_function("window.cerler?.stage.classList.contains('ready')")
+        assert page.evaluate("document.documentElement.lang") == o.idioma
         page.evaluate("""async ()=>{
             await document.fonts.ready;
             window.requestAnimationFrame=()=>0;
@@ -168,4 +172,5 @@ if __name__ == "__main__":
     p.add_argument("--url", default="http://127.0.0.1:4173/")
     p.add_argument("--salida", required=True, type=Path)
     p.add_argument("--css", type=Path)
+    p.add_argument("--idioma", choices=sorted(LOCALES), default="es")
     main(p.parse_args())

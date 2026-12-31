@@ -1,4 +1,5 @@
-import { raceTime, speedText } from './esqui.js';
+import { raceTime } from './esqui.js';
+import { distance, height, speed } from './unidades.js';
 import { clamp } from './dem.js';
 
 const dark = '#092333',
@@ -153,7 +154,7 @@ export function drawValleyCard(canvas, grid, card) {
     c.fill();
     write(station.name, labelX + 17, labelY - 5, body(31), paper, 'left', 222);
     write(
-      raceTime(station.clock, false) + ' · ' + Math.round(station.y) + ' m',
+      raceTime(station.clock, false) + ' · ' + height(station.y),
       labelX + 17,
       labelY + 28,
       number(23),
@@ -167,8 +168,8 @@ export function drawValleyCard(canvas, grid, card) {
   c.fillStyle = orange;
   c.fillRect(0, 1116, 1080, 6);
   const stats = [
-    ['DISTANCIA', (card.meters / 1000).toFixed(2).replace('.', ',') + ' km'],
-    ['DESNIVEL', Math.round(first.y - end.y) + ' m'],
+    ['DISTANCIA', distance(card.meters, { long: true })],
+    ['DESNIVEL', height(first.y - end.y)],
     ['TIEMPO', raceTime(end.clock)],
   ];
   for (let i = 0; i < stats.length; i++) {
@@ -182,8 +183,7 @@ export function drawValleyCard(canvas, grid, card) {
         ? card.recovered + (card.recovered === 1 ? ' RESCATE' : ' RESCATES')
         : 'SIN RESCATES') +
       '   ·   MÁXIMA ' +
-      speedText(card.maxSpeed) +
-      ' km/h',
+      speed(card.maxSpeed),
     51,
     1288,
     number(24),

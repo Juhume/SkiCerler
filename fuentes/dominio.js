@@ -1,30 +1,39 @@
 import { DEG } from './dem.js';
 import { STEP, SNOWS } from './dinamica.js';
 import { MIN_TURN_TIME, onPiste } from './virajes.js';
+import { roughLength, roughSpeed } from './unidades.js';
 
 // Cada reto en una línea, con la cifra delante. Entre cifra y unidad va un
-// espacio duro para que no se separen al partir la línea.
+// espacio duro para que no se separen al partir la línea. Las cifras se
+// escriben al leerlas, en el sistema elegido y redondeadas: la física sigue
+// con el umbral exacto.
 export const retos = [
   {
     id: 'arista',
     title: 'Flota en polvo',
     goal: 30,
     unit: 'm',
-    description: '30\u00a0m girando en polvo, sin frenar.',
+    get description() {
+      return roughLength(30) + ' girando en polvo, sin frenar.';
+    },
   },
   {
     id: 'bruma',
     title: 'Giro corto',
     goal: 3,
     unit: 'giros',
-    description: '3 giros cortos a menos de 40\u00a0km/h.',
+    get description() {
+      return '3 giros cortos a menos de ' + roughSpeed(40 / 3.6) + '.';
+    },
   },
   {
     id: 'umbra',
     title: 'Línea limpia',
     goal: 50,
     unit: 'm',
-    description: '50\u00a0m agachado en polvo dura, sin derrapar.',
+    get description() {
+      return roughLength(50) + ' agachado en polvo dura, sin derrapar.';
+    },
   },
   {
     id: 'ritmo',
@@ -38,7 +47,9 @@ export const retos = [
     title: 'Derrape medido',
     goal: 2,
     unit: 'derrapes',
-    description: '2 derrapes a unos 30\u00a0km/h sin pararte.',
+    get description() {
+      return '2 derrapes a unos ' + roughSpeed(30 / 3.6) + ' sin pararte.';
+    },
   },
   {
     id: 'orbita',
