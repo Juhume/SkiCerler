@@ -185,6 +185,20 @@ function marker() {
   m.bar([0, 1.179, 0], [0, 1.223, 0], 0.052, ice);
   return m;
 }
+// Perfil del talud: metros desde el canto de la tarima y altura sobre ella.
+export const profile = [
+  [-0.034, -0.066],
+  [0.069, -0.051],
+  [0.305, -0.036],
+  [0.582, -0.058],
+  [0.904, -0.153],
+  [1.328, -0.324],
+  [1.885, -0.628],
+  [2.65, -1.093],
+  [3.62, -1.783],
+  [5.16, -3.015],
+  [6.62, -5.491],
+];
 // Nieve acumulada por la máquina en el borde de los andenes. Se usa una
 // tira en U para cerrar el extremo y dos laterales que siguen la rampa.
 // El perfil continúa hasta hundirse en la ladera original. La cámara a pie
@@ -193,23 +207,10 @@ export function snowBank(n, top, rampPart = false) {
   const m = new Model(),
     half = n * 0.2675 + 0.227;
   const start = top ? 0.438 : 2.147;
-  const curve = [
-    [-0.034, -0.066],
-    [0.069, -0.051],
-    [0.305, -0.036],
-    [0.582, -0.058],
-    [0.904, -0.153],
-    [1.328, -0.324],
-    [1.885, -0.628],
-    [2.65, -1.093],
-    [3.62, -1.783],
-    [5.16, -3.015],
-    [6.62, -5.491],
-  ];
   const strip = (points) => {
     let prev = null;
     for (const [x, z, nx, nz, q] of points) {
-      const row = curve.map(([run, h], j) => {
+      const row = profile.map(([run, h], j) => {
         const wobble =
           Math.sin(7.451 * q + run) +
           0.47 * Math.cos(23.843 * q - 4.1 * run) +
@@ -254,14 +255,15 @@ export function snowBank(n, top, rampPart = false) {
   }
   return m;
 }
-function podium(seats, top) {
+function podium(seats, top, bare = false) {
   const m = new Model(),
     width = seats * 0.535 + 0.454,
     c = width * 0.5;
   const len = top ? 5.27 : 6.99,
     mid = -4.808 + len * 0.5;
   m.box(0, -0.117, mid, width, 0.197, len, steel);
-  m.box(0, -0.052, mid, width + 0.042, 0.104, len, iron, 1, 0.82);
+  // Bajo la nieve de taludes.js la chapa no llega a asomar.
+  m.box(0, bare ? -0.102 : -0.052, mid, width + 0.042, 0.104, len, iron, 1, 0.82);
   for (const side of [-1, 1]) {
     const x = side * (c - 0.075);
     m.box(x, 0.022, mid, 0.129, 0.044, len, yellow);
@@ -285,18 +287,21 @@ function podium(seats, top) {
 }
 // A la bajada los cantos solo acompañan los dos primeros metros. Más allá la
 // rampa se abre a la nieve y cada grupo gira hacia su pista.
-function ramp(top) {
+// Con GPU la nieve de la chapa va con la del talud (taludes.js): bare la quita.
+function ramp(top, bare = false) {
   const m = new Model(),
     edge = top ? 0.27 : 1,
     mid = edge / 2 - 1;
-  m.box(0, -0.112, -0.5, 1, 0.204, 1, iron);
-  m.box(0, -0.041, -0.5, 1, 0.082, 1, steel, 1, 0.95);
+  if (!bare) {
+    m.box(0, -0.112, -0.5, 1, 0.204, 1, iron);
+    m.box(0, -0.041, -0.5, 1, 0.082, 1, steel, 1, 0.95);
+  }
   for (const x of [-0.481, 0.481]) {
     m.box(x, 0.029, mid, 0.032, 0.064, edge, ember);
-    m.box(x, -0.116, -0.52, 0.053, 0.169, 0.96, steel);
+    if (!top || !bare) m.box(x, -0.116, -0.52, 0.053, 0.169, 0.96, steel);
   }
   // Sin cantos, un chaflán de nieve lleva la tarima hasta el talud.
-  if (top) {
+  if (top && !bare) {
     const deck = [0.5, 0, 0],
       snow = [0.565, -0.075, 0];
     const back = ([x, y]) => [x, y, -1],
@@ -310,53 +315,64 @@ function ramp(top) {
 // El MDT de 2023 precede a las obras de Sarrau. Una explanada de nieve
 // enlaza el embarque con la ladera del lado alto sin retocar la topografía
 // consultable ni la nieve de competición.
-export function apron(railings = true) {
-  const m = new Model();
-  const corners = [
+export const shelf = {
+  top: [
     [-6.59, -4.7],
     [9.7, -4.7],
     [17.31, 18.86],
     [10.23, 22.64],
     [-6.59, 20.05],
-  ];
-  const outer = [
+  ],
+  foot: [
     [-15.96, -14.62],
     [15.27, -15],
     [23.97, 24.31],
     [9.46, 33.68],
     [-17.46, 29.3],
-  ];
-  for (let i = 0; i < corners.length; i++) {
-    const j = (i + 1) % corners.length;
-    const a = corners[i],
-      b = corners[j];
-    const A = [a[0], 0, a[1]],
-      B = [b[0], 0, b[1]],
-      C = [outer[j][0], -10.11, outer[j][1]],
-      D = [outer[i][0], -10.11, outer[i][1]];
-    m.face(A, B, [0.3, 0, 6.167], null, 0xb7c9d6, 1, 0.43);
+  ],
+};
+// Reparte cada lado en tramos: visit(lado, tramo, tramos, punto).
+function around(visit) {
+  const { top, foot } = shelf;
+  for (let i = 0; i < top.length; i++) {
+    const j = (i + 1) % top.length;
+    const [a, b, c, d] = [top[i], top[j], foot[j], foot[i]];
     const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.68));
-    const pt = (P, Q, k) => P.map((p, d) => p + ((Q[d] - p) * k) / n);
-    for (let q = 0; q < n; q++) {
-      const v = pt(A, B, q),
-        u = pt(A, B, q + 1),
-        r = pt(D, C, q),
-        s = pt(D, C, q + 1);
-      const mid = (p, r, k) => [
-        p[0] + (r[0] - p[0]) * 0.291,
-        -1.23 - 0.45 * Math.sin(k * 2.7),
-        p[2] + (r[2] - p[2]) * 0.291,
-      ];
-      const h = mid(v, r, q === 0 ? 0 : q),
-        g = mid(u, s, q === n - 1 ? 0 : q + 1);
-      m.face(v, u, g, h, 0xa7bccc, 0.955, 0.343);
-      m.face(h, g, s, r, 0x899eae, 0.91, 0.279);
-      if (!railings || (i !== 3 && i !== 4)) continue;
-      const base = [v[0], 0.07, v[2]];
-      m.bar(base, [v[0], 1.27, v[2]], 0.053, wood);
-      for (const y of [0.48, 1.08]) m.bar([v[0], y, v[2]], [u[0], y, u[2]], 0.059, wood);
-    }
+    const pt = (p, q, y, k) => [p[0] + ((q[0] - p[0]) * k) / n, y, p[1] + ((q[1] - p[1]) * k) / n];
+    for (let q = 0; q < n; q++) visit(i, q, n, (k, low) => (low ? pt(d, c, -10.11, k) : pt(a, b, 0, k)));
   }
+}
+export function apron() {
+  const m = new Model(),
+    tint = 0xb1bdc6;
+  around((i, q, n, at) => {
+    if (!q) m.face(at(0), at(n), [0.3, 0, 6.167], null, tint, 0.95, 0.918);
+    const v = at(q),
+      u = at(q + 1),
+      r = at(q, true),
+      s = at(q + 1, true);
+    const mid = (p, r, k) => [
+      p[0] + (r[0] - p[0]) * 0.291,
+      -1.23 - 0.45 * Math.sin(k * 2.7),
+      p[2] + (r[2] - p[2]) * 0.291,
+    ];
+    const h = mid(v, r, q === 0 ? 0 : q),
+      g = mid(u, s, q === n - 1 ? 0 : q + 1);
+    m.face(v, u, g, h, tint, 0.94, 0.918);
+    m.face(h, g, s, r, tint, 0.92, 0.918);
+  });
+  return m;
+}
+// La valla sólo cierra los dos lados que dan al desnivel.
+function apronRail() {
+  const m = new Model();
+  around((i, q, n, at) => {
+    if (i !== 3 && i !== 4) return;
+    const v = at(q),
+      u = at(q + 1);
+    m.bar([v[0], -0.4, v[2]], [v[0], 1.27, v[2]], 0.053, wood);
+    for (const y of [0.48, 1.08]) m.bar([v[0], y, v[2]], [u[0], y, u[2]], 0.059, wood);
+  });
   return m;
 }
 
@@ -498,6 +514,7 @@ export function layout(dem, l, a, yaw) {
     c,
     s,
     local,
+    center,
     top,
     n,
     px,
@@ -513,22 +530,16 @@ export function boarding(w, l, a, yaw, d, moving = false) {
   const g = w.batches;
   const plan = layout(w.dem, l, a, yaw);
   const { x, z, deck, local, top, n, px, pz, base, start, length, width, joint } = plan;
-  g.use('anden' + n + top, () => podium(n, top), 8).add(x, deck, z, yaw, 1, 1, 1, 0, 1, d);
-  g.use('nieveAnden' + n + top, () => snowBank(n, top), 4).add(x, deck, z, yaw, 1, 1, 1, 0, 1, d);
+  // Con GPU la nieve es del suelo (taludes.js). Aquí queda la que da sombra,
+  // algo hundida para que no se la dé a sí misma.
+  const drawn = !!w.banks?.platform(w, l, a, plan, d);
+  g.use('anden' + n + top + drawn, () => podium(n, top, drawn), 8).add(x, deck, z, yaw, 1, 1, 1, 0, 1, d);
+  const snow = (key, model, x, y, ...rest) =>
+    (drawn ? g.cast('sombra-' + key, model, 4) : g.use(key, model, 4)).add(x, y - drawn * 0.12, ...rest);
+  snow('nieveAnden' + n + top, () => snowBank(n, top), x, deck, z, yaw, 1, 1, 1, 0, 1, d);
   const join = (x, z, base, length, dy) => {
-    g.use('nieveRampa' + n + top, () => snowBank(n, top, true), 4).add(
-      x,
-      base,
-      z,
-      yaw,
-      1,
-      1,
-      length,
-      dy,
-      1,
-      d
-    );
-    g.use('rampa' + top, () => ramp(top), 8).add(x, base, z, yaw, width, 1, length, dy, 1, d);
+    snow('nieveRampa' + n + top, () => snowBank(n, top, true), x, base, z, yaw, 1, 1, length, dy, 1, d);
+    g.use('rampa' + top + drawn, () => ramp(top, drawn), 8).add(x, base, z, yaw, width, 1, length, dy, 1, d);
   };
   if (joint) {
     join(joint.point[0], joint.point[1], joint.h, joint.v - start, deck - joint.h);
@@ -536,7 +547,10 @@ export function boarding(w, l, a, yaw, d, moving = false) {
   } else join(px, pz, base, length - start, deck - base);
   w.stats.platforms++;
   const level = (x, z) => platformSurface(a, plan, x, z, w.dem.get(x, z));
-  if (a.apron) g.use('explanada', apron, 1).add(x, flatY(a), z, yaw, 1, 1, 1, 0, 1, d);
+  if (a.apron) {
+    snow('explanada', apron, x, flatY(a), z, yaw, 1, 1, 1, 0, 1, d);
+    g.use('vallaExplanada', apronRail, 1).add(x, flatY(a), z, yaw, 1, 1, 1, 0, 1, d);
+  }
   if (top || d > (w.cpu ? 85 : 218)) return;
   const detailed = w.models && d < (w.cpu ? 17 : 59);
   const gate = detailed
@@ -635,6 +649,8 @@ function heightOn(mesh, x, z) {
 const slopes = new Map();
 let snowShelf;
 
+// Altura de la explanada de Sarrau, en metros sobre su parte llana.
+export const shelfHeight = (u, v) => heightOn((snowShelf ??= apron()), u, v);
 export function platformSlopes(n, top) {
   const key = n + '-' + top;
   if (!slopes.has(key)) slopes.set(key, [snowBank(n, top), snowBank(n, top, true)]);
@@ -662,6 +678,6 @@ export function platformSurface(a, plan, x, z, ground) {
     const rel = Math.abs(u) <= width * 0.5 ? 0 : heightOn(pair[1], u, t);
     y = Math.max(y, h1 + (h1 - h0) * t + rel);
   }
-  if (a.apron) y = Math.max(y, flatY(a) + heightOn((snowShelf ??= apron(false)), u, v));
+  if (a.apron) y = Math.max(y, flatY(a) + shelfHeight(u, v));
   return y;
 }

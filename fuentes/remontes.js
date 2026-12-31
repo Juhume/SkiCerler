@@ -698,6 +698,7 @@ export class SkiLifts {
           d = w.distance(x, y + 1, z, 3, this.mid);
         if (d >= 0) {
           w.batches.use('placaEntrada', entrySign, 10).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
+          w.banks?.foot(w, x, z, { r: 0.183 }, d);
           w.cards.add(
             'lift' + l.data.id,
             x - 0.123 * Math.sin(yaw),
@@ -793,6 +794,7 @@ export class SkiLifts {
         ? g.use('funda', () => w.models.get('funda'), 6)
         : g.use('funda' + detail, () => pads(detail), 24);
       guard.add(x, snowLevel, z, yaw, f, 1, f, 0, 1, d);
+      if (!isEnd) w.banks?.foot(w, x, z, { r: 0.75 }, d);
     }
     if (!isEnd) {
       w.stats.pylons++;

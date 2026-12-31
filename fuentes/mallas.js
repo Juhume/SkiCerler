@@ -529,6 +529,12 @@ export class Batches {
     }
     return layer;
   }
+  // Una pieza que sólo da sombra: lo que se ve lo dibuja otro programa.
+  cast(key, builder, count = 12) {
+    const layer = this.use(key, builder, count);
+    layer.mesh?.layers.set(2);
+    return layer;
+  }
   clear(moving = false) {
     this.hero = null;
     for (const l of this.groups.values()) if (!moving || l.animated) l.used = 0;

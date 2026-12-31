@@ -23,6 +23,8 @@ uniform float guiding;
 uniform int snowKind;
 varying vec3 wp;
 varying vec3 nv;
+// Nieve añadida sobre la ladera, de 0 a 1 (taludes.js).
+varying float heap;
 vec3 slopeColor(float steep){
     vec3 col=mix(vec3(.595,.796,.59),vec3(.158,.619,.636),smoothstep(.04,.18,steep));
     col=mix(col,vec3(.967,.789,.446),smoothstep(.18,.36,steep));
@@ -239,6 +241,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         float across=(dot(route.rg,vec2(65280.,255.))-32768.)/512.;
         float margin=24.*route.b;
         float groomed=(1.-smoothstep(margin-5.,margin,abs(across)))*smoothstep(.0,.30,route.b);
+        groomed*=1.-heap;
         prepared=max(prepared,groomed);
         path=smoothstep(.0,.30,route.b)*(1.-smoothstep(66.,105.,d));
         loose=snowKind==1?path:0.;
@@ -253,7 +256,7 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
     }else if(areaUV.w>.5 && d<54.){
         vec4 field=texture2D(skiArea,(wp.xz-areaUV.xy)*areaUV.z);
         float across=(dot(field.rg,vec2(65280.,255.))-32768.)/512.;
-        float band=field.b*(1.-smoothstep(21.,54.,d));
+        float band=field.b*(1.-smoothstep(21.,54.,d))*(1.-heap);
         ribs=grooming(wp.xz,across,d,1.,cord)*band;
         cord*=band;
         prepared=max(prepared,band);
@@ -276,6 +279,15 @@ vec3 snowCover(vec3 n,vec3 ray,float d,float lit,float ao,float broad,float grit
         grain=(.094*a.z+.132*b.z)*structure;
         float dunes=snowKind!=0?noise2(planar*vec2(1.31,3.62))-.5:0.;
         grain+=loose*(.023+.091*dunes);
+        if(heap>0.){
+            // Amontonada a máquina y a pala: terrones en las caras y casi
+            // lisa donde se pisa.
+            float rough=heap*(.22+.78*smoothstep(.012,.17,1.-n.y));
+            vec3 clods=texture2D(snowMap,snowUV*1.316+vec2(.62,.44)).rgb-.5;
+            vec3 lumps=texture2D(snowMap,r*snowUV/2.63+vec2(.21,.83)).rgb-.5;
+            flow+=rough*(.68*clods.xy+.87*(lumps.xy*r));
+            grain+=rough*(.21*clods.z+.24*lumps.z);
+        }
         float bumps=1.-smoothstep(7.,60.,d);
         vec2 h=(flow*bumps+cord)*nearFade;
         perturbed=normalize(n+vec3(h.x,0.,h.y));
@@ -450,6 +462,7 @@ void main(){
         float margin=24.*route.b;
         pistes=max(pistes,smoothstep(.0,.30,route.b)*(1.-smoothstep(margin-4.,margin+1.,abs((dot(route.rg,vec2(65280.,255.))-32768.)/512.))));
     }
+    pistes=max(pistes,heap);
     if(style==2) color=slopeColor(steep)*(.62+.52*lit*max(cosine,0.)+.124*n.y);
     else if(style==3) color=vec3(.765,.79,.78)*(.52+.70*lit*max(cosine,0.))*(.84+.16*ao);
     else{
@@ -464,7 +477,7 @@ void main(){
             float climate=wp.y+257.*(broad-.5)+95.*(grit-.5)-83.*n.z;
             float thaw=(1.-smoothstep(1220.,1610.,climate))*(1.-pistes);
             float eroded=mix(-.037,.214,exposed)*(1.-pistes)*smoothstep(.064,.417,steep);
-            float slope=abrupt+wind-.55*pistes+.132*(.5-broad)+.019+eroded;
+            float slope=abrupt+wind-.55*pistes+.132*(.5-broad)+.019+eroded-.5*heap;
             bare=0.;
             if(slope>.338 || thaw>.001){
                 relief=crag(n,broad,grit,d);

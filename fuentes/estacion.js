@@ -9,6 +9,7 @@ import { Labels } from './rotulos.js';
 import { TrailSigns } from './balizas.js';
 import { Grooming } from './pisado.js';
 import { Skiers } from './bajadas.js';
+import { SnowBanks } from './taludes.js';
 
 export class Resort {
   constructor(render, dem, data, pines) {
@@ -17,6 +18,7 @@ export class Resort {
     this.models = data.models ? new Catalogue(data.models) : null;
     this.cpu = !render.gpu;
     this.batches = new Batches(render);
+    this.banks = render.gpu && render.batches ? new SnowBanks(render, dem) : null;
     this.envelope = new ViewEnvelope();
     this.cards = new Labels(this.batches, data, pines);
     this.forest = new Forest(data.forest);
@@ -89,6 +91,7 @@ export class Resort {
     if (!this.active) {
       view.active = this.animate = false;
       this.stats = {};
+      this.banks?.hide();
       return;
     }
     const dem = this.dem;
@@ -98,6 +101,10 @@ export class Resort {
       this.version = dem.revision;
       this.detail = dem.detailed;
     }
+    // En marcha, la nieve de los andenes se hace a ratos.
+    const calm =
+      state.photo || state.cut || this.renderer.countdown || !(state.skiing || state.riding || state.air);
+    if (this.banks?.work(this, calm ? 8 : 0.8)) view.revision = -1;
     this.camera = camera;
     this.state = state;
     this.view = camera.matrixWorldInverse.elements;
@@ -149,12 +156,14 @@ export class Resort {
     this.animate = false;
     this.stats = {};
     this.batches.clear();
+    this.banks?.begin();
     this.forest.place(this);
     this.scree?.place(this);
     this.lifts.place(this);
     this.lodges.place(this);
     this.trails.place(this);
     this.skiers.place(this);
+    this.banks?.finish();
     this.finish(false);
   }
   move() {

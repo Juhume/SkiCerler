@@ -667,7 +667,7 @@ export class WebScene {
       gpu.compile(this.contact.lens.accumulate, camera);
       gpu.compile(this.contact.lens.reduce, camera);
       gpu.compile(this.contact.lens.measure, camera);
-      this.depth.update(this.batches.pages, this.resort, this.canvas.width * this.canvas.height);
+      this.depth.update(this.batches, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
       for (const snow of this.snow) gpu.compile(new Mesh(body.geo, snow), camera, this.scene);
       gpu.compile(batches.scene, camera);
@@ -766,8 +766,8 @@ export class WebScene {
       !state.contours;
     const material = piste ? this.snow[u.detailLevel.value] : this.allSeasons;
     if (material !== this.mat) {
-      this.mat = this.batches.material = material;
-      for (const { mesh } of this.batches.pages) mesh.material = material;
+      this.mat = material;
+      this.batches.dress(material);
     }
     // Conservar los dos relieves, la resolución de origen y las mipmaps.
     // En equipos lentos limitar las lecturas oblicuas sólo durante el
@@ -833,7 +833,7 @@ export class WebScene {
     try {
       if (this.resort.active) station.viewStats = station.clip(camera);
       const pixels = live && !this.compact ? this.canvas.width * this.canvas.height : 0;
-      this.depth.update(this.batches.pages, this.resort, pixels);
+      this.depth.update(this.batches, this.resort, pixels);
       this.gpu.render(this.scene, camera);
     } finally {
       station.restore();

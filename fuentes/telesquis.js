@@ -225,6 +225,7 @@ export function drawSupport(w, l, a, limits, turning) {
     w.stats.pylons++;
     mast(y + TOW.top - 0.01);
     guard(0);
+    w.banks?.foot(w, x, z, { r: 0.33 }, d);
     if (!close) {
       g.use('cabezaArrastre' + detail, () => lightHead(detail), 12).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
       return;
@@ -256,6 +257,7 @@ export function drawSupport(w, l, a, limits, turning) {
     guard(0.42);
     if (close) {
       part('dado-telesqui', 2).add(x, floor, z, yaw, 1, 1, 1, 0, 1, d);
+      w.banks?.foot(w, x, z, { half: 0.41, yaw }, d);
       part('retorno-telesqui', 2).add(x, hub.y, z, yaw, 1, 1, 1, 0, 1, d);
     } else if (!far) g.use('retornoArrastre', lightReturn, 4).add(x, hub.y, z, yaw, 1, 1, 1, 0, 1, d);
     return;

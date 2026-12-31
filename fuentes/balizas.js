@@ -1,4 +1,4 @@
-import { feet } from './arco.js';
+import { feet, PAD } from './arco.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
 import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { arrowKey, faceKey, levels, sectorKey } from './rotulos.js';
@@ -243,6 +243,15 @@ export class TrailSigns {
         1,
         d
       );
+      // Un pie de nieve en cada poste.
+      for (const s of [-1, 1])
+        w.banks?.foot(
+          w,
+          x + 1.52 * s * Math.cos(yaw) + 0.092 * Math.sin(yaw),
+          z + 1.52 * s * Math.sin(yaw) - 0.092 * Math.cos(yaw),
+          { r: 0.185 },
+          d
+        );
       if (d < range * 0.64) {
         const u = x - 0.029 * Math.sin(yaw),
           v = z + 0.029 * Math.cos(yaw);
@@ -305,6 +314,7 @@ export class TrailSigns {
           ? g.use('lanzaSimple', lance, 12)
           : g.use('tobera' + (d < fine), () => fan(d < fine), 5);
       part.add(p.x, y, p.z, p.yaw, 1, 1, 1, 0, 1, d);
+      w.banks?.foot(w, p.x, p.z, { half: p.lance ? 0.28 : 0.35, yaw: p.yaw }, d);
       stats.guns++;
     }
     let post, tape, mesh;
@@ -337,6 +347,8 @@ export class TrailSigns {
         stats.nets++;
       }
     }
+    if (w.banks && w.state.skiing && !w.state.freeSki && w.state.track?.finish)
+      for (const p of feet(w.state.track).posts) w.banks.foot(w, p.x, p.z, { r: PAD }, dist({ ...p }, 2));
     // Con GPU, el rótulo va impreso en la pancarta (arco.js).
     if (cpu && w.state.skiing && !w.state.freeSki) {
       const c = w.state.track,
