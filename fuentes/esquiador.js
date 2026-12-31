@@ -1152,8 +1152,8 @@ export class Athlete extends Batch {
       }
       // Desequilibrado, los brazos suben y bracean cada uno por su lado.
       if (flail) {
-        hand.x += side * 0.13 * flail;
-        hand.y += flail * (0.27 + 0.1 * side * Math.sin(7.5 * clock));
+        hand.x += side * 0.17 * flail;
+        hand.y += flail * (0.3 + 0.13 * side * Math.sin(7.5 * clock));
         hand.z += flail * (0.09 * side * Math.cos(7.5 * clock) - 0.03);
       }
       const reach = hand.clone().sub(root).clampLength(0, 0.596);

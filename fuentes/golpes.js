@@ -312,8 +312,8 @@ export class ContactBody {
       hy = mix(hy, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
       hz = mix(hz, hip.z - 0.54 + 0.61 * push, swing);
       if (flail) {
-        hx += side * 0.13 * flail;
-        hy += flail * (0.27 + 0.1 * side * Math.sin(7.5 * s.clock));
+        hx += side * 0.17 * flail;
+        hy += flail * (0.3 + 0.13 * side * Math.sin(7.5 * s.clock));
         hz += flail * (0.09 * side * Math.cos(7.5 * s.clock) - 0.03);
       }
       const hand = j.hands[k];

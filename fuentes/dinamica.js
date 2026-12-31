@@ -773,7 +773,7 @@ function lean(s, v, legs) {
     s.wedge = mix(s.wedge, damp(wedge, s.wedge, 14), recover);
     s.lead = mix(s.lead, damp(lead, s.lead, 16), recover);
   }
-  s.fore = damp(s.fore, fore - 0.3 * upset, 9);
+  s.fore = damp(s.fore, fore - 0.5 * upset, 9);
   const relief = limit((s.right.bump - s.left.bump) * 3, 0.115);
   s.pressure = damp(s.pressure, clamp(0.5 + 0.413 * outer + relief, 0.055, 0.945), 13);
   distribute(s, s.left, s.pressure);

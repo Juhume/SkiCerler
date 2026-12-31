@@ -123,7 +123,10 @@ export function moveBody(s, dt) {
   const load = smooth(Math.abs(s.bank) / 0.82);
   const tilt = 0.455 * Math.sin(s.bank) + 0.195 * weight + 0.099 * s.edge;
   // Los pies cambian de canto antes de que toda la masa cruce la vertical.
-  const shift = clamp(tilt * (1 - 0.73 * rest) + 0.027 * s.steer, -0.54, 0.54);
+  // Sin equilibrio el peso se va a un lado y al otro mientras se recupera.
+  const upset = offBalance(s);
+  const wobble = 0.1 * upset * Math.sin(9 * s.upsetTime);
+  const shift = clamp(tilt * (1 - 0.73 * rest) + 0.027 * s.steer + wobble, -0.54, 0.54);
   s.balanceRate = muscle(s.balance, s.balanceRate, shift, 25, 0.89, 2.95, dt);
   s.balance += s.balanceRate * dt;
   const angle = s.skiAngle + s.airTurn;
@@ -146,8 +149,7 @@ export function moveBody(s, dt) {
   // Los brazos se abren al perder apoyo, antes de recoger los esquís.
   // La extensión persiste al aterrizar y cede una vez recuperado el apoyo.
   // Desequilibrado se abren más todavía y suben: de 1 a 2 en la pose.
-  const upset = offBalance(s),
-    received = smooth(s.cooldown / 0.3);
+  const received = smooth(s.cooldown / 0.3);
   const open = s.airborne
     ? (1 - 0.51 * s.tuck) * (0.44 + 0.56 * smooth(s.toSnow / 0.18))
     : Math.max(0.39 * s.impact, 0.55 * received * smooth(s.impact / 0.25), 2 * upset);
@@ -192,6 +194,7 @@ export function moveBody(s, dt) {
 
   // El pecho tarda más que las piernas en acompañar el movimiento. Mantiene
   // la posición de descenso mientras las rodillas absorben el relieve.
+  // Quien cae sentado queda con la cadera atrás y el pecho levantado.
   const forward =
     0.28 +
     0.54 * s.seat +
@@ -199,8 +202,8 @@ export function moveBody(s, dt) {
     0.2 * s.tuck * glide +
     0.075 * load +
     0.24 * s.swing * s.sweep +
-    0.12 * s.sink +
-    0.2 * upset -
+    0.12 * s.sink * (1 - upset) -
+    0.36 * upset -
     0.1 * smooth(s.stretch / LEGS) +
     0.009 * breath;
   // Cuando las tablas cabecean en el aire o bajan de golpe a la nieve, el
