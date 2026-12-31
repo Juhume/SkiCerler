@@ -573,7 +573,13 @@ async function melt(rig) {
 // manda girar: en vertical se juega bien. Abierta desde la pantalla de
 // inicio no se aconseja nada: ya se eligió el teléfono. Sin almacenamiento
 // tampoco, porque se repetirían en cada visita.
+//
+// Un consejo cuenta como visto al responderlo o tras SEEN ms a la vista.
+// Con buena conexión la carga dura un suspiro: si acaba antes, la tarjeta
+// pasa a la portada y espera allí. Esquiar o cambiar de modo la retira sin
+// darla por vista, y saldrá en la siguiente visita.
 const TIP = 'cerler.v1.';
+const SEEN = 6000;
 const TURN =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="turn"><rect x="7.25" y="2.75" width="9.5" height="18.5" rx="2.25"/><path d="M11 5.6h2"/></g></svg>';
 
@@ -586,14 +592,18 @@ function suggest() {
     ['girar', () => portrait.matches && innerWidth < 600, TURN, t('consejo.experiencia'), t('consejo.girar'), t('consejo.vale')],
     ['inicio', () => needsHomeScreen(), homeIcon(46), homeEyebrow(), homeTitle(), t('consejo.entendido')],
   ];
-  // Se marca al enseñarlo. Si no se puede guardar, no sale.
   const fresh = (key) => {
     try {
-      if (localStorage.getItem(TIP + key)) return false;
-      localStorage.setItem(TIP + key, 'true');
-      return true;
+      return !localStorage.getItem(TIP + key);
     } catch {
       return false;
+    }
+  };
+  const keep = (key) => {
+    try {
+      localStorage.setItem(TIP + key, 'true');
+    } catch {
+      // Sin guardar, volverá a salir.
     }
   };
   const card = get('bootDesk'),
@@ -602,7 +612,49 @@ function suggest() {
     stay = get('bootDeskStay'),
     note = get('bootDeskText');
   let at = -1;
+  // Instalar se aprieta donde no cabe (carga.css): en la carga, en una
+  // pantalla baja; en la portada, si tapa algún mando de la pista.
+  const low = () => {
+    const [w, h] = [root.clientWidth, root.clientHeight];
+    return h < 330 || (w < 1.1 * h && h < 600);
+  };
+  let hung = false;
+  // Sin las transformaciones: la tarjeta puede ir aún de camino.
+  const covers = () => {
+    const [left, top] = [card.offsetLeft, card.offsetTop];
+    const [right, bottom] = [left + card.offsetWidth, top + card.offsetHeight];
+    return [...document.querySelectorAll('#landing button')].some((b) => {
+      const q = b.getBoundingClientRect();
+      return q.width && left < q.right && right > q.left && top < q.bottom && bottom > q.top;
+    });
+  };
+  const squeeze = () => {
+    card.removeAttribute('data-tight');
+    if (hung ? covers() : low()) card.setAttribute('data-tight', '');
+  };
+  new ResizeObserver(() => hung || squeeze()).observe(root);
+  // El reloj de lectura sólo corre con la tarjeta y la pestaña a la vista.
+  let left = 0,
+    since = 0,
+    timer = 0;
+  const pause = () => {
+    if (timer) left -= performance.now() - since;
+    clearTimeout(timer);
+    timer = 0;
+  };
+  const resume = () => {
+    if (timer || left <= 0 || card.hidden || document.hidden) return;
+    since = performance.now();
+    timer = setTimeout(() => {
+      timer = left = 0;
+      if (card.checkVisibility?.() !== false) keep(tips[at][0]);
+    }, left);
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
+  let unhang = null;
   const close = () => {
+    pause();
+    unhang?.();
     portrait.removeEventListener('change', turned);
     if (card.hidden) return;
     if (calm.matches) return void (card.hidden = true);
@@ -611,9 +663,11 @@ function suggest() {
     out.onfinish = out.oncancel = () => (card.hidden = true);
   };
   const next = () => {
+    pause();
     const found = tips.findIndex(([key, wanted], i) => i > at && wanted() && fresh(key));
     if (found < 0) return close();
     at = found;
+    left = SEEN;
     const [key, , art, line, title, done] = tips[at];
     card.dataset.step = key;
     if (art) {
@@ -628,9 +682,11 @@ function suggest() {
       card.querySelector('.homeSteps')?.remove();
       if (key === 'inicio') card.querySelector('.tipHead').insertAdjacentHTML('afterend', homeSteps());
     }
-    if (card.hidden) return void (card.hidden = false);
+    const first = card.hidden;
+    card.hidden = false;
+    squeeze();
     // El cambio de consejo entra escalonado, sin mover la tarjeta.
-    if (!calm.matches)
+    if (!first && !calm.matches)
       [...card.children].forEach((part, i) =>
         part.animate([{ opacity: 0, transform: 'translateY(6px)' }, {}], {
           duration: 420,
@@ -639,11 +695,17 @@ function suggest() {
           fill: 'backwards',
         })
       );
+    resume();
   };
-  const turned = () => card.dataset.step === 'girar' && !portrait.matches && next();
+  // Responder lo da por visto y pasa al siguiente.
+  const answer = () => {
+    keep(tips[at][0]);
+    next();
+  };
+  const turned = () => card.dataset.step === 'girar' && !portrait.matches && answer();
   portrait.addEventListener('change', turned);
   card.addEventListener('click', (e) => e.stopPropagation());
-  stay.addEventListener('click', next);
+  stay.addEventListener('click', answer);
 
   const url = location.origin + location.pathname + location.search;
   const share = typeof navigator.share === 'function';
@@ -663,12 +725,41 @@ function suggest() {
       }
       return;
     }
-    if (share) return next();
+    if (share) return answer();
+    keep('ordenador');
     send.textContent = t('consejo.copiado');
     send.disabled = true;
     setTimeout(() => card.dataset.step === 'ordenador' && next(), 1400);
   });
   next();
+  // La estación está lista y la carga se va a fundir. Sobre la portada, un
+  // consejo sin responder sale de ella y se cuelga de la barra (carga.css)
+  // hasta que se responda. Si el juego sale directo a otra parte, se retira.
+  return (stage, home) => {
+    if (card.hidden || card.inert) return;
+    if (!home) return close();
+    const bar = document.getElementById('bar');
+    const from = card.getBoundingClientRect();
+    const hang = () => {
+      card.style.setProperty('--barra', bar.getBoundingClientRect().bottom + 'px');
+      squeeze();
+    };
+    stage.append(card);
+    hung = true;
+    hang();
+    const sizes = new ResizeObserver(hang),
+      view = new MutationObserver(() => stage.dataset.view !== 'home' && close());
+    sizes.observe(bar);
+    sizes.observe(stage);
+    view.observe(stage, { attributeFilter: ['data-view'] });
+    unhang = () => (sizes.disconnect(), view.disconnect());
+    const to = card.getBoundingClientRect();
+    if (!calm.matches)
+      card.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, {}], {
+        duration: 560,
+        easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)',
+      });
+  };
 }
 
 // Ocultar un canvas o retirarlo del DOM no libera necesariamente su búfer.
@@ -711,7 +802,7 @@ if (demo) {
   const search = new URLSearchParams(location.search);
   const web = !!get('dataset')?.dataset.src && touchControls() && !search.has('medir');
   const quick = web && !location.hash && !search.has('reto');
-  if (web) suggest();
+  if (web) root.model.tip = suggest();
   if (quick || location.hash === '#libre') {
     const play = get('bootPlay');
     if (quick) play.textContent = t('carga.salidaRapida');

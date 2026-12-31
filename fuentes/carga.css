@@ -503,84 +503,99 @@
     margin-top: 6px;
   }
 }
-/* Pantalla baja, como el iPhone tumbado con las barras de Safari: instalar
-   no cabe entre el rótulo y el pie. «Entendido» se queda en una X arriba y
-   los pasos se aprietan. */
+/* Donde instalar no cabe, «Entendido» se queda en una X arriba y los pasos
+   se aprietan. Lo decide maqueta_carga.js con data-tight: en la carga, en
+   una pantalla baja como el iPhone tumbado con las barras de Safari; en la
+   portada, si no cabe entre la barra y los mandos de la pista. */
 #stage #bootDesk .tipClose {
   display: none;
 }
-@container (height < 330px) or ((aspect-ratio < 1.1) and (height < 600px)) {
-  #stage #bootDesk[data-step='inicio'] {
-    padding: 10px 10px 11px 12px;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipHead {
-    gap: 11px;
-    padding-right: 46px;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipIcon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipHead > div {
-    gap: 3px;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipEyebrow {
-    font-size: 12px;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipHead h2 {
-    font-size: 18px;
-  }
-  #stage #bootDesk[data-step='inicio'] .homeSteps {
-    gap: 4px;
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-  #stage #bootDesk[data-step='inicio'] .homeSteps li {
-    gap: 10px;
-    font-size: 13.5px;
-  }
-  #stage #bootDesk[data-step='inicio'] .homeGlyph {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-  }
-  #stage #bootDesk[data-step='inicio'] .homeGlyph svg {
-    width: 18px;
-    height: 18px;
-  }
-  #stage #bootDesk[data-step='inicio'] .bootDeskActions {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    margin: 0;
-  }
-  #stage #bootDesk[data-step='inicio'] #bootDeskStay {
-    width: 44px;
-    padding: 0;
-    color: #fff;
-    background: var(--velo, #ffffff17);
-  }
-  #stage #bootDesk[data-step='inicio'] #bootDeskStay:hover {
-    background: #ffffff30;
-  }
-  #stage #bootDesk[data-step='inicio'] #bootDeskStay span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  #stage #bootDesk[data-step='inicio'] .tipClose {
-    display: block;
-    width: 18px;
-    height: 18px;
-  }
+#stage #bootDesk[data-step='inicio'][data-tight] {
+  padding: 10px 10px 11px 12px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipHead {
+  gap: 11px;
+  padding-right: 46px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipHead > div {
+  gap: 3px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipEyebrow {
+  font-size: 12px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipHead h2 {
+  font-size: 18px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .homeSteps {
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .homeSteps li {
+  gap: 10px;
+  font-size: 13.5px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .homeGlyph {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .homeGlyph svg {
+  width: 18px;
+  height: 18px;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .bootDeskActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] #bootDeskStay {
+  width: 44px;
+  padding: 0;
+  color: #fff;
+  background: var(--velo, #ffffff17);
+}
+#stage #bootDesk[data-step='inicio'][data-tight] #bootDeskStay:hover {
+  background: #ffffff30;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] #bootDeskStay span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#stage #bootDesk[data-step='inicio'][data-tight] .tipClose {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 #stage #splash[data-phase='error'] #bootDesk,
 #stage #splash.melting #bootDesk {
   display: none;
+}
+/* Sobre la portada (maqueta_carga.js la saca de la carga si sigue sin
+   responder), la tarjeta cuelga de la barra, cuyo pie es --barra, y deja
+   abajo Esquiar, el selector de pista y «¿Primera vez?». En horizontal va a
+   la derecha, sobre la montaña, sin entrar en la columna de la pista. Las
+   hojas y los desplegables pasan por encima. */
+#stage > #bootDesk {
+  z-index: 4;
+  top: calc(var(--barra, 0px) + clamp(8px, 2.2cqh, 18px));
+  bottom: auto;
+  animation: none;
+}
+@container (aspect-ratio >= 1.1) {
+  #stage > #bootDesk {
+    width: min(340px, 42cqw);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #stage #splash {

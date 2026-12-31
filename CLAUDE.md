@@ -22,7 +22,7 @@
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
 - Automática pasa de 60 FPS sólo con `pacer.wide` (GPU, no compacto, no Baja) y mientras el presupuesto conserva Alta. Lo vigila `pruebas/cadencia.mjs`.
-- Los consejos de la carga (`#bootDesk`) salen de uno en uno y una vez por navegador: `cerler.v1.ordenador`, `girar` e `inicio`. Al tocar la carga, pasar `pruebas/aviso_ordenador.py`.
+- Los consejos de la carga (`#bootDesk`) salen de uno en uno y se marcan (`cerler.v1.ordenador`, `girar` e `inicio`) al responderlos o tras 6 s a la vista. Si la carga acaba antes, la tarjeta pasa a la portada (`#stage > #bootDesk`) y no puede tapar sus mandos. Al tocar la carga o la portada, pasar `pruebas/aviso_ordenador.py`.
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.

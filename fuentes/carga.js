@@ -100,6 +100,8 @@ export async function playable(stage, direct, rig) {
   splash.inert = true;
   stage.tabIndex = 0;
   stage.classList.add('ready');
+  // Un consejo sin responder no se funde con la carga: sigue en la portada.
+  splash.model?.tip?.(stage, !direct);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#142633');
   // Retirar la maqueta tras el fundido.
   function release() {
