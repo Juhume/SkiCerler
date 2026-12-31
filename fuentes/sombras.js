@@ -398,7 +398,7 @@ const REVEAL_HEIGHT = 1.65,
 // Coloca la silueta de quien baja para que las puertas no lo tapen. Devuelve
 // false sin cambiar nada si el material no es el de la GPU.
 export function revealSubject(mesh, cam, s, on) {
-  const u = mesh.material.uniforms?.subject;
+  const u = mesh.material?.uniforms?.subject;
   if (!u) return false;
   const top = mesh.material.uniforms.subjectTop.value;
   u.value.w = 0;

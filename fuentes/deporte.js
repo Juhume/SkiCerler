@@ -135,10 +135,11 @@ export class Sports {
     this.live = true;
     this.run = run;
     this.gates.mesh.visible = this.shadows.mesh.visible = !run.freeSki;
-    const cam = this.rig.cam;
+    const cam = this.rig.cam,
+      clearing = reveal && this.gates.mesh.visible;
     // Mirar alrededor gira la cámara sin rehacer sus matrices.
-    cam.updateMatrixWorld();
-    revealSubject(this.gates.mesh, cam, run, reveal && this.gates.mesh.visible);
+    if (clearing || ghost) cam.updateMatrixWorld();
+    revealSubject(this.gates.mesh, cam, run, clearing);
     if (this.rendering.gateWind) this.rendering.gateWind.focus = run;
     this.player.photograph = photo;
     this.gateHits(run, photo ? 0 : dt);
