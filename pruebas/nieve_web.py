@@ -1,10 +1,12 @@
-"""Mide en el navegador dos cosas de la nieve que no se ven sin dibujarla.
+"""Mide en el navegador tres cosas de la montaña que no se ven sin dibujarla.
 
   contorno  Pone una lámina gris y opaca entre la cámara y el esquiador, donde
             iría la nube. Con la oclusión aplicada al final aparecía en ella, a
             lápiz, el contorno de la figura.
   cubierto  Con el cielo cubierto, el cielo es la única luz: tiene que acercarse
             al brillo de la nieve y nadie proyecta una sombra recortada.
+  bosque    En el perfil más ligero, el bosque del valle tiene lindes. Teñir la
+            nieve según el porcentaje de arbolado dejaba manchas de acuarela.
 
 Sin publicar ni abrir un puerto:
 
@@ -60,7 +62,11 @@ SCENE = """async () => {
   veil.material.depthTest = false;
   veil.renderOrder = 3;
   const { begin } = contact;
-  window.shoot = ({ late, covered, light = 1, body = true }) => {
+  window.shoot = ({ late, covered, light = 1, body = true, slow }) => {
+    if (slow) {
+      a.render.budget = null;
+      a.render.profile({ quality: 'media', slow });
+    }
     if (a.render.lighting.id !== light) a.setLight(light);
     contact.begin = function (...x) {
       begin.apply(this, x);
@@ -119,6 +125,15 @@ def shade(with_body, without):
     return max(1 - linear(a) / linear(b) for a, b in pairs if b > 150)
 
 
+def blurred(picture, box):
+    """Contraste entre bosque y nieve, y parte que no es ni una cosa ni otra."""
+    w, h = picture.size
+    tones = sorted(picture.convert("L").crop([round(v * s) for v, s in zip(box, (w, h, w, h))]).tobytes())
+    low, high = tones[len(tones) // 10], tones[len(tones) * 9 // 10]
+    between = sum(0.3 < (t - low) / max(1, high - low) < 0.7 for t in tones)
+    return high - low, between / len(tones)
+
+
 with sync_playwright() as pw:
     setup = {"executable_path": shutil.which("google-chrome") or shutil.which("chromium")}
     setup["args"] = ["--disable-dev-shm-usage"]
@@ -145,6 +160,7 @@ with sync_playwright() as pw:
         "antes": {"covered": True},
         "cubierto": {"light": 3},
         "cubierto-sin-sombra": {"light": 3, "body": False},
+        "bosque": {"slow": 2},
     }.items():
         data = page.evaluate("shoot", order)
         shots[name] = Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))).convert("RGB")
@@ -167,3 +183,9 @@ print(f"Cubierto: cielo {sky:.2f}, nieve {snow:.2f}. La sombra quita un {cloudy:
 assert 0.7 < sky / snow < 1.15, "el cielo cubierto no puede alumbrar una nieve así"
 assert sunny > 0.3, "la escena no enseña la sombra que vigila"
 assert cloudy < 0.12, "con el cielo cubierto se recorta la sombra del cuerpo"
+
+# La colina del fondo de Labert, por encima del cambio de rasante.
+contrast, between = blurred(shots["bosque"], (0.417, 0.345, 0.736, 0.433))
+print(f"Bosque en el perfil ligero: un {between:.1%} a medio camino entre copa y nieve")
+assert contrast > 90, "la escena no enseña el bosque que vigila"
+assert between < 0.075, "el bosque lejano se emborrona sobre la nieve"

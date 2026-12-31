@@ -483,9 +483,35 @@ void main(){
     if(style==2) color=slopeColor(steep)*(.62+.52*lit*max(cosine,0.)+.124*n.y);
     else if(style==3) color=vec3(.765,.79,.78)*(.52+.70*lit*max(cosine,0.))*(.84+.16*ao);
     else{
+        // Las celdas de cobertura representan porcentajes de bosque.
+        // Descomponerlos en claros y árboles en vez de entintar la nieve.
+        float bushes=detailLevel<.5?grit-.5:noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
+        float foliage=canopyBase;
+        float fleck=grit;
+        if(canopyBase>.001){
+            float density;
+            if(detailLevel>.5){
+                vec2 copse=wp.xz+wp.y*vec2(-.35,.193);
+                float clumps=noise2(copse*.057+vec2(.38,.47));
+                fleck=noise2(copse*.249);
+                density=canopyBase+.92*bushes+.87*(clumps-.5)+.89*(fleck-.5);
+                foliage=mix(canopyBase,smoothstep(.274,.688,density),.852);
+            }else{
+                // El perfil ligero recorta la linde con el ruido que ya leyó.
+                density=canopyBase+1.9*bushes+.6*(broad-.5);
+                foliage=mix(canopyBase,smoothstep(.25,.62,density),.82);
+            }
+            foliage*=smoothstep(.0,.115,canopyBase);
+        }
+        float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
+        float coverage=clamp(foliage*mix(.091,.991,forestBlend),0.,.988);
         float bare=1.;
         vec4 relief=vec4(0.);
-        if(winter>.5){
+        if(detailLevel<.5 && winter>.5 && coverage>.88){
+            // Bajo una copa que tapa casi todo no se calcula la nieve entera.
+            bare=0.;
+            color=expose(.92*((.35+.5*ao)*skylight+sunlight*lit*max(cosine,0.)));
+        }else if(winter>.5){
             // Leves acumulaciones a sotavento, rocas en caras muy inclinadas
             // y nieve en resaltes. El afloramiento se rompe en varias escalas.
             float wind=.041*n.x-.033*n.z+.033*(ao-.81);
@@ -521,23 +547,7 @@ void main(){
         }else relief=crag(n,broad,grit,d);
         if(bare>.001)color=mix(color,geology(n,relief,lit,ao,broad,grit,rock),bare);
         if(hasResort && within>0.){
-            float bushes=detailLevel<.5?grit-.5:noise2(wp.xz*.163)+.74*noise2(wp.xz*.048)-.87;
-            // Las celdas de cobertura representan porcentajes de bosque.
-            // Descomponerlos en claros y árboles en vez de entintar la nieve.
-            float foliage=canopyBase;
-            float fleck=grit;
-            if(canopyBase>.001 && detailLevel>.5){
-                vec2 copse=wp.xz+wp.y*vec2(-.35,.193);
-                float clumps=noise2(copse*.057+vec2(.38,.47));
-                fleck=noise2(copse*.249);
-                float density=canopyBase+.92*bushes+.87*(clumps-.5)+.89*(fleck-.5);
-                foliage=mix(canopyBase,smoothstep(.274,.688,density),.852);
-                foliage*=smoothstep(.0,.115,canopyBase);
-            }
-            float forestBlend=max(outer,smoothstep(243.,detailLevel>1.5?3320.:1920.,d));
-            float canopy=foliage*mix(.091,.991,forestBlend);
             vec3 pine=mix(vec3(.099,.179,.124),vec3(.128,.150,.118),winter);
-            float coverage=clamp(canopy,0.,.988);
             vec3 needles=pine*(.10+1.42*lit*clamp(cosine+.13,0.,1.)+.50*broad+1.24*fleck*fleck-.34*bushes);
             // Nieve retenida entre las copas y claros con sotobosque blanco.
             needles+=winter*(.32+.68*lit)*vec3(.245,.262,.292)*smoothstep(.55,.93,grit+.31*(fleck-.5)+.227*bushes);
