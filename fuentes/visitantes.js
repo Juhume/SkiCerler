@@ -1,18 +1,19 @@
 import { Vector3 } from 'three';
 import { Model } from './mallas.js';
 import { smooth, mix } from './dem.js';
-import { Athlete, ski } from './esquiador.js';
+import { Athlete, ski, joint, soleUnder } from './esquiador.js';
 import { chairGlance } from './gestos.js';
 import { standingArm, waitingGesture } from './espera.js';
 import { localWorker } from './codec.js';
 import { hangClothes } from './equipo.js';
+import { footing } from './reposapies.js';
 
 export { jackets } from './vestuario.js';
 const v = (x, y, z) => new Vector3(x, y, z);
 let actor;
 // Hornear una sola vez cada postura cercana. Comparte las prendas y los
 // esquís articulados del protagonista sin simular otro cuerpo en cada paso.
-function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1, kit = null) {
+function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1, kit = null, footrest = null) {
   if(kit) {
     if(b.choice!==kit)b.equip(kit);
   }else{
@@ -52,8 +53,15 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   for (const sign of [-1, 1]) {
     const upper = hip.clone().add(v(0.098 * sign, 0, 0));
     const delta = sign * shift * mix(0.034, 0.018, sit);
-    const rest = live ? 0.027 * Math.sin(clock * (0.78 + 0.12 * sign) + sign * 0.2 + id * 1.7) : 0;
-    const knee = v(
+    // En la silla seguida los pies responden al reposapiés (reposapies.js).
+    const feet =
+      footrest && chair
+        ? footing(footrest, id, sign, clock ?? 0, delta, (from, to, pitch) => soleUnder(b, sign, from, to, pitch))
+        : null;
+    const moved = feet && feet.weight > 0;
+    const rest =
+      live ? 0.027 * Math.sin(clock * (0.78 + 0.12 * sign) + sign * 0.2 + id * 1.7) * (feet ? feet.swing : 1) : 0;
+    let knee = v(
       sign * mix(0.131, 0.114, sit),
       mix(wedge ? 0.544 : 0.579, 0.56, sit) - 0.048 * flex,
       mix(delta - (wedge ? 0.178 : 0.082), -0.44, sit) - 0.046 * flex
@@ -67,13 +75,30 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       chair ? mix(0.021, 0.005, sit) : 0.021,
       delta - (chair ? mix(0.011, 0.569 + rest, sit) : 0.011)
     );
-    const angle = wedge ? -sign * 0.098 : rest * 0.95;
+    let angle = wedge ? -sign * 0.098 : rest * 0.95,
+      pitch = 0,
+      thigh,
+      shin,
+      bend;
+    if (moved) {
+      // Muslo y tibia conservan el largo de la postura sentada. La rodilla
+      // sigue doblándose hacia el mismo lado mientras el pie se mueve.
+      thigh = knee.distanceTo(upper);
+      shin = knee.distanceTo(v(foot.x - 0.02 * Math.sin(angle), foot.y + 0.17, foot.z + 0.02 * Math.cos(angle)));
+      bend = knee.clone().sub(upper);
+      foot.y += feet.lift;
+      foot.z += feet.reach;
+      angle += feet.yaw;
+      pitch = feet.pitch;
+    }
     let ankle;
     if (b.outfit.style || kit) {
-      const {ankle:footJoint,transform}=ski(b,foot,0,angle,0,0,0,sign,true,false);
+      const {ankle:footJoint,transform}=ski(b,foot,0,angle,0,0,0,sign,true,false,pitch);
+      if (moved) knee = joint(upper, footJoint, bend, thigh, shin);
       ankle=b.outfit.boot(b,sign,transform,footJoint,knee);
     } else {
-      ankle = ski(b, foot, 0, angle, 0, 0, 0, sign, true).ankle;
+      ankle = ski(b, foot, 0, angle, 0, 0, 0, sign, true, true, pitch).ankle;
+      if (moved) knee = joint(upper, ankle, bend, thigh, shin);
     }
     b.outfit.trousers(b, sign, ankle, knee, upper, v(1, 0, 0));
     const root = shoulders.clone().addScaledVector(x, sign * 0.179);
@@ -204,9 +229,9 @@ export class SeatedRider extends Athlete {
     pose(this, 'silla', id, null, false, 2.606, 0);
     this.gesture = null;
   }
-  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0, kit = null) {
+  ride(w, id, eyes, x, y, z, yaw, bar, settled = 1, pitch = 0, kit = null, footrest = null) {
     this.compact = settled < 1 || (w.cpu && !w.state.still);
     this.place(w, x, y, z, yaw, pitch, 0);
-    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled, kit);
+    pose(this, 'silla', id, w.state.seconds, eyes, bar, settled, kit, footrest);
   }
 }
