@@ -337,7 +337,8 @@ def realism():
     click("#playBtn")
     wait("cerler.view==='race' && cerler.sports.gates.mesh.visible")
     assert page.locator("#timer").is_visible()
-    assert state("!a.state.company && !a.run.collision")
+    # En contrarreloj no hay gente con quien chocar: solo lo construido.
+    assert state("!a.state.company && !a.party && !a.run.collision()")
     layers = state("""(() => {
         if(!a.render.gpu)return null;
         const u=a.render.u, image=u.trail.value.image;

@@ -91,9 +91,9 @@ Esas puertas, las balizas y la recuperación a 35 m del eje en los circuitos son
 
 ### Cuánto ayudan los controles
 
-**Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
+**Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. Cuando se gira hacia la siguiente, la guía deja pasar la orden entera, contiene el exceso si el rumbo ya se pasa de ella y lo conserva al soltar. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
 
-En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
+En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. En contrarreloj no hay corrección opuesta si la orden acerca a la próxima puerta, salvo en una curva cerrada, donde la recta hasta ella se saldría de la pista. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
 
 Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre polvo dura. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
 
@@ -104,7 +104,7 @@ Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición f
 | Dirección manual con anticipación y frenada | 5/5 | 13/13 | 14/14 | 10/10 | 17/17 | 8/8 |
 | Dirección manual tardía y a fondo | 5/5 | 13/13 | 14/14 | 9/10 | 13/17 | 6/8 |
 
-Con anticipación y frenada, el piloto cruza las 67 puertas con y sin guía en cada uno de los tres tipos de nieve. Girar tarde y a fondo es más rápido en Labert y Cogulla, donde no se pierde ninguna puerta, y por poco en Tempestades: 49,58 s y 2 s por la puerta fallada frente a los 51,84 s de la bajada manual limpia. En las negras ya no compensa. En Marmotas acierta 13 de 17 sobre polvo dura, 12 sobre dura y 13 sobre polvo, y 66,47 s más 8 s superan los 73,66 s de la bajada limpia. En Quebrantahuesos, 33,98 s más 4 s quedan por detrás de 35,89 s. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
+Con anticipación y frenada, el piloto cruza las 67 puertas con y sin guía en cada uno de los tres tipos de nieve. Girar tarde y a fondo es más rápido en Labert y Cogulla, donde no se pierde ninguna puerta. En las demás ya no compensa. En Tempestades, 50,08 s y 2 s por la puerta fallada quedan por detrás de los 51,61 s de la bajada manual limpia. En Marmotas acierta 13 de 17 en las tres nieves, y 71,27 s más 8 s superan los 73,67 s de la bajada limpia. En Quebrantahuesos, 34,04 s más 4 s quedan por detrás de 35,89 s. Conviene comprobar con jugadores si la penalización compensa los atajos. La bajada de referencia no es un tiempo óptimo.
 
 Los objetivos de tiempo son 20 s, 1 min 38 s, 1 min 15 s, 52 s, 1 min 14 s y 35 s. Dejan entre un 7 y un 9 % sobre la mejor bajada agachada, con guía y sin fallos, en cualquiera de las tres nieves. Ampriu, la verde, deja un 10 %. Se pueden consultar los [resultados completos](datos/simulaciones.json) y el [ensayo reproducible](pruebas/fisica.mjs).
 

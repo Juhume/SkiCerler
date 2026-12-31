@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import catalogs from '../fuentes/textos/catalogo.js';
 import { chooseLanguage, settleLanguage, t, useLanguage } from '../fuentes/idioma.js';
 import * as m from '../fuentes/unidades.js';
-import { checkMarkup } from '../herramientas/textos.mjs';
+import { checkMarkup, unmarked } from '../herramientas/textos.mjs';
+import { siteName } from '../herramientas/sitio.mjs';
 
 const { es, en } = catalogs;
 const read = (name) => readFileSync(new URL('../fuentes/' + name, import.meta.url), 'utf8');
@@ -32,8 +33,24 @@ for (const [key, value] of Object.entries(es)) {
   assert.match(key, /^[a-z]+\.[A-Za-z0-9]+$/, key + ': las claves dicen dónde salen');
 }
 
+// Toda clave que nombra el código existe y ninguna sobra. De las que se
+// componen en marcha ('nieve.' + superficie) sólo se conoce el principio.
+const sections = new Set(Object.keys(es).map((key) => key.split('.')[0]));
+const named = new Set();
+const built = new Set();
+for (const file of readdirSync(new URL('../fuentes/', import.meta.url)).filter((f) => /\.(js|html)$/.test(f)))
+  for (const [, section, name, joined] of read(file).matchAll(/['"`]([a-z]+)\.([A-Za-z0-9]*)['"`](\s*\+)?/g))
+    if (sections.has(section)) (joined || !name ? built : named).add(section + '.' + name);
+assert.deepEqual([...named].filter((key) => !es[key]), [], 'claves que nadie ha escrito');
+assert.deepEqual(
+  Object.keys(es).filter((key) => !named.has(key) && ![...built].some((start) => key.startsWith(start))),
+  [],
+  'claves que nadie usa'
+);
+
 // El HTML dice lo mismo que es.js, y la comprobación encuentra lo que no.
 const pages = read('index.html')
+  .replaceAll('<!--NOMBRE-->', siteName())
   .replace('<!--TRAVESIA-->', read('travesia.html'))
   .replace('<!--CARGA-->', read('carga.html'));
 assert.deepEqual(checkMarkup(pages), []);
@@ -44,6 +61,25 @@ assert.equal(
   3
 );
 assert.equal(checkMarkup('<button aria-label="Omitir" data-t-aria="carga.omitir"></button>').length, 1);
+// Junto al texto caben iconos y otros elementos, cada uno con su clave, pero
+// no dos trozos sueltos.
+assert.deepEqual(
+  checkMarkup('<b data-t="modo.montanaNombre">{{Play}}Montaña<i data-t="modo.montanaApellido"> libre</i><br></b>'),
+  []
+);
+assert.equal(checkMarkup('<b data-t="modo.montana">Montaña<i>x</i> libre</b>').length, 1);
+// Ningún texto ni etiqueta de accesibilidad sin clave. Las pistas y los modos
+// de la portada los escribe el juego al arrancar, antes de enseñarla.
+const written = ['levelLabel', 'courseTitle', 'gateCount', 'courseSkill', 'modeName'];
+// Por traducir: Explorar, Jornada, Montaña libre y Travesía. Al extraer una
+// zona, quitarla de aquí.
+const pending = ['explore', 'day', 'dayHUD', 'mountainHUD', 'cinema'];
+assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h'], skip: [...written, ...pending] }), []);
+assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar">Cerrar</button><b>Luz</b></p>'), [
+  'a · Volver',
+  'a · Luz',
+]);
+for (const texts of [es, en]) assert.ok(texts['portada.juego'].startsWith(siteName() + '.'), 'el nombre del juego');
 
 // Elección: ?lang= en la visita, luego lo guardado y luego el dispositivo.
 // Catalán, gallego y euskera ven el juego en español.
