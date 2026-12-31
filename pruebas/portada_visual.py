@@ -6,7 +6,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from contrarrelojes import contrarrelojes
+
 ROOT = Path(__file__).resolve().parents[1]
+PISTAS = contrarrelojes()
 # Comprobar rectángulos reales evita depender de una captura de una máquina concreta.
 LAYOUT = """() => {
   const a = cerler, errors = [], controls = [];
@@ -114,7 +117,7 @@ def exercise(page, options):
     assert "76 itinerarios y 9 remontes" in page.locator("#dayDetail").inner_text()
     layout = "movil" if options.movil else "escritorio"
     seen = set()
-    for _ in range(4):
+    for _ in PISTAS:
         course = check()
         seen.add(course)
         shot(layout + "-" + course)
@@ -138,7 +141,7 @@ def exercise(page, options):
         page.locator("#nextCourse").focus()
         page.keyboard.press("Enter")
         assert page.evaluate("document.activeElement.id==='nextCourse'")
-    assert seen == {"Cogulla", "Marmotas", "Labert", "Ampriu"}
+    assert seen == {title for _, title in PISTAS}
 
     click("#routesBtn")
     wait("a.state.air?.tracks.length>0&&a.flight.tags.length>0&&!a.dirty")
@@ -217,7 +220,7 @@ def exercise(page, options):
         page.keyboard.press("Enter")
     outside("race")
     wait("a.run?.freeSki&&a.run.clock>0")
-    print("Portada verificada en", layout, "con las cuatro pistas y los cinco modos")
+    print("Portada verificada en", layout, "con las", len(PISTAS), "pistas y los cinco modos")
 
 
 if __name__ == "__main__":

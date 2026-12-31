@@ -13,11 +13,14 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 if __package__:
+    from .contrarrelojes import contrarrelojes
     from .frecuencias import capture
 else:
+    from contrarrelojes import contrarrelojes
     from frecuencias import capture
 
 ROOT = Path(__file__).resolve().parents[1]
+PISTAS = contrarrelojes()
 parser = argparse.ArgumentParser()
 parser.add_argument("--nvidia", action="store_true")
 parser.add_argument(
@@ -296,7 +299,7 @@ def profiles():
     """Cambiar de pista conserva el foco, la geometría y los puntos del perfil."""
     first = state("a.course.def.slug")
     seen_tracks = set()
-    for _ in range(4):
+    for _ in PISTAS:
         slug = state("a.course.def.slug")
         seen_tracks.add(slug)
         assert page.locator("#landing").get_attribute("data-course") == slug
@@ -344,7 +347,7 @@ def profiles():
         wait("!a.selection")
         assert state("document.activeElement.id==='nextCourse'")
         assert state("a.course.def.slug") != slug
-    assert seen_tracks == {"cogulla", "marmotas", "ampriu", "labert"}
+    assert seen_tracks == {slug for slug, _ in PISTAS}
     assert state("a.course.def.slug") == first
     click("#prevCourse")
     wait("!a.selection")
@@ -353,7 +356,7 @@ def profiles():
     wait("!a.selection")
     assert state("a.course.def.slug") == first
     click("#coursesBtn")
-    assert page.locator("#dialog .courseProfile polyline").count() == 4
+    assert page.locator("#dialog .courseProfile polyline").count() == len(PISTAS)
     page.keyboard.press("Escape")
     wait("!a.dialog.opened")
 
@@ -378,7 +381,7 @@ def cover(saved=False):
     page.set_viewport_size({"width": 568, "height": 320})
     wait("a.w===568 && a.h===320")
     for opener, selector, count, label in [
-        ("#coursesBtn", "#dialog .courseOption", 4, "pistas-horizontal"),
+        ("#coursesBtn", "#dialog .courseOption", len(PISTAS), "pistas-horizontal"),
         ("#tune", '#dialog [data-action="play"]', 1, "ajustes-horizontal"),
     ]:
         click(opener)
@@ -589,9 +592,8 @@ def journey():
     wait('a.view==="race"&&a.run?.clock>0')
     assert state("!a.run.freeSki&&a.run.course.gates.length>0&&a.state.guide===1")
     assert state("a.day.series.hidden")
-    assert state(
-        "a.pressure.length===2 && a.pressure[0].style.transform.includes('scaleX')"
-    )
+    # El apoyo de cada esquí solo se muestra si se pide en los ajustes.
+    assert state("a.pressure.length===2 && !a.technique && document.getElementById('balance').hidden")
     page.keyboard.press("p")
     click('#dialog [data-action="home"]')
     click("#dayBtn")
