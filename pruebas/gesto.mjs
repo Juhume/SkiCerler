@@ -10,6 +10,7 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { snapshot, SNOWS } from '../fuentes/dinamica.js';
 import { ghostAt, SkiRun, STEP } from '../fuentes/esqui.js';
 import { plane } from './plano.mjs';
+import { shins } from './bota.mjs';
 
 const rider = new Athlete();
 rider.enableMaterials();
@@ -178,6 +179,28 @@ for (const [tuck, speed] of [
   assert.ok(!tuck || (p[12].y < p[13].y - 0.1 && p[12].z < p[11].z + 0.05), 'Los codos van delante de la rodilla');
 }
 
+// Al frenar de lado las tablas se cruzan bajo el cuerpo. La inclinación se
+// medía sobre la trayectoria y la figura acababa de rodillas sobre los
+// esquís, con la tibia a 67° de la vertical de la bota.
+for (const [v, slope, steer] of [
+  [12, 14, 1],
+  [17, 14, -1],
+  [28, 18, 1],
+]) {
+  const s = plane(v, slope);
+  let widest = 0;
+  for (let i = 0; i < 330; i++) {
+    s.step({ brake: i > 30, steer: i > 30 ? steer : 0, digital: true });
+    joints(s);
+    widest = Math.max(widest, Math.abs(s.skiAngle));
+    for (const { forward, knee } of shins(rider)) {
+      assert.ok(forward < 37, `La tibia se vence ${forward.toFixed(0)}° al frenar a ${v} m/s`);
+      assert.ok(knee > 0.36, `Rodilla a ${(knee * 100).toFixed(0)} cm de la nieve al frenar`);
+    }
+  }
+  assert.ok(widest > 1.05, 'La frenada no llega a cruzar las tablas');
+}
+
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
 // no puede cortar la chaqueta, el pantalón ni el casco, tampoco al entrar y
 // salir del recogido. Se comprueba con los mismos triángulos que se dibujan.
@@ -329,7 +352,7 @@ for (let i = 0; i < reference.history.length - 1; i++) {
   for (const field of bodyFields) assert.ok(Number.isFinite(pose[field]));
   joints(pose);
 }
-console.log('Gesto · cambio de canto, bastones, siete frecuencias, salto, freno, rasante y fantasma');
+console.log('Gesto · cambio de canto, frenada, bastones, siete frecuencias, salto, freno, rasante y fantasma');
 console.log(
   'Desplazamiento máximo por paso en mm · mano al frenar, casco en salto recto y cruzado',
   [pole.hand, full.head, crossed.head].map((n) => +(1000 * n).toFixed(1))

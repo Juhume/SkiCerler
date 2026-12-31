@@ -15,7 +15,7 @@ import {
   Matrix4,
   Euler,
 } from 'three';
-import { clamp, mix, smooth } from './dem.js';
+import { clamp, mix, smooth, wrap } from './dem.js';
 import { armKnock } from './palos.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
@@ -500,6 +500,12 @@ export function joint(a, b, bend, l1, l2) {
     .addScaledVector(line, reach)
     .addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - reach * reach)));
 }
+
+// Lo que x pasa de un límite, sin esquina al llegar a él.
+const beyond = (x, limit, soft) => {
+  const t = x - limit;
+  return t <= -soft ? 0 : t >= soft ? t : (t + soft) ** 2 / (4 * soft);
+};
 
 // Abrir la muñeca a medida que el mango se acerca al puño. Proyectar el
 // bastón en el cono admisible conserva la longitud y la dirección de salida.
@@ -1021,7 +1027,9 @@ export class Athlete extends Batch {
     const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
     const flight = smooth((s.bootRise ?? 0) / 0.12),
       spread = s.spread ?? 0;
-    const seat = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
+    // Parado del todo tras la frenada, el cuerpo se asienta (Arrival.pose).
+    const { rise = 0, arms = 0, sink = 0 } = s.rest ?? {};
+    const seat = (s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18)) * (1 - 0.7 * rise);
     // Lo que se ve es más bajo que lo que se simula. En cuanto los esquís
     // corren, la cadera baja y se queda detrás de los pies. Hacerlo al
     // dibujar deja intactas la física, las marcas y las repeticiones viejas.
@@ -1029,7 +1037,7 @@ export class Athlete extends Batch {
     const pace = (s.airborne ? s.forward : undefined) ?? s.speed ?? 0;
     const ride = smooth((pace - 0.5) / 4.2) * (1 - 0.55 * swing);
     const flex = seat + ride * (0.33 - 0.09 * seat);
-    const fold = s.fold ?? 0.33 + 0.53 * seat + 0.24 * swing * push;
+    const fold = (s.fold ?? 0.33 + 0.53 * seat + 0.24 * swing * push) * (1 - 0.68 * rise);
     // Las marcas guardadas no apuntan el recogido. Se reconoce por el tronco.
     const glide = smooth((pace - 1.5) / 7) * (1 - swing);
     const tucked = (s.tuck ?? smooth((fold - 0.88) / 0.15)) * glide * (1 - 0.55 * smooth(Math.abs(bank) / 0.85));
@@ -1046,17 +1054,37 @@ export class Athlete extends Batch {
       1.019 - give - 0.262 * flex - 0.045 * tucked - 0.118 * Math.abs(lean) + (gesture?.rise ?? 0),
       0.04 + 0.215 * flex + 0.03 * tucked + 0.034 * s.brake - 0.215 * (s.fore - 0.5)
     );
-    const counter = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
+    // Al frenar, las tablas se cruzan bajo un cuerpo que sigue bajando. La
+    // inclinación, medida sobre la trayectoria, pasaba a lo largo del esquí:
+    // la cadera quedaba medio metro por delante de las botas y las rodillas,
+    // en la nieve. Se quita sólo lo que sobra hacia las espátulas. El resto ya
+    // cae ladera arriba, que es donde apoya una frenada.
+    const crossed = smooth((Math.abs(angle) - 0.4) / 0.75),
+      across = angle * crossed;
+    const ahead = hip.x * Math.sin(angle) - hip.z * Math.cos(angle);
+    const excess = beyond(ahead, mix(-0.1, -0.17, crossed), 0.12) * smooth(Math.abs(angle) / 0.45);
+    hip.x += 0.034 * sink * Math.sign(angle) - excess * Math.sin(angle);
+    hip.z += excess * Math.cos(angle);
+    // El tronco conserva el sentido en el que se bajaba (facing) mientras las
+    // vértebras y la cadera den de sí, cerca de un radián.
+    const facing = s.facing == null ? null : clamp(wrap(s.facing - s.yaw), angle - 1.02, angle + 1.02);
+    const free = s.counter ?? 0.3 * angle - 0.285 * turn - 0.09 * bank;
+    const counter = facing === null ? free : mix(free, facing, crossed);
+    const swivel = counter - free;
     const lowerTwist = mix(angle, counter, 0.54);
     const twist = counter + (gesture?.twist ?? 0);
-    const pelvis = vec(Math.cos(lowerTwist), -0.21 * bank, Math.sin(lowerTwist)).normalize();
+    const pelvis = vec(
+      Math.cos(lowerTwist),
+      -0.21 * bank - 0.07 * sink * Math.sign(angle),
+      Math.sin(lowerTwist)
+    ).normalize();
     const incline = Math.min(fold + ride * (0.17 - 0.12 * smooth(Math.abs(bank) / 0.7) + 0.02 * tucked), 1.3);
     // El tronco acompaña un tercio de la inclinación de las piernas. El resto
     // se reparte en la cadera, que es lo que mantiene el canto cargado.
     const along = vec(
-      0.25 * bank - 1.4 * sway + Math.sin(twist) * Math.sin(incline),
+      0.25 * bank * (1 - crossed) - 1.4 * sway + Math.sin(twist) * Math.sin(incline),
       Math.cos(incline),
-      -Math.cos(twist) * Math.sin(incline)
+      0.25 * Math.abs(bank) * crossed - Math.cos(twist) * Math.sin(incline)
     ).normalize();
     const cross = vec(Math.cos(twist), -0.17 * bank, Math.sin(twist));
     cross.addScaledVector(along, -cross.dot(along)).normalize();
@@ -1071,7 +1099,7 @@ export class Athlete extends Batch {
     const shoulder = hip.clone().addScaledVector(along, 0.505);
     key[0].copy(hip);
     key[1].copy(shoulder);
-    const headTurn = s.gaze ?? twist;
+    const headTurn = mix(s.gaze ?? twist, twist, facing === null ? 0 : 0.7);
     const settle = 0.011 * glide * (1 - 0.7 * tucked);
     const neck = 0.112 + 0.045 * flex + 0.045 * tucked;
     // Rodillas sobre las puntas y separadas, cada una siguiendo su esquí.
@@ -1089,7 +1117,12 @@ export class Athlete extends Batch {
       const ankle = key[k];
       const upper = hip.clone().addScaledVector(pelvis, side * 0.098);
       const kneeYaw = angle - side * s.wedge + 0.33 * turn;
-      const bend = vec(Math.sin(kneeYaw) + (0.2 + 0.18 * ride) * turn + side * open, 0, -Math.cos(kneeYaw));
+      const inward = (0.2 + 0.18 * ride) * turn + side * open;
+      const bend = vec(
+        Math.sin(kneeYaw) + inward * Math.cos(across),
+        0,
+        -Math.cos(kneeYaw) + inward * Math.sin(across)
+      );
       const knee = joint(ankle, upper, bend, 0.447, 0.461);
       key[k + 1].copy(knee);
       if (fullBody) {
@@ -1148,7 +1181,16 @@ export class Athlete extends Batch {
         hand.y += 0.08 * knock;
         hand.z += 0.22 * knock;
       }
-      const reach = hand.clone().sub(root).clampLength(0, 0.596);
+      const reach = hand.clone().sub(root);
+      if (swivel) reach.applyAxisAngle(UP, -swivel);
+      if (arms) {
+        // Los brazos cuelgan y las puntas descansan en la nieve. Uno cae
+        // antes y más que el otro: a la vez parecían los de un muñeco.
+        const loose = smooth(arms * 1.35 - (side > 0 ? 0 : 0.35));
+        const hang = vec(side * 0.1, -0.4 - 0.03 * side, -0.2 - 0.04 * side).applyAxisAngle(UP, -twist);
+        reach.lerp(hang, loose);
+      }
+      reach.clampLength(0, 0.596);
       hand.copy(root).add(reach);
       // Asociar la apertura de los codos al tronco, que sigue con cierto
       // retraso a las piernas al despegar y amortiguar la recepción.
@@ -1160,6 +1202,7 @@ export class Athlete extends Batch {
         mix(0.7, -0.62, drop) + 0.2 * spread + 0.4 * swing,
         0.42 + 0.5 * swing
       );
+      hint.lerp(vec(0.45 * side, -1, 0.5), arms).applyAxisAngle(UP, -swivel);
       let elbow = joint(root, hand, hint, 0.306, 0.3);
       // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
       const width =
@@ -1171,9 +1214,10 @@ export class Athlete extends Batch {
         Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
       if (gesture) clearance = mix(clearance, 0.008, gesture.plant);
+      clearance *= 1 - arms;
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
       const shaft = vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2)));
-      let tip = plantPole(elbow, hand, shaft, -0.006);
+      let tip = plantPole(elbow, hand, shaft.applyAxisAngle(UP, -swivel), -0.006);
       if (held) {
         // El recogido se monta sobre la postura abierta ya resuelta y se mide
         // desde el tronco, así acompaña al cuerpo también al girar. Las manos
