@@ -71,10 +71,9 @@ assert.equal(checkMarkup('<b data-t="modo.montana">Montaña<i>x</i> libre</b>').
 // Ningún texto ni etiqueta de accesibilidad sin clave. Las pistas y los modos
 // de la portada los escribe el juego al arrancar, antes de enseñarla.
 const written = ['levelLabel', 'courseTitle', 'gateCount', 'courseSkill', 'modeName'];
-// Por traducir: Explorar, Jornada, Montaña libre y Travesía. Al extraer una
-// zona, quitarla de aquí.
-const pending = ['cinema'];
-assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h', 'El Molino', 'Ampriu'], skip: [...written, ...pending] }), []);
+// Los nombres, las unidades y las teclas se escriben igual en los dos idiomas.
+const names = ['CERLER', 'Cerler', 'El Molino', 'Ampriu', 'km', 'km/h', 'Esc'];
+assert.deepEqual(unmarked(pages, { names, skip: written }), []);
 assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar">Cerrar</button><b>Luz</b></p>'), [
   'a · Volver',
   'a · Luz',
