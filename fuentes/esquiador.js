@@ -941,6 +941,14 @@ export class Athlete extends Batch {
         const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
         rise = clamp((contact.rise - expected) * ny, -0.105, 0.105);
         bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052);
+      } else if (inFlight && s.left) {
+        // El cuerpo sigue a la nieve con retraso y la suela cubre la
+        // diferencia. Al despegar, las tablas conservan la inclinación de la
+        // última huella y la sueltan en el tiempo en que el cuerpo se libera.
+        // Soltarla de golpe clavaba las espátulas al salir de una compresión.
+        const last = i === -1 ? s.left : s.right;
+        const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
+        rise = clamp((last.rise - expected) * ny, -0.105, 0.105) * (1 - smooth(s.airTime / 0.16));
       }
       foot.y += 0.052 * Math.abs(Math.sin(edge));
       const arc = inFlight ? 0 : Math.sin(edge) * 0.03 * (contact?.bend ?? 1);
