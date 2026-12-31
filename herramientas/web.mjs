@@ -196,7 +196,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     'recursos/manifiesto.webmanifest',
     JSON.stringify({
       name: SITE.title,
-      short_name: 'Cerler',
+      short_name: SITE.title,
       lang: 'es',
       start_url: '../',
       scope: '../',
