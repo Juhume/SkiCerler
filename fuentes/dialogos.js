@@ -296,14 +296,17 @@ export class Dialogs {
               .join('') +
             '</select></label>'
           : '') +
-        // El idioma recarga la página y las unidades se cambian en el acto.
-        // Cada idioma se nombra en el suyo.
-        choiceRow(
-          t('comun.idioma'),
-          'data-lang',
-          LANGUAGES.map((code) => [code, LANGUAGE_NAMES[code], code]),
-          language()
-        ) +
+        // El idioma recarga la página: sólo se elige en la portada, sin nada
+        // en curso. Cada idioma se nombra en el suyo. Las unidades se cambian
+        // en el acto y están también en la pausa y en la Jornada.
+        (a.view === 'home'
+          ? choiceRow(
+              t('comun.idioma'),
+              'data-lang',
+              LANGUAGES.map((code) => [code, LANGUAGE_NAMES[code], code]),
+              language()
+            )
+          : '') +
         choiceRow(
           t('comun.unidades'),
           'data-units',
