@@ -243,6 +243,52 @@ for (const [name, s, input] of [
   assert.ok(widest < 0, `${name}: el codo asoma ${(100 * widest).toFixed(0)} cm por fuera de la mano`);
 }
 
+// La clavada marca el cambio de canto. Toca el bastón del giro que empieza, por
+// delante de la bota y con las tablas casi planas. Antes la punta pasaba a seis
+// centímetros de la nieve, detrás del tobillo y con el giro ya empezado. A 80
+// por hora queda en un gesto. El fantasma, con diez muestras por segundo, la
+// hace igual.
+for (const [v, slope, ticks, touches] of [
+  [8, 9, 80, true],
+  [11, 12, 110, true],
+  [12.5, 13, 70, true],
+  [26, 26, 150, false],
+]) {
+  const s = plane(v, slope);
+  const look = (pose, side) => {
+    joints(pose);
+    const [near, far] = side > 0 ? [10, 3] : [3, 10],
+      p = rider.joints;
+    return { tip: p[near + 4].y, ahead: p[near].z - p[near + 4].z, other: p[far + 4].y, edge: side * pose.edge * deg };
+  };
+  const check = (name, seen) => {
+    const low = Math.min(...seen.map((m) => m.tip));
+    if (!touches) return assert.ok(low > 0.07, `${name} a ${v} m/s: la punta baja a ${(100 * low).toFixed(1)} cm`);
+    const down = seen.filter((m) => m.tip < 0.012);
+    assert.ok(down.length, `${name} a ${v} m/s: la punta se queda a ${(100 * low).toFixed(1)} cm de la nieve`);
+    for (const m of down) {
+      assert.ok(m.ahead > 0, `${name}: el bastón toca ${(-100 * m.ahead).toFixed(0)} cm por detrás del tobillo`);
+      assert.ok(Math.abs(m.edge) < 32, `${name}: el toque llega con el canto a ${m.edge.toFixed(0)}°`);
+    }
+    assert.ok(Math.max(...down.map((m) => m.ahead)) > 0.22, `${name}: la punta no pasa de la puntera`);
+    assert.ok(Math.min(...seen.map((m) => m.other)) > 0.05, `${name}: también toca el otro bastón`);
+  };
+  let seen = [];
+  for (let i = 0; i < 6 * ticks; i++) {
+    const side = Math.floor(i / ticks) % 2 ? 1 : -1;
+    if (i % ticks === 0) seen = [];
+    s.step({ steer: side, digital: true });
+    seen.push(look(s, side));
+    if (i >= 3 * ticks && i % ticks === ticks - 1) check('Clavada', seen);
+  }
+  for (let turn = 3; turn < 5; turn++) {
+    const side = turn % 2 ? 1 : -1;
+    seen = [];
+    for (let i = 0; i < ticks; i++) seen.push(look(ghostAt(s.history, (turn * ticks + i) * STEP), side));
+    check('Fantasma', seen);
+  }
+}
+
 // Al frenar de lado las tablas se cruzan bajo el cuerpo. La inclinación se
 // medía sobre la trayectoria y la figura acababa de rodillas sobre los
 // esquís, con la tibia a 67° de la vertical de la bota.
@@ -425,7 +471,7 @@ for (let i = 0; i < reference.history.length - 1; i++) {
   for (const field of bodyFields) assert.ok(Number.isFinite(pose[field]));
   joints(pose);
 }
-console.log('Gesto · cambio de canto, frenada, bastones, siete frecuencias, salto, freno, rasante y fantasma');
+console.log('Gesto · cambio de canto, clavada, frenada, bastones, siete frecuencias, salto, freno, rasante y fantasma');
 console.log(
   'Desplazamiento máximo por paso en mm · mano al frenar, casco en salto recto y cruzado',
   [pole.hand, full.head, crossed.head].map((n) => +(1000 * n).toFixed(1))

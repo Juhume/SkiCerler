@@ -1083,7 +1083,7 @@ export class Athlete extends Batch {
     const palm = local(anchor);
     const joint = local(upper);
     const shaft = tip.clone().sub(hand);
-    shaft.x -= side * fan;
+    shaft.x -= side * fan[side];
     const pole = plantPole(joint, palm, shaft.setLength(1.24), -Infinity, 0.55, vec(-side, 0, 0));
     this.outfit.hand(this, side, joint, palm, pole);
   }
@@ -1212,8 +1212,10 @@ export class Athlete extends Batch {
     const held = smooth((s.tuck ?? tucked) ** 1.35 * smooth((pace - 4.8) / 3.4) * (1 - swing));
     // `round`, lo que se abre la vara para rodear el brazo al entrar y al salir.
     const round = held ** 0.6 * (1 - held);
-    this.guard = { carry: ride * (1 - held), held, fan: 0.3 * held + 1.2 * round };
+    this.guard = { carry: ride * (1 - held), held, fan: {} };
     const belly = along.clone().cross(cross);
+    // A partir de unos 50 km/h el toque se queda en un roce, y a 80 en un gesto.
+    const firm = 1 - smooth((s.speed - 14) / 7);
     for (const side of [-1, 1]) {
       const k = side < 0 ? 3 : 10,
         inside = clamp(0.5 + 1.6 * side * pressure, 0, 1);
@@ -1233,10 +1235,20 @@ export class Athlete extends Batch {
         this.outfit.trousers(this, side, hem, knee, upper, pelvis);
       }
       const root = shoulder.clone().addScaledVector(cross, side * 0.185);
-      const plant = inside * smooth((s.fore - 0.49) / 0.19) * smooth(Math.abs(turn) / 0.35);
       // Preparar el brazo interior durante el cambio de apoyo. Ambos gestos
       // se desvanecen al cruzar el centro, sin intercambiar las manos de golpe.
       const reachAhead = this.anticipate ? smooth((side * (s.reach ?? 0) - 0.03) / 0.55) : 0;
+      // La clavada marca el cambio de canto. El brazo del giro que empieza sube
+      // y adelanta la punta, que toca junto a la puntera cuando las tablas pasan
+      // por planas y se va quedando atrás. Sale del canto y del brazo que se
+      // prepara, así que la repetición y el fantasma dibujan la misma.
+      const poke = this.anticipate
+        ? smooth((side * (s.reach ?? 0)) / 0.85) * smooth((side * turn + 0.85) / 1.2) * (1 - smooth((side * turn - 0.24) / 0.72))
+        : 0;
+      const plant = poke * mix(0.35, 1, firm);
+      // La vara se abre al pasar junto a la bota.
+      const aside = 0.36 * plant * (2 - plant);
+      this.guard.fan[side] = 0.3 * held + 1.2 * round + 1.5 * aside;
       const reachForward = side * (0.124 * turn + 0.078 * pressure);
       // Equilibrio fino. Cada mano corrige por su cuenta y con otro compás.
       const drift = settle * Math.sin(3.1 * clock + 2.3 * side) + 0.6 * settle * Math.sin(5.3 * clock - side);
@@ -1257,7 +1269,6 @@ export class Athlete extends Batch {
           0.03 * seat -
           0.05 * ride * smooth((seat - 0.4) / 0.8) +
           mix(0.06, -0.05, inside) * Math.abs(bank) -
-          plant * 0.045 +
           0.045 * reachAhead +
           0.06 * flight -
           0.03 * spread +
@@ -1265,12 +1276,12 @@ export class Athlete extends Batch {
         shoulder.z -
           0.318 -
           0.045 * ride -
-          reachForward +
-          plant * 0.045 -
+          reachForward -
           0.1 * reachAhead +
           0.06 * flight +
           0.05 * spread
       );
+      hand.lerp(vec(root.x + 0.17 * side, Math.min(root.y - 0.07, 1.07), root.z - 0.54), plant);
       // La palada nace delante del pecho, baja junto a la cadera y acaba detrás
       // con el brazo casi estirado. La vuelta pasa por el mismo sitio, baja.
       hand.y = mix(hand.y, shoulder.y - 0.33 - 0.15 * Math.sin((push * Math.PI) / 2), swing);
@@ -1315,16 +1326,17 @@ export class Athlete extends Batch {
         mix(mix(0.7, -0.62, drop) + 0.2 * spread, -0.75, low),
         mix(0.42, 0.6, low)
       ).lerp(vec(0.3 * side, -0.2, 1), swing);
+      hint.lerp(vec(0.35 * side, -1, 0.3), plant);
       hint.lerp(vec(0.45 * side, -1, 0.5), arms).applyAxisAngle(UP, -swivel);
       let elbow = joint(root, hand, hint, 0.306, 0.3);
       // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
       const width =
         side *
-        (mix(0.19, 0.08, ride) + 0.04 * Math.abs(bank) - 0.1 * plant * (1 - ride) + 0.064 * spread);
+        (mix(0.19, 0.08, ride) + 0.04 * Math.abs(bank) + aside + 0.064 * spread);
       let clearance = s.planted ? 0 : mix(
         0.15 + 0.03 * glide + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
-        -0.006,
-        Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
+        0.1 * (1 - firm) - 0.006 + 0.06 * poke * (1 - smooth((side * turn + 0.12) / 0.36)),
+        Math.max(poke * (2 - poke), swing * (1 - smooth((push - 0.71) / 0.29)))
       );
       if (gesture) clearance = mix(clearance, 0.008, gesture.plant);
       clearance *= 1 - arms;
@@ -1356,7 +1368,7 @@ export class Athlete extends Batch {
         elbow = joint(root, hand, hint, 0.306, 0.3);
         shaft
           .lerp(along.clone().multiplyScalar(-1.14).addScaledVector(belly, 0.18).addScaledVector(outward, 0.4), held)
-          .addScaledVector(outward, 1.2 * round)
+          .addScaledVector(outward, 1.2 * round * (1 + 0.5 * plant))
           .addScaledVector(belly, -0.8 * round)
           .setLength(1.24);
       }
