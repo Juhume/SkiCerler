@@ -91,9 +91,9 @@ Esas puertas, las balizas y la recuperación a 35 m del eje en los circuitos son
 
 ### Cuánto ayudan los controles
 
-**Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
+**Con guía** se orientan los esquís hacia el eje y se modera la velocidad antes de curvas. Para acertar las puertas desplazadas sigue siendo necesario dirigirlos. Cuando se gira hacia la siguiente, la guía deja pasar la orden entera, contiene el exceso si el rumbo ya se pasa de ella y lo conserva al soltar. **Sin ayudas** se delegan las dos decisiones en quien juega. La línea azul se puede apagar en cualquiera de los dos modos.
 
-En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
+En una recta, la frenada automática empieza cerca de 79,4 km/h. En una curva se anticipa en función de la velocidad y del cambio de rumbo. Cuando la dirección solicitada alcanza el 10 % del recorrido útil, la corrección opuesta deja al menos la mitad de esa orden. En contrarreloj no hay corrección opuesta si la orden acerca a la próxima puerta, salvo en una curva cerrada, donde la recta hasta ella se saldría de la pista. La postura y la velocidad de giro conservan su inercia. Al volver al centro se recupera gradualmente la asistencia. En Montaña libre siempre se esquía en manual.
 
 Un piloto de prueba emite órdenes de teclado a 30 Hz y apunta a una posición futura. La tabla cuenta las puertas acertadas sobre polvo dura. El último ensayo combina dos cambios, mirar menos lejos y prescindir de la frenada, por lo que su resultado mide el efecto conjunto.
 

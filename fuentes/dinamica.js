@@ -55,6 +55,8 @@ const INITIAL = {
   bank: 0,
   steer: 0,
   keyTime: 0,
+  intent: 0,
+  intentGate: 0,
   skid: 0,
   airborne: false,
   up: 0,
@@ -203,12 +205,60 @@ function steering(s, input, brake) {
   return steer * (1 - 0.7 * speed * (1 - progress));
 }
 
+// La guía en contrarreloj sigue la pista, no las puertas: quien no gira falla
+// las que se separan del eje. Cuando el jugador gira, lee hacia dónde apunta.
+// `intent` va de 0, el eje, a 1, un rumbo que ya pasa entre los palos. Sólo la
+// cambian sus órdenes: al soltar se conserva y con la siguiente puerta se vuelve
+// a leer. Los ángulos son desvíos respecto a los esquís, a la derecha positivos.
+const SIGHT = 50; // metros a los que se mira la puerta en línea recta
+const BEND = 4; // metros que esa recta puede separarse del eje en una curva
+const POLE = 1.6; // metros que se dejan hasta cada palo
+const FINISH = 0.6; // parte del giro a partir de la cual la guía lo termina
+const NARROW = 0.15; // radianes: por debajo, el eje y la puerta son casi el mismo rumbo
+const FORGET = 0.6; // segundos girando hacia otro lado hasta olvidar la puerta
+function gateHeading(s, axis, steer) {
+  const g = s.freeSki || s.course.aimAt ? null : s.course.gates?.[s.next];
+  if (!g) return null;
+  // Más lejos, el camino a la puerta se mide sobre el eje para no atajar en
+  // las curvas.
+  const left = Math.max(5, g.d - s.p.d),
+    look = Math.min(left, SIGHT),
+    c = s.course.at(s.p.d + look),
+    cos = Math.cos(c.yaw),
+    sin = Math.sin(c.yaw);
+  // En una curva cerrada esa recta se sale de la pista: en la salida de Marmotas
+  // cruza la caseta. Manda el eje hasta que la pista se endereza.
+  const bow = (look * Math.abs(wrap(c.yaw - s.course.at(s.p.d).yaw))) / 8;
+  if (bow > BEND) return null;
+  const toward = (offset) => {
+    const o = mix(s.p.offset, offset, look / left);
+    return wrap(Math.atan2(c.x + cos * o - s.x, s.z - c.z - sin * o) - s.yaw);
+  };
+  const half = Math.max(0, g.r - POLE),
+    lo = toward(g.offset - half),
+    hi = toward(g.offset + half);
+  const miss = lo > 0 ? lo : hi < 0 ? hi : 0;
+  const turned = 1 - Math.min(1, Math.abs(miss) / Math.max(NARROW, Math.abs(axis - miss)));
+  const intent = Math.min(1, turned / FINISH);
+  if (s.intentGate !== s.next) {
+    s.intentGate = s.next;
+    if (s.intent) s.intent = intent;
+  }
+  if (Math.abs(steer) > 0.02) s.intent = Math.max(intent, s.intent - STEP / FORGET);
+  return { aim: axis + s.intent * (miss - axis), centre: toward(g.offset) };
+}
+
 function controls(s, input) {
   const v = s.speed;
   s.cooldown = Math.max(0, s.cooldown - STEP);
   s.impact *= Math.exp(-8 * STEP);
+  const brake = clamp(Number(input.brake) || 0, 0, 1);
+  const tuck = clamp(Number(input.tuck) || 0, 0, 1) * (1 - brake);
+  const steer = steering(s, input, brake);
+  const effort = Math.abs(steer);
   let assist = 0,
-    automatic = 0;
+    automatic = 0,
+    gate = null;
   if (s.mode === 'guia' && !s.airborne) {
     const ahead = clamp(5 + v * 1.18, 10, 30),
       pos = s.p;
@@ -231,14 +281,18 @@ function controls(s, input) {
         automatic = Math.max(automatic, clamp(0.39 * (v - safe), 0, 0.96));
       }
     }
-    assist = limit((wrap(aim - s.yaw) * 1.95 - s.turn * 0.22) / clamp(11.6 / Math.max(3, v), 0.36, 1.3), 1);
+    const axis = wrap(aim - s.yaw);
+    gate = gateHeading(s, axis, steer);
+    const heading = gate ? gate.aim : axis;
+    assist = limit((heading * 1.95 - s.turn * 0.22) / clamp(11.6 / Math.max(3, v), 0.36, 1.3), 1);
   }
-  const brake = clamp(Number(input.brake) || 0, 0, 1);
-  const tuck = clamp(Number(input.tuck) || 0, 0, 1) * (1 - brake);
-  const steer = steering(s, input, brake);
-  const effort = Math.abs(steer);
   let correction = assist * (1 - 0.88 * effort);
   if (steer * correction < 0) {
+    if (gate) {
+      // Una orden que acerca a la puerta no se toca. La que ya se pasa de ella
+      // la contiene la guía con más fuerza cuanto más clara es la intención.
+      correction = steer * gate.centre > 0 ? 0 : assist * (1 - 0.88 * effort * (1 - s.intent));
+    }
     // Al oponerse, la guía deja al menos la mitad del giro solicitado.
     // Cerca del centro recupera su autoridad gradualmente al soltar.
     const cap = mix(1, 0.5 * effort, smooth(effort / 0.1));
