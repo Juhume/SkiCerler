@@ -48,3 +48,8 @@
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
+- Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
+- Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
+- Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
+- El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
+- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
