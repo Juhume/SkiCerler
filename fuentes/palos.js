@@ -1,3 +1,4 @@
+import { COUNT, RELIEF, dress } from './banderas.js';
 import { clamp, smooth } from './dem.js';
 import { STEP } from './dinamica.js';
 import { GATE, gatePanels, replayPanel } from './golpes.js';
@@ -264,7 +265,10 @@ export class GateHits {
       }
     }
     const f = g.panels[key];
-    if (f) f.struck = false;
+    if (f) {
+      f.struck = false;
+      this.dress(f);
+    }
     this.live.delete(key);
     this.veiled.delete(key);
     this.cloths.delete(key);
@@ -298,30 +302,17 @@ export class GateHits {
     }
     return saved;
   }
-  // Coordenadas de cada vértice de la lona respecto a los dos palos.
+  // Coordenadas de cada nudo de la lona respecto a los dos palos.
   measure(f, geo) {
-    const start = f.edges[0],
-      n = f.edges.at(-1) - start;
-    f.across = new Float32Array(n);
-    f.height = new Float32Array(n);
-    f.depth = new Float32Array(n);
-    f.column = new Uint8Array(n);
-    f.weight = new Float32Array(n);
-    const m = f.edges.length - 1;
-    let mark = 0;
-    for (let j = 0; j < m; j++)
-      for (let i = f.edges[j]; i < f.edges[j + 1]; i++) {
-        const local = i - f.edges[j],
-          q = 7 * (i - start);
-        const dx = f.rest[q] - geo.x[0],
-          dz = f.rest[q + 2] - geo.z[0];
-        f.across[i - start] = clamp((dx * geo.lx + dz * geo.lz) / GATE.width, 0, 1);
-        f.height[i - start] = f.rest[q + 1] - geo.y;
-        f.depth[i - start] = dx * geo.nx + dz * geo.nz;
-        f.column[i - start] = j;
-        // El mismo peso con el que el viento reparte su onda entre columnas.
-        f.weight[i - start] = local >= 12 ? f.ink[mark++] : +((local & 3) === 1 || (local & 3) === 2);
-      }
+    f.across = new Float32Array(COUNT);
+    f.height = new Float32Array(COUNT);
+    f.depth = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      const q = 7 * i;
+      f.across[i] = (i % NU) / (NU - 1);
+      f.height[i] = f.rest[q + 1] - geo.y;
+      f.depth[i] = (f.rest[q] - geo.x[0]) * geo.nx + (f.rest[q + 2] - geo.z[0]) * geo.nz;
+    }
   }
   draw(key, list, st, clock, torn = null) {
     const saved = this.prepare(key);
@@ -359,7 +350,14 @@ export class GateHits {
       this.cloth(f, geo, st, list, clock, bend);
     }
     upload(g.stream, 7 * f.edges[0], 7 * f.edges.at(-1));
+    this.dress(f);
     if (saved.shade.length) this.shade(saved.shade, geo, st, bend, grid);
+  }
+  // La tela ha cambiado de forma: rehacer sus normales o, por CPU, su tinta.
+  dress(f) {
+    const g = this.gates;
+    dress(g, f);
+    if (g.relief) upload(g.reliefStream, RELIEF * f.edges[0], RELIEF * f.edges.at(-1));
   }
   // Latigazo del tubo: tras el impulso la punta se queda atrás y luego
   // adelanta a la base. Se suma por golpes, como cualquier vibración.
@@ -444,25 +442,14 @@ export class GateHits {
   // entra el cuerpo y sacude con una onda que corre hacia el borde libre.
   cloth(f, geo, st, list, clock, bend) {
     const out = this.gates.data,
-      rest = f.rest,
       snow = this.snow;
-    const start = f.edges[0];
     const frame = this.frame(geo, st, list, clock);
     const delta = f.fade ? f.delta : null;
-    for (let i = 0, n = f.across.length; i < n; i++) {
-      const q = 7 * i,
-        at = 7 * (start + i);
-      let lift = f.depth[i];
-      if (delta) {
-        const j = f.column[i];
-        lift += delta[j] + f.weight[i] * (delta[j + 1] - delta[j]);
-      }
+    for (let i = 0, at = 7 * f.edges[0]; i < COUNT; i++, at += 7) {
+      const lift = f.depth[i] + (delta ? delta[i % NU] : 0);
       this.point(geo, st, bend, frame, f.across[i], f.height[i], lift, out, at);
       // Con los palos tumbados, la tela se apoya en la nieve.
       out[at + 1] = Math.max(out[at + 1], snow.height(out[at], out[at + 2]) + ABOVE);
-      out[at + 3] = rest[q + 3];
-      out[at + 4] = rest[q + 4];
-      out[at + 5] = rest[q + 5];
     }
   }
   // Lo que es común a toda la lona en este instante: dónde estaban los palos
@@ -562,19 +549,19 @@ export class GateHits {
     out[at + 1] = py + dy * u + ny * lift;
     out[at + 2] = pz + dz * u + nz * lift;
   }
-  // La lona suelta: cada vértice se coloca sobre la rejilla de la tela por su
-  // posición a lo ancho y a lo alto. Los pliegues de fábrica se aplanan al
-  // caer, la tinta sigue sobre su cara y nada baja de la nieve. Con time, el
-  // viento levanta y ondea los bordes de la lona tendida.
+  // La lona suelta: cada nudo de la lona es el de la tela que cae. Los
+  // pliegues de reposo se aplanan al caer y nada baja de la nieve. Con time,
+  // el viento levanta y ondea los bordes de la lona tendida.
   lay(f, geo, grid, age, time) {
     const out = this.gates.data,
-      rest = f.rest,
-      snow = this.snow;
-    const start = f.edges[0];
-    const normal = (this.gridNormal ??= new Float64Array(3 * NU * NV));
-    // Normal de la rejilla, con el mismo sentido que la de la lona cosida.
+      snow = this.snow,
+      first = 7 * f.edges[0];
+    const relax = 0.3 + 0.7 * (1 - Math.min(1, age / FLATTEN)) ** 2;
     for (let j = 0; j < NV; j++)
       for (let k = 0; k < NU; k++) {
+        const i = j * NU + k,
+          at = first + 7 * i;
+        // Normal de la tela en este nudo, con el sentido de la lona cosida.
         const r = 3 * (j * NU + Math.min(NU - 1, k + 1)),
           l = 3 * (j * NU + Math.max(0, k - 1)),
           t = 3 * (Math.min(NV - 1, j + 1) * NU + k),
@@ -588,59 +575,17 @@ export class GateHits {
         const nx = ay * bz - az * by,
           ny = az * bx - ax * bz,
           nz = ax * by - ay * bx;
-        const s = geo.side / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-        const i = 3 * (j * NU + k);
-        normal[i] = nx * s;
-        normal[i + 1] = ny * s;
-        normal[i + 2] = nz * s;
+        const lift = (geo.side * f.depth[i] * relax) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        const x = grid[3 * i],
+          z = grid[3 * i + 2];
+        let y = grid[3 * i + 1];
+        if (time !== null) y += ripple(x, z, k / (NU - 1), j / (NV - 1), time);
+        const px = x + nx * lift,
+          pz = z + nz * lift;
+        out[at] = px;
+        out[at + 1] = Math.max(y + ny * lift, snow.height(px, pz) + ABOVE);
+        out[at + 2] = pz;
       }
-    const relax = 0.3 + 0.7 * (1 - Math.min(1, age / FLATTEN)) ** 2;
-    const span = GATE.high - GATE.low;
-    for (let i = 0, n = f.across.length; i < n; i++) {
-      const q = 7 * i,
-        at = 7 * (start + i);
-      const u = f.across[i],
-        v = clamp((f.height[i] - GATE.low) / span, 0, 1);
-      const gu = u * (NU - 1),
-        gv = v * (NV - 1);
-      const k = Math.min(NU - 2, Math.floor(gu)),
-        j = Math.min(NV - 2, Math.floor(gv));
-      const su = gu - k,
-        sv = gv - j;
-      const c00 = 3 * (j * NU + k),
-        c10 = c00 + 3,
-        c01 = c00 + 3 * NU,
-        c11 = c01 + 3;
-      const w00 = (1 - su) * (1 - sv),
-        w10 = su * (1 - sv),
-        w01 = (1 - su) * sv,
-        w11 = su * sv;
-      const mixed = (a, o) => a[c00 + o] * w00 + a[c10 + o] * w10 + a[c01 + o] * w01 + a[c11 + o] * w11;
-      let nx = mixed(normal, 0),
-        ny = mixed(normal, 1),
-        nz = mixed(normal, 2);
-      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-      nx /= nl;
-      ny /= nl;
-      nz /= nl;
-      // Pliegue de fábrica de esta columna, el de sus vértices de tela a cada
-      // lado; lo que sobra es la tinta.
-      const c = f.edges[f.column[i]] - start,
-        fold = f.depth[c] + f.weight[i] * (f.depth[c + 1] - f.depth[c]);
-      let lift = f.depth[i] - fold + fold * relax;
-      const x = mixed(grid, 0),
-        z = mixed(grid, 2);
-      let y = mixed(grid, 1);
-      if (time !== null) y += ripple(x, z, u, v, time);
-      const px = x + nx * lift,
-        pz = z + nz * lift;
-      out[at] = px;
-      out[at + 1] = Math.max(y + ny * lift, snow.height(px, pz) + ABOVE);
-      out[at + 2] = pz;
-      out[at + 3] = rest[q + 3];
-      out[at + 4] = rest[q + 4];
-      out[at + 5] = rest[q + 5];
-    }
   }
   // La sombra acompaña al palo. Cada fila de la franja corresponde a una
   // altura del palo: se desplaza lo que se mueve la proyección de ese punto

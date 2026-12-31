@@ -53,7 +53,7 @@ export class Sports {
       if (this.plume) render.objects.add(this.plume.mesh);
     }
     this.course = course;
-    this.gates = markers(course);
+    this.gates = markers(course, !!render.gpu);
     if (render.gpu) lightSkier(this.gates.mesh, render.u);
     this.player.lighting = this.ghost.lighting = render.lighting;
     this.shadows = markerShadows(course, render.lighting);

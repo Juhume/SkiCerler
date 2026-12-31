@@ -1,4 +1,6 @@
+import { COUNT, RELIEF, dress } from './banderas.js';
 import { clamp, smooth } from './dem.js';
+import { NU } from './tela.js';
 
 // Las nubes viajan hacia (+4.7, -1.7). Cerca del suelo las rachas
 // avanzan algo más despacio. La normal local de la tela es el eje +Z.
@@ -29,29 +31,17 @@ function wave(f, time, fade) {
   }
 }
 
+// La racha separa cada columna de la rejilla de su forma en reposo.
 function cloth(b, f) {
-  const { edges, ink, folds, delta, nx, nz, rest } = f;
-  const m = edges.length - 1;
-  let mark = 0;
-  for (let j = 0; j < m; j++) {
-    const a = delta[j],
-      slope = delta[j + 1] - a;
-    const shade = (0.39 * m * slope) / (1 + 0.39 * m * (folds[j + 1] - folds[j]));
-    for (let i = edges[j]; i < edges[j + 1]; i++) {
-      // Tres bandas de cuatro vértices. La tinta usa el mismo peso que
-      // se obtuvo al recortar el estampado en esta cara de la lona.
-      const local = i - edges[j];
-      const w = local >= 12 ? ink[mark++] : +((local & 3) === 1 || (local & 3) === 2);
-      const d = a + w * slope,
-        at = 7 * i,
-        src = 7 * (i - edges[0]);
-      b.data[at] = rest[src] + nx * d;
-      b.data[at + 2] = rest[src + 2] + nz * d;
-      b.data[at + 3] = rest[src + 3] * (1 + shade);
-      b.data[at + 4] = rest[src + 4] * (1 + shade);
-      b.data[at + 5] = rest[src + 5] * (1 + 0.84 * shade);
-    }
+  const { delta, nx, nz, rest } = f,
+    start = 7 * f.edges[0];
+  for (let i = 0; i < COUNT; i++) {
+    const d = delta[i % NU],
+      q = 7 * i;
+    b.data[start + q] = rest[q] + nx * d;
+    b.data[start + q + 2] = rest[q + 2] + nz * d;
   }
+  dress(b, f);
 }
 
 // Reutilizar la franja proyectada de cada lona. Sólo las cercanas
@@ -63,7 +53,7 @@ function topology(b, flags) {
   for (let i = 0; i < flags.length; i++) {
     const f = flags[i],
       s = b.panels[i];
-    const width = f.fade ? f.edges.length - 2 : 0;
+    const width = f.fade ? f.folds.length - 2 : 0;
     if (!width && !s.active) continue;
     s.active = width > 0;
     first = Math.min(first, s.first);
@@ -188,7 +178,7 @@ export class GateWind {
       // El golpe (palos.js) puede haber guardado ya la lona en reposo.
       f.rest ??= gates.data.slice(7 * start, 7 * end);
       if (!f.delta) {
-        f.delta = new Float32Array(f.edges.length);
+        f.delta = new Float32Array(NU);
         f.nx = -Math.sin(f.p.yaw);
         f.nz = Math.cos(f.p.yaw);
       }
@@ -199,10 +189,14 @@ export class GateWind {
       } else if (fade) {
         wave(f, time, fade);
         cloth(gates, f);
-      } else gates.data.set(f.rest, 7 * start);
+      } else {
+        gates.data.set(f.rest, 7 * start);
+        dress(gates, f);
+      }
     }
     if (!last) return;
     upload(gates.stream, first * 7, last * 7);
+    if (gates.relief) upload(gates.reliefStream, first * RELIEF, last * RELIEF);
     if (change) {
       shadows.n = this.n;
       shadows.j = this.j;

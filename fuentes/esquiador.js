@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { clamp, mix, smooth } from './dem.js';
 import { armKnock } from './palos.js';
+import { RELIEF, flag } from './banderas.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -78,6 +79,14 @@ class Batch {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.reset();
+  }
+  // Normal suavizada y posición sobre la pieza de cada vértice, para el
+  // sombreador de las puertas. Lo que se deja a cero se ilumina por caras.
+  emboss() {
+    this.relief = new Float32Array((RELIEF * this.data.length) / 7);
+    this.reliefStream = dynamic(new InterleavedBuffer(this.relief, RELIEF));
+    this.geo.setAttribute('relief', new InterleavedBufferAttribute(this.reliefStream, 3, 0));
+    this.geo.setAttribute('weave', new InterleavedBufferAttribute(this.reliefStream, 3, 3));
   }
   reset() {
     this.n = 0;
@@ -193,6 +202,7 @@ class Batch {
     const components = (this.rigging?.upload ?? this.n) * 7;
     updatePrefix(this.stream, components);
     if (this.appearanceStream) updatePrefix(this.appearanceStream, components);
+    if (this.reliefStream) updatePrefix(this.reliefStream, this.n * RELIEF);
     updatePrefix(this.geo.index, this.rigging?.faces ?? this.j);
     this.mesh.visible = true;
   }
@@ -284,86 +294,11 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
   return b;
 }
 
-// Las dos cumbres de la chaqueta, estampadas sobre la lona. Recortar el
-// dibujo por pliegue mantiene la tinta sobre el tejido al mirarlo de canto.
-function gateFabric(b, p, side, shade, phase) {
-  const clip = (poly, x, dir) => {
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i],
-        q = poly[(i + 1) % poly.length];
-      const inA = (a[0] - x) * dir >= 0,
-        inQ = (q[0] - x) * dir >= 0;
-      if (inA) out.push(a);
-      if (inA !== inQ) out.push([x, mix(a[1], q[1], (x - a[0]) / (q[0] - a[0]))]);
-    }
-    return out;
-  };
-  const peaks = [
-    [
-      [-0.51, -0.244],
-      [-0.05, 0.31],
-      [0.049, 0.113],
-      [-0.074, 0.005],
-    ],
-    [
-      [-0.51, -0.244],
-      [-0.071, 0.014],
-      [-0.279, -0.244],
-    ],
-    [
-      [-0.17, -0.244],
-      [0.23, 0.243],
-      [0.48, -0.244],
-    ],
-  ].map((poly) => poly.map(([x, y]) => [0.5 + 0.69 * x, 1.633 + 0.69 * y]));
-  const fold = (u) => Math.sin(Math.PI * u) * (-0.068 + 0.029 * Math.sin(13 * u + phase));
-  const origin = side < 0 ? -0.99 : 0;
-  const m = 7;
-  const edges = [],
-    ink = [],
-    folds = [];
-  for (let j = 0; j < m; j++) {
-    const l = j / m,
-      r = (j + 1) / m,
-      z = fold(l),
-      zz = fold(r);
-    edges.push(b.n);
-    folds.push(z);
-    const light = 1 + 0.39 * (zz - z) * m;
-    for (const [lo, hi, k] of [
-      [1.21, 1.243, 0.72],
-      [1.243, 2.063, 1],
-      [2.063, 2.1, 0.84],
-    ]) {
-      b.panel(
-        vec(origin + l * 0.99, lo, z),
-        vec(origin + r * 0.99, lo, zz),
-        vec(origin + r * 0.99, hi, zz),
-        vec(origin + l * 0.99, hi, z),
-        shade,
-        k * light
-      );
-    }
-    for (const peak of peaks) {
-      const polygon = clip(clip(peak, l, 1), r, -1);
-      const start = b.n;
-      if (polygon.length < 3) continue;
-      for (const [x, y] of polygon) {
-        const w = (x - l) * m;
-        ink.push(w);
-        b.pt(origin + x * 0.99, y, mix(z, zz, w) + 0.006, white, light);
-      }
-      for (let t = 2; t < polygon.length; t++) b.tri(start, start + t - 1, start + t);
-    }
-  }
-  edges.push(b.n);
-  folds.push(0);
-  b.panels.push({ p, side, edges, ink, folds });
-}
-
-export function markers(course) {
+// gpu: el sombreador pone la luz, el estampado y las normales suaves. Sin él,
+// la luz va cocida en el color de cada vértice.
+export function markers(course, gpu = true) {
   const b = new Batch(14200);
+  if (gpu) b.emboss();
   b.panels = [];
   // Vértices de cada palo, por bandera: 2 · puerta + (lado derecho).
   b.flags = [];
@@ -438,7 +373,7 @@ export function markers(course) {
           6
         );
         b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = { inner: [inner, outer], outer: [outer, b.n] };
-        gateFabric(b, p, side, shade, gate.i * 2.39 + side);
+        flag(b, p, side, shade);
       } else {
         b.loft(
           vec(0, -0.45, 0),

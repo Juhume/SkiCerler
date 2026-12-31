@@ -1,5 +1,6 @@
 import { poseShader } from './articulacion.js';
 import { reflection, equipment } from './acabados.js';
+import { fabric } from './banderas.js';
 import {
   DepthTexture,
   DoubleSide,
@@ -284,16 +285,16 @@ float siteLight(vec3 p,vec3 n,float cosine) {
     return directAt(p.xz-.25)*cloudSun(p)*(1.-max(coarse,close));
     #endif
 }
-vec3 daylight(vec3 base,float directional){
+// through: parte de la luz que atraviesa la pieza hasta la cara en sombra.
+vec3 daylight(vec3 base,vec3 n,float through,float directional){
     vec3 p=siteWorld+cameraPosition;
-    vec3 n=geometricNormal();
     float d=length(siteWorld);
     float facing=dot(n,sun);
     float lit=siteLight(p,n,facing);
     float ao=normalMap(p.xz-.25).b;
     vec3 indirect=skylight*(.8+.16*n.y)+vec3(.117,.109,.094)*(.95-.64*n.y);
     indirect*=.692+.385*ao;
-    float penumbra=mix(max(.0,facing),.42,cloudiness);
+    float penumbra=mix(max(.0,facing)+through*max(.0,-facing),.42,cloudiness);
     vec3 key=sunlight*lit*(.12+.92*penumbra);
     vec3 gain=(indirect+key)*mix(1.26,1.07,directional);
     vec3 col=expose(base*base*gain);
@@ -351,9 +352,13 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   mat.vertexShader = `
  varying vec4 tone;
  varying vec3 siteWorld,screen;
+ varying vec3 thread,facing;
  attribute vec4 paint;
+ attribute vec3 relief,weave;
  void main(){
    tone=paint;
+   facing=relief;
+   thread=weave;
    siteWorld=position-cameraPosition;
    gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
    screen=gl_Position.xyw;
@@ -366,6 +371,7 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   // para la lona en pie, al viento o doblada por un golpe.
   mat.fragmentShader =
     receiveSun +
+    fabric +
     `
  uniform vec4 subject;
  uniform vec3 subjectTop;
@@ -382,13 +388,26 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
    return 1.-.72*front*inside;
  }
  void main(){
+   vec3 n=geometricNormal(),base=tone.rgb;
+   float through=0.;
+   if(thread.z>1.5){
+     // La lona. facing mira a quien llega; por detrás el estampado se
+     // transparenta. La malla deja pasar algo de luz, menos en el dobladillo.
+     float pixel=max(length(dFdx(thread.xy)),length(dFdy(thread.xy)));
+     float front=dot(facing,-siteWorld)<0.?-1.:1.;
+     n=normalize(facing)*front;
+     if(detailLevel>.5)n=crease(n,creases(thread.xy,fract(thread.z),pixel)*front);
+     base=.94*mix(base,vec3(.98,1.,.97),emblem(thread.xy)*(front>0.?1.:.5));
+     through=hemmed(thread.xy)?.14:.34;
+   }
+   vec3 color=daylight(base,n,through,0.);
+   // Descartar al final: las derivadas necesitan a los píxeles vecinos.
    float keep=smoothstep(.34,.8,length(siteWorld))*clearing();
    if(keep<1.){
      float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
      if(dither>keep)discard;
    }
-   vec3 cloth=daylight(tone.rgb,0.);
-   gl_FragColor=vec4(cloth,tone.a);
+   gl_FragColor=vec4(color,tone.a);
  }`;
 }
 
