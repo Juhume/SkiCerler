@@ -510,14 +510,19 @@ const beyond = (x, limit, soft) => {
 // Abrir la muñeca a medida que el mango se acerca al puño. Proyectar el
 // bastón en el cono admisible conserva la longitud y la dirección de salida.
 // Hay holgura tanto para la punta del mango como para el tubo bajo la mano.
-function plantPole(elbow, hand, direction, floor = -Infinity) {
+// Si el bastón va a pasar por el eje del antebrazo, lo rodea por fuera.
+function plantPole(elbow, hand, direction, floor = -Infinity, open = 0.55, outward) {
   const axis = elbow.clone().sub(hand).normalize();
   const length = direction.length();
+  if (outward) {
+    const near = smooth((axis.dot(direction) / length - 0.8) / 0.2);
+    direction.addScaledVector(outward, 0.4 * length * near).setLength(length);
+  }
   const alignment = axis.dot(direction) / length;
   const d = Math.abs(alignment);
-  if(d>.485){
+  if(d>open-.065){
     // Transición cuadrática con velocidad continua en los dos extremos.
-    const limit = Math.sign(alignment) * (.55-.065*Math.max(0,1-(d-.485)/.13)**2);
+    const limit = Math.sign(alignment) * (open-.065*Math.max(0,1-(d-open+.065)/.13)**2);
     direction.addScaledVector(axis,-alignment*length)
       .setLength(length*Math.sqrt(1-limit*limit)).addScaledVector(axis,length*limit);
     if(hand.y+direction.y<floor){
@@ -531,9 +536,10 @@ function plantPole(elbow, hand, direction, floor = -Infinity) {
   return direction.add(hand);
 }
 
-// Apartar el bastón de un muslo que sube. Se busca dónde pasan más cerca los
-// dos ejes y la vara se abre desde el puño, siempre hacia fuera, lo justo para
-// dejar sitio a la tela.
+// Apartar el bastón de un brazo o una pierna. Se busca dónde pasan más cerca
+// los dos ejes y la vara se abre desde el puño, siempre hacia fuera, lo justo
+// para dejar sitio a la tela. El hueco nace y muere poco a poco: con el borde
+// redondo del miembro la punta daba un tirón al llegar a él.
 function skirtLimb(hand, pole, a, b, out, radius) {
   const limb = b.clone().sub(a),
     gap = hand.clone().sub(a);
@@ -544,8 +550,9 @@ function skirtLimb(hand, pole, a, b, out, radius) {
   const t = clamp((pl * lg - ll * pole.dot(gap)) / Math.max(1e-6, pp * ll - pl * pl), 0.1, 1);
   gap.addScaledVector(pole, t).addScaledVector(limb, -clamp((lg + t * pl) / ll, 0, 1));
   const aside = gap.dot(out);
-  const needed = Math.sqrt(Math.max(0, radius ** 2 - gap.lengthSq() + aside ** 2)) - aside;
-  if (needed > 0 && aside > 0) pole.addScaledVector(out, needed / t);
+  const cover = Math.max(0, 1 - (gap.lengthSq() - aside ** 2) / (1.25 * radius) ** 2);
+  const needed = radius * cover - (aside > 0 ? aside : aside * Math.min(1, 2 * cover));
+  if (needed > 0) pole.addScaledVector(out, needed / t);
 }
 
 // La sección, los colores y los índices de cada tabla son fijos. Guardar
@@ -1060,18 +1067,24 @@ export class Athlete extends Batch {
     // Recoger los guantes al ir en posición baja libera los extremos
     // del campo de visión. Al abrir el giro las manos vuelven a separarse.
     const tucked = smooth((s.speed - 6) / 14) * s.tuck * (1 - smooth(Math.abs(s.bank) / 0.66));
+    // Por fuera las manos van a la cintura y en recogido, bajo la barbilla. Los
+    // ojos las siguen viendo donde siempre: `carry` y `held` lo compensan, y
+    // `fan` quita a la vara lo que se abre para rodear un brazo que no se ve.
+    const { carry, held, fan } = this.guard;
     const anchor = vec(
-      side * (0.16 - 0.052 * tucked) + h.x * 0.85 - 0.046 * s.bank,
-      -0.402 + 0.36 * (h.y + 0.49) - 0.048 * side * s.bank - 0.039 * tucked,
-      -0.544 + 0.52 * (h.z + 0.14)
+      side * (0.16 + 0.031 * carry - 0.003 * held - 0.052 * tucked) + h.x * 0.85 - 0.046 * s.bank,
+      -0.402 + 0.065 * carry - 0.037 * held + 0.36 * (h.y + 0.49) - 0.048 * side * s.bank - 0.039 * tucked,
+      -0.544 - 0.022 * held + 0.52 * (h.z + 0.14)
     );
     const upper = anchor
       .clone()
-      .add(vec(0.089 * side + 0.39 * bend.x, -0.14 + 0.38 * bend.y, 0.145 + 0.36 * bend.z).setLength(0.3));
+      .add(vec((0.089 + 0.05 * carry + 0.06 * held) * side + 0.39 * bend.x, -0.14 + 0.015 * carry + 0.05 * held + 0.38 * bend.y, 0.145 + 0.36 * bend.z).setLength(0.3));
     const local = (p) => p.applyMatrix4(cam.matrixWorld).applyMatrix4(this.inverse);
     const palm = local(anchor);
     const joint = local(upper);
-    const pole = plantPole(joint, palm, tip.clone().sub(hand));
+    const shaft = tip.clone().sub(hand);
+    shaft.x -= side * fan;
+    const pole = plantPole(joint, palm, shaft.setLength(1.24), -Infinity, 0.55, vec(-side, 0, 0));
     this.outfit.hand(this, side, joint, palm, pole);
   }
   pose(s, external, cam) {
@@ -1195,7 +1208,11 @@ export class Athlete extends Batch {
       .copy(shoulder)
       .add(vec(0.014 * bank + neck * Math.sin(headTurn), 0.215 - 0.05 * tucked, -neck * Math.cos(headTurn)));
     // En el giro el tronco se levanta un poco, pero las manos siguen juntas.
-    const held = smooth((s.tuck ?? tucked) * glide);
+    // Mientras aún se rema las manos esperan abajo.
+    const held = smooth((s.tuck ?? tucked) ** 1.35 * smooth((pace - 4.8) / 3.4) * (1 - swing));
+    // `round`, lo que se abre la vara para rodear el brazo al entrar y al salir.
+    const round = held ** 0.6 * (1 - held);
+    this.guard = { carry: ride * (1 - held), held, fan: 0.3 * held + 1.2 * round };
     const belly = along.clone().cross(cross);
     for (const side of [-1, 1]) {
       const k = side < 0 ? 3 : 10,
@@ -1226,8 +1243,8 @@ export class Athlete extends Batch {
       const hand = vec(
         root.x +
           side *
-            (0.272 +
-              mix(0.11, 0.02, inside) * Math.abs(bank) -
+            (mix(0.272, 0.235, ride) +
+              mix(0.11 + 0.05 * ride, 0.02, inside) * Math.abs(bank) -
               0.07 * seat -
               0.16 * swing +
               0.07 * flight +
@@ -1236,8 +1253,9 @@ export class Athlete extends Batch {
           0.6 * drift,
         // Las piernas absorben el terreno y las manos se quedan a su altura,
         // por debajo del hombro. En recogido suben hasta la barbilla.
-        mix(0.585 + 0.55 * hip.y, 0.17 + 0.25 * hip.y + 0.55 * shoulder.y, ride) +
-          0.03 * seat +
+        mix(0.585 + 0.55 * hip.y, 0.25 * hip.y + 0.55 * shoulder.y - 0.01, ride) +
+          0.03 * seat -
+          0.05 * ride * smooth((seat - 0.4) / 0.8) +
           mix(0.06, -0.05, inside) * Math.abs(bank) -
           plant * 0.045 +
           0.045 * reachAhead +
@@ -1253,8 +1271,10 @@ export class Athlete extends Batch {
           0.06 * flight +
           0.05 * spread
       );
-      hand.y = mix(hand.y, 0.995 - 0.165 * Math.sin(push * Math.PI), swing);
-      hand.z = mix(hand.z, hip.z - 0.54 + 0.61 * push, swing);
+      // La palada nace delante del pecho, baja junto a la cadera y acaba detrás
+      // con el brazo casi estirado. La vuelta pasa por el mismo sitio, baja.
+      hand.y = mix(hand.y, shoulder.y - 0.33 - 0.15 * Math.sin((push * Math.PI) / 2), swing);
+      hand.z = mix(hand.z, hip.z - 0.54 + 0.63 * push, swing);
       if (gesture) {
         hand.x += side * (0.035 * gesture.plant - 0.04 * gesture.twist);
         hand.y += side * 0.45 * gesture.reach;
@@ -1289,19 +1309,20 @@ export class Athlete extends Batch {
       // Con el pecho a la altura de las manos los codos salen hacia fuera.
       // Si bajan, el antebrazo se alinea con el bastón y la muñeca no gira tanto.
       const drop = smooth((root.y - hand.y) / 0.24);
+      const low = ride * drop;
       const hint = vec(
-        side * (1 + 0.3 * swing),
-        mix(0.7, -0.62, drop) + 0.2 * spread + 0.4 * swing,
-        0.42 + 0.5 * swing
-      );
+        side * mix(1, 0.22, low),
+        mix(mix(0.7, -0.62, drop) + 0.2 * spread, -0.75, low),
+        mix(0.42, 0.6, low)
+      ).lerp(vec(0.3 * side, -0.2, 1), swing);
       hint.lerp(vec(0.45 * side, -1, 0.5), arms).applyAxisAngle(UP, -swivel);
       let elbow = joint(root, hand, hint, 0.306, 0.3);
       // En marcha las puntas quedan atrás, abiertas y lejos de la nieve.
       const width =
         side *
-        (0.19 + 0.09 * glide + 0.07 * Math.abs(bank) - 0.1 * plant + 0.064 * spread);
+        (mix(0.19, 0.08, ride) + 0.04 * Math.abs(bank) - 0.1 * plant * (1 - ride) + 0.064 * spread);
       let clearance = s.planted ? 0 : mix(
-        0.15 + 0.17 * glide + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
+        0.15 + 0.03 * glide + 0.07 * Math.abs(bank) + 0.092 * flight - 1.4 * drift,
         -0.006,
         Math.max(plant, swing * (1 - smooth((push - 0.71) / 0.29)))
       );
@@ -1309,26 +1330,46 @@ export class Athlete extends Batch {
       clearance *= 1 - arms;
       const vertical = clamp(hand.y - clearance, 0.1, 1.2);
       const shaft = vec(width, -vertical, Math.sqrt(Math.max(0.01, 1.24 ** 2 - width ** 2 - vertical ** 2)));
-      let tip = plantPole(elbow, hand, shaft.applyAxisAngle(UP, -swivel), -0.006);
+      shaft.applyAxisAngle(UP, -swivel);
+      const outward = cross.clone().multiplyScalar(side);
       if (held) {
         // El recogido se monta sobre la postura abierta ya resuelta y se mide
-        // desde el tronco, así acompaña al cuerpo también al girar. Las manos
-        // van bajo la barbilla. El bastón entra por la cara interior del brazo,
-        // sale por la axila y rodea por fuera las costillas y la cadera.
-        const pole = tip.clone().sub(hand);
+        // desde el tronco, así acompaña al cuerpo también al girar. Los puños
+        // van bajo la barbilla y los codos caen delante de las rodillas. Por la
+        // axila no cabe una vara: la ropa toca las costillas. Pasa por fuera del
+        // brazo, y así tampoco lo cruza al entrar ni al salir del recogido.
         const grip = shoulder
           .clone()
-          .addScaledVector(along, 0.42)
-          .addScaledVector(belly, 0.1)
-          .addScaledVector(cross, 0.12 * side);
-        hand.lerp(grip, held).sub(root).clampLength(0, 0.596).add(root);
-        hint.lerp(vec(0, -1, 0).addScaledVector(cross, 1.6 * side), smooth((held - 0.3) / 0.7));
+          .addScaledVector(along, 0.43)
+          .addScaledVector(belly, 0.04)
+          .addScaledVector(outward, 0.134);
+        // Primero cae el codo y luego entra la mano. Mientras, la vara se abre y
+        // sube: en ese orden rodea el antebrazo sin que la punta dé un latigazo.
+        const wide = outward.dot(hand) - outward.dot(grip);
+        hand
+          .lerp(grip, held)
+          .addScaledVector(outward, wide * (held - smooth((held - 0.2) / 0.8)))
+          .sub(root)
+          .clampLength(0, 0.596)
+          .add(root);
+        hint.lerp(vec(0, -1, 0).addScaledVector(outward, 0.25), smooth(held / 0.5));
         elbow = joint(root, hand, hint, 0.306, 0.3);
-        pole.lerp(along.clone().multiplyScalar(-1.2).addScaledVector(belly, -0.05).addScaledVector(cross, 0.324 * side), held);
-        pole.y += 0.9 * held * (1 - held);
-        skirtLimb(hand, pole, knee, upper, cross.clone().multiplyScalar(side), 0.13 * smooth(held / 0.3));
-        tip = pole.setLength(1.24).add(hand);
+        shaft
+          .lerp(along.clone().multiplyScalar(-1.14).addScaledVector(belly, 0.18).addScaledVector(outward, 0.4), held)
+          .addScaledVector(outward, 1.2 * round)
+          .addScaledVector(belly, -0.8 * round)
+          .setLength(1.24);
       }
+      // Nada se atraviesa. Entre el antebrazo y la vara quedan 45°, que es
+      // cuando sale del guante sin tocar la manga. Después rodea por fuera el
+      // brazo, el muslo y la caña de su lado: en el giro la pierna exterior se
+      // estira justo por donde cuelga. Al rematar la remada la mano se abre.
+      const wrist = mix(mix(0.55, 0.7 + 0.1 * held * (1 - held), ride), 0.94, swing);
+      const pole = plantPole(elbow, hand, shaft, -0.006, wrist, outward).sub(hand);
+      skirtLimb(hand, pole, elbow, root, outward, 0.115);
+      skirtLimb(hand, pole, knee, upper, outward, 0.13);
+      skirtLimb(hand, pole, ankle, knee, outward, 0.16);
+      const tip = pole.setLength(1.24).add(hand);
       if (fullBody) this.outfit.sleeve(this, side, root, elbow);
       key[k + 2].copy(elbow);
       key[k + 3].copy(hand);

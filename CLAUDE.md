@@ -5,7 +5,7 @@
 - El programa del terreno (`suelo.glsl`) ya está en el límite de 16 texturas. Lo nuevo debe ser procedural.
 - Todo material que incluya `solar` necesita el uniform `film` (`lightUniforms` lo añade; `maniqui.js` lo define aparte).
 - Con `film` a 1 los shaders escriben la raíz de la radiancia sin recortar. Usar `expose()` y `emit()`, nunca `clamp(...,0.,1.)`.
-- Los codos y los bastones comparten el límite de la muñeca (`plantPole`). Al tocar brazos, pasar `pruebas/gesto.mjs`: un codo mal puesto hace saltar la punta.
+- Los codos y los bastones comparten el límite de la muñeca (`plantPole`). Al tocar brazos, pasar `pruebas/gesto.mjs`: un codo mal puesto hace saltar la punta. En primera persona los brazos son otros (`nearArm`): lo que se mueva por fuera se compensa ahí con `guard`.
 - Un cuadrado orientado al movimiento debe girar en sentido antihorario o la GPU lo descarta sin avisar.
 - En móvil (`render.compact`), calidad baja y CPU se conservan las rutas ligeras. No sustituirlas al añadir efectos de escritorio.
 - La nieve en el aire se pide con `sports.ground()` y `sports.dust()`, que eligen entre rociada y nube ligera. No llamar a `polvo.js` ni a `rociada.js` directamente.

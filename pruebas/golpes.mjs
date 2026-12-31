@@ -209,7 +209,12 @@ function pass(c, gi, side, e, speed, options = {}) {
 
 let checks = 0;
 
-// 1. El cuerpo de contacto sigue al dibujado a pocos centímetros.
+// 1. El cuerpo de contacto sigue al dibujado a pocos centímetros. Las manos
+// dibujadas van más bajas y más recogidas que las que tocan las lonas, que son
+// simulación y no cambian con el dibujo. Lo que no puede ocurrir es lo
+// contrario: una mano dibujada por fuera cruzaría una lona sin golpearla. Se
+// mira desde 8,5 m/s, por debajo de la velocidad con la que se llega a la
+// primera puerta. Al entrar en recogido la dibujada tarda unas centésimas más.
 {
   const c = course('cogulla');
   const rider = new Athlete();
@@ -217,7 +222,10 @@ let checks = 0;
   const body = new ContactBody();
   const run = new SkiRun(c, 'guia');
   let keys = {},
-    worst = 0;
+    worst = 0,
+    apart = 0,
+    outside = -1,
+    passing = -1;
   while (run.clock < 40) {
     if (run.ticks % 4 === 0) keys = pilot(c, run);
     run.step(keys);
@@ -231,11 +239,21 @@ let checks = 0;
       [j.head, 2],
       [j.ankles[0], 3],
       [j.knees[0], 4],
-      [j.hands[0], 6],
       [j.ankles[1], 10],
       [j.knees[1], 11],
-      [j.hands[1], 13],
     ];
+    for (const [k, i, side] of [
+      [0, 6, -1],
+      [1, 13, 1],
+    ]) {
+      const drawn = rider.joints[i];
+      const { x, y, z } = j.hands[k];
+      if (run.speed < 8.5) continue;
+      apart = Math.max(apart, Math.hypot(drawn.x - x, drawn.y - y, drawn.z - z));
+      const beyond = side * (drawn.x - x);
+      if (run.tuck < 0.05 || run.tuck > 0.95) outside = Math.max(outside, beyond);
+      else passing = Math.max(passing, beyond);
+    }
     for (const [p, i] of pairs) {
       const a = body.world({ ...p }, {});
       const drawn = rider.joints[i].clone().applyMatrix4(rider.transform);
@@ -244,6 +262,9 @@ let checks = 0;
     }
   }
   assert.ok(worst < 0.04, 'cuerpo de contacto a ' + worst.toFixed(3) + ' m del dibujo');
+  assert.ok(apart < 0.27, 'la mano de contacto a ' + apart.toFixed(3) + ' m de la dibujada');
+  assert.ok(outside < 0.03, 'la mano dibujada asoma ' + outside.toFixed(3) + ' m por fuera de la de contacto');
+  assert.ok(passing < 0.18, 'al recogerse la mano dibujada asoma ' + passing.toFixed(3) + ' m');
 }
 
 // 2. Bajadas limpias: sin contactos, la bajada es idéntica a una pista sin
