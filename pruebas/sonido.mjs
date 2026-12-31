@@ -19,6 +19,34 @@ for (let i = 0; i < pixels.length; i += 4) {
   seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
   assert.equal(pixels[i], seed >>> 24, 'El ruido de la montaña debe conservarse');
 }
+// Un arco largo cae en cualquier dirección y se repite cada 16 metros: parecía
+// la rodada de un neumático. Medir lo que ocupa cada mancha oscura seguida.
+const dark = Uint8Array.from({ length: 65536 }, (_, i) => pixels[4 * i + 3] < 128 - 22);
+let longest = 0;
+for (let i = 0; i < dark.length; i++) {
+  if (!dark[i]) continue;
+  dark[i] = 0;
+  let [left, right, top, low] = [0, 0, 0, 0];
+  for (const stack = [[i & 255, i >> 8, 0, 0]]; stack.length;) {
+    const [x, y, dx, dy] = stack.pop();
+    [left, right, top, low] = [
+      Math.min(left, dx),
+      Math.max(right, dx),
+      Math.min(top, dy),
+      Math.max(low, dy),
+    ];
+    for (let k = 0; k < 9; k++) {
+      const [u, v] = [(k % 3) - 1, ((k / 3) | 0) - 1];
+      const [nx, ny] = [(x + u) & 255, (y + v) & 255];
+      if (!dark[nx + 256 * ny]) continue;
+      dark[nx + 256 * ny] = 0;
+      stack.push([nx, ny, dx + u, dy + v]);
+    }
+  }
+  longest = Math.max(longest, Math.hypot(right - left, low - top) / 16);
+}
+assert.ok(longest > 0.5 && longest < 4, `una marca de la nieve mide ${longest.toFixed(1)} m`);
+console.log(`Marcas de otros esquís: la más larga ocupa ${longest.toFixed(1)} m`);
 const terrain = snowTextureSampler();
 const values = Array.from({ length: 600 }, (_, j) => terrain(-2430.72 + j / 8, 635.41 - j / 13));
 assert.ok(values.every((x) => Number.isFinite(x) && x >= 0 && x <= 1));
