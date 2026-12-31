@@ -2,48 +2,50 @@ import { DEG } from './dem.js';
 import { STEP, SNOWS } from './dinamica.js';
 import { MIN_TURN_TIME, onPiste } from './virajes.js';
 
+// Cada reto en una línea, con la cifra delante. Entre cifra y unidad va un
+// espacio duro para que no se separen al partir la línea.
 export const retos = [
   {
     id: 'arista',
     title: 'Flota en polvo',
     goal: 30,
     unit: 'm',
-    description: 'Suma 30 m girando sin frenar en polvo.',
+    description: '30\u00a0m girando en polvo, sin frenar.',
   },
   {
     id: 'bruma',
     title: 'Giro corto',
     goal: 3,
     unit: 'giros',
-    description: 'Gira medio segundo y suelta. Hazlo 3 veces en pista a menos de 40 km/h.',
+    description: '3 giros cortos a menos de 40\u00a0km/h.',
   },
   {
     id: 'umbra',
     title: 'Línea limpia',
     goal: 50,
     unit: 'm',
-    description: 'Deslízate en posición baja 50 m seguidos sobre polvo dura, sin derrapar.',
+    description: '50\u00a0m agachado en polvo dura, sin derrapar.',
   },
   {
     id: 'ritmo',
     title: 'Cambio de canto',
     goal: 4,
     unit: 'cambios',
-    description: 'En pista, cambia 4 veces de canto. Deja menos de 1 s entre apoyos.',
+    description: '4 cambios de canto, menos de 1\u00a0s entre ellos.',
   },
   {
     id: 'duna',
     title: 'Derrape medido',
     goal: 2,
     unit: 'derrapes',
-    description: 'A unos 30 km/h, gira fuerte y frena a la vez. Suelta en marcha y repite.',
+    description: '2 derrapes a unos 30\u00a0km/h sin pararte.',
   },
   {
     id: 'orbita',
     title: 'Aterrizaje suave',
     goal: 2,
     unit: 'saltos',
-    description: 'Logra 2 recepciones limpias en marcha. Suelta el giro y agáchate en el aire.',
+    description: '2 recepciones limpias.',
   },
 ];
 

@@ -626,7 +626,8 @@ export class Dialogs {
     }
     if (name === 'season') {
       title='Mi temporada';
-      eyebrow='Cerler · '+(a.season.durable?'En este navegador':'Solo esta sesión');
+      // Solo se avisa cuando el progreso no se guarda.
+      eyebrow=a.season.durable?'':'Solo esta sesión';
       headerAction='<div class="sTabs" role="group" aria-label="Mi temporada"><button data-sview="goals">'+i.Medal+'Retos</button><button data-sview="map">'+i.Map+'Mi mapa</button></div>';
       content='<div id="seasonBody"></div>';
     }
@@ -720,7 +721,7 @@ export class Dialogs {
               : 'La portada incluye las bases y terminales a 1 m. Al elegir pista o entrar en la estación se carga el relieve de 4 m.') +
         ' Las montañas de fondo combinan el MDT05 del IGN y Copernicus GLO-30.</p>' +
         '<p>El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.</p>' +
-        '<p>La nieve, las balizas y las puertas son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
+        '<p>La nieve, las balizas, las puertas y los trazados estimados son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.</p>' +
         '<p class="fine">Motor ' +
         a.render.mode +
         ' · ETRS89 / UTM 31N · EPSG:25831</p>' +

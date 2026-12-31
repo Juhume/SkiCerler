@@ -46,7 +46,7 @@
 #stage .sProgress strong {display:flex;align-items:center;font-weight:500;white-space:nowrap}
 #stage .sProgress i {flex:1;height:4px;border-radius:10px;background:linear-gradient(90deg,#0765d9 var(--score),#ccdce8 var(--score))}
 #stage .achieved .sProgress i {background:var(--naranja)}
-#stage .sHelp,#stage .sEmpty {font-size:13px;color:#c0d5e2;line-height:1.45;margin-top:16px}
+#stage .sEmpty {font-size:13px;color:#c0d5e2;line-height:1.45;margin-top:16px}
 #stage .sMapPage {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(238px,1fr);gap:22px;--map-height:clamp(260px,48cqh,445px)}
 #stage .sMapPage section {min-width:0}
 #stage #seasonMap {display:block;border-radius:14px;width:100%;height:var(--map-height);cursor:crosshair;touch-action:pan-y}
