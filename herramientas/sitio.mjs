@@ -1,19 +1,26 @@
-// Nombre y dirección pública del juego. Cambiar el dominio o el título es
+// Nombre y dirección pública del juego. Cambiar el dominio o el nombre es
 // cambiar una de estas líneas: la compilación escribe con ellas el título de
-// la página y la tarjeta que dibujan X, WhatsApp, Telegram o Discord.
+// la página, la tarjeta que dibujan X, WhatsApp, Telegram o Discord, el
+// manifiesto y el nombre bajo el icono de la pantalla de inicio.
+// El nombre es el mismo en español y en inglés. El rótulo «CERLER» de la
+// portada es la estación, no el juego, y no sale de aquí.
+const name = 'Ski Cerler';
 export const SITE = {
   url: 'https://skicerler.vercel.app/',
-  title: 'Cerler en pista',
+  title: name,
   description:
-    'Esquía Cerler, en el Pirineo aragonés, reconstruido con datos láser del terreno. Gratis en el navegador, sin instalar nada. Proyecto independiente.',
+    name +
+    ': la estación de Cerler, en el Pirineo aragonés, reconstruida con datos láser del terreno. Esquíala gratis en el navegador, sin instalar nada. Proyecto independiente.',
   // Describe datos/tarjeta.jpg. Si cambia la imagen, cambia también el texto.
-  alt: 'Un esquiador frena en una pista de Cerler y levanta nieve, con las cumbres del Pirineo al fondo.',
+  alt: 'El rótulo CERLER sobre las cumbres del Pirineo y, debajo, un esquiador que frena en la pista y levanta nieve.',
 };
 
 const escape = (text) =>
   String(text).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 export const titleTag = (title = SITE.title) => '<title>' + escape(title) + '</title>';
+// Para los atributos de la plantilla que llevan <!--NOMBRE-->.
+export const siteName = () => escape(SITE.title);
 
 // Las redes piden la imagen con una URL absoluta. No se escriben og:url ni
 // canonical: la página es la misma con ?reto=, y Facebook o LinkedIn

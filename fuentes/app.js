@@ -102,7 +102,10 @@ class App {
     if (params.get('fps')) this.pacer.set(params.get('fps'));
     this.showMeter = this.options.showMeter === true;
     this.lighting = LIGHTS.find((light) => light.id === this.options.light) || DEFAULT_LIGHT;
-    this.chase = !!this.options.chase;
+    // Sin preferencias guardadas se empieza en Seguimiento: las puertas se leen
+    // desde atrás. Cada visita guarda la cámara al cargar, así que quien ya
+    // tenía la primera persona la conserva.
+    this.chase = !!(this.options.chase ?? true);
     this.stable = this.options.stable ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     // La etiqueta de apoyo cambia cada segundo y habla en jerga: es una
     // opción para quien la busca. Quien ya la tenía guardada la conserva.
@@ -662,6 +665,46 @@ class App {
       this.fullLightJob = null;
     }
   }
+  // Una sola descarga de la luz de 2 m, la pida la bajada o el valle.
+  fineLightImage(url = this.data.terrain.light) {
+    return (this.lightImage ??= image(url).catch((e) => {
+      this.lightImage = null;
+      throw e;
+    }));
+  }
+  // La bajada web de ordenador empieza con la luz de portada. La de 2 m
+  // (4,2 MB) se pide con los esquís en marcha y el núcleo ya instalado, y
+  // se sube con la imagen quieta: subir 4097² en plena bajada da un tirón.
+  laterLight() {
+    const r = this.render;
+    if (this.fineLight || !r.gpu || r.compact || !this.data.terrain?.light) return;
+    if (!this.lightImage) {
+      const running = this.view === 'race' && this.count <= 0 && !this.run?.completed;
+      if (running && this.dem.detailed && !this.loadingTerrain && this.lightMissed !== this.run)
+        this.fineLightImage().then(
+          (img) => (this.lightReady = img),
+          () => (this.lightMissed = this.run)
+        );
+      return;
+    }
+    if (!this.lightReady || !this.stillFrame()) return;
+    r.lightMap(this.lightReady);
+    // Subir ya la textura y sus mipmaps, no en la próxima imagen en marcha.
+    r.gpu.initTexture(r.u.atlas.value);
+    r.budget?.hold();
+    this.lightReady = null;
+    this.fineLight = true;
+    this.dirty = true;
+  }
+  // La pausa, la meta con la frenada acabada o la portada sin vuelo.
+  stillFrame() {
+    if (this.photo.active || this.replay.active || this.watch.active || this.journey.active) return false;
+    if (this.view === 'home') return !this.flight?.active;
+    if (this.view !== 'race') return false;
+    const d = this.dialog.opened;
+    if (d === 'pause' || d === 'practiceEnd') return true;
+    return !!this.run?.completed && !(this.arrival.active && this.arrival.run === this.run);
+  }
   upgradeDetails(level) {
     this.detailJobs ??= {};
     if (this.detailJobs[level]) return this.detailJobs[level];
@@ -717,12 +760,20 @@ class App {
         pack.mobileLight &&
         (!this.render.gpu || (!this.continuousDetail && !high(this.quality)))
       );
-      // Las normales cada 2 m afinan la roca a media distancia y se notan ya
-      // en la primera bajada de ordenador. El móvil las deja para el valle.
-      const sharp = !compact && !this.fineLight && (valley || (this.render.gpu && !this.render.compact));
+      // Las normales cada 2 m afinan la roca a media distancia. En la web, la
+      // bajada de ordenador empieza con las de portada y sube éstas después,
+      // con la imagen quieta (laterLight). El móvil las deja para el valle.
+      const sharp =
+        !compact &&
+        !this.fineLight &&
+        (valley || (!this.data.terrain && this.render.gpu && !this.render.compact));
       const light = valley && compact ? pack.mobileLight : sharp ? pack.light : null;
       const [lighting, , core, outer] = await Promise.all([
-        light && image(light).then(async (img) => [img, await this.render.compactLight?.(img)]),
+        light &&
+          (light === pack.light ? this.fineLightImage(light) : image(light)).then(async (img) => [
+            img,
+            await this.render.compactLight?.(img),
+          ]),
         valley && this.stationMap(pack.map),
         this.dem.detailed ? [] : (pack.layers ?? readPack(pack.url)),
         valley && pack.valley ? readPack(pack.valley) : [],
@@ -741,6 +792,7 @@ class App {
       if (lighting) {
         this.render.lightMap(...lighting);
         this.fineLight ||= !compact;
+        this.lightReady = null;
       } else this.render.reflectionMaps();
       for (const g of [this.render.ground, this.render.close, this.render.fast])
         g?.upgrade(core.length !== 0, valley);
@@ -1634,6 +1686,7 @@ class App {
       this.audio.update(null);
       this.practiceResult = info;
       this.dialog.show('practiceEnd');
+      this.brakeAfter(s);
       this.dirty = true;
     }
     if (type === 'finish') {
@@ -1656,12 +1709,15 @@ class App {
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
-      // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
-      const space = this.walkways;
-      const clear = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
-      this.arrival.begin(s, this.rig, clear, this.stable);
+      this.brakeAfter(s);
       this.dirty = true;
     }
+  }
+  // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
+  brakeAfter(s) {
+    const space = this.walkways;
+    const built = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
+    this.arrival.begin(s, this.rig, built, this.stable, this.freeArea());
   }
   balance(s, edging) {
     const meter = $('#balance');
@@ -1768,11 +1824,12 @@ class App {
       arrow.style.rotate = right ? '' : '180deg';
     }
   }
-  // Lo que deja a la vista la hoja de la meta, en píxeles del escenario: a su
-  // derecha en una pantalla ancha y encima en un teléfono. Sin hoja, nada.
+  // Lo que deja a la vista la hoja de la meta o de la práctica, en píxeles del
+  // escenario: a su derecha en una pantalla ancha y encima en un teléfono.
+  // Sin hoja, nada.
   freeArea() {
     const d = this.dialog;
-    if (d.opened !== 'finish') return null;
+    if (d.opened !== 'finish' && d.opened !== 'practiceEnd') return null;
     const stage = this.stage.getBoundingClientRect(),
       r = d.panel.getBoundingClientRect();
     const { w, h } = this;
@@ -1961,6 +2018,7 @@ class App {
     // refresco anterior a la reanudación. Retroceder el reloj aquí haría
     // avanzar al jugador de golpe en el siguiente intervalo.
     if (this.contextLost || now < this.lastFrame || (animate && document.hidden)) return;
+    this.laterLight();
     if (animate && this.render.gpu) {
       const live =
         !this.photo.active &&
@@ -2011,7 +2069,10 @@ class App {
     }
     this.dirty = false;
     if (racing) {
-      this.updateRide(this.dialog.opened && !this.arrival.active ? 0 : dt);
+      // Sólo frena la bajada en curso: si se repite antes de que acabe la
+      // frenada anterior, la pausa vuelve a parar el reloj.
+      const braking = this.arrival.active && this.arrival.run === this.run;
+      this.updateRide(this.dialog.opened && !braking ? 0 : dt);
     } else {
       rig.update(dt, this.keys, this.joy, this.view === 'home');
       this.sports.clear?.();

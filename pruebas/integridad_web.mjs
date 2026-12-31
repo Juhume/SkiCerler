@@ -110,6 +110,13 @@ for (const name of ['index.html', 'Pendientes-Cerler.html']) {
   assert.equal(head.match(/<title>/g)?.length, 1, name);
 }
 assert.ok(page.includes('<title>' + SITE.title + '</title>'));
+// El nombre sale de sitio.mjs también bajo el icono, en el manifiesto y en
+// la etiqueta del escenario.
+assert.ok(page.includes('<meta name="apple-mobile-web-app-title" content="' + SITE.title + '">'));
+assert.ok(page.includes('aria-label="' + SITE.title + '. Juego de esquí'));
+assert.ok(!page.includes('<!--NOMBRE-->'));
+const manifest = JSON.parse(web(page.match(/<link rel="manifest" href="([^"?]+)/)[1]));
+assert.deepEqual([manifest.name, manifest.short_name], [SITE.title, SITE.title]);
 const card = await sharp(web('recursos/tarjeta.jpg')).metadata();
 assert.deepEqual([card.format, card.width, card.height], ['jpeg', 1200, 630]);
 assert.ok(web('recursos/tarjeta.jpg').length <= 300 * 1024, 'WhatsApp descarta las tarjetas pesadas');

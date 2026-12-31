@@ -331,6 +331,8 @@ def main(o):
 
         # Geometría en los tamaños de teléfono y tableta del HUD con cada
         # consejo: el del ordenador, girar (teléfono en vertical) e instalar.
+        # Se mide con la carga retenida: servida en local, la portada llega
+        # en un segundo y se lleva la tarjeta antes de medirla.
         bad = 0
         passes = [
             ("ordenador", {}),
@@ -347,6 +349,7 @@ def main(o):
                     "Emulation.setSafeAreaInsetsOverride",
                     {"insets": {"top": top, "bottom": bottom, "left": side, "right": side}},
                 )
+                release = hold(page)
                 page.goto(base, wait_until="commit")
                 page.wait_for_function(SHOWN)
                 page.evaluate("document.fonts.ready.then(()=>true)")
@@ -363,6 +366,7 @@ def main(o):
                     print(width, height, shown, row, flush=True)
                 elif o.detalle:
                     print(width, height, shown, row["rect"], row["lines"], "líneas")
+                release()
                 ctx.close()
         browser.close()
     errors = [e for e in errors if "net::ERR_ABORTED" not in e]
