@@ -187,7 +187,8 @@ export class GateHits {
   update(pose, camera, dt) {
     const hits = pose.hits;
     this.index(hits);
-    const clock = pose.clock ?? 0;
+    // Tras la meta el crono queda quieto; la frenada lleva su propio reloj.
+    const clock = pose.scene ?? pose.clock ?? 0;
     const before = this.time;
     const forward = dt > 0 && before !== null && clock > before && clock - before < 0.5;
     this.time = clock;

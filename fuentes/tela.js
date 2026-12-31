@@ -103,7 +103,7 @@ export class LooseCloth {
     // mismo palo y, cuando el cuerpo ya ha tirado de la tela, las del otro.
     const near = hit.a < 0.5 ? 0 : 1;
     const low = hit.h < 0.5 * (GATE.low + GATE.high);
-    const load = tearLoad(hit.part, hit.approach, hit.a);
+    const load = tearLoad(hit.part, hit.approach, hit.a, hit.lean);
     const pull = clamp(0.075 - 0.00025 * load, 0.025, 0.07);
     const corner = (k, j) => j * NU + k * (NU - 1);
     this.corners = [
