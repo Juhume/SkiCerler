@@ -488,6 +488,17 @@ export function controls(a) {
     a.resize();
   }
   window.addEventListener('pageshow', returned);
+  // Atrás dentro de una bajada: ver App.back. Otra # en la misma pestaña,
+  // como un enlace con #jornada, se abre igual que una visita nueva, porque
+  // la entrada directa sólo se lee al arrancar. El cambio de # también
+  // provoca un popstate, que aquí no cuenta como atrás.
+  const hash = location.hash;
+  window.addEventListener('popstate', (event) => {
+    if (location.hash === hash && !event.state?.cerler) a.back();
+  });
+  window.addEventListener('hashchange', () => {
+    if (location.hash !== hash) location.reload();
+  });
   if (a.render.gpu) {
     // Algunos móviles desalojan WebGL al cambiar de aplicación. Detener
     // la partida igual que al perder el foco y dejar la reanudación al jugador.

@@ -379,13 +379,14 @@ class App {
   }
   async start(gl) {
     let canvas = $('#vista');
-    if (gl) {
+    const identify = () => {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
       this.softGL = /swiftshader|llvmpipe/i.test(name);
       this.gpuName = name;
-    }
-    const hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
+    };
+    if (gl) identify();
+    let hardware = gl && !(this.softGL && this.data.raster && location.hash !== '#webgl');
     const data = this.data;
     // La cabecera aún no sabe si habrá WebGL. Consumir los mismos mapas
     // al arrancar también si hay que dibujar con el rasterizador local.
@@ -403,11 +404,23 @@ class App {
         group[name] = url;
       }
     }
-    const [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
+    let [[light, map, cover, pines, horizon, materials], catalogue, raster] = await Promise.all([
       textures(sources, image, !!preview),
       data.modelUrl && !preview ? readPack(data.modelUrl) : null,
       hardware ? null : Software.compile(data),
     ]);
+    // El teléfono puede retirar la tarjeta gráfica mientras llegan las
+    // texturas, por ejemplo al volver de otra aplicación. Three no sabe
+    // arrancar sobre un contexto perdido: se espera a que vuelva y, si no
+    // vuelve, la estación se abre en el modo compatible.
+    if (hardware && gl.isContextLost()) {
+      if (await restoredContext(gl)) identify();
+      else if (data.raster) {
+        hardware = false;
+        this.boot.safe = true;
+        raster = await Software.compile(data);
+      }
+    }
     if (catalogue) Object.assign(data, catalogue);
     this.map = map;
     data.light = data.map = data.cover = data.pines = data.horizon = null;
@@ -477,6 +490,10 @@ class App {
     await painting(this.data);
     this.setupCourse();
     controls(this);
+    // Una pérdida durante la preparación ya la ha atendido Three, pero no
+    // la partida: repetir el aviso para que se detenga hasta recuperarla.
+    if (this.render.gpu?.getContext().isContextLost())
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     if (!this.stage.requestFullscreen && !this.stage.webkitRequestFullscreen)
       $$('.fs').forEach((el) => (el.hidden = true));
     new ResizeObserver(() => this.resize()).observe(this.stage);
@@ -1233,6 +1250,7 @@ class App {
       d.show('pause');
     }
     if (name === 'resume' && d.opened === 'pause') {
+      this.guardHistory();
       d.hide();
       this.meter.reset();
       this.render.budget?.reset();
@@ -1370,8 +1388,29 @@ class App {
     s.left = sheet.left + sheet.width / 2 - stage.left + 'px';
     s.top = y + h / 2 - stage.top + 'px';
   }
+  // El botón atrás del navegador sube un nivel, como en una aplicación: de
+  // la bajada a la pausa y de la pausa o la meta a la portada. Para eso la
+  // bajada deja una entrada propia en el historial, con la misma dirección.
+  guardHistory() {
+    if (this.data.frame || history.state?.cerler) return;
+    try {
+      history.pushState({ cerler: true }, '');
+    } catch {
+      // Safari limita las entradas por segundo. Atrás sigue saliendo de la web.
+    }
+  }
+  back() {
+    if (this.view !== 'race' || !this.run) return;
+    const d = this.dialog;
+    const overlay = this.photo.active || this.replay.active;
+    if (['pause', 'finish', 'practiceEnd'].includes(d.opened) || (this.run.completed && !d.opened && !overlay))
+      return this.action('home');
+    this.action(d.opened || overlay ? 'dismiss' : 'pause');
+    this.guardHistory();
+  }
   play(restart, entry = null, skis = this.kit.skis) {
     if (restart && this.mountain.active) this.mountain.account();
+    this.guardHistory();
     this.setView('race');
     this.rig.motion = null;
     const emit = (type, data) => this.event(type, data);
@@ -1919,6 +1958,19 @@ class App {
     }
   }
 }
+// Espera a que el navegador devuelva un contexto WebGL perdido. Responde
+// null si no ha vuelto en el plazo.
+function restoredContext(gl, wait = 5000) {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      gl.canvas.removeEventListener('webglcontextrestored', finish);
+      resolve(gl.isContextLost() ? null : gl);
+    };
+    const timer = setTimeout(finish, wait);
+    gl.canvas.addEventListener('webglcontextrestored', finish);
+  });
+}
 async function start() {
   const script = $('#dataset');
   const boot = script.boot ?? {};
@@ -1952,6 +2004,9 @@ async function start() {
       // que cuando getContext devuelve null.
       gl = null;
     }
+    // Sin preventDefault, el navegador no devuelve un contexto que se pierda
+    // mientras llegan los datos. Three y los controles lo atienden después.
+    gl?.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   }
   const [data, snow] = await Promise.all([
     pending,
