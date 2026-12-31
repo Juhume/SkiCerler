@@ -34,6 +34,12 @@ body {
   width: min(1280px, 94%);
   margin: 0 auto;
 }
+.business {
+  color: #a0efde;
+  padding: 10px 6px;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
 header {
   background: #092438;
   color: white;

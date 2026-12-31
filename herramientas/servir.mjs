@@ -18,6 +18,8 @@ const { values } = parseArgs({
     dir: { type: 'string', default: 'dist' },
     observar: { type: 'boolean' },
     registros: { type: 'boolean' },
+    'archivo-negocio': { type: 'string' },
+    'negocio-remoto': { type: 'boolean' },
   },
 });
 const root = await realpath(values.dir);
@@ -36,10 +38,43 @@ const types = {
 const indexFile = resolve(root, 'index.html');
 const indexInfo = await stat(indexFile);
 const index = await readFile(indexFile);
+let readBusiness, collect;
+if (index.includes('id="difusion" data-negocio="1"')) {
+  const { receiver } = await import('./negocio/receptor.mjs');
+  let store;
+  try {
+    const { local } = await import('./negocio/local.mjs');
+    store = local(values['archivo-negocio']);
+    readBusiness = () => store.read();
+  } catch {
+    console.warn('Estadísticas sin almacenamiento. El juego sigue disponible y el receptor responderá 503.');
+  }
+  collect = receiver(store);
+}
+// Las bajadas locales siempre se escriben en SQLite, incluso si el operador
+// está consultando los contadores de producción en el mismo ordenador.
+if (values['negocio-remoto']) {
+  const { remoteReader } = await import('./negocio/remoto.mjs');
+  readBusiness = remoteReader().live;
+}
+const business = readBusiness && {
+  read: readBusiness,
+  async page() {
+    const { dashboard } = await import('./negocio/informe.mjs');
+    return dashboard(await readBusiness(), true);
+  },
+};
 let metrics;
-if (values.observar || values.registros) {
+if (values.observar || values.registros || values['negocio-remoto']) {
   const { viewer } = await import('./visor.mjs');
-  metrics = new WebMetrics({ index, indexFile, indexInfo, logs: values.registros, dashboard: await viewer() });
+  metrics = new WebMetrics({
+    index,
+    indexFile,
+    indexInfo,
+    logs: values.registros,
+    business,
+    dashboard: await viewer([], !!business),
+  });
 }
 // Etiqueta débil común a las tres codificaciones del mismo HTML. Validar
 // en cada visita permite actualizar de inmediato sin volver a enviar el juego.
@@ -50,6 +85,7 @@ const variants = {
   identity: index,
 };
 const server = createServer(async (req, res) => {
+  if (collect && req.url === '/api/negocio') return collect(req, res);
   if (metrics && await metrics.serve(req, res)) return;
   const mark = metrics?.begin(req, res);
   const fail = (status) => {
@@ -126,6 +162,11 @@ server.listen(Number(values.port), host, () => {
           .map((ip) => ip.address)
       : [host];
   for (const address of addresses) console.log(`http://${address}:${server.address().port}/`);
-  if (metrics && ['0.0.0.0', '127.0.0.1', 'localhost'].includes(host))
+  if (metrics && ['0.0.0.0', '127.0.0.1', 'localhost'].includes(host)) {
     console.log(`Observatorio local · http://127.0.0.1:${server.address().port}/__cerler/`);
+    if (business) {
+      const source = values['negocio-remoto'] ? 'lectura remota' : 'datos locales';
+      console.log(`Audiencia y difusión · ${source} · http://127.0.0.1:${server.address().port}/__cerler/negocio/`);
+    }
+  }
 });

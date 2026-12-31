@@ -2,7 +2,7 @@
 
 ## Jugar desde la red local
 
-El juego se ejecuta en el navegador. El ordenador que comparte la compilación sólo sirve archivos. El teléfono calcula la física y dibuja cada imagen.
+El juego se ejecuta en el navegador. Con la compilación normal el ordenador sólo sirve archivos. El teléfono calcula la física y dibuja cada imagen.
 
 Usa Node.js 24 y npm desde la raíz de Cerler-3D.
 
@@ -48,6 +48,8 @@ En las pruebas guiadas toca **Iniciar** o **Probar**, mantén visible la pestañ
 El informe del banco incluye `observation` con el diagnóstico de la misma sesión, salvo si se ha pedido `&observar=0`. El visor local y `npm run analizar` reconocen ambos formatos. El JSON completo de `?medir` incluye el agente del navegador, el nombre de la GPU cuando está disponible y rutas de los recursos. Para compartir sólo el diagnóstico, usa **JSON ↓** en el panel de **O** o **Guardar sesión** en el visor.
 
 Para [medir el impacto del registro en una bajada](OBSERVABILIDAD.md#medir-el-impacto-en-una-bajada) puedes alternar partidas de Ampriu con el registro activo y desactivado, con o sin el banco. También puedes medir el indicador, el panel abierto y el visor externo.
+
+El banco `?medir` excluye las estadísticas opcionales de audiencia. Para [medirlas por separado](NEGOCIO.md#pruebas-de-rendimiento) usa el caso `juego` con `--negocio solo`. El piloto comprueba además que no se inicien envíos de negocio durante el descenso visible.
 
 | Campo | Qué mide |
 | --- | --- |

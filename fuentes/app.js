@@ -42,6 +42,7 @@ import { textures, painting, playable, failed } from './carga.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const log = globalThis.cerlerObserva;
+const sharing = globalThis.cerlerDifusion;
 // Los marcadores de carrera no deben volver a componer textos idénticos
 // en cada fotograma. Sólo el cronómetro cambia a la frecuencia del dibujo.
 function showText(node, value) {
@@ -530,6 +531,7 @@ class App {
       this.placeName(SPOTS[spot].name);
       this.watch.enter(true, liftTour);
     }
+    sharing?.attach(this);
     this.flight = new Flight(this);
     // Un enlace al plano necesita la portada encuadrada por si se vuelve
     // a ella, pero no su vuelo. La pista se confirma una vez en el mapa.
@@ -561,6 +563,7 @@ class App {
     log?.attach(this);
     window.cerlerProbe?.attach(this);
     window.cerlerProbe?.show?.(this);
+    sharing?.ready();
     // Leer el relieve detallado ocupa el hilo principal. Espera a que el papel
     // se haya fundido para no congelar la llegada.
     await gone;
@@ -851,6 +854,7 @@ class App {
     this.view = name;
     this.stage.dataset.view = name;
     if (name !== 'home') {
+      sharing?.suspend();
       this.terrainFor(name);
       $('#profileBtn')?.setAttribute('aria-expanded', 'false');
     }
@@ -882,6 +886,7 @@ class App {
     this.mountain.leave();
     if (this.day.active) this.day.leave();
     this.setView('home');
+    sharing?.schedule();
     this.rig.home();
     this.flight?.frame();
     this.saveOptions();
@@ -1066,6 +1071,10 @@ class App {
   }
   async action(name) {
     if (name === 'observacion') return log?.open?.();
+    if (name === 'compartir' && sharing) {
+      sharing.open(this.dialog.opened);
+      return this.dialog.showChild(name);
+    }
     log?.event('accion', { name });
     if (this.selection) {
       if (name === 'play') {
@@ -1332,6 +1341,7 @@ class App {
     this.trialQueued=false;
     this.run.setSkis(skis);
     log?.beginRun(this, restart, !!entry);
+    sharing?.start();
     this.sports.player.equip(skis===this.kit.skis?this.kit:{...this.kit,skis});
     this.challenge.begin(
       open
@@ -1470,6 +1480,7 @@ class App {
       this.dirty = true;
     }
     if (type === 'finish') {
+      sharing?.finish();
       this.season.flush();
       if (this.day.active) return;
       this.finishedRun = s;

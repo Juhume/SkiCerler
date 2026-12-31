@@ -927,6 +927,15 @@ export class Dialogs {
         '</div>' +
         '</div>';
     }
+    const sharing = globalThis.cerlerDifusion;
+    if (sharing && ['help', 'about', 'pause', 'finish', 'practiceEnd'].includes(name))
+      headerAction +=
+        '<button class="shareGame" data-action="compartir" aria-label="Compartir Cerler" ' +
+        'title="Compartir Cerler" aria-haspopup="dialog">' + i.Share2 + '</button>';
+    if (name === 'compartir') {
+      title = 'Compartir Cerler';
+      content = '<div id="difusionPanel"></div>';
+    }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
     this.dress(name);
@@ -944,6 +953,8 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
+    if (name === 'compartir') sharing?.sheet(this.panel);
+    sharing?.schedule();
     const gate = name === 'finish' && a.run.take && this.panel.querySelector('#practiceGate');
     const review = gate && this.panel.querySelector('[data-action="reviewGate"]');
     if (review) {
@@ -1140,6 +1151,7 @@ export class Dialogs {
     this.modal.hidden = true;
     if (['mountain', 'season', 'valleyCard'].includes(this.opened)) this.panel.replaceChildren();
     this.opened = null;
+    if (this.app.view !== 'home') globalThis.cerlerDifusion?.suspend();
     const target = restore && this.opener?.getClientRects().length ? this.opener : this.app.stage;
     this.opener = null;
     if (document.hasFocus()) target.focus({ preventScroll: true });

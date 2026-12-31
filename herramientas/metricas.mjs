@@ -19,11 +19,12 @@ function group(name) {
 }
 
 export class WebMetrics {
-  constructor({ index, indexFile, indexInfo, logs, dashboard }) {
+  constructor({ index, indexFile, indexInfo, logs, dashboard, business }) {
     this.indexFile = indexFile;
     this.indexInfo = indexInfo;
     this.build = index.toString('utf8', 0, 2048).match(/data-build="([a-f0-9]{12})"/)?.[1] ?? null;
     this.dashboard = dashboard;
+    this.business = business;
     this.logs = logs;
     this.next = this.open = this.bytes = this.errors = this.completed = this.aborted = this.dropped = 0;
     this.history = [];
@@ -186,6 +187,21 @@ export class WebMetrics {
       return reply(404);
     if (!['GET', 'HEAD'].includes(req.method)) return reply(405);
     if (path === '/__cerler/') return reply(200, this.dashboard, 'text/html; charset=utf-8');
+    if (this.business && path.startsWith('/__cerler/negocio/')) {
+      try {
+        if (path === '/__cerler/negocio/')
+          return reply(200, await this.business.page(), 'text/html; charset=utf-8');
+        if (path === '/__cerler/negocio/datos')
+          return reply(200, JSON.stringify(await this.business.read()));
+      } catch {
+        return reply(
+          503,
+          'No se han podido leer los contadores. Comprueba el acceso al almacén y vuelve a intentarlo.',
+          'text/plain; charset=utf-8'
+        );
+      }
+      return reply(404);
+    }
     const state = await this.state();
     if (path === '/__cerler/salud')
       return reply(

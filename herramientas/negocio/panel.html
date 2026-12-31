@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092438">
+  <title>Audiencia y difusión · Cerler en pista</title>
+  <link rel="icon" href="data:,">
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="51" height="36" viewBox="0 0 65 43" fill="#ff743c" aria-hidden="true">
+          <path d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38Z"/><path d="M22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z"/>
+        </svg>
+        <div><small>CERLER EN PISTA</small><h1>Audiencia y difusión</h1></div>
+      </div>
+      <div class="actions"><button id="refresh" hidden>Actualizar</button><button id="export">Descargar CSV ↓</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="bar sub">
+      <div><b id="period"></b><p id="fresh" role="status"></p></div>
+      <div id="ranges" role="group" aria-label="Periodo">
+        <button data-range="1">Hoy</button><button data-range="7">7 días</button><button data-range="30">30 días</button>
+        <select id="rangeDay" aria-label="Consultar un día anterior"><option value="">Otro día</option></select>
+      </div>
+    </div>
+    <section id="empty" hidden><h2>Sin visitas medidas en este periodo</h2><p>Los primeros datos aparecerán cuando alguien permita las estadísticas y el juego envíe su primer lote. Puedes ampliar el periodo.</p></section>
+    <section id="kpis" aria-label="Resumen"></section>
+    <div class="pair">
+      <section>
+        <div class="bar"><h2 id="evolution">Visitas por día</h2><div class="legend"><span>Otras</span><span>Desde enlaces</span></div></div>
+        <div id="daily" class="bars"></div>
+        <p id="dateDetail" class="detail" aria-live="polite"></p>
+      </section>
+      <section><div class="bar"><h2>Dispositivos</h2><select id="deviceChannel" aria-label="Distribución por dispositivo">
+          <option value="">Todas las visitas</option>
+          <option value="acciones">Acciones de difusión</option>
+          <optgroup id="deviceSources" label="Visitas desde enlaces"></optgroup>
+        </select></div>
+        <div id="devices"></div><p>Tipo estimado a partir del navegador. Algunos equipos táctiles pueden clasificarse de forma imprecisa.</p></section>
+    </div>
+    <section>
+      <div class="bar"><h2>Difusión por canal</h2><b id="actionCount"></b>
+        <select id="channelMode" aria-label="Métricas por canal">
+          <option value="actividad">Actividad</option>
+          <option value="conversion">Conversión de las visitas</option>
+        </select>
+      </div>
+      <div class="scroll" id="channels"></div>
+      <p class="detail" id="conversion"></p>
+      <p id="activityNote">Un intento es elegir una opción. Una acción es copiar el enlace, completar el menú del sistema o pulsar la salida a otra aplicación. Una acción puede generar varias visitas o ninguna. Las visitas se cuentan cuando se abre un enlace marcado y se aceptan las estadísticas.</p>
+      <p id="rateNote" hidden>Los porcentajes se calculan sobre las visitas que llegan por cada canal. Para meta y repetición se usan sólo las que empiezan una bajada. Difunden indica las que vuelven a compartir por cualquier canal. El guion indica que falta una base de cálculo.</p>
+    </section>
+    <div class="bar sub"><label for="channel">Público y horario</label><select id="channel"><option value="">Todos los canales</option></select></div>
+    <div class="pair">
+      <section>
+        <h2>Público del enlace</h2>
+        <div class="scroll" id="groups"></div>
+        <p>El grupo lo indica quien comparte. Las visitas de un enlace reenviado conservan ese grupo. No se conoce la identidad de quien lo abre.</p>
+      </section>
+      <section>
+        <div class="bar"><h2>Por hora</h2><select id="hourMetric" aria-label="Métrica por hora"><option value="acciones">Acciones de difusión</option><option value="intento">Intentos</option><option value="visita">Visitas</option><option value="enlaces">Desde enlaces</option></select></div>
+        <div id="hour" class="bars"></div>
+        <p id="hourDetail" class="detail" aria-live="polite"></p>
+        <p>Horas agrupadas según el periodo elegido. El canal indica cómo se creó la invitación. El menú del dispositivo no revela la aplicación elegida.</p>
+      </section>
+    </div>
+    <div class="pair equal">
+      <section><h2>Origen de las visitas</h2><div id="sources" class="scroll"></div><p>Los enlaces marcados tienen prioridad sobre la referencia del navegador. «Sin referencia» incluye direcciones pegadas y aplicaciones que ocultan el origen.</p></section>
+      <section><h2>Desde dónde se comparte</h2><div id="places" class="scroll"></div><p>La posición de la invitación se conserva en las visitas que llegan desde ese enlace.</p></section>
+    </div>
+    <footer>Resultados agregados de visitas con permiso. Una recarga cuenta como otra visita. Los inicios, metas y repeticiones se cuentan una vez por visita y se atribuyen al momento de entrada. Las acciones de difusión se asignan a su hora real. Los envíos privados y las entregas a contactos quedan fuera de la medición. Periodos en hora peninsular española.</footer>
+  </main>
+  <script type="application/json" id="data">/*DATOS*/</script>
+  <script>/*APP*/</script>
+  <script type="text/plain" id="license">/*LICENCIA*/</script>
+</body>
+</html>

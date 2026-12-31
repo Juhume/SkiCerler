@@ -62,6 +62,12 @@ Pulsa **O** en cualquier momento o abre **Sobre Cerler → Diagnóstico de esta 
 
 Tras compilar, abre `Observatorio-Cerler.html` para comparar informes sin conexión. Para seguir el juego en otra ventana, ejecuta `npm run observar` tras `npm run build:web` y abre la dirección del observatorio que aparece en la consola. La [guía de observabilidad](OBSERVABILIDAD.md) explica los avisos, las trazas, las métricas del servidor y los límites de regresión.
 
+## Audiencia y difusión
+
+En la web, **Compartir Cerler** permite copiar el enlace o abrir el menú del dispositivo, WhatsApp, Telegram o correo. La versión normal comparte la dirección limpia y funciona sin un servicio de estadísticas.
+
+Para probar las estadísticas opcionales, ejecuta `npm run negocio` y abre **Audiencia y difusión** desde el observatorio local. Con permiso, el panel muestra visitas por dispositivo, hora y origen, qué canales se usan y cuántas visitas desde enlaces empiezan una bajada, llegan a meta o vuelven a compartir. El público del enlace es un grupo opcional que elige quien comparte. La [guía de audiencia](NEGOCIO.md) explica los límites, la protección de la partida y la preparación del despliegue.
+
 ## Jugar
 
 En la portada, pulsa **Esquiar** para salir directamente o **Ver trazados** para situar las pistas en el paisaje. En **Esquí libre** comprueba si pone **Con guía** o **Sin ayudas**. En contrarreloj, una bajada limpia puede mejorar uno de tus tres parciales aunque tardes más en llegar. Desde la meta puedes practicar el giro que te haya costado más.

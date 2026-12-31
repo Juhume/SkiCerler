@@ -6,7 +6,7 @@ const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 // Documento portátil. No depende de dist/, de un servidor ni de una CDN.
 // El mismo visor se usa en disco, al incrustar informes y en servir.mjs.
-export async function viewer(reports = []) {
+export async function viewer(reports = [], business = false) {
   const bundle = await build({
     entryPoints: [path('visor_observacion.js')],
     bundle: true,
@@ -34,6 +34,7 @@ export async function viewer(reports = []) {
   const licenses = await Promise.all(fonts.map((font) => read('../node_modules/' + font + '/LICENSE')));
   const css = (await read('observatorio.css')).replace(/@fuente(\d)/g, (_, i) => sources[i]);
   return (await read('observatorio.html'))
+    .replace('<!--NEGOCIO-->', business ? '<a href="./negocio/" class="business" target="_blank" rel="noopener">Audiencia y difusión ↗</a>' : '')
     .replace('/*STYLE*/', () => css)
     .replace('/*APP*/', () => bundle.outputFiles[0].text.replaceAll('</script', '<\\/script'))
     .replace('/*LICENSES*/', () => licenses.join('\n\n'))

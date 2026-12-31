@@ -104,14 +104,18 @@ function meshDeltas(part) {
 // por HTTP, el navegador puede guardar en caché y descodificar cada imagen por separado.
 export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow, seal }) {
   const dist = 'dist/';
+  const files = new Map();
   for (const dir of ['recursos', 'terreno']) fs.mkdirSync(dist + dir, { recursive: true });
   const put = (name, value) => {
     // Los bancos de comparación pueden guardar enlaces duros a la entrega anterior.
     const temp = dist + name + '.' + process.pid;
     fs.writeFileSync(temp, value);
     fs.renameSync(temp, dist + name);
-    if (name.endsWith('.html') || name.endsWith('.js') || name.endsWith('.mp3')) return name;
-    return name + '?v=' + createHash('sha256').update(value).digest('hex').slice(0, 16);
+    const revision = /\.(?:html|js|mp3)$/.test(name)
+      ? null
+      : createHash('sha256').update(value).digest('hex').slice(0, 16);
+    files.set(name, revision);
+    return revision ? name + '?v=' + revision : name;
   };
   const pack = (name, value) => put(name + '.bin', deflateSync(JSON.stringify(value)));
   const image = (name, uri) => {
@@ -191,4 +195,5 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
       put(tile, fs.readFileSync(tile));
     }
   console.log('Web en dist/. El detalle del terreno se descarga al entrar en la estación.');
+  return files;
 }

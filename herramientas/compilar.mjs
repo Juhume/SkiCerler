@@ -58,6 +58,7 @@ const glyphs = Object.fromEntries(
     'Route',
     'Ticket',
     'Download',
+    'Share2',
     'Image',
     'MountainSnow',
     'Map',
@@ -152,9 +153,10 @@ function seal(html, edition) {
   fs.writeFileSync(maps + edition + '.json', JSON.stringify({ build: hash, offset, mapId }));
   return html.replace('__BUILD__', hash).replace('__EDITION__', edition);
 }
-async function bundle(entry) {
+async function bundle(entry, define = {}) {
   const result = await build({
     entryPoints: ['fuentes/' + entry + '.js'],
+    define,
     bundle: true,
     format: 'iife',
     target: 'es2020',
@@ -176,9 +178,9 @@ async function bundle(entry) {
   return result.outputFiles[0].text.replaceAll('</script', '<\\/script');
 }
 const [worker, passengers, snowWorker] = await Promise.all(
-  ['decoder', 'pasajeros', 'preparacion'].map(bundle)
+  ['decoder', 'pasajeros', 'preparacion'].map((entry) => bundle(entry))
 );
-const [monitor, panel] = await Promise.all(['observador', 'panel_observacion'].map(bundle));
+const [monitor, panel] = await Promise.all([bundle('observador'), bundle('panel_observacion')]);
 const base = read('fuentes/index.html')
   .replace('__VERSION__', JSON.parse(read('package.json')).version)
   .replace('/*OBSERVAR*/', () => monitor)
@@ -317,15 +319,29 @@ function terrain() {
   return { layers: data('niveles'), light: img('luz'), map: img('mapa') };
 }
 if (args.includes('--web')) {
-  await writeWeb({
-    template: base.replace('/*APP*/', () => js),
+  const share =
+    '<button class="round" id="shareGame" data-action="compartir" aria-label="Compartir Cerler" ' +
+    'title="Compartir Cerler" aria-haspopup="dialog">' + glyphs.Share2 + '</button>';
+  const audience = args.includes('--negocio') ? '1' : '0';
+  const diffusion = await bundle('difusion', { CERLER_NEGOCIO: audience });
+  const before = '<script id="difusion" data-negocio="' + audience + '">' + diffusion + '</script>\n';
+  const files = await writeWeb({
+    template: base
+      .replace('<!--COMPARTIR-->', () => share)
+      .replace('<script id="juego">', (tag) => before + tag)
+      .replace('/*APP*/', () => js),
     seal,
-    styleTemplate,
+    styleTemplate: styleTemplate + '\n' + read('fuentes/difusion.css'),
     fonts,
     startup: payload(false, false),
     terrain: terrain(),
     daySnow,
   });
+  if (args.includes('--preparar-negocio') && audience === '1') {
+    const { prepare } = await import('./negocio/preparar.mjs');
+    const target = await prepare(files, JSON.parse(read('package.json')).version);
+    console.log('Copia local para Vercel sin publicar · ' + target);
+  }
 }
 if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {
   fs.mkdirSync('terreno', { recursive: true });

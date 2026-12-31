@@ -44,12 +44,43 @@ def download(page, selector, file):
     return json.loads(file.read_text())
 
 
-def open_game(page, base, enabled, engine, panel, size):
-    """Misma pista, selección automática de calidad y tamaño en ambas ramas."""
-    page.add_init_script("""localStorage.setItem('cerler.v1.options',
-      JSON.stringify({track:1290234898,quality:'auto'}))""")
+TRAFFIC = """(() => {
+  const send = window.fetch;
+  window.testBusiness = [];
+  window.fetch = function(url, options) {
+    if(url !== '/api/negocio') return send.apply(this, arguments);
+    const app = window.cerler;
+    const item = {
+      early: !document.hidden && !app?.stage.classList.contains('ready'),
+      during: !!app && app.view !== 'home' && !app.dialog.opened && !document.hidden,
+      bytes: new TextEncoder().encode(options.body).byteLength,
+      rows: JSON.parse(options.body)[2], status: null
+    };
+    window.testBusiness.push(item);
+    const response = send.apply(this, arguments);
+    response.then(r=>item.status=r.status, ()=>item.status=0);
+    return response;
+  };
+})();"""
+
+
+def open_game(page, base, enabled, engine, panel, size, business=None, fixed=False):
+    """Misma pista, ajustes y tamaño en ambas ramas."""
+    tracking = enabled or business in ("solo", "control")
+    choice = "si" if business in ("solo", "completo") and enabled else "no"
+    page.context.add_init_script(
+        f"localStorage.setItem('cerler.estadisticas.1','{choice}')"
+    )
+    settings = {"track": 1290234898, "quality": "auto"}
+    if fixed:
+        settings.update(quality="media" if engine == "#webgl" else "baja", fps="60")
+    page.context.add_init_script(
+        f"localStorage.setItem('cerler.v1.options', JSON.stringify({json.dumps(settings)}))"
+    )
+    if business:
+        page.context.add_init_script(TRAFFIC)
     query = {"mini": "?observar=mini", "abierto": "?observar=1"}
-    suffix = (query.get(panel, "") if enabled else "?observar=0") + engine
+    suffix = (query.get(panel, "") if tracking else "?observar=0") + engine
     if panel == "visor":
         # Abrir el mismo visor en los dos grupos. Sólo cambiar el motor y
         # el registro en la URL de la ventana que realmente va a jugar.
@@ -70,10 +101,19 @@ def open_game(page, base, enabled, engine, panel, size):
         page.goto(base + suffix, wait_until="commit")
     page.wait_for_function(READY)
     assert page.evaluate("!window.cerlerProbe && cerler.course.def.slug==='ampriu'")
-    assert page.evaluate("!!window.cerlerObserva") == enabled
+    assert page.evaluate("!!window.cerlerObserva") == tracking
     assert page.evaluate("!!cerler.render.gpu") == (engine == "#webgl")
     assert page.evaluate("[innerWidth,innerHeight]") == list(size)
-    if enabled and panel in query:
+    if fixed:
+        assert page.evaluate("[cerler.quality,cerler.pacer.mode]") == [
+            settings["quality"],
+            "60",
+        ]
+    if business:
+        assert page.evaluate(
+            "document.getElementById('difusion')?.dataset.negocio === '1'"
+        ), "Compila con npm run build:negocio"
+    if tracking and panel in query:
         assert page.locator("#obsAbrir").is_visible()
         assert page.locator("#obsContenido").is_visible() == (panel == "abierto")
     if engine == "#webgl":
@@ -81,20 +121,44 @@ def open_game(page, base, enabled, engine, panel, size):
     return page
 
 
+def check_traffic(page, enabled):
+    if enabled:
+        page.wait_for_function(
+            """testBusiness.some(x=>x.rows.some(r=>r[1]==='meta')) &&
+          testBusiness.every(x=>x.status!==null)""",
+            timeout=20000,
+        )
+    posts = page.evaluate("testBusiness")
+    events = [entry[1] for item in posts for entry in item["rows"]]
+    assert events == (["visita", "inicio", "meta"] if enabled else []), posts
+    assert all(item["status"] == 204 for item in posts), posts
+    assert len(posts) <= 2 and not any(
+        item["during"] or item["early"] for item in posts
+    ), posts
+    return {
+        "posts": len(posts),
+        "bytes": sum(item["bytes"] for item in posts),
+        "early": sum(item["early"] for item in posts),
+        "during": sum(item["during"] for item in posts),
+    }
+
+
 def timed_game(page, enabled):
     """Cadencia de juego normal sin instalar el banco ?medir ni envolver el motor."""
     page.evaluate("""() => {
+      window.testRide=null;
       const a=cerler, ready=performance.now();
       const press=down=>a.stage.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',
         {code:'ArrowUp',key:'ArrowUp',bubbles:true}));
       const stamps=[], sent=[];
-      let level=0, target=0;
+      let level=0, target=0, turns=0;
       a.play(false);
       press(true);
       const run=a.run;
       function readFrame(t) {
         // Contar sólo los turnos aceptados por el limitador y excluir
         // la cuenta atrás. El segundo reloj se lee al terminar ese turno.
+        if (a.lastFrame===t) turns++;
         if (a.lastFrame===t && run.clock>0) {
           stamps.push(t);
           sent.push(performance.now());
@@ -111,7 +175,7 @@ def timed_game(page, enabled):
         const request=performance.getEntriesByType('resource').find(e=>e.name.includes('/estacion.bin'));
         window.testRide={
           result:{clock,meters:d,ticks,passed:pass,recovered,completed},
-          row:{ready:round(ready),request:request && round(request.startTime),draws:stamps.length,
+          row:{ready:round(ready),request:request && round(request.startTime),draws:stamps.length,turns,
             fps:round(1000*intervals.length/(stamps.at(-1)-stamps[0])),
             p95:quantile(intervals,.95),p99:quantile(intervals,.99),max:round(intervals.at(-1)),
             sentP95:quantile(submissions,.95),sentP99:quantile(submissions,.99),
@@ -126,6 +190,33 @@ def timed_game(page, enabled):
     report = page.evaluate("testRide")
     assert report["row"]["draws"] > 1 and report["row"]["fps"] > 0
     return report["result"], {"enabled": enabled, **report["row"]}
+
+
+def reset_for_pair(page, enabled):
+    """Reproducir el cambio de preferencia de otra pestaña entre bajadas."""
+    page.evaluate(
+        """async enabled=>{
+          await cerler.action('home');
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          if(cerler.view!=='home'||cerler.dialog.opened) throw Error('No se recuperó la portada');
+          testBusiness.length=0;
+          const key='cerler.estadisticas.1', newValue=enabled?'si':'no';
+          const oldValue=localStorage.getItem(key);
+          localStorage.setItem(key,newValue);
+          if(newValue!==oldValue) dispatchEvent(new StorageEvent('storage',
+            {key,oldValue,newValue,storageArea:localStorage}));
+        }""",
+        enabled,
+    )
+
+
+def rendering_cpu(cdp):
+    """CPU acumulada por los procesos de renderizado de este navegador de pruebas."""
+    return {
+        proc["id"]: proc["cpuTime"]
+        for proc in cdp.send("SystemInfo.getProcessInfo")["processInfo"]
+        if proc["type"].lower() == "renderer"
+    }
 
 
 def verify_timeline(page, out):
@@ -171,7 +262,7 @@ def test(browser, args):
     opt = "?credencial=" + SECRET
     errors, unexpected = [], []
 
-    def window(w=390, h=744, touch=True):
+    def window(w=390, h=744, touch=True, business=False):
         p = browser.new_page(
             viewport={"width": w, "height": h},
             has_touch=touch,
@@ -180,11 +271,18 @@ def test(browser, args):
         )
         p.set_default_timeout(150000)
         p.on("pageerror", lambda e: errors.append(str(e)))
-        p.on(
+        p.context.on(
             "request",
             lambda r: (
                 unexpected.append(r.url)
-                if r.method not in ("GET", "HEAD")
+                if (
+                    r.method not in ("GET", "HEAD")
+                    and not (
+                        business
+                        and r.method == "POST"
+                        and r.url == base + "api/negocio"
+                    )
+                )
                 or (
                     urlsplit(r.url).scheme in ("http", "https")
                     and urlsplit(r.url).netloc != urlsplit(base).netloc
@@ -301,21 +399,74 @@ def test(browser, args):
     for case in ("juego", "coste"):
         if case not in args.casos:
             continue
-        # Cada salida tiene un contexto limpio. Alternar el orden de cada
-        # pareja para que calentamiento y carga no favorezcan siempre al mismo.
+        # Alternar el orden de cada pareja. Por defecto cada salida tiene un
+        # contexto limpio. El modo de una sola página comparte las cachés y
+        # precede las dos bajadas de cada pareja con otra de calentamiento.
         rows = []
+        warmups = []
+        repeat = case == "juego" and args.misma_pagina
         expected = None
         renderer = "CPU"
+        cdp = (
+            browser.new_browser_cdp_session()
+            if case == "juego" and args.fijo and args.motor == "chromium"
+            else None
+        )
         size = (1440, 900) if args.escritorio else (360, 740)
         for i in range(args.pares):
-            for enabled in [False, True] if i % 2 == 0 else [True, False]:
+            host = None
+            for enabled in (
+                [False, True] if i % 2 == int(args.invertir) else [True, False]
+            ):
                 if case == "juego":
-                    viewport = (1280, 900) if args.panel == "visor" else size
-                    host = window(*viewport, touch=not args.escritorio)
-                    page = open_game(host, base, enabled, engine, args.panel, size)
-                    if page != host:
-                        page.on("pageerror", lambda e: errors.append(str(e)))
+                    business = args.negocio in ("solo", "completo") and enabled
+                    if not repeat or host is None:
+                        viewport = (1280, 900) if args.panel == "visor" else size
+                        host = window(
+                            *viewport,
+                            touch=not args.escritorio,
+                            business=args.negocio == "solo" if repeat else business,
+                        )
+                        page = open_game(
+                            host,
+                            base,
+                            False if repeat else enabled,
+                            engine,
+                            args.panel,
+                            size,
+                            "control" if repeat else args.negocio,
+                            args.fijo,
+                        )
+                        if page != host:
+                            page.on("pageerror", lambda e: errors.append(str(e)))
+                        if repeat:
+                            result, warm = timed_game(page, False)
+                            warm["business"] = check_traffic(page, False)
+                            expected = expected or result
+                            assert result["completed"] and result == expected
+                            warmups.append(warm)
+                    if repeat:
+                        reset_for_pair(page, business)
+                    if cdp:
+                        before = rendering_cpu(cdp)
                     result, row = timed_game(page, enabled)
+                    if repeat:
+                        row["ready"] = warmups[-1]["ready"]
+                    if cdp:
+                        after = rendering_cpu(cdp)
+                        cpu = (
+                            sum(
+                                after[k] - before[k]
+                                for k in before.keys() & after.keys()
+                            )
+                            * 1000
+                        )
+                        assert cpu > 0
+                        row.update(
+                            cpuMs=round(cpu, 2), cpuPerTurn=round(cpu / row["turns"], 3)
+                        )
+                    if args.negocio:
+                        row["business"] = check_traffic(page, business)
                     expected = expected or result
                     assert result["completed"] and result == expected, (
                         expected,
@@ -327,12 +478,17 @@ def test(browser, args):
                         renderer = page.evaluate("cerler.gpuName")
                     if args.panel == "visor":
                         assert not host.evaluate("document.hidden")
-                        assert host.locator("#freeze").is_visible() == enabled
+                        assert host.locator("#freeze").is_visible() == (
+                            enabled or args.negocio in ("solo", "control")
+                        )
                     rows.append(row)
-                    host.context.close()
-                    print(
-                        "Con registro" if enabled else "Sin registro", row, flush=True
-                    )
+                    if not repeat:
+                        host.context.close()
+                    label = "estadísticas" if args.negocio == "solo" else "registro"
+                    title = ("Con " if enabled else "Sin ") + label
+                    if args.negocio == "control":
+                        title = "Control B" if enabled else "Control A"
+                    print(title, row, flush=True)
                     continue
                 page = window(360, 740)
                 query = "?medir=ampriu" + ("" if enabled else "&observar=0")
@@ -367,6 +523,8 @@ def test(browser, args):
                     )
                 page.close()
                 print("Con registro" if enabled else "Sin registro", row, flush=True)
+            if repeat:
+                host.context.close()
         keys = (
             (
                 "ready",
@@ -383,6 +541,11 @@ def test(browser, args):
             if case == "juego"
             else ("ready", "fps", "p95", "cpu")
         )
+        if cdp:
+            cdp.detach()
+            keys += ("cpuMs", "cpuPerTurn")
+        if case == "juego" and args.fijo:
+            assert len({(r["width"], r["height"]) for r in rows}) == 1, rows
         summary = {
             group: {
                 k: median(r[k] for r in rows if r["enabled"] == enabled) for k in keys
@@ -396,7 +559,13 @@ def test(browser, args):
                     "motor": args.motor,
                     "renderer": renderer,
                     **(
-                        {"panel": args.panel, "viewport": size}
+                        {
+                            "panel": args.panel,
+                            "viewport": size,
+                            "business": args.negocio,
+                            "fixed": args.fijo,
+                            "warmups": warmups,
+                        }
                         if case == "juego"
                         else {}
                     ),
@@ -958,12 +1127,38 @@ if __name__ == "__main__":
         action="store_true",
         help="Jugar a 1440 × 900 sin pantalla táctil en el caso juego.",
     )
+    p.add_argument(
+        "--negocio",
+        choices=("completo", "solo", "control"),
+        help="Compara ambas capas con todo apagado (completo), cambia sólo el permiso de negocio (solo) o repite dos veces sin permiso (control). Usa una base de pruebas.",
+    )
+    p.add_argument(
+        "--fijo",
+        action="store_true",
+        help="Fija el objetivo a 60 FPS y la calidad en media para WebGL o baja para CPU.",
+    )
+    p.add_argument(
+        "--misma-pagina",
+        action="store_true",
+        help="Para solo o control, calienta el juego y conserva la página en cada pareja. Implica --fijo.",
+    )
+    p.add_argument(
+        "--invertir",
+        action="store_true",
+        help="Inicia la primera pareja por la variante activada.",
+    )
     opts = p.parse_args()
+    if opts.misma_pagina:
+        if opts.negocio not in ("solo", "control"):
+            p.error("--misma-pagina requiere --negocio solo o --negocio control.")
+        opts.fijo = True
     opts.swiftshader = "webgl" in opts.casos
     if opts.swiftshader and opts.motor != "chromium":
         p.error("El caso webgl necesita Chromium con SwiftShader.")
-    if (opts.escritorio or opts.panel != "cerrado") and "juego" not in opts.casos:
-        p.error("--panel y --escritorio requieren el caso juego.")
+    if (
+        opts.escritorio or opts.panel != "cerrado" or opts.negocio or opts.fijo
+    ) and "juego" not in opts.casos:
+        p.error("--panel, --escritorio, --negocio y --fijo requieren el caso juego.")
     if opts.gpu and (
         opts.motor != "chromium" or set(opts.casos) - {"juego", "coste", "perfil"}
     ):

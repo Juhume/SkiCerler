@@ -1,5 +1,7 @@
 # Observabilidad de Cerler
 
+Para consultar la audiencia de la web, los dispositivos, las horas de uso o los resultados de compartir un enlace, abre [Audiencia y difusión](NEGOCIO.md). El diagnóstico técnico de esta guía sigue siendo local y funciona con independencia del permiso de estadísticas.
+
 ## Diagnosticar una partida
 
 El registro empieza en la cabecera del juego, antes de pedir la estación y antes de cargar Three.js. Funciona en la web y en las copias que se abren desde disco. El panel permanece oculto durante una partida normal.
@@ -141,8 +143,8 @@ Los intervalos de 250 ms o más se cuentan individualmente. Se escribe como máx
 ### Retención y privacidad
 
 - El diagnóstico es local a la partida. En `context` se pueden consultar el tamaño de la ventana (`viewport`), la densidad de píxeles (`dpr`), el uso de controles táctiles (`touch`) y el motor de dibujo (`renderer`). Un ordenador con pantalla táctil también puede usar esos controles. Estos datos por sí solos no identifican un modelo de dispositivo ni permiten contar la audiencia de la web.
-- Los tiempos de la partida se cuentan desde la navegación. La hora UTC de una petición en el servidor local sólo indica cuándo se atendió. El juego no registra cuándo se comparte un enlace, por qué aplicación se envía ni si una visita procede de un enlace compartido.
-- El juego no envía informes, no registra texto escrito, pulsaciones individuales, valores de guardados, coordenadas de puntero, identificadores persistentes ni URL completas. El registro recoge tipos de excepción conocidos y posiciones numéricas cuando puede hacerlo. El nombre del recurso procede de la lista de archivos del juego o de la capa integrada.
+- Los tiempos de la partida se cuentan desde la navegación. La hora UTC de una petición en el servidor local sólo indica cuándo se atendió. La edición opcional de [audiencia](NEGOCIO.md) utiliza contadores separados por fecha y hora peninsular. El receptor de estadísticas no se incluye en el listado de descargas del juego.
+- El diagnóstico técnico no envía informes ni registra texto escrito, pulsaciones individuales, valores de guardados, coordenadas de puntero, identificadores persistentes o URL completas. El registro recoge tipos de excepción conocidos y posiciones numéricas cuando puede hacerlo. El nombre del recurso procede de la lista de archivos del juego o de la capa integrada.
 - El informe permite reconstruir la actividad de la partida. Incluye la pista, el progreso, las acciones del juego y las características de la escena. Revisa el archivo antes de compartirlo. El JSON completo del banco opcional `?medir` incluye además datos del navegador y la GPU.
 - Se guardan en memoria hasta 384 sucesos, 128 recursos, 48 incidencias recientes, 48 activas, 64 operaciones pendientes, 180 ventanas cortas y 120 minutos terminados más el actual. Las ventanas se cierran aproximadamente cada segundo y también al cambiar de fase. Los totales de sesión siguen acumulándose al rotar el historial.
 - En `sessionStorage` se sustituye un único punto pequeño, `cerler.observacion.1`. El arranque, los errores graves y los cambios de visibilidad se guardan al instante. Durante el juego, los avisos y la actualización periódica de 15 s se agrupan en una escritura diferida. Si el proceso termina antes de ejecutarla, queda el punto anterior. Un cierre normal lo retira.
@@ -205,6 +207,8 @@ python pruebas/observacion_web.py --casos perfil
 ```
 
 El caso `juego` recorre Ampriu sin `?medir`. Cada pareja empieza con dos perfiles limpios y alterna el orden de las pasadas con y sin `?observar=0`. Exige que coincidan el tiempo simulado, los metros, los pasos de física, las puertas y las recuperaciones. Los registros de `juego.json` incluyen las pasadas y las medianas de cada grupo. Elige `--panel cerrado` (predeterminado), `mini`, `abierto` o `visor`. Este último abre el observatorio local en ambos grupos.
+
+Por defecto el ensayo rechaza las estadísticas de audiencia en ambos perfiles. Para [medir las dos capas](NEGOCIO.md#pruebas-de-rendimiento), usa una base efímera y elige `--negocio completo` o `--negocio solo`. Este último mantiene activo el diagnóstico técnico en ambas pasadas y cambia únicamente el permiso de estadísticas.
 
 El ensayo mide los intervalos entre turnos aceptados por el limitador durante la bajada, excluida la cuenta atrás. `sentP95` y `sentP99` usan un segundo reloj al terminar cada turno. `ready` es el momento en que la prueba detectó que el juego estaba listo. En una pantalla limitada a 60 Hz conviene revisar también los percentiles, los tirones, la resolución y el nivel de calidad adaptativa. Una diferencia pequeña entre medianas puede deberse al navegador, el calentamiento o la carga de la máquina.
 
