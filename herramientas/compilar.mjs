@@ -160,7 +160,18 @@ async function bundle(entry) {
     target: 'es2020',
     minify: true,
     write: false,
-    loader: { '.glsl': 'text', '.css': 'text' },
+    loader: { '.glsl': 'text' },
+    plugins: [
+      {
+        name: 'estilos-en-texto',
+        setup(builder) {
+          builder.onLoad({ filter: /\.css$/ }, async ({ path }) => {
+            const sheet = await transform(read(path), { loader: 'css', minify: true, target: 'es2020' });
+            return { contents: sheet.code, loader: 'text' };
+          });
+        },
+      },
+    ],
   });
   return result.outputFiles[0].text.replaceAll('</script', '<\\/script');
 }

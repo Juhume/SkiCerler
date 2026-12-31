@@ -176,8 +176,10 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   );
   const compact = await transform(css, { loader: 'css', minify: true, target: 'es2020' });
   const html = template
+    // Iniciar la descarga en cuanto se instala el registro, sin esperar
+    // a recibir y analizar la hoja de estilo de la estación.
+    .replace('<style>/*STYLE*/', () => preloads + '\n  <style>/*STYLE*/')
     .replace('/*STYLE*/', () => compact.code)
-    .replace('</head>', preloads + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
   put('index.html', seal(html, 'web'));
   // El informe tiene el juego a su lado tanto en disco como en la web.

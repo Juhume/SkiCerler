@@ -47,6 +47,8 @@ En las pruebas guiadas toca **Iniciar** o **Probar**, mantén visible la pestañ
 
 El informe del banco incluye `observation` con el diagnóstico de la misma sesión, salvo si se ha pedido `&observar=0`. El visor local y `npm run analizar` reconocen ambos formatos. El JSON completo de `?medir` incluye el agente del navegador, el nombre de la GPU cuando está disponible y rutas de los recursos. Para compartir sólo el diagnóstico, usa **JSON ↓** en el panel de **O** o **Guardar sesión** en el visor.
 
+Para [medir el impacto del registro en una bajada](OBSERVABILIDAD.md#medir-el-impacto-en-una-bajada) puedes alternar partidas de Ampriu con el registro activo y desactivado, con o sin el banco. También puedes medir el indicador, el panel abierto y el visor externo.
+
 | Campo | Qué mide |
 | --- | --- |
 | `marks.ready` | Tiempo desde la navegación hasta que la página tiene el juego listo. |

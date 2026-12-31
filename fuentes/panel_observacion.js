@@ -14,33 +14,44 @@ const element = (tag, text, cls) => {
   return node;
 };
 
-function graph(r) {
+function put(node, value) {
+  const text = String(value);
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function graph() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 300 60');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
-  const points = r.seconds.filter((s) => s.fps != null && s.end > r.elapsed - 60000);
-  const ceiling = Math.max(60, ...points.map((s) => Math.max(s.fps, s.target || 0)));
-  const line = (x, y, w, h, color) => {
-    const rect = document.createElementNS(ns, 'rect');
-    for (const [k, v] of Object.entries({ x, y, width: w, height: h, fill: color }))
-      rect.setAttribute(k, v);
-    svg.append(rect);
+  const path = (color) => {
+    const node = document.createElementNS(ns, 'path');
+    node.setAttribute('fill', color);
+    svg.append(node);
+    return node;
   };
-  for (const y of [2, 30, 58]) line(0, y, 300, 0.6, '#accbd54d');
-  for (const s of points) {
-    const x = 300 - (r.elapsed - s.start) / 200;
-    const h = (s.fps / ceiling) * 55;
-    line(
-      x,
-      58 - h,
-      Math.max(1, (s.end - s.start) / 200 - 1),
-      h,
-      s.fps < slowLimit(s.target, r.context.renderer) ? '#ff9067' : '#67ebbc'
-    );
-  }
-  return svg;
+  path('#accbd54d').setAttribute('d', 'M0 2h300v.6H0ZM0 30h300v.6H0ZM0 58h300v.6H0Z');
+  const good = path('#67ebbc'),
+    low = path('#ff9067');
+  return {
+    node: svg,
+    update(points, r) {
+      const ceiling = Math.max(60, ...points.map((s) => Math.max(s.fps, s.target || 0)));
+      let normal = '',
+        slow = '';
+      for (const s of points) {
+        const x = 300 - (r.elapsed - s.start) / 200;
+        const h = (s.fps / ceiling) * 55;
+        const width = Math.max(1, (s.end - s.start) / 200 - 1);
+        const bar = 'M' + x.toFixed(1) + ' 58v-' + h.toFixed(1) + 'h' + width.toFixed(1) + 'V58Z';
+        if (s.fps < slowLimit(s.target, r.context.renderer)) slow += bar;
+        else normal += bar;
+      }
+      if (good.getAttribute('d') !== normal) good.setAttribute('d', normal);
+      if (low.getAttribute('d') !== slow) low.setAttribute('d', slow);
+    },
+  };
 }
 
 function download(data, kind) {
@@ -80,20 +91,50 @@ function mount() {
     content = $('#obsContenido'),
     body = $('#obsCuerpo');
   const tabs = [...panel.querySelectorAll('nav button')];
+  const badge = $('#obsAbrir b');
+  const { version, edition, build } = log.identity;
+  $('.note').textContent = 'Sólo local · v' + version + ' · ' + edition + ' · ' + build;
   let tab = 0,
     frozen,
     previous;
   const place = () => (document.fullscreenElement || document.body).append(panel);
   place();
   document.addEventListener('fullscreenchange', place);
-  const title = (text) => body.append(element('h3', text));
-  const note = (text) => body.append(element('p', text));
-  const row = (name, value, extra, level) => {
-    const line = element('div', null, 'line ' + (level || ''));
-    const label = element('span', name);
-    if (extra) label.append(element('small', extra));
-    line.append(label, element('b', value));
-    body.append(line);
+  // Mantener los nodos y el desplazamiento del panel. Una marca nueva
+  // inserta una línea al principio y conserva las 59 anteriores.
+  let parts = new Map(),
+    next,
+    retained,
+    lastTab,
+    lastEvent,
+    lastNetwork;
+  const use = (key, create) => {
+    const part = parts.get(key) ?? create();
+    if (part.node !== next) body.insertBefore(part.node, next);
+    else next = next.nextSibling;
+    retained.set(key, part);
+    return part;
+  };
+  const title = (text) => use('h:' + text, () => ({ node: element('h3', text) }));
+  const note = (text) => use('p:' + text, () => ({ node: element('p', text) }));
+  const makeRow = () => {
+    const node = element('div');
+    const label = element('span'),
+      name = document.createTextNode('');
+    const extra = element('small'),
+      value = element('b');
+    label.append(name, extra);
+    node.append(label, value);
+    return { node, name, extra, value };
+  };
+  const row = (name, value, extra, level, key = name) => {
+    const part = use(key, makeRow);
+    const cls = 'line ' + (level || '');
+    if (part.node.className !== cls) part.node.className = cls;
+    put(part.name, name);
+    put(part.value, value);
+    if (part.extra.hidden !== !extra) part.extra.hidden = !extra;
+    put(part.extra, extra || '');
   };
   function incident(e) {
     const [label, hint] = guidance(e.code);
@@ -103,24 +144,29 @@ function mount() {
       label + (e.count > 1 ? ' × ' + e.count : ''),
       time(e.ms),
       [e.phase, detail(e.data), state].filter(Boolean).join(' · '),
-      resolved ? '' : e.level
+      resolved ? '' : e.level,
+      'aviso:' + e.seq
     );
   }
   function overview(r, last) {
     const c = r.context;
-    const grid = element('div', null, 'grid');
-    for (const [key, value] of [
-      ['FPS recientes', last?.fps],
-      ['P95 · ms', last?.p95],
-      ['CPU P95 · ms', last?.cpu],
-    ]) {
-      const field = element('div');
-      field.append(element('strong', number(value)), element('small', key));
-      grid.append(field);
-    }
-    body.append(grid);
-    if (r.seconds.some((s) => s.fps != null && s.end > r.elapsed - 60000)) {
-      body.append(graph(r));
+    const grid = use('resumen', () => {
+      const node = element('div', null, 'grid');
+      const values = ['FPS recientes', 'P95 · ms', 'CPU P95 · ms'].map((key) => {
+        const field = element('div'),
+          value = element('strong');
+        field.append(value, element('small', key));
+        node.append(field);
+        return value;
+      });
+      return { node, values };
+    });
+    put(grid.values[0], number(last?.fps));
+    put(grid.values[1], number(last?.p95));
+    put(grid.values[2], number(last?.cpu));
+    const points = r.seconds.filter((s) => s.fps != null && s.end > r.elapsed - 60000);
+    if (points.length) {
+      use('gráfico', graph).update(points, r);
       note(
         'FPS de los últimos 60 s · En naranja, menos ' +
           (c.renderer === 'CPU' ? 'de 15 FPS.' : 'del 70 % del objetivo.')
@@ -196,13 +242,19 @@ function mount() {
     title('Sucesos más recientes');
     note('Fija la lectura para recorrerla. Marcar añade una referencia a la cronología.');
     for (const e of r.events.slice(-60).reverse()) {
+      // Un suceso publicado ya no cambia. Ahorrar también su formato.
+      if (parts.has(e.seq)) {
+        use(e.seq);
+        continue;
+      }
       const label =
         e.code === 'fase' ? '→ ' + e.phase : e.code === 'marca' ? '◆ Marca ' + e.data.index : e.code;
       row(
         label,
         time(e.ms),
         [e.data?.from ?? e.phase, detail(e.data)].filter(Boolean).join(' · '),
-        e.level
+        e.level,
+        e.seq
       );
     }
   }
@@ -216,7 +268,7 @@ function mount() {
     );
     if (!r.context.resourceTiming) note('El navegador no expone las transferencias.');
     title('En curso · ' + r.pending.length);
-    for (const op of r.pending) row(op.code, ms(op.duration), detail(op.data));
+    for (const op of r.pending) row(op.code, ms(op.duration), detail(op.data), '', 'pendiente:' + op.id);
     title('Operaciones · tiempo máximo');
     for (const [name, op] of Object.entries(r.operations))
       row(
@@ -225,6 +277,7 @@ function mount() {
         op.n + ' en total · ' + op.failed + ' fallidas · ' + op.cancelled + ' canceladas'
       );
     title('Recursos recientes');
+    let i = 0;
     for (const x of r.resources.slice(-40).reverse())
       row(
         x.name,
@@ -237,7 +290,9 @@ function mount() {
           'Inicio ' + time(x.start),
         ]
           .filter(Boolean)
-          .join(' · ')
+          .join(' · '),
+        '',
+        i++
       );
   }
   function issues(r) {
@@ -260,27 +315,56 @@ function mount() {
   function paint() {
     if (panel.hidden || document.hidden) return;
     if (content.hidden) {
-      panel.dataset.state = log.status;
+      const state = log.status;
+      if (panel.dataset.state !== state) panel.dataset.state = state;
       const last = log.seconds.at(-1);
-      $('#obsAbrir b').textContent = log.active.size
-        ? log.active.size + (log.active.size > 1 ? ' avisos' : ' aviso')
-        : last?.fps && log.now() - last.end < 2000 && last.phase === log.phase
-          ? fps(last.fps)
-          : log.phase;
+      put(
+        badge,
+        log.active.size
+          ? log.active.size + (log.active.size > 1 ? ' avisos' : ' aviso')
+          : last?.fps && log.now() - last.end < 2000 && last.phase === log.phase
+            ? fps(last.fps)
+            : log.phase
+      );
       return;
     }
-    const r = frozen || log.view();
-    panel.dataset.state = r.status;
-    $('#obsAbrir b').textContent = (frozen ? 'Fijado' : status(r)) + ' · ' + time(r.elapsed);
-    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(i === tab)));
-    tabs[3].textContent = r.active.length ? 'Avisos ' + r.active.length : 'Avisos';
-    body.replaceChildren();
+    const state = frozen || log;
+    const active = frozen ? frozen.active.length : log.active.size;
+    if (panel.dataset.state !== state.status) panel.dataset.state = state.status;
+    put(badge, (frozen ? 'Fijado' : status(log)) + ' · ' + time(frozen ? frozen.elapsed : log.now()));
+    put(tabs[3], active ? 'Avisos ' + active : 'Avisos');
+    if (tab !== lastTab) {
+      tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(i === tab)));
+      lastTab = tab;
+      parts.clear();
+      body.replaceChildren();
+      lastEvent = lastNetwork = null;
+    }
+    if (tab === 1) {
+      const seq = state.events.at(-1)?.seq;
+      if (seq === lastEvent) return;
+      lastEvent = seq;
+    }
+    if (tab === 2) {
+      const busy = frozen ? frozen.pending.length : log.pending.size;
+      const key = [state.network.requests, log.lastOperation, state.context.online].join('/');
+      if (!frozen && !busy && lastNetwork === key) return;
+      lastNetwork = busy || frozen ? null : key;
+    }
+    const r = frozen || (tab === 1 ? log : log.view(false));
+    next = body.firstChild;
+    retained = new Map();
     const last = r.seconds.at(-1);
     [overview, activity, network, issues][tab](
       r,
       last && r.elapsed - last.end < 2000 && last.phase === r.phase ? last : null
     );
-    $('.note').textContent = 'Sólo local · v' + r.version + ' · ' + r.edition + ' · ' + r.build;
+    while (next) {
+      const old = next;
+      next = next.nextSibling;
+      old.remove();
+    }
+    parts = retained;
   }
   function display(show, focus = false) {
     if (show && content.hidden) previous = document.activeElement;
@@ -289,13 +373,18 @@ function mount() {
     toggle.setAttribute('aria-expanded', String(show));
     panel.hidden = !show && !pinned && !log.active.has('arranque.fallo');
     if (!show) fix(false);
+    else if (!frozen) {
+      log.refresh();
+      log.onPulse = paint;
+    }
     paint();
     if (show && focus) toggle.focus({ preventScroll: true });
     if (!show && previous?.isConnected && !panel.contains(previous))
       previous.focus({ preventScroll: true });
   }
   function fix(on) {
-    frozen = on ? log.snapshot() : null;
+    frozen = on ? log.view() : null;
+    log.onPulse = panel.hidden || frozen ? null : paint;
     $('#obsPausa').setAttribute('aria-pressed', String(on));
     $('#obsPausa').textContent = on ? 'En vivo' : 'Fijar';
     $('#obsMarca').disabled = !!on;
@@ -319,22 +408,21 @@ function mount() {
     fix(!frozen);
     paint();
   };
-  $('#obsJson').onclick = () => download(frozen || log.snapshot(), 'sesion');
-  $('#obsTraza').onclick = () => download(trace(frozen || log.snapshot()), 'traza');
+  const report = () => frozen || log.view();
+  $('#obsJson').onclick = () => download(report(), 'sesion');
+  $('#obsTraza').onclick = () => download(trace(report()), 'traza');
   // Las flechas de la partida siguen funcionando al observar en vivo.
   // Los botones del panel conservan su propio foco y las teclas de activación.
   panel.addEventListener('keydown', (e) => {
     if (['Tab', 'Enter', 'Space'].includes(e.code)) e.stopPropagation();
   });
-  setInterval(() => {
-    if (!frozen) paint();
-  }, 1000);
   return {
     display,
     toggle: () => display(content.hidden, true),
     visible: () => !content.hidden,
     offer() {
       panel.hidden = false;
+      if (!frozen) log.onPulse = paint;
       if (content.hidden) tab = 3;
       paint();
     },

@@ -77,8 +77,8 @@ function heapBytes() {
   }
 }
 
-function phase(a) {
-  if (document.hidden) return 'oculta';
+function phase(a, hidden = document.hidden) {
+  if (hidden) return 'oculta';
   if (a.contextLost) return 'sinImagen';
   if (a.photo.active) return 'foto';
   if (a.journey.active) {
@@ -201,13 +201,17 @@ function checkpoint(log) {
   log.hasStorage = true;
   let latest = 0,
     leaving = false,
-    retry = 0;
-  log.checkpoint = () => {
+    retry = 0,
+    pending = false,
+    scheduled = false;
+  const write = () => {
+    pending = false;
     if (leaving || now() < retry) return;
     try {
       latest = now();
       const failure = log.active.get('arranque.fallo');
-      const http = [...log.active.values()].reverse().find((e) => e.data?.status >= 400);
+      let http;
+      for (const e of log.active.values()) if (e.data?.status >= 400) http = e;
       sessionStorage.setItem(
         key,
         JSON.stringify({
@@ -229,6 +233,22 @@ function checkpoint(log) {
       retry = now() + 15000;
     }
   };
+  // sessionStorage es síncrono. Durante la marcha agrupar los avisos y
+  // el latido periódico en un solo hueco. Un fallo grave, la carga o el
+  // paso a segundo plano sí requieren escribir antes de perder la pestaña.
+  const defer = () => {
+    if (leaving || now() < retry) return;
+    pending = true;
+    if (scheduled) return;
+    scheduled = true;
+    const flush = () => {
+      scheduled = false;
+      if (pending) write();
+    };
+    if (globalThis.requestIdleCallback) requestIdleCallback(flush, { timeout: 1000 });
+    else setTimeout(flush, 0);
+  };
+  log.checkpoint = (level) => (level === 'warn' && log.ready && !document.hidden ? defer() : write());
   log.checkpoint();
   addEventListener('pageshow', () => {
     leaving = false;
@@ -237,6 +257,7 @@ function checkpoint(log) {
     // Chromium puede emitir visibilitychange después de pagehide. No
     // resucitar el punto de una navegación que sí terminó limpiamente.
     leaving = true;
+    pending = false;
     if (log.active.has('arranque.fallo')) return;
     try {
       if (JSON.parse(sessionStorage.getItem(key))?.session === log.identity.session)
@@ -246,7 +267,7 @@ function checkpoint(log) {
     }
   });
   return () => {
-    if (now() - latest >= 15000) log.checkpoint();
+    if (now() - latest >= 15000) defer();
   };
 }
 
@@ -502,7 +523,15 @@ class BrowserLog extends SessionLog {
         quality: ctx.quality,
       });
     }
-    if (ctx.mode && ['mode', 'course', 'camera', 'leg', 'light', 'path'].some((k) => visible[k] !== ctx[k]))
+    if (
+      ctx.mode &&
+      (visible.mode !== ctx.mode ||
+        visible.course !== ctx.course ||
+        visible.camera !== ctx.camera ||
+        visible.leg !== ctx.leg ||
+        visible.light !== ctx.light ||
+        visible.path !== ctx.path)
+    )
       this.event('escena', visible);
     Object.assign(ctx, visible, {
       view: a.view,
@@ -522,14 +551,16 @@ class BrowserLog extends SessionLog {
       geometries: memory?.geometries ?? null,
       heap: heapBytes(),
       wasm: r.api?.memory?.buffer?.byteLength ?? null,
-      viewport: [a.w, a.h],
+      viewport: ctx.viewport?.[0] === a.w && ctx.viewport?.[1] === a.h ? ctx.viewport : [a.w, a.h],
       dpr: round(devicePixelRatio),
       touch: !!a.touch,
     });
     return visible;
   }
   tick(stamp) {
-    const next = phase(this.app);
+    // App.tick ya ha descartado la pestaña oculta y los turnos sin dibujo
+    // del limitador. No volver a consultar el DOM en cada fotograma.
+    const next = phase(this.app, false);
     if (next !== this.phase) {
       this.move(next);
       this.refresh();
@@ -541,7 +572,7 @@ class BrowserLog extends SessionLog {
     if (this.start == null) return;
     const t = now();
     const pacer = this.app.pacer;
-    this.frame(this.stamp, t - this.start, t - start, pacer.active ? pacer.target : null);
+    this.frame(this.stamp, t - this.start, t - start, pacer.active ? pacer.target : null, t);
     this.start = null;
     if (this.restoredAt != null && !this.app.contextLost) {
       this.event('grafica.imagen', { start: this.restoredAt, duration: round(t - this.restoredAt) });
@@ -549,8 +580,10 @@ class BrowserLog extends SessionLog {
       this.resolve('grafica.perdida');
     }
   }
-  view() {
-    this.refresh();
+  view(refresh = true) {
+    // El panel se pinta tras el muestreo. Las consultas externas, en
+    // cambio, necesitan la pose actual, aunque el segundo aún esté abierto.
+    if (refresh) this.refresh();
     return super.view();
   }
   marker() {
@@ -570,6 +603,11 @@ function install() {
   const save = checkpoint(log);
   listen(log);
   globalThis.cerlerObserva = log;
+  let painting = false;
+  const paint = () => {
+    painting = false;
+    log.onPulse?.();
+  };
   setInterval(() => {
     if (document.hidden) return;
     if (
@@ -584,6 +622,11 @@ function install() {
     log.refresh();
     log.pulse();
     save();
+    if (log.onPulse && !painting) {
+      painting = true;
+      if (globalThis.requestIdleCallback) requestIdleCallback(paint, { timeout: 250 });
+      else paint();
+    }
   }, 1000);
 }
 if (params.get('observar') !== '0') {

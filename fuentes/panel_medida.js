@@ -59,7 +59,9 @@
       info.hidden = !show;
       toggle.setAttribute('aria-expanded', String(show));
       if (!show) return;
-      const r = meter.report();
+      // La vista rápida usa sólo los datos del banco. Reservar la copia
+      // de la observación continua para la descarga y la API de informes.
+      const r = meter.report(false);
       const p = r.phases.find((p) => p.key === 'pista') ?? r.phases.at(-1);
       const n = (value) => (value == null ? '—' : Math.round(value * 10) / 10);
       const size = r.changes.at(-1);

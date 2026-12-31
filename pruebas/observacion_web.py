@@ -44,17 +44,138 @@ def download(page, selector, file):
     return json.loads(file.read_text())
 
 
+def open_game(page, base, enabled, engine, panel, size):
+    """Misma pista, selección automática de calidad y tamaño en ambas ramas."""
+    page.add_init_script("""localStorage.setItem('cerler.v1.options',
+      JSON.stringify({track:1290234898,quality:'auto'}))""")
+    query = {"mini": "?observar=mini", "abierto": "?observar=1"}
+    suffix = (query.get(panel, "") if enabled else "?observar=0") + engine
+    if panel == "visor":
+        # Abrir el mismo visor en los dos grupos. Sólo cambiar el motor y
+        # el registro en la URL de la ventana que realmente va a jugar.
+        page.goto(base + "__cerler/")
+        page.evaluate(
+            """suffix=>{
+          const open=window.open;
+          window.open=(url,name)=>open.call(window,url+suffix,name,'popup,width=360,height=740');
+        }""",
+            suffix,
+        )
+        with page.expect_popup() as popup:
+            page.locator("#live").click()
+        page = popup.value
+        page.set_default_timeout(150000)
+        page.set_viewport_size({"width": size[0], "height": size[1]})
+    else:
+        page.goto(base + suffix, wait_until="commit")
+    page.wait_for_function(READY)
+    assert page.evaluate("!window.cerlerProbe && cerler.course.def.slug==='ampriu'")
+    assert page.evaluate("!!window.cerlerObserva") == enabled
+    assert page.evaluate("!!cerler.render.gpu") == (engine == "#webgl")
+    assert page.evaluate("[innerWidth,innerHeight]") == list(size)
+    if enabled and panel in query:
+        assert page.locator("#obsAbrir").is_visible()
+        assert page.locator("#obsContenido").is_visible() == (panel == "abierto")
+    if engine == "#webgl":
+        assert page.evaluate("!cerler.softGL"), "El navegador ha emulado la GPU"
+    return page
+
+
+def timed_game(page, enabled):
+    """Cadencia de juego normal sin instalar el banco ?medir ni envolver el motor."""
+    page.evaluate("""() => {
+      const a=cerler, ready=performance.now();
+      const press=down=>a.stage.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',
+        {code:'ArrowUp',key:'ArrowUp',bubbles:true}));
+      const stamps=[], sent=[];
+      let level=0, target=0;
+      a.play(false);
+      press(true);
+      const run=a.run;
+      function readFrame(t) {
+        // Contar sólo los turnos aceptados por el limitador y excluir
+        // la cuenta atrás. El segundo reloj se lee al terminar ese turno.
+        if (a.lastFrame===t && run.clock>0) {
+          stamps.push(t);
+          sent.push(performance.now());
+          level+=a.render.budget?.level ?? 0;
+          target+=a.pacer.active ? a.pacer.target : 0;
+        }
+        if (!run.completed && !a.dialog.opened) return requestAnimationFrame(readFrame);
+        press(false);
+        const {clock,d,ticks,pass,recovered,completed}=run;
+        const gaps=xs=>xs.slice(1).map((v,i)=>v-xs[i]).sort((a,b)=>a-b);
+        const intervals=gaps(stamps), submissions=gaps(sent);
+        const round=n=>Math.round(n*100)/100;
+        const quantile=(xs,q)=>round(xs[Math.ceil(xs.length*q)-1]);
+        const request=performance.getEntriesByType('resource').find(e=>e.name.includes('/estacion.bin'));
+        window.testRide={
+          result:{clock,meters:d,ticks,passed:pass,recovered,completed},
+          row:{ready:round(ready),request:request && round(request.startTime),draws:stamps.length,
+            fps:round(1000*intervals.length/(stamps.at(-1)-stamps[0])),
+            p95:quantile(intervals,.95),p99:quantile(intervals,.99),max:round(intervals.at(-1)),
+            sentP95:quantile(submissions,.95),sentP99:quantile(submissions,.99),
+            over50:intervals.filter(ms=>ms>50.5).length,stalls:intervals.filter(ms=>ms>=250).length,
+            width:a.render.canvas.width,height:a.render.canvas.height,ticks,
+            level:round(level/stamps.length),target:round(target/stamps.length)}
+        };
+      }
+      requestAnimationFrame(readFrame);
+    }""")
+    page.wait_for_function("!!window.testRide")
+    report = page.evaluate("testRide")
+    assert report["row"]["draws"] > 1 and report["row"]["fps"] > 0
+    return report["result"], {"enabled": enabled, **report["row"]}
+
+
+def verify_timeline(page, out):
+    """Comprobar las columnas, el desplazamiento y los filtros con las 384 filas."""
+    entries = page.locator("#entries")
+    entries.scroll_into_view_if_needed()
+    assert entries.get_by_role("columnheader").count() == 5
+    assert entries.locator("tbody [role=row]").count() == 384
+    aligned = """box => {
+      const bounds=nodes=>Array.from(nodes,n=>n.getBoundingClientRect());
+      const head=bounds(box.querySelectorAll('th'));
+      const cells=bounds(box.querySelectorAll('tbody tr:first-child td'));
+      return head.length===5 && cells.length===5 && head.every((h,i)=>
+        Math.abs(h.x-cells[i].x)<1 && Math.abs(h.width-cells[i].width)<1);
+    }"""
+    assert entries.evaluate(aligned)
+    page.screenshot(path=out / "cronologia.png")
+    page.set_viewport_size({"width": 360, "height": 700})
+    entries.scroll_into_view_if_needed()
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    assert entries.evaluate(aligned)
+    entries.evaluate(
+        "box=>{box.scrollLeft=box.scrollWidth; box.scrollTop=box.scrollHeight}"
+    )
+    assert entries.evaluate("""box=>{
+      const head=box.querySelector('thead').getBoundingClientRect();
+      const body=box.getBoundingClientRect();
+      return box.scrollLeft>0 && box.scrollTop>0 && Math.abs(head.top-body.top)<2;
+    }""")
+    page.screenshot(path=out / "cronologia-movil.png")
+    page.locator("#filter").fill("bajada.gate")
+    assert entries.locator("tbody tr").count() > 200
+    page.locator("#filter").fill("noCoincide")
+    assert "Sin coincidencias" in entries.inner_text()
+    page.locator("#filter").clear()
+    assert entries.locator("tbody tr").count() == 384
+
+
 def test(browser, args):
     out, base = args.salida, args.url.rstrip("/") + "/"
+    engine = "#webgl" if args.gpu else "#cpu"
     out.mkdir(parents=True, exist_ok=True)
     opt = "?credencial=" + SECRET
     errors, unexpected = [], []
 
-    def window(w=390, h=744):
+    def window(w=390, h=744, touch=True):
         p = browser.new_page(
             viewport={"width": w, "height": h},
-            has_touch=True,
-            is_mobile=args.motor != "firefox",
+            has_touch=touch,
+            is_mobile=touch and args.motor != "firefox",
             reduced_motion="reduce",
         )
         p.set_default_timeout(150000)
@@ -88,12 +209,47 @@ def test(browser, args):
             }""")
             assert all(bounds), (w, h, bounds)
 
+    if "paneles" in args.casos:
+        page = window(1280, 900)
+        # Llamar a la actualización real con cada ventana simulada. La prueba
+        # no deja instrumentación en las compilaciones ni en otras páginas.
+        page.add_init_script("""if (location.pathname==='/__cerler/') {
+          const open=window.open, timer=window.setInterval;
+          window.requestIdleCallback=fn=>fn();
+          window.open=()=>window.testGame=open.call(window, '/?medir=ampriu#cpu',
+            '_blank','popup,width=360,height=740');
+          window.setInterval=(cb,ms,...a)=>{
+            if(ms===1000){window.testUpdate=cb; return 0}
+            return timer(cb,ms,...a);
+          };
+        }""")
+        page.goto(base + "__cerler/")
+        with page.expect_popup() as opened:
+            page.locator("#live").click()
+        game = opened.value
+        game.set_default_timeout(150000)
+        game.on("pageerror", lambda e: errors.append(str(e)))
+        game.wait_for_function(READY)
+        bench = (ROOT / "pruebas/coste_paneles.js").read_text()
+        result = page.evaluate(bench.strip().removesuffix(";"))
+        (out / "paneles.json").write_text(json.dumps(result, indent=2))
+        print("Medianas con 384 sucesos y 180 ventanas", result, flush=True)
+        assert result["events"] == 384
+        if game.evaluate("!!cerlerObserva.onPulse"):
+            assert result["reused"]
+            assert result["activity"]["nodes"] == result["network"]["nodes"] == 0
+            verify_timeline(page, out)
+        game.close()
+        page.close()
+
     if "perfil" in args.casos:
         # Sólo esta pasada envuelve los métodos. Agrupar las llamadas internas
         # con su llamante para no sumar dos veces el mismo tiempo.
         page = window(360, 740)
-        page.goto(base + "?medir=ampriu#cpu", wait_until="commit")
+        page.goto(base + "?medir=ampriu" + engine, wait_until="commit")
         page.wait_for_function(READY)
+        if args.gpu:
+            assert page.evaluate("!!cerler.render.gpu && !cerler.softGL")
         page.evaluate("""() => {
           const log=cerlerObserva, totals=window.costesCerler={};
           let inside=false;
@@ -142,17 +298,49 @@ def test(browser, args):
             flush=True,
         )
 
-    if "coste" in args.casos:
+    for case in ("juego", "coste"):
+        if case not in args.casos:
+            continue
         # Cada salida tiene un contexto limpio. Alternar el orden de cada
         # pareja para que calentamiento y carga no favorezcan siempre al mismo.
         rows = []
         expected = None
+        renderer = "CPU"
+        size = (1440, 900) if args.escritorio else (360, 740)
         for i in range(args.pares):
             for enabled in [False, True] if i % 2 == 0 else [True, False]:
+                if case == "juego":
+                    viewport = (1280, 900) if args.panel == "visor" else size
+                    host = window(*viewport, touch=not args.escritorio)
+                    page = open_game(host, base, enabled, engine, args.panel, size)
+                    if page != host:
+                        page.on("pageerror", lambda e: errors.append(str(e)))
+                    result, row = timed_game(page, enabled)
+                    expected = expected or result
+                    assert result["completed"] and result == expected, (
+                        expected,
+                        result,
+                    )
+                    if enabled:
+                        build = page.evaluate("cerlerObserva.identity.build")
+                    if args.gpu:
+                        renderer = page.evaluate("cerler.gpuName")
+                    if args.panel == "visor":
+                        assert not host.evaluate("document.hidden")
+                        assert host.locator("#freeze").is_visible() == enabled
+                    rows.append(row)
+                    host.context.close()
+                    print(
+                        "Con registro" if enabled else "Sin registro", row, flush=True
+                    )
+                    continue
                 page = window(360, 740)
                 query = "?medir=ampriu" + ("" if enabled else "&observar=0")
-                page.goto(base + query + "#cpu", wait_until="commit")
+                page.goto(base + query + engine, wait_until="commit")
                 page.wait_for_function(READY)
+                if args.gpu:
+                    assert page.evaluate("!!cerler.render.gpu && !cerler.softGL")
+                    renderer = page.evaluate("cerler.gpuName")
                 page.locator("#medidas .start").tap()
                 page.wait_for_function("""cerler.run?.completed && cerler.dialog.opened==='finish' &&
                   !document.querySelector('#medirInfo').hidden""")
@@ -179,18 +367,39 @@ def test(browser, args):
                     )
                 page.close()
                 print("Con registro" if enabled else "Sin registro", row, flush=True)
+        keys = (
+            (
+                "ready",
+                "fps",
+                "p95",
+                "p99",
+                "sentP95",
+                "sentP99",
+                "over50",
+                "stalls",
+                "level",
+                "target",
+            )
+            if case == "juego"
+            else ("ready", "fps", "p95", "cpu")
+        )
         summary = {
             group: {
-                k: median(r[k] for r in rows if r["enabled"] == enabled)
-                for k in ("ready", "fps", "p95", "cpu")
+                k: median(r[k] for r in rows if r["enabled"] == enabled) for k in keys
             }
             for group, enabled in (("con", True), ("sin", False))
         }
-        (out / "coste.json").write_text(
+        (out / f"{case}.json").write_text(
             json.dumps(
                 {
                     "build": build,
                     "motor": args.motor,
+                    "renderer": renderer,
+                    **(
+                        {"panel": args.panel, "viewport": size}
+                        if case == "juego"
+                        else {}
+                    ),
                     "result": expected,
                     "runs": rows,
                     "medians": summary,
@@ -198,7 +407,7 @@ def test(browser, args):
                 indent=2,
             )
         )
-        print("Medianas de Ampriu en CPU", summary, flush=True)
+        print("Medianas de Ampriu", renderer, case, summary, flush=True)
 
     if "panel" in args.casos:
         page = window()
@@ -206,6 +415,7 @@ def test(browser, args):
         page.wait_for_function(READY)
         initial = read(page)
         assert not page.locator("#observacion, #medidas").count()
+        assert page.evaluate("!cerlerObserva.onPulse")
         assert initial["previous"] is None
         assert initial["marks"]["primerDibujo"] <= initial["marks"]["listo"]
         assert initial["context"]["renderer"] == "CPU"
@@ -220,9 +430,11 @@ def test(browser, args):
         log_state(page, "pausa")
         page.keyboard.press("o")
         page.locator("#obsContenido").wait_for()
+        assert page.evaluate("typeof cerlerObserva.onPulse === 'function'")
         verify_panel(page)
         page.locator("#obsMarca").click()
         page.locator("#obsPausa").click()
+        assert page.evaluate("!cerlerObserva.onPulse")
         page.evaluate("cerlerObserva.event('despues')")
         saved = download(page, "#obsJson", out / "partida.json")
         assert saved["counts"]["marca"] == 2 and "despues" not in saved["counts"]
@@ -232,7 +444,26 @@ def test(browser, args):
         events = download(page, "#obsTraza", out / "partida-traza.json")["traceEvents"]
         assert any(e["name"] == "marca" for e in events)
         assert any(e["name"] == "paquete" and e["ph"] == "X" for e in events)
+        page.locator("#obsPausa").click()
+        assert page.evaluate("typeof cerlerObserva.onPulse === 'function'")
+        assert "despues" in page.locator("#obsCuerpo").inner_text()
+        page.get_by_role("button", name="Red", exact=True).click()
+        # Repetir un fallo sin añadir otro suceso también modifica los totales.
+        assert page.evaluate("""() => {
+          const log=cerlerObserva, body=document.querySelector('#obsCuerpo');
+          const fail=()=>log.end(log.begin('ensayo'), {status:503}, true);
+          fail();
+          log.onPulse();
+          const seq=log.events.at(-1).seq;
+          fail();
+          log.onPulse();
+          const ok=log.events.at(-1).seq===seq && body.textContent.includes('2 en total · 2 fallidas');
+          log.end(log.begin('ensayo'));
+          return ok;
+        }""")
+        page.get_by_role("button", name="Estado", exact=True).click()
         page.keyboard.press("Escape")
+        assert page.evaluate("!cerlerObserva.onPulse")
         assert (
             page.evaluate("cerler.dialog.opened==='pause'")
             and not page.locator("#observacion").is_visible()
@@ -375,6 +606,37 @@ def test(browser, args):
         page.wait_for_function(READY)
         assert not page.locator("#obsContenido").is_visible()
         assert read(page)["previous"]["phase"] == "bajada"
+        assert page.evaluate("typeof cerlerObserva.onPulse === 'function'")
+        # Tres avisos comparten un hueco libre. Un error posterior se guarda
+        # al instante y anula la escritura pendiente de otro aviso.
+        writes = page.evaluate("""() => {
+          const log=cerlerObserva, set=Storage.prototype.setItem, idle=window.requestIdleCallback;
+          const jobs=[], result=[];
+          let n=0;
+          try {
+            Storage.prototype.setItem=function(key, value) {
+              if(key==='cerler.observacion.1') n++;
+              return set.call(this,key,value);
+            };
+            window.requestIdleCallback=fn=>jobs.push(fn);
+            for(let i=0;i<3;i++) log.problem('ensayo'+i);
+            result.push(n,jobs.length);
+            jobs.shift()?.();
+            result.push(n);
+            log.problem('ensayo3');
+            log.problem('ensayo4',undefined,'error');
+            result.push(n,jobs.length);
+            jobs.shift()?.();
+            result.push(n);
+            return result;
+          } finally {
+            Storage.prototype.setItem=set;
+            if(idle) window.requestIdleCallback=idle;
+            else delete window.requestIdleCallback;
+            for(let i=0;i<5;i++) log.resolve('ensayo'+i);
+          }
+        }""")
+        assert writes == [0, 1, 1, 2, 1, 2], writes
         page.locator("#obsAbrir").tap()
         page.get_by_role("button", name="Avisos", exact=True).tap()
         assert "anterior" in page.locator("#obsCuerpo").inner_text()
@@ -622,6 +884,10 @@ def test(browser, args):
         game.set_default_timeout(150000)
         game.wait_for_function(READY)
         page.locator("#freeze").wait_for()
+        assert not page.locator("#requests tbody tr").count()
+        page.locator("#server summary").click()
+        page.locator("#requests tbody tr").first.wait_for()
+        page.locator("#server summary").click()
         game.evaluate("cerler.play(true)")
         page.wait_for_function(
             "document.querySelector('#name').textContent.includes('bajada')"
@@ -630,11 +896,23 @@ def test(browser, args):
             "cerlerObserva.snapshot().resources.some(r=>r.request>0)"
         )
         page.locator("#freeze").click()
+        fixed = download(page, "#save", out / "fijada.json")
+        game.evaluate("cerlerObserva.marker()")
+        assert download(page, "#save", out / "otra.json") == fixed
+        page.locator("#freeze").click()
+        page.locator("#entries tbody tr", has_text="marca").first.wait_for()
+        page.locator("#freeze").click()
+        last = download(page, "#save", out / "ultima.json")
+        assert last["counts"]["marca"] == 1
+        assert (
+            last["session"] == fixed["session"] and last["elapsed"] > fixed["elapsed"]
+        )
         page.screenshot(path=out / "directo.png")
         game.close()
         page.wait_for_function(
             "document.querySelector('#message').textContent.includes('cerrada')"
         )
+        assert download(page, "#save", out / "cerrada.json") == last
         page.close()
         print(
             "Visor portátil, comparación, filtros y lectura en directo con peticiones correlacionadas.",
@@ -654,7 +932,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--casos",
         nargs="+",
-        choices=[*cases, "modos", "webgl", "coste", "perfil"],
+        choices=[*cases, "modos", "webgl", "coste", "perfil", "paneles", "juego"],
         default=cases,
     )
     p.add_argument(
@@ -664,11 +942,34 @@ if __name__ == "__main__":
         choices=range(1, 11),
         help="Parejas para el ensayo de coste.",
     )
+    p.add_argument(
+        "--gpu",
+        choices=("sistema", "nvidia"),
+        help="Usar WebGL acelerado en las mediciones de Chromium. Por defecto se usa CPU.",
+    )
+    p.add_argument(
+        "--panel",
+        choices=("cerrado", "mini", "abierto", "visor"),
+        default="cerrado",
+        help="Estado del panel al jugar con registro en el caso juego.",
+    )
+    p.add_argument(
+        "--escritorio",
+        action="store_true",
+        help="Jugar a 1440 × 900 sin pantalla táctil en el caso juego.",
+    )
     opts = p.parse_args()
     opts.swiftshader = "webgl" in opts.casos
     if opts.swiftshader and opts.motor != "chromium":
         p.error("El caso webgl necesita Chromium con SwiftShader.")
-    opts.software, opts.nvidia = not opts.swiftshader, False
+    if (opts.escritorio or opts.panel != "cerrado") and "juego" not in opts.casos:
+        p.error("--panel y --escritorio requieren el caso juego.")
+    if opts.gpu and (
+        opts.motor != "chromium" or set(opts.casos) - {"juego", "coste", "perfil"}
+    ):
+        p.error("--gpu requiere Chromium y los casos juego, coste o perfil.")
+    opts.software = not opts.swiftshader and not opts.gpu
+    opts.nvidia = opts.gpu == "nvidia"
     with sync_playwright() as pw:
         browser = browser_for(pw, opts)
         try:

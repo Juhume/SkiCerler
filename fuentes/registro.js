@@ -52,7 +52,9 @@ export function errorType(error) {
 
 // Histogramas de coste fijo. El percentil es el extremo superior del cubo.
 // Resolución de 1 ms hasta 100 ms y cubos más anchos en la cola.
-const edges = [
+// El panel sólo importa el umbral de cadencia. No crear una segunda tabla
+// de cubos cuando el empaquetador descarta el resto del registro.
+const edges = /* @__PURE__ */ (() => [
   ...Array.from({ length: 101 }, (_, i) => i),
   110,
   125,
@@ -69,7 +71,7 @@ const edges = [
   5000,
   10000,
   Infinity,
-];
+])();
 class Distribution {
   constructor() {
     this.bins = new Uint32Array(edges.length);
@@ -78,32 +80,67 @@ class Distribution {
   clear() {
     this.bins.fill(0);
     this.n = this.sum = this.max = 0;
+    this.first = edges.length;
+    this.last = -1;
   }
   add(ms) {
     if (!(ms >= 0 && Number.isFinite(ms))) return;
     let bin = Math.min(101, Math.ceil(ms));
     while (ms > edges[bin]) bin++;
-    this.bins[bin]++;
+    if (!this.bins[bin]++) {
+      if (bin < this.first) this.first = bin;
+      if (bin > this.last) this.last = bin;
+    }
     this.n++;
     this.sum += ms;
     this.max = Math.max(this.max, ms);
   }
+  merge(other) {
+    if (!other.n) return;
+    this.n += other.n;
+    this.sum += other.sum;
+    this.max = Math.max(this.max, other.max);
+    this.first = Math.min(this.first, other.first);
+    this.last = Math.max(this.last, other.last);
+    for (let i = other.first; i <= other.last; i++) this.bins[i] += other.bins[i];
+  }
   at(p) {
     if (!this.n) return null;
     let remaining = Math.ceil(this.n * p);
-    for (let i = 0; i < this.bins.length; i++) {
+    for (let i = this.first; i <= this.last; i++) {
       remaining -= this.bins[i];
       if (remaining <= 0) return round(Math.min(this.max, edges[i]));
     }
   }
-  stats() {
+  // Consultar la ventana abierta sin cerrarla ni sumarla dos veces. Una
+  // sola pasada por los cubos ocupados da los tres percentiles del informe.
+  stats(open) {
+    const n = this.n + (open?.n ?? 0);
+    if (!n) return { n, mean: null, p50: null, p95: null, p99: null, max: null };
+    const max = Math.max(this.max, open?.max ?? 0);
+    const first = Math.min(this.first, open?.first ?? edges.length);
+    const last = Math.max(this.last, open?.last ?? -1);
+    let count = 0,
+      p50,
+      p95,
+      p99;
+    for (let i = first; i <= last; i++) {
+      count += this.bins[i] + (open ? open.bins[i] : 0);
+      if (count < n * 0.5) continue;
+      p50 ??= round(Math.min(max, edges[i]));
+      if (count < n * 0.95) continue;
+      p95 ??= round(Math.min(max, edges[i]));
+      if (count < n * 0.99) continue;
+      p99 = round(Math.min(max, edges[i]));
+      break;
+    }
     return {
-      n: this.n,
-      mean: this.n ? round(this.sum / this.n) : null,
-      p50: this.at(0.5),
-      p95: this.at(0.95),
-      p99: this.at(0.99),
-      max: this.n ? round(this.max) : null,
+      n,
+      mean: round((this.sum + (open?.sum ?? 0)) / n),
+      p50,
+      p95,
+      p99,
+      max: round(max),
     };
   }
 }
@@ -117,6 +154,7 @@ class Frames {
     this.reset();
   }
   reset() {
+    this.cached = null;
     this.interval.clear();
     this.submission.clear();
     this.cpu.clear();
@@ -124,6 +162,7 @@ class Frames {
     this.late = this.over50 = this.stalls = this.paced = 0;
   }
   add(gap, cpu, render, target, submission) {
+    this.cached = null;
     this.cpu.add(cpu);
     this.render.add(render);
     if (gap <= 0) return;
@@ -136,22 +175,57 @@ class Frames {
     if (gap > 50.5) this.over50++;
     if (gap >= 250) this.stalls++;
   }
-  stats() {
-    const g = this.interval;
-    return {
-      draws: this.cpu.n,
-      fps: g.sum ? round((g.n * 1000) / g.sum) : null,
-      paced: this.paced,
-      late: this.late,
-      over50: this.over50,
-      stalls: this.stalls,
-      interval: g.stats(),
-      submission: this.submission.stats(),
-      cpu: this.cpu.stats(),
-      render: this.render.stats(),
+  merge(w) {
+    this.cached = null;
+    this.interval.merge(w.interval);
+    this.submission.merge(w.submission);
+    this.cpu.merge(w.cpu);
+    this.render.merge(w.render);
+    this.late += w.late;
+    this.over50 += w.over50;
+    this.stalls += w.stalls;
+    this.paced += w.paced;
+  }
+  stats(open) {
+    const w = open?.cpu.n ? open : null;
+    if (!w && this.cached) return this.cached;
+    const interval = this.interval.stats(w?.interval);
+    const sum = this.interval.sum + (w?.interval.sum ?? 0);
+    const stats = {
+      draws: this.cpu.n + (w?.cpu.n ?? 0),
+      fps: sum ? round((interval.n * 1000) / sum) : null,
+      paced: this.paced + (w?.paced ?? 0),
+      late: this.late + (w?.late ?? 0),
+      over50: this.over50 + (w?.over50 ?? 0),
+      stalls: this.stalls + (w?.stalls ?? 0),
+      interval,
+      submission: this.submission.stats(w?.submission),
+      cpu: this.cpu.stats(w?.cpu),
+      render: this.render.stats(w?.render),
     };
+    if (!w) this.cached = stats;
+    return stats;
   }
 }
+
+// La sesión sólo guarda valores escalares, salvo el tamaño de pantalla y
+// los resúmenes de histogramas. Copiar estos dos niveles para la API pública
+// evita construir y analizar una cadena JSON de toda la partida.
+const copy = (row) => ({ ...row });
+const copyContext = (c) => (c.viewport ? { ...c, viewport: [...c.viewport] } : copy(c));
+function copyEvent(e) {
+  const row = copy(e);
+  if (e.data) row.data = copy(e.data);
+  if (e.context) row.context = copyContext(e.context);
+  return row;
+}
+const copyFrames = (s) => ({
+  ...s,
+  interval: copy(s.interval),
+  submission: copy(s.submission),
+  cpu: copy(s.cpu),
+  render: copy(s.render),
+});
 
 export class SessionLog {
   constructor(identity, now) {
@@ -175,7 +249,7 @@ export class SessionLog {
     this.controls = new Distribution();
     this.recentControls = new Distribution();
     this.queue = new Distribution();
-    this.frames = new Frames();
+    this.total = new Frames();
     this.window = new Frames();
     this.minute = new Frames();
     this.seq = this.run = this.inputs = this.saves = this.reads = 0;
@@ -183,6 +257,7 @@ export class SessionLog {
     this.windowStart = this.minuteStart = 0;
     this.lastBytes = this.lastTasks = 0;
     this.phase = 'cabecera';
+    this.moving = false;
     this.entered = 0;
     this.group = this.groupFor(this.phase);
     this.resetClock();
@@ -241,7 +316,7 @@ export class SessionLog {
     }
     this.active.set(key, issue);
     this.append('incidents', issue);
-    this.checkpoint?.();
+    this.checkpoint?.(level);
   }
   resolve(key) {
     const issue = this.active.get(key);
@@ -267,6 +342,8 @@ export class SessionLog {
     const item = this.pending.get(id);
     if (!item) return;
     this.pending.delete(id);
+    // Un fallo repetido cambia los totales sin añadir otro suceso.
+    this.lastOperation = id;
     const { code, start } = item;
     const duration = round(this.now() - start);
     const stats = (this.operations[code] ??= { n: 0, failed: 0, cancelled: 0, total: 0, max: 0 });
@@ -312,6 +389,7 @@ export class SessionLog {
     this.group.ms += now - this.entered;
     const from = this.phase;
     this.phase = phase;
+    this.moving = moving.has(phase);
     this.entered = now;
     this.group = this.groupFor(phase);
     this.resetClock();
@@ -320,17 +398,15 @@ export class SessionLog {
     this.event('fase', { from, duration });
   }
   input(time) {
-    if (!Number.isFinite(time) || !moving.has(this.phase) || this.phase === 'cuenta') return;
+    if (!Number.isFinite(time) || !this.moving || this.phase === 'cuenta') return;
     this.inputs++;
     this.queue.add(Math.max(0, this.now() - time));
     // Primer cambio recogido en el lote que llegará al siguiente dibujo.
     this.inputAt ??= time;
   }
-  frame(stamp, cpu, render, target) {
-    const live = moving.has(this.phase);
-    const gap = live && this.previous != null ? stamp - this.previous : 0;
+  frame(stamp, cpu, render, target, sent = this.now()) {
+    const gap = this.moving && this.previous != null ? stamp - this.previous : 0;
     this.previous = stamp;
-    const sent = this.now();
     const submission = sent - this.lastDraw;
     this.lastDraw = sent;
     if (this.inputAt != null) {
@@ -338,13 +414,11 @@ export class SessionLog {
       this.controls.add(latency);
       this.recentControls.add(latency);
       this.inputAt = null;
-      this.mark('primerControl');
+      if (this.marks.primerControl == null) this.mark('primerControl');
     }
-    if (!live) target = null;
-    this.frames.add(gap, cpu, render, target, submission);
-    this.group.frames.add(gap, cpu, render, target, submission);
+    // Un dibujo sólo actualiza cuatro histogramas. Al cerrar la ventana
+    // se suman los cubos a las tres escalas, sin promediar percentiles.
     this.window.add(gap, cpu, render, target, submission);
-    this.minute.add(gap, cpu, render, target, submission);
     if (gap >= 250 && this.lastDraw - this.lastStall >= 1000) {
       this.lastStall = this.lastDraw;
       this.event(
@@ -353,13 +427,21 @@ export class SessionLog {
         'warn'
       );
     }
-    this.resolve('imagen.detenida');
+    if (this.active.size) this.resolve('imagen.detenida');
+  }
+  get frames() {
+    return this.total.stats(this.window);
   }
   interval(now, partial) {
-    const w = this.window;
+    let w = this.window;
+    if (this.prefix) {
+      w = new Frames();
+      w.merge(this.prefix);
+      w.merge(this.window);
+    }
     const bytes = this.network.transferred - this.lastBytes;
     const tasks = this.tasks.n - this.lastTasks;
-    if (w.cpu.n || bytes || tasks || (!partial && moving.has(this.phase))) {
+    if (w.cpu.n || bytes || tasks || (!partial && this.moving)) {
       const dt = w.interval;
       const fps = dt.sum ? round((1000 * dt.n) / dt.sum) : null;
       const { target, heap, level, course, meters, kmh, tiles, blocks, clock, camera, leg, lift, path } =
@@ -398,15 +480,32 @@ export class SessionLog {
     }
   }
   sample(now = this.now(), partial = false) {
+    const elapsed = now - this.windowStart;
+    if (!partial && elapsed < 900 && now - this.minuteStart < 60000) return;
+    const w = this.window;
+    if (w.cpu.n) {
+      this.total.merge(w);
+      this.group.frames.merge(w);
+      this.minute.merge(w);
+    }
     if (now - this.minuteStart >= 60000) {
       this.append('minutes', { start: round(this.minuteStart), end: round(now), ...this.minute.stats() });
       this.minuteStart = now;
       this.minute.reset();
+      // Si acabamos de cambiar de fase, el minuto puede terminar a mitad
+      // de un intervalo corto. La primera parte ya está en los totales,
+      // pero sigue perteneciendo a la misma muestra de FPS y de alertas.
+      if (!partial && elapsed < 900) {
+        if (w.cpu.n) {
+          this.prefix = w;
+          this.window = new Frames();
+        }
+        return;
+      }
     }
-    const elapsed = now - this.windowStart;
-    if (!partial && elapsed < 900) return;
-    const w = this.window;
+    const paced = w.paced || this.prefix?.paced;
     const interval = this.interval(now, partial);
+    this.prefix = null;
     if (interval) {
       this.append('seconds', interval);
       const { fps, target } = interval;
@@ -414,7 +513,7 @@ export class SessionLog {
       // Evitar falsos positivos en menús, cambios de fase y pestañas ocultas.
       // La ruta de CPU no tiene limitador. Avisar sólo de una caída grave
       // sostenida y esperar a que vuelva a superar 18 FPS para cerrar.
-      if (!partial && fps != null && elapsed >= 900 && (w.paced || renderer === 'CPU')) {
+      if (!partial && fps != null && elapsed >= 900 && (paced || renderer === 'CPU')) {
         this.slow = fps < slowLimit(target, renderer) ? this.slow + 1 : 0;
         this.good = fps >= (target ? 0.85 * target : 18) ? this.good + 1 : 0;
         if (this.slow === 2) this.problem('cadencia.baja', { fps, target });
@@ -430,7 +529,7 @@ export class SessionLog {
   pulse() {
     const now = this.now();
     this.sample(now);
-    if (moving.has(this.phase) && now - this.lastDraw >= 3000 && !this.active.has('imagen.detenida'))
+    if (this.moving && now - this.lastDraw >= 3000 && !this.active.has('imagen.detenida'))
       this.problem('imagen.detenida', { duration: round(now - this.lastDraw) });
     for (const [id, op] of this.pending) {
       const key = 'espera:' + id;
@@ -442,11 +541,14 @@ export class SessionLog {
     for (const x of this.active.values()) if (x.level === 'error') return 'error';
     return this.active.size ? 'warn' : 'ok';
   }
-  // El panel integrado consume las listas sólo para pintar en el acto. Así
-  // evita copiar todo el informe una vez por segundo al jugar con él abierto.
+  // Lectura interna para las dos interfaces. Las filas terminadas nunca se
+  // modifican. Basta separar las listas y copiar los contadores aún vivos
+  // para que la lectura siga siendo válida incluso después de una rotación.
   view() {
     const now = this.now();
-    const active = [...this.active.values()];
+    const active = [...this.active.values()].map(copy);
+    const operations = {};
+    for (const key of Object.keys(this.operations)) operations[key] = copy(this.operations[key]);
     // Incluir los dibujos más recientes al fijar o descargar, sin interrumpir
     // el intervalo en curso ni alterar los umbrales de alerta.
     const current = this.interval(now, true);
@@ -458,39 +560,51 @@ export class SessionLog {
       phase: this.phase,
       entered: round(this.entered),
       run: this.run,
-      context: this.context,
-      marks: this.marks,
+      context: { ...this.context },
+      marks: { ...this.marks },
       previous: this.previousSession ?? null,
-      counts: this.counts,
-      discarded: this.discarded,
+      counts: { ...this.counts },
+      discarded: { ...this.discarded },
       active,
-      incidents: this.incidents,
-      operations: this.operations,
+      incidents: this.incidents.map((e) => (e.resolved == null ? copy(e) : e)),
+      operations,
       pending: [...this.pending.values()].map((op) => ({
         ...op,
         duration: round(now - op.start),
       })),
-      frames: this.frames.stats(),
+      frames: this.frames,
       inputs: { received: this.inputs, queue: this.queue.stats(), sent: this.controls.stats() },
       storage: { reads: this.reads, writes: this.saves, checkpoint: this.hasStorage ?? false },
       longTasks: this.hasTasks ? this.tasks.stats() : null,
       phases: [...this.phases].map(([key, group]) => ({
         key,
         ms: round(group.ms + (key === this.phase ? now - this.entered : 0)),
-        ...group.frames.stats(),
+        ...group.frames.stats(group === this.group ? this.window : null),
       })),
-      network: this.network,
-      resources: this.resources,
-      events: this.events,
-      seconds: current ? [...this.seconds.slice(1 - limits.seconds), current] : this.seconds,
+      network: { ...this.network },
+      resources: this.resources.slice(),
+      events: this.events.slice(),
+      seconds: current ? [...this.seconds.slice(1 - limits.seconds), current] : this.seconds.slice(),
       minutes: [
         ...this.minutes,
-        { start: round(this.minuteStart), end: round(now), ...this.minute.stats() },
+        { start: round(this.minuteStart), end: round(now), ...this.minute.stats(this.window) },
       ],
     };
   }
   snapshot() {
     // El llamante puede anotar o transferir la copia sin alterar el registro.
-    return JSON.parse(JSON.stringify(this.view()));
+    const r = this.view();
+    r.context = copyContext(r.context);
+    if (r.previous) r.previous = copy(r.previous);
+    r.active = r.active.map(copyEvent);
+    r.incidents = r.incidents.map(copyEvent);
+    r.pending = r.pending.map(copyEvent);
+    r.events = r.events.map(copyEvent);
+    r.frames = copyFrames(r.frames);
+    r.phases = r.phases.map(copyFrames);
+    r.minutes = r.minutes.map(copyFrames);
+    r.resources = r.resources.map(copy);
+    r.seconds = r.seconds.map(copy);
+    return r;
   }
 }

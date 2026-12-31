@@ -3,6 +3,10 @@ import { metrics, session } from './sesion.mjs';
 import { slowLimit } from '../fuentes/registro.js';
 
 const $ = (s) => document.querySelector(s);
+function put(node, value) {
+  const text = String(value ?? '—');
+  if (node.textContent !== text) node.textContent = text;
+}
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -30,36 +34,101 @@ function message(text) {
   $('#message').textContent = text || '';
   $('#message').hidden = !text;
 }
+// La ventana del juego puede compartir hilo con el visor. Al recibir una
+// lectura se conservan las filas ya pintadas. Una puerta añade una fila,
+// incluso cuando la cronología ya tiene los 384 sucesos permitidos.
+const tables = new WeakMap();
 function table(container, headers, rows, filter = '') {
-  const t = element('table');
-  const head = t.createTHead().insertRow();
-  for (const name of headers) head.append(element('th', name));
-  const body = t.createTBody();
-  for (const [cells, style] of rows) {
-    if (filter && !cells.join(' ').toLowerCase().includes(filter)) continue;
-    const row = body.insertRow();
-    if (style) row.className = style;
-    for (const cell of cells) {
-      const td = row.insertCell();
-      if (cell instanceof HTMLButtonElement) td.append(cell);
-      else td.textContent = cell ?? '—';
+  const signature = headers.join('/');
+  let grid = tables.get(container);
+  if (grid?.signature !== signature) {
+    const t = element('table');
+    const head = t.createTHead().insertRow();
+    for (const name of headers) head.append(element('th', name));
+    const body = t.createTBody();
+    const timeline = container.classList.contains('events');
+    // La cronología usa filas con rejilla. Conservar su semántica de tabla
+    // incluso en navegadores que la infieren del estilo de presentación.
+    if (timeline) {
+      t.setAttribute('role', 'table');
+      t.tHead.setAttribute('role', 'rowgroup');
+      body.setAttribute('role', 'rowgroup');
+      head.setAttribute('role', 'row');
+      for (const th of head.cells) th.setAttribute('role', 'columnheader');
     }
+    grid = { signature, t, body, rows: new Map(), empty: element('p'), timeline };
+    tables.set(container, grid);
   }
-  container.replaceChildren(
-    body.rows.length ? t : element('p', filter ? 'Sin coincidencias.' : 'Sin muestras.')
-  );
+  const { t, body, empty } = grid;
+  const keep = new Map();
+  let next = body.firstChild;
+  for (const [cells, style, source] of rows) {
+    if (filter && !cells.join(' ').toLowerCase().includes(filter)) continue;
+    const key = source ?? keep.size;
+    let item = grid.rows.get(key);
+    if (!item) {
+      item = { row: element('tr'), values: [] };
+      if (grid.timeline) item.row.setAttribute('role', 'row');
+    }
+    const { row } = item;
+    // Los sucesos, recursos y minutos cerrados son inmutables. En las
+    // demás tablas se actualizan únicamente las celdas que han cambiado.
+    if (!source || item.values !== cells) {
+      if (row.className !== (style || '')) row.className = style || '';
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        if (i < item.values.length && item.values[i] === cell) continue;
+        const td = row.cells[i] ?? row.insertCell();
+        if (grid.timeline) td.setAttribute('role', 'cell');
+        if (cell instanceof HTMLButtonElement) td.replaceChildren(cell);
+        else td.textContent = cell ?? '—';
+      }
+      item.values = cells;
+    }
+    if (row !== next) body.insertBefore(row, next);
+    else next = row.nextSibling;
+    keep.set(key, item);
+  }
+  while (next) {
+    const old = next;
+    next = next.nextSibling;
+    old.remove();
+  }
+  grid.rows = keep;
+  if (!keep.size) put(empty, filter ? 'Sin coincidencias.' : 'Sin muestras.');
+  const child = keep.size ? t : empty;
+  if (container.firstChild !== child) container.replaceChildren(child);
 }
+const formatted = new WeakMap();
+function eventRow(e) {
+  let row = formatted.get(e);
+  if (!row) {
+    row = [[time(e.ms), e.phase, e.run || '—', e.code, detail(e.data)], e.level, e];
+    formatted.set(e, row);
+  }
+  return row;
+}
+let lastList;
 function history() {
   const r = current;
   if (!r) return;
-  const list = (headers, rows) => table($('#entries'), headers, rows, $('#filter').value.toLowerCase());
+  const filter = $('#filter').value.toLowerCase();
+  const list = (headers, rows) => table($('#entries'), headers, rows, filter);
+  const old = Object.entries(r.discarded).map(([k, v]) => k + ' · ' + v);
+  put(
+    $('#retention'),
+    old.length
+      ? 'Fuera del historial reciente · ' + old.join('   /   ')
+      : 'Los guiones indican que no hay una medición disponible.'
+  );
+  const entries = tab === 'events' ? r.events : tab === 'resources' ? r.resources : null;
+  if (entries) {
+    const last = entries.at(-1);
+    if (lastList?.tab === tab && lastList.filter === filter && lastList.last === last) return;
+    lastList = { tab, filter, last };
+  } else lastList = null;
   if (tab === 'events') {
-    list(
-      ['Tiempo', 'Fase', 'Bajada', 'Suceso', 'Detalle'],
-      [...r.events]
-        .reverse()
-        .map((e) => [[time(e.ms), e.phase, e.run || '—', e.code, detail(e.data)], e.level])
-    );
+    list(['Tiempo', 'Fase', 'Bajada', 'Suceso', 'Detalle'], r.events.map(eventRow).reverse());
   }
   if (tab === 'marks') {
     const names = {
@@ -114,7 +183,7 @@ function history() {
         'Dibujo P95',
         '≥ 250 ms',
       ],
-      (phases ? r.phases : r.minutes).map((p) => [
+      (phases ? r.phases : r.minutes).map((p, i) => [
         [
           phases ? p.key : time(p.start),
           seconds(phases ? p.ms : p.end - p.start),
@@ -128,6 +197,8 @@ function history() {
           ms(p.render.p95),
           p.stalls,
         ],
+        '',
+        !phases && i < r.minutes.length - 1 ? p : null,
       ])
     );
   }
@@ -157,30 +228,41 @@ function history() {
             x.transfer == null ? '—' : x.transfer.toLocaleString('es') + ' B',
           ],
           x.status >= 400 ? 'error' : '',
+          x,
         ])
     );
   }
-  const old = Object.entries(r.discarded).map(([k, v]) => k + ' · ' + v);
-  $('#retention').textContent = old.length
-    ? 'Fuera del historial reciente · ' + old.join('   /   ')
-    : 'Los guiones indican que no hay una medición disponible.';
 }
 // Conservar el instante al cambiar de métrica, incluso si hay intervalos
 // sin datos. El índice de la barra cambia entre dos series de la misma sesión.
 const contains = (s, at) => s.start <= at && at < s.end;
 const measured = (s, key) => Number.isFinite(s[key]);
+let momentList = [];
 function moments(r) {
   const picker = $('#moments');
   const issues = new Map([...r.incidents, ...r.active].map((e) => [e.seq, e]));
   const points = [...r.events.filter((e) => e.code === 'marca'), ...issues.values()].sort(
     (a, b) => a.ms - b.ms
   );
-  picker.hidden = !points.length;
-  picker.replaceChildren(new Option('Marcas e incidencias · ' + points.length, ''));
-  for (const e of points) {
-    const title = e.code === 'marca' ? 'Marca ' + e.data?.index : guidance(e.code)[0];
-    picker.add(new Option([time(e.ms), title, e.phase].join(' · '), String(e.seq)));
+  if (
+    momentList.length !== points.length ||
+    points.some(
+      (e, i) =>
+        e.seq !== momentList[i].seq ||
+        e.ms !== momentList[i].ms ||
+        e.code !== momentList[i].code ||
+        e.phase !== momentList[i].phase ||
+        e.data?.index !== momentList[i].data?.index
+    )
+  ) {
+    picker.replaceChildren(new Option('Marcas e incidencias · ' + points.length, ''));
+    for (const e of points) {
+      const title = e.code === 'marca' ? 'Marca ' + e.data?.index : guidance(e.code)[0];
+      picker.add(new Option([time(e.ms), title, e.phase].join(' · '), String(e.seq)));
+    }
   }
+  momentList = points;
+  picker.hidden = !points.length;
   picker.value = position?.code ? String(position.seq) : '';
   picker.onchange = () => {
     position = points.find((e) => String(e.seq) === picker.value);
@@ -188,6 +270,7 @@ function moments(r) {
     chart();
   };
 }
+let chartWidth;
 function chart() {
   const r = current;
   const sample = position?.code && r.seconds.find((s) => contains(s, position.ms));
@@ -208,21 +291,20 @@ function chart() {
   const available = r.seconds.filter((s) => measured(s, metric));
   const slider = $('#cursor');
   slider.hidden = !available.length;
-  box.replaceChildren();
-  $('#point').textContent = $('#legend').textContent = '';
   const describe = (e) => [time(e.ms), e.code, detail(e.data)].filter(Boolean).join(' · ');
-  $('#near').textContent = position?.code ? describe(position) : '';
   if (!available.length) {
-    box.append(
-      element(
-        'p',
-        'Sin muestras de esta métrica.' +
-          (fps ? ' Los FPS se registran durante el movimiento continuo.' : '')
-      )
+    put($('#near'), position?.code ? describe(position) : '');
+    put($('#point'), '');
+    put($('#legend'), '');
+    slider.oninput = null;
+    if (box.firstChild?.nodeName !== 'P') box.replaceChildren(element('p'));
+    put(
+      box.firstChild,
+      'Sin muestras de esta métrica.' + (fps ? ' Los FPS se registran durante el movimiento continuo.' : '')
     );
     return;
   }
-  const width = Math.max(286, box.clientWidth),
+  const width = (chartWidth ??= Math.max(286, box.clientWidth)),
     height = 190;
   const value = (s) => (metric === 'heap' || metric === 'bytes' ? s[metric] / 1e6 : s[metric]);
   const peak = Math.max(1, ...available.map((s) => Math.max(value(s), fps ? s.target || 0 : 0)));
@@ -231,14 +313,28 @@ function chart() {
     end = available.at(-1).end;
   const x = (t) => 38 + ((t - start) / Math.max(1, end - start)) * (width - 51);
   const y = (v) => height - 23 - (v / top) * (height - 38);
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-  svg.setAttribute('aria-hidden', 'true');
+  // El número de nodos del gráfico es constante. Las barras de cada
+  // color comparten un trazado, incluso con tres minutos de historial.
+  let svg = box.querySelector('svg');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    box.replaceChildren(svg);
+  }
+  const attr = (node, key, value) => {
+    const text = String(value);
+    if (node.getAttribute(key) !== text) node.setAttribute(key, text);
+  };
+  attr(svg, 'viewBox', '0 0 ' + width + ' ' + height);
+  let offset = 0;
   function add(tag, props, text) {
-    const node = document.createElementNS(svg.namespaceURI, tag);
-    for (const [key, val] of Object.entries(props)) node.setAttribute(key, val);
-    if (text) node.textContent = text;
-    svg.append(node);
+    let node = svg.children[offset++];
+    if (!node) {
+      node = document.createElementNS(svg.namespaceURI, tag);
+      svg.append(node);
+    }
+    for (const [key, val] of Object.entries(props)) attr(node, key, val);
+    if (text) put(node, text);
     return node;
   }
   const line = (x1, y1, x2, y2, stroke, weight = 1) =>
@@ -255,26 +351,41 @@ function chart() {
   }
   caption(38, height - 3, time(start), 'start');
   caption(width - 12, height - 3, time(end), 'end');
+  const px = (value) => Math.round(value * 10) / 10;
+  let good = '',
+    low = '',
+    target = '',
+    marks = '';
   for (const s of available) {
     const x1 = x(s.start),
       x2 = x(s.end);
     const warning = fps && s.fps < slowLimit(s.target, r.context.renderer);
-    add('rect', {
-      x: x1,
-      y: y(value(s)),
-      width: Math.max(1, x2 - x1 - 1),
-      height: Math.max(0.5, y(0) - y(value(s))),
-      fill: warning ? '#e15a29' : '#128675',
-    });
-    if (fps && s.target) line(x1, y(s.target), x2, y(s.target), '#133e60', 2);
+    const bar =
+      'M' +
+      px(x1) +
+      ' ' +
+      px(y(0)) +
+      'v-' +
+      px(Math.max(0.5, y(0) - y(value(s)))) +
+      'h' +
+      px(Math.max(1, x2 - x1 - 1)) +
+      'V' +
+      px(y(0)) +
+      'Z';
+    if (warning) low += bar;
+    else good += bar;
+    if (fps && s.target) target += 'M' + px(x1) + ' ' + px(y(s.target)) + 'H' + px(x2);
   }
   for (const e of r.events)
     if (e.code === 'marca' && e.ms >= start && e.ms <= end) {
-      line(x(e.ms), 4, x(e.ms), y(0), '#fcfcfc', 4);
-      line(x(e.ms), 4, x(e.ms), y(0), '#b63e10', 2);
+      marks += 'M' + px(x(e.ms)) + ' 4V' + px(y(0));
     }
+  add('path', { d: good, fill: '#128675' });
+  add('path', { d: low, fill: '#e15a29' });
+  add('path', { d: target, stroke: '#133e60', 'stroke-width': 2 });
+  add('path', { d: marks, stroke: '#fcfcfc', 'stroke-width': 4 });
+  add('path', { d: marks, stroke: '#b63e10', 'stroke-width': 2 });
   const cursor = line(0, 9, 0, y(0), '#102e4c', 1.5);
-  box.append(svg);
   slider.max = available.length - 1;
   let index = available.length - 1;
   if (position) {
@@ -290,23 +401,26 @@ function chart() {
     const px = x((s.start + s.end) / 2);
     cursor.setAttribute('x1', px);
     cursor.setAttribute('x2', px);
-    $('#point').textContent = [
-      position && !contains(s, position.ms) && 'Muestra más cercana',
-      time(s.end),
-      s.phase,
-      s.run ? 'n.º ' + s.run : '',
-      s.course,
-      s.leg != null && 'tramo ' + (s.leg + 1),
-      s.camera,
-      s.clock != null && number(s.clock, ' s'),
-      s.meters != null && number(s.meters, ' m'),
-      number(value(s), unit),
-      s.target && fps ? 'objetivo ' + s.target : '',
-      s.cpu != null && metric !== 'cpu' && 'CPU ' + ms(s.cpu),
-      s.render != null && metric !== 'render' && 'dibujo ' + ms(s.render),
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    put(
+      $('#point'),
+      [
+        position && !contains(s, position.ms) && 'Muestra más cercana',
+        time(s.end),
+        s.phase,
+        s.run ? 'n.º ' + s.run : '',
+        s.course,
+        s.leg != null && 'tramo ' + (s.leg + 1),
+        s.camera,
+        s.clock != null && number(s.clock, ' s'),
+        s.meters != null && number(s.meters, ' m'),
+        number(value(s), unit),
+        s.target && fps ? 'objetivo ' + s.target : '',
+        s.cpu != null && metric !== 'cpu' && 'CPU ' + ms(s.cpu),
+        s.render != null && metric !== 'render' && 'dibujo ' + ms(s.render),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    );
     const nearby = r.events.filter((e) => e.ms >= s.start && e.ms < s.end);
     const relevant = position?.code
       ? position
@@ -314,10 +428,13 @@ function chart() {
         nearby.find((e) => e.level === 'warn') ??
         nearby.at(-1));
     const extra = nearby.length > 1 && relevant && contains(s, relevant.ms);
-    $('#near').textContent = relevant
-      ? describe(relevant) + (extra ? ' · +' + (nearby.length - 1) + ' en este intervalo' : '')
-      : '';
-    slider.setAttribute('aria-valuetext', $('#point').textContent);
+    put(
+      $('#near'),
+      relevant
+        ? describe(relevant) + (extra ? ' · +' + (nearby.length - 1) + ' en este intervalo' : '')
+        : ''
+    );
+    attr(slider, 'aria-valuetext', $('#point').textContent);
   }
   slider.oninput = () => {
     const s = available[slider.valueAsNumber];
@@ -337,19 +454,30 @@ function chart() {
     r.context.renderer === 'CPU'
       ? 'Naranja · menos de 15 FPS. '
       : 'Azul · objetivo de FPS. Naranja · menos del 70 % del objetivo. ';
-  $('#legend').textContent =
+  put(
+    $('#legend'),
     (fps ? threshold : '') +
-    'Las líneas verticales naranjas son marcas. Los huecos indican periodos sin muestras.';
+      'Las líneas verticales naranjas son marcas. Los huecos indican periodos sin muestras.'
+  );
 }
 function diagnostics(r) {
-  $('#issueCount').textContent =
-    count(r.active.length, 'aviso') + (r.pending.length ? ' · ' + count(r.pending.length, 'tarea') : '');
+  put(
+    $('#issueCount'),
+    count(r.active.length, 'aviso') + (r.pending.length ? ' · ' + count(r.pending.length, 'tarea') : '')
+  );
   const box = $('#issues');
-  box.replaceChildren();
+  let index = 0;
   function note(title, text, cls) {
-    const art = element('article');
-    art.append(element('b', title, cls), element('small', text));
-    box.append(art);
+    let art = box.children[index++];
+    if (!art) {
+      art = element('article');
+      art.append(element('b'), element('small'));
+      box.append(art);
+    }
+    const b = art.firstChild;
+    if (b.className !== (cls || '')) b.className = cls || '';
+    put(b, title);
+    put(art.lastChild, text);
   }
   if (r.previous)
     note('Carga anterior sin cierre limpio', prior(r.previous) + ' · ' + time(r.previous.ms), 'warn');
@@ -369,7 +497,7 @@ function diagnostics(r) {
         'Recuperado · ' + guidance(e.code)[0],
         [time(e.ms), ms(e.resolved - e.ms), detail(e.data), e.source].filter(Boolean).join(' · ')
       );
-  if (!box.childNodes.length)
+  if (!index)
     note(
       'Sin incidencias registradas',
       'El registro no ha detectado fallos ni hay operaciones pendientes.'
@@ -393,6 +521,7 @@ function diagnostics(r) {
       'Hilo principal',
       count(r.longTasks.n, 'tarea larga', 'tareas largas') + ' · máxima de ' + ms(r.longTasks.max)
     );
+  while (box.children.length > index) box.lastChild.remove();
 }
 function compare() {
   $('#comparison').hidden = reports.length < 2;
@@ -439,23 +568,26 @@ function compare() {
     })
   );
 }
-function show(r) {
+function show(r, following = false) {
   if (!r) return;
   if (current?.session !== r.session) {
     position = null;
     if (!r.seconds.some((s) => measured(s, chosenMetric))) chosenMetric = null;
   } else if (r === live && !position?.code) position = null;
   current = r;
-  $('#session').hidden = $('#save').hidden = false;
-  $('#empty').hidden = true;
-  $('#name').textContent = headline(r);
-  $('#build').textContent = [r.edition, 'v' + r.version, r.build, time(r.elapsed)].join(' · ');
-  $('#health').textContent = status(r);
-  $('#health').className = 'pill ' + r.status;
-  $('#freeze').hidden = r !== live;
+  if (!following) {
+    $('#session').hidden = $('#save').hidden = false;
+    $('#empty').hidden = true;
+  }
+  put($('#name'), headline(r));
+  put($('#build'), [r.edition, 'v' + r.version, r.build, time(r.elapsed)].join(' · '));
+  put($('#health'), status(r));
+  const state = 'pill ' + r.status;
+  if ($('#health').className !== state) $('#health').className = state;
+  if ($('#freeze').hidden !== (r !== live)) $('#freeze').hidden = r !== live;
   const m = metrics(r);
   const cards = $('#cards');
-  cards.replaceChildren();
+  let i = 0;
   for (const [title, v, help] of [
     ['Tiempo hasta jugar', seconds(m.ready), 'Primer dibujo · ' + seconds(r.marks.primerDibujo)],
     ['FPS · ' + m.phase, number(m.fps), count(m.stalls, 'intervalo') + ' ≥ 250 ms'],
@@ -463,14 +595,20 @@ function show(r) {
     ['Control → dibujo', ms(m.input), 'P95 · ' + count(r.inputs.sent.n, 'muestra')],
     ['Transferencia', mb(m.bytes), count(r.network.requests, 'recurso observado', 'recursos observados')],
   ]) {
-    const card = element('div');
-    card.append(element('small', title), element('strong', v), element('span', help));
-    cards.append(card);
+    let card = cards.children[i++];
+    if (!card) {
+      card = element('div');
+      card.append(element('small'), element('strong'), element('span'));
+      cards.append(card);
+    }
+    put(card.children[0], title);
+    put(card.children[1], v);
+    put(card.children[2], help);
   }
   moments(r);
   chart();
   diagnostics(r);
-  compare();
+  if (!following) compare();
   history();
 }
 function select(r) {
@@ -536,6 +674,7 @@ $('#save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 window.addEventListener('resize', () => {
+  chartWidth = null;
   if (current) chart();
 });
 reports.push(...JSON.parse($('#data').textContent).map(session));
@@ -545,6 +684,21 @@ select(reports[0]);
 // ambas siguen en el mismo origen. Las partidas no hacen POST al servidor.
 if (local) {
   $('#server').hidden = $('#liveTip').hidden = $('#live').hidden = false;
+  // El visor y el juego son del mismo origen. Las lecturas sólo comparten
+  // datos ya cerrados. Al cerrar la ventana, separar también esos objetos
+  // para no retener el entorno de la partida y sus recursos gráficos.
+  function detach() {
+    game = null;
+    if (!live) return;
+    const selected = current === live;
+    const saved = globalThis.structuredClone ? structuredClone(live) : JSON.parse(JSON.stringify(live));
+    reports.unshift(saved);
+    reports.length = Math.min(reports.length, 12);
+    live = null;
+    const selectedReport = selected || !reports.includes(current) ? saved : current;
+    if (position?.code) position = JSON.parse(JSON.stringify(position));
+    select(selectedReport);
+  }
   function follow() {
     if (!game || fixed || game.closed) return;
     try {
@@ -552,11 +706,14 @@ if (local) {
       if (!recorder) return;
       const selected = !live || current === live;
       const fresh = live?.session !== recorder.identity.session;
-      live = recorder.snapshot();
-      if (fresh && selected) select(live);
-      else if (selected) show(live);
+      // Si el observatorio queda detrás del juego basta con conservar la
+      // última lectura. Al volver se pinta en una sola actualización.
+      live = recorder.view(selected && !document.hidden);
+      if (selected && document.hidden) current = live;
+      else if (fresh && selected) select(live);
+      else if (selected) show(live, true);
     } catch {
-      game = null;
+      detach();
       message('La ventana ha dejado de estar disponible. Se conserva la última lectura.');
     }
   }
@@ -580,23 +737,62 @@ if (local) {
   };
   function updateGame() {
     if (game?.closed) {
-      game = null;
-      if (live) {
-        const selected = current === live;
-        reports.unshift(live);
-        reports.length = Math.min(reports.length, 12);
-        live = null;
-        select(selected ? reports[0] : current);
-      }
+      detach();
       message('Partida cerrada. La última lectura sigue disponible en esta ventana.');
     }
     follow();
   }
-  setInterval(updateGame, 1000);
+  let scheduled = false;
+  const idleUpdate = () => {
+    scheduled = false;
+    updateGame();
+  };
+  setInterval(() => {
+    if (!game || scheduled) return;
+    if (game.closed || document.hidden || !globalThis.requestIdleCallback) updateGame();
+    else if (!fixed) {
+      scheduled = true;
+      requestIdleCallback(idleUpdate, { timeout: 350 });
+    }
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && live && current === live) select(live);
+  });
 
+  const details = $('#server details');
+  let requests, shown;
+  function showRequests() {
+    if (!details.open || !requests) return;
+    const last = requests.at(-1);
+    const key = last ? last.at + '/' + last.id : '-';
+    if (key === shown) return;
+    shown = key;
+    table(
+      $('#requests'),
+      ['N.º', 'Hora UTC', 'Método', 'Recurso', 'HTTP', 'Cabeceras', 'Total', 'Respuesta'],
+      requests
+        .slice()
+        .reverse()
+        .map((x) => [
+          [
+            x.id,
+            x.at.slice(11, 23),
+            x.method,
+            x.resource || x.route,
+            x.status || 'corte',
+            ms(x.headerMs),
+            ms(x.durationMs),
+            x.bytes + ' B',
+          ],
+          !x.status || x.status >= 400 ? 'error' : '',
+        ])
+    );
+  }
+  details.addEventListener('toggle', showRequests);
   async function server() {
     const data = $('#serverData');
     try {
+      if (document.hidden) return;
       const res = await fetch('/__cerler/estado', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
       if (!res.ok) throw Error();
       const state = await res.json();
@@ -605,7 +801,12 @@ if (local) {
         : state.reason === 'recompilado'
           ? 'Reinicia el servidor tras recompilar'
           : 'Falta la portada en disco';
-      data.replaceChildren(element('b', text, 'pill' + (state.ready ? '' : ' error')));
+      if (data.children.length < 2) data.replaceChildren(element('b'));
+      const badge = data.firstChild;
+      const cls = 'pill' + (state.ready ? '' : ' error');
+      if (badge.className !== cls) badge.className = cls;
+      put(badge, text);
+      let n = 1;
       for (const item of [
         state.build,
         count(state.completed, 'respuesta'),
@@ -615,27 +816,14 @@ if (local) {
         count(state.aborted, 'corte'),
         'Bucle P95 · ' + ms(state.loopP95Ms),
         'RAM · ' + mb(state.rss),
-      ])
-        if (item) data.append(element('span', item));
-      table(
-        $('#requests'),
-        ['N.º', 'Hora UTC', 'Método', 'Recurso', 'HTTP', 'Cabeceras', 'Total', 'Respuesta'],
-        state.recent
-          .reverse()
-          .map((x) => [
-            [
-              x.id,
-              x.at.slice(11, 23),
-              x.method,
-              x.resource || x.route,
-              x.status || 'corte',
-              ms(x.headerMs),
-              ms(x.durationMs),
-              x.bytes + ' B',
-            ],
-            !x.status || x.status >= 400 ? 'error' : '',
-          ])
-      );
+      ]) {
+        if (!item) continue;
+        if (!data.children[n]) data.append(element('span'));
+        put(data.children[n++], item);
+      }
+      while (data.children.length > n) data.lastChild.remove();
+      requests = state.recent;
+      showRequests();
     } catch {
       data.replaceChildren(element('b', 'Sin conexión con el servidor local', 'pill error'));
     } finally {

@@ -338,7 +338,7 @@
       previous = lastPulse = null;
     });
   }
-  function report() {
+  function report(includeObservation = true) {
     const t = now();
     if (t - lastSample > 750) heap(t);
     const resources = [
@@ -358,7 +358,7 @@
     const run = app.run ?? app.journey.run;
     return {
       version: 1,
-      observation: window.cerlerObserva?.snapshot(),
+      observation: includeObservation ? window.cerlerObserva?.snapshot() : undefined,
       browser: navigator.userAgent,
       gpu: app.gpuName,
       renderer: renderer.mode,

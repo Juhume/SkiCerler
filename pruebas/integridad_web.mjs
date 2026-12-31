@@ -40,6 +40,7 @@ const local = dataset(old('index.html'));
 const page = web('index.html').toString();
 const monitor = page.indexOf('id="observador"');
 assert.ok(monitor >= 0 && monitor < page.indexOf('id="dataset"'));
+assert.ok(page.indexOf('id="dataset"') < page.indexOf('<style>'), 'La precarga debe preceder a los estilos');
 assert.match(page, /data-build="[a-f0-9]{12}" data-edition="web"/);
 assert.ok(!page.includes('sourceMappingURL=') && !page.includes('/*OBSERVAR*/'));
 for (const folder of ['recursos', 'terreno']) {

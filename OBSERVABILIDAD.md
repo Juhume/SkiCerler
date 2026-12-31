@@ -47,7 +47,9 @@ npm run build:web
 npm run observar
 ```
 
-Abre [el observatorio local](http://127.0.0.1:4173/__cerler/) y pulsa **Abrir juego**. Deja el juego en primer plano y coloca el observatorio al lado. El visor lee una copia del registro una vez por segundo. **Fijar lectura** detiene esa consulta. Al cerrar el juego queda disponible la última lectura recibida. Con **Guardar sesión** se guarda el JSON elegido.
+Abre [el observatorio local](http://127.0.0.1:4173/__cerler/) y pulsa **Abrir juego**. Deja el juego en primer plano y coloca el observatorio al lado. El visor consulta el registro aproximadamente una vez por segundo. **Fijar lectura** detiene la consulta. Al cerrar el juego queda disponible la última lectura recibida. Con **Guardar sesión** se guarda el JSON elegido.
+
+Si el navegador oculta el visor, éste conserva la lectura más reciente y deja el dibujo para cuando vuelvas. La cronología reutiliza las filas que siguen en pantalla. El visor prepara la tabla de peticiones del servidor al desplegarla.
 
 El visor sólo puede leer la ventana que ha abierto en el mismo origen. Las partidas de otro teléfono o de otra pestaña conservan su propio registro. Con `npm run observar -- --lan` el móvil accede a los archivos del juego por la wifi. Para analizar su partida guarda el JSON en el móvil e impórtalo en el visor. El ordenador ve las solicitudes HTTP que recibe. Los controles de diagnóstico del servidor requieren una conexión local y un nombre de host local.
 
@@ -115,6 +117,14 @@ El tiempo de CPU cubre el trabajo del juego hasta el envío del dibujo e incluye
 
 Los percentiles del registro continuo se estiman con histogramas de tamaño fijo. Los cubos miden 1 ms hasta 100 ms y se ensanchan en la cola. Se informa del límite superior del cubo, acotado por el máximo observado. La memoria JS depende de la API del navegador y excluye parte de la memoria nativa y de vídeo. Una tarea larga puede coincidir con una caída de cadencia sin ser su causa.
 
+### Coste durante el juego
+
+Cada dibujo actualiza una sola ventana de medición. Al cerrarla se suman los recuentos de cada cubo a los de la fase, el minuto y la sesión. Así se conservan todos los intervalos y los percentiles se calculan sobre el conjunto de muestras. Consultar o fijar la lectura incluye la ventana en curso sin reiniciarla. En la web, la petición de la estación empieza justo después de instalar el registro, antes de leer los estilos.
+
+Con el panel cerrado, el juego sigue registrando la partida. Crea el panel al pedirlo o al ofrecer ayuda por un problema de arranque. El indicador y el panel en vivo se actualizan con el mismo reloj de las muestras, en un hueco libre cuando el navegador lo permite. Al fijar o cerrar el panel se suspenden sus actualizaciones. Si lo abriste con `?observar=mini` o `?observar=1`, al cerrarlo queda activo el indicador.
+
+Las interfaces internas comparten las filas ya cerradas y conservan una copia de los contadores que pueden cambiar. La API `snapshot()` devuelve una copia independiente. Reservar la exportación de JSON y trazas para una pausa evita que la serialización y el diálogo de descarga coincidan con un giro.
+
 ### Cuándo se genera un aviso
 
 | Condición | Recuperación |
@@ -130,10 +140,13 @@ Los intervalos de 250 ms o más se cuentan individualmente. Se escribe como máx
 
 ### Retención y privacidad
 
+- El diagnóstico es local a la partida. En `context` se pueden consultar el tamaño de la ventana (`viewport`), la densidad de píxeles (`dpr`), el uso de controles táctiles (`touch`) y el motor de dibujo (`renderer`). Un ordenador con pantalla táctil también puede usar esos controles. Estos datos por sí solos no identifican un modelo de dispositivo ni permiten contar la audiencia de la web.
+- Los tiempos de la partida se cuentan desde la navegación. La hora UTC de una petición en el servidor local sólo indica cuándo se atendió. El juego no registra cuándo se comparte un enlace, por qué aplicación se envía ni si una visita procede de un enlace compartido.
 - El juego no envía informes, no registra texto escrito, pulsaciones individuales, valores de guardados, coordenadas de puntero, identificadores persistentes ni URL completas. El registro recoge tipos de excepción conocidos y posiciones numéricas cuando puede hacerlo. El nombre del recurso procede de la lista de archivos del juego o de la capa integrada.
 - El informe permite reconstruir la actividad de la partida. Incluye la pista, el progreso, las acciones del juego y las características de la escena. Revisa el archivo antes de compartirlo. El JSON completo del banco opcional `?medir` incluye además datos del navegador y la GPU.
 - Se guardan en memoria hasta 384 sucesos, 128 recursos, 48 incidencias recientes, 48 activas, 64 operaciones pendientes, 180 ventanas cortas y 120 minutos terminados más el actual. Las ventanas se cierran aproximadamente cada segundo y también al cambiar de fase. Los totales de sesión siguen acumulándose al rotar el historial.
-- En `sessionStorage` se sustituye un único punto pequeño, `cerler.observacion.1`, durante el arranque, ante una incidencia, al cambiar la visibilidad y periódicamente. Un cierre normal lo retira. Durante los 15 minutos siguientes a una interrupción o un fallo se puede recuperar la última fase en la misma pestaña. Si queda un error HTTP activo, se conserva su código y el nombre del archivo reconocido. Si se bloquea el almacenamiento, el registro sigue en memoria. El punto no contiene el informe completo.
+- En `sessionStorage` se sustituye un único punto pequeño, `cerler.observacion.1`. El arranque, los errores graves y los cambios de visibilidad se guardan al instante. Durante el juego, los avisos y la actualización periódica de 15 s se agrupan en una escritura diferida. Si el proceso termina antes de ejecutarla, queda el punto anterior. Un cierre normal lo retira.
+- Durante los 15 minutos siguientes a una interrupción o un fallo se puede recuperar la última fase en la misma pestaña. Si queda un error HTTP activo, se conserva su código y el nombre del archivo reconocido. Si se bloquea el almacenamiento, el registro sigue en memoria. El punto no contiene el informe completo.
 - El servidor de prueba mantiene contadores en RAM. La escritura de registros en la terminal se solicita expresamente con `--registros`. No se incluyen IP, cookies, cadenas de consulta, rutas desconocidas ni cabeceras de los usuarios.
 
 ## Comprobar la instrumentación
@@ -147,7 +160,12 @@ node pruebas/precarga.mjs
 npm test
 ```
 
-El ensayo de coste mide el núcleo en Node.js con ventanas, eventos, controles y dibujos simulados. Mide aparte la copia de un informe largo y el tamaño de la portada. Con `npm run coste:observacion -- --base anterior.html` compara el HTML y sus versiones comprimidas. Para estudiar el impacto en una partida real repite el mismo recorrido con y sin `observar=0`.
+El ensayo de coste mide el núcleo en Node.js con ventanas, eventos, controles y dibujos simulados. Después de 70 minutos simulados mide por separado la lectura interna y la copia pública. Con `--base anterior.html` compara el tamaño del HTML y sus versiones comprimidas. Con `--registro` intercala los lotes de dos implementaciones locales del registro en el mismo proceso y comprueba si sus informes coinciden. Por ejemplo, para comparar con la primera versión del registro continuo, ejecuta
+
+```sh
+git show c0c8d96:fuentes/registro.js > .cache/observabilidad/referencia.mjs
+npm run coste:observacion -- --registro .cache/observabilidad/referencia.mjs
+```
 
 Para las pruebas de navegador instala las dependencias de [medición móvil](RENDIMIENTO_MOVIL.md) y ejecuta `npm run observar`. En otra terminal puedes reproducir los recorridos con
 
@@ -157,8 +175,6 @@ python pruebas/observacion_web.py --motor firefox --casos panel fallo privacidad
 python pruebas/observacion_web.py --motor webkit --casos panel fallo privacidad disco
 python pruebas/observacion_web.py --casos modos
 python pruebas/observacion_web.py --casos webgl
-python pruebas/observacion_web.py --casos coste --pares 3
-python pruebas/observacion_web.py --casos perfil
 python pruebas/arranque_iphone.py
 ```
 
@@ -173,7 +189,30 @@ Abre el archivo generado y elige una marca en la primera sesión. Pasa a la segu
 
 El caso `modos` guarda una sola sesión en `modos.json`. En el visor puedes saltar de la marca 3 en meta a la 4 en la repetición y volver a meta en la 5. Las siguientes recorren Espectador, Jornada, Travesía y Montaña libre. El caso `webgl` guarda en `webgl.json` una pérdida de contexto y la vuelta de la imagen. Puedes abrir esos archivos junto a los anteriores.
 
-El caso `coste` alterna pasadas de Ampriu en el motor de CPU con el registro activo y desactivado. Mantiene el banco de medición en ambos grupos, comprueba que la simulación da el mismo resultado y escribe las pasadas y sus medianas en `.cache/observacion-web/coste.json`. Usa `--salida` para conservar series separadas. Evita ejecutar otras pruebas intensivas a la vez.
+### Medir el impacto en una bajada
+
+Con `npm run observar` en marcha, ejecuta las series de una en una. Usa `--salida` para conservar resultados de varias compilaciones, motores o estados del panel. Mantén constantes la pantalla, la alimentación y la carga del equipo.
+
+```sh
+python pruebas/observacion_web.py --casos juego --pares 5 --salida .cache/juego-cpu
+python pruebas/observacion_web.py --casos juego --gpu sistema --pares 5 --salida .cache/juego-webgl
+python pruebas/observacion_web.py --casos juego --gpu sistema --escritorio --salida .cache/juego-escritorio
+python pruebas/observacion_web.py --casos juego --gpu sistema --panel abierto --salida .cache/juego-panel
+python pruebas/observacion_web.py --casos juego --gpu sistema --panel visor --salida .cache/juego-visor
+python pruebas/observacion_web.py --casos paneles
+python pruebas/observacion_web.py --casos coste --pares 3
+python pruebas/observacion_web.py --casos perfil
+```
+
+El caso `juego` recorre Ampriu sin `?medir`. Cada pareja empieza con dos perfiles limpios y alterna el orden de las pasadas con y sin `?observar=0`. Exige que coincidan el tiempo simulado, los metros, los pasos de física, las puertas y las recuperaciones. Los registros de `juego.json` incluyen las pasadas y las medianas de cada grupo. Elige `--panel cerrado` (predeterminado), `mini`, `abierto` o `visor`. Este último abre el observatorio local en ambos grupos.
+
+El ensayo mide los intervalos entre turnos aceptados por el limitador durante la bajada, excluida la cuenta atrás. `sentP95` y `sentP99` usan un segundo reloj al terminar cada turno. `ready` es el momento en que la prueba detectó que el juego estaba listo. En una pantalla limitada a 60 Hz conviene revisar también los percentiles, los tirones, la resolución y el nivel de calidad adaptativa. Una diferencia pequeña entre medianas puede deberse al navegador, el calentamiento o la carga de la máquina.
+
+El motor predeterminado es CPU. En Chromium, `--gpu sistema` usa WebGL y comprueba que esté acelerado. `--gpu nvidia` solicita la segunda GPU en equipos compatibles con NVIDIA PRIME. El JSON identifica el dispositivo que se utilizó. La pantalla de 360 × 740 es una emulación de tamaño móvil en el equipo de prueba. Con `--escritorio` se abre una ventana de 1440 × 900 sin controles táctiles.
+
+El caso `paneles` llena la cronología con 384 sucesos y el gráfico con 180 ventanas. Mide las actualizaciones habituales y la entrada de un suceso. En `paneles.json`, `js` mide el código, `ms` incluye el cálculo de las cajas y `nodes` cuenta altas y bajas de nodos. Son medianas de once muestras tras cuatro de calentamiento. La prueba también comprueba que se conserven las filas, los filtros y el desplazamiento en móvil.
+
+El caso `coste` mantiene el banco `?medir` activo en ambos grupos y escribe las pasadas y sus medianas en `.cache/observacion-web/coste.json`. Sirve para contrastar la medición externa con los tiempos internos del juego.
 
 El caso `perfil` cronometra los métodos del registro dentro de una bajada y guarda el desglose en `.cache/observacion-web/perfil.json`. Agrupa las llamadas anidadas con la operación que las inició. Es una estimación con la resolución del reloj del navegador. Incluye el propio cronometraje y puede incluir esperas del proceso. Quedan fuera el arranque, la entrega de eventos del navegador, el panel visual y el trabajo diferido del recolector de memoria. Úsalo junto a la comparación de pasadas completas.
 

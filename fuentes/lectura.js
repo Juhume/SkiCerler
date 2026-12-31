@@ -1,5 +1,6 @@
 // Vocabulario compartido por el panel, el informe local y la consola.
-const advice = {
+// El panel cerrado no necesita crear los textos de ayuda ni sus listas.
+const messages = () => ({
   'arranque.fallo': [
     'Arranque interrumpido',
     'Mira la última fase y el recurso que falló. Guarda el informe antes de reintentar.',
@@ -70,8 +71,10 @@ const advice = {
     'Reproducción interrumpida',
     'Comprueba el recurso de audio y los permisos de reproducción.',
   ],
-};
+});
+let advice;
 export function guidance(code) {
+  advice ??= messages();
   return Object.hasOwn(advice, code)
     ? advice[code]
     : [code, 'Revisa los sucesos cercanos y comprueba si se recuperó.'];
@@ -92,10 +95,11 @@ export const time = (ms) =>
 export const status = (r) =>
   r.status === 'ok' ? 'Sin avisos' : r.status === 'error' ? 'Error' : 'Atención';
 
+let labels;
 export function detail(data) {
   if (!data) return '';
   const main = ['resource', 'name', 'course', 'key', 'code', 'step', 'error', 'reason', 'category'];
-  const labels = {
+  labels ??= {
     status: 'HTTP',
     width: 'ancho',
     height: 'alto',

@@ -375,6 +375,30 @@ td:not(:last-child) {
 td:last-child {
   white-space: nowrap;
 }
+/* Mantener las columnas alineadas sin calcular su anchura a partir de
+   cientos de filas. El navegador puede aplazar las que quedan fuera. */
+#entries.events table,
+#entries.events thead,
+#entries.events tbody {
+  display: block;
+  min-width: 760px;
+}
+#entries.events tr {
+  display: grid;
+  grid-template-columns: 94px 128px 76px 212px minmax(240px, 1fr);
+}
+#entries.events thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#entries.events th {
+  position: static;
+}
+#entries.events tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 39px;
+}
 #entries.events td:last-child {
   white-space: normal;
   min-width: 240px;
