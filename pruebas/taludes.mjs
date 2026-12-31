@@ -178,6 +178,13 @@ for (let i = 0; i < FOOT.vertices; i++) {
   const [x, y] = read(cliff, i);
   assert.ok(y <= 1.05 * x + 1e-6, 'nieve colgada en un cortado');
 }
+// El dato de la nieve añadida sólo viaja en su variante: en el programa de todo
+// el suelo costaba un 4 % de la imagen.
+for (const name of ['suelo', 'vert']) {
+  const source = readFileSync(new URL('../fuentes/' + name + '.glsl', import.meta.url), 'utf8');
+  const plain = source.replace(/#ifdef HEAP[\s\S]*?(?:#else|#endif)/g, '');
+  assert.ok(source.includes('varying float heap;') && !plain.includes('varying float heap;'), name);
+}
 console.log(
   `Taludes de ${platforms} andenes, a ${(100 * apart).toFixed(0)} cm como mucho de la nieve pisable. ` +
     `Pies de hasta ${(100 * highest).toFixed(0)} cm, sin repetir.`

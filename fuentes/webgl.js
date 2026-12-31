@@ -217,6 +217,8 @@ export class WebScene {
     this.snow = ['0.0', '1.0'].map(
       (PISTE_DETAIL) => new ShaderMaterial({ ...terrain, defines: { PISTE_DETAIL } })
     );
+    // La nieve de taludes.js. Vale para cualquier calidad y modo.
+    this.heaped = new ShaderMaterial({ ...terrain, defines: { HEAP: '' } });
     this.sky = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
@@ -647,6 +649,22 @@ export class WebScene {
             : 96;
     return g;
   }
+  // El programa de la nieve añadida se enlaza sin parar el juego. Mientras
+  // tanto se ven las piezas de siempre.
+  prepareHeaps(camera) {
+    if (this.heapsReady === undefined) {
+      this.heapsReady = false;
+      const target = new WebGLRenderTarget(1, 1),
+        before = this.gpu.getRenderTarget();
+      this.gpu.setRenderTarget(target);
+      this.gpu
+        .compileAsync(new Mesh(new PlaneGeometry(1, 1), this.heaped), camera, this.scene)
+        .then(() => (this.heapsReady = true));
+      this.gpu.setRenderTarget(before);
+      target.dispose();
+    }
+    return this.heapsReady;
+  }
   prepareMaterials(camera, body) {
     const gpu = this.gpu;
     if (this.readyMaterials || this.compact || !gpu.extensions.has('KHR_parallel_shader_compile')) return;
@@ -669,6 +687,7 @@ export class WebScene {
       gpu.compile(this.contact.lens.measure, camera);
       this.depth.update(this.batches, this.resort, this.canvas.width * this.canvas.height);
       gpu.compile(this.scene, camera);
+      this.prepareHeaps(camera);
       for (const snow of this.snow) gpu.compile(new Mesh(body.geo, snow), camera, this.scene);
       gpu.compile(batches.scene, camera);
       gpu.compile(new Mesh(body.geo, batches.shade), batches.shadowCam, batches.scene);

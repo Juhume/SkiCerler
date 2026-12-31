@@ -35,12 +35,11 @@ export class TerrainBatches {
     this.pages = [];
     this.slots = [];
     this.pending = [];
-    // Nieve añadida que comparte el programa del suelo (taludes.js).
+    // Nieve añadida, con su variante del programa del suelo (taludes.js).
     this.banks = [];
     this.frame = 0;
   }
   adopt(mesh) {
-    mesh.material = this.material;
     mesh.matrixAutoUpdate = false;
     this.scene.add(mesh);
     this.banks.push(mesh);
@@ -55,7 +54,6 @@ export class TerrainBatches {
   dress(material) {
     this.material = material;
     for (const { mesh } of this.pages) mesh.material = material;
-    for (const mesh of this.banks) mesh.material = material;
   }
   allocate() {
     const stream = new InterleavedBuffer(new Float32Array(vertices * stride), stride);

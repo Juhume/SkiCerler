@@ -422,6 +422,7 @@ const PAGE = 48,
   REACH = 62;
 export class SnowBanks {
   constructor(render, dem) {
+    this.render = render;
     this.terrain = render.batches;
     this.fine = !render.compact;
     this.dem = dem;
@@ -441,7 +442,7 @@ export class SnowBanks {
     g.setIndex(new BufferAttribute(index, 1));
     g.setAttribute('position', new InterleavedBufferAttribute(stream, 3, 0));
     g.setAttribute('relief', new InterleavedBufferAttribute(stream, 4, 3));
-    return this.terrain.adopt(new Mesh(g));
+    return this.terrain.adopt(new Mesh(g, this.render.heaped));
   }
   // La nieve de un andén se hace una vez, y se rehace sólo si cambia su
   // ladera. Devuelve si ya se puede ver.
@@ -478,6 +479,8 @@ export class SnowBanks {
   // Hasta `limit` milisegundos de trabajo pendiente. Devuelve si hay algún
   // andén nuevo, para volver a repartir las piezas de la estación.
   work(w, limit) {
+    if (!w.camera || !(this.decks.size || this.feet.size) || !this.render.prepareHeaps(w.camera))
+      return false;
     const end = performance.now() + limit;
     let fresh = false;
     // Los pies cuestan poco y están cerca. Después, el andén más próximo.

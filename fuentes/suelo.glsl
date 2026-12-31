@@ -23,8 +23,13 @@ uniform float guiding;
 uniform int snowKind;
 varying vec3 wp;
 varying vec3 nv;
-// Nieve añadida sobre la ladera, de 0 a 1 (taludes.js).
+// Nieve añadida sobre la ladera, de 0 a 1 (taludes.js). Sólo la lleva su
+// variante: en todo el suelo costaba un 4 % más de GPU.
+#ifdef HEAP
 varying float heap;
+#else
+const float heap=0.;
+#endif
 vec3 slopeColor(float steep){
     vec3 col=mix(vec3(.595,.796,.59),vec3(.158,.619,.636),smoothstep(.04,.18,steep));
     col=mix(col,vec3(.967,.789,.446),smoothstep(.18,.36,steep));
