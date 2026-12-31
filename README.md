@@ -24,6 +24,8 @@ No hay que instalar nada ni crear una cuenta. Se disfruta más en un ordenador; 
 | Frenar | ↓ | Desliza hacia abajo |
 | Impulsarte o agacharte | ↑ | Desliza hacia arriba |
 | Saltar | Mantén Espacio y suelta | Botón Salto |
+| Absorber una rasante | Mantén Espacio al pasarla | Mantén Salto al pasarla |
+| Inclinarte en el aire | ↑ adelante, ↓ atrás | Desliza arriba o abajo |
 | Cambiar de cámara | C | Botón de la cámara, arriba |
 | Pausa | Esc o P | Botón de pausa |
 

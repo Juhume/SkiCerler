@@ -192,7 +192,7 @@ class App {
     return this.recordName(this.course.def);
   }
   recordName(circuit, mode = this.mode, snow = this.surface) {
-    return ['ski5', circuit.slug, mode, snow].join('.');
+    return ['ski6', circuit.slug, mode, snow].join('.');
   }
   get seriesKey() {
     return ['virajes', this.course.def.slug, this.mode, this.surface].join('.');
@@ -215,12 +215,17 @@ class App {
   category(mode, surface) {
     const { slug } = this.course.def;
     const key = [slug, mode, surface].join('.');
+    // Los tiempos con otra física se conservan y se enseñan, sin competir.
+    const priors = ['ski5.', 'ski4.']
+      .map((table) => readData(table + key, null)?.time)
+      .filter(Number.isFinite);
     return {
       mode,
       surface,
       record: this.records[this.recordName(this.course.def, mode, surface)],
       turns: this.seriesFor('virajes.' + key),
-      prior: readData('ski4.' + key, null)?.time,
+      prior: priors[0],
+      priors,
       earlier: readData('ski3.' + key, null)?.time,
       rolling: readData('ski2.' + key, null)?.time,
       legacy: readData(slug + '.' + mode, null)?.time,
@@ -1707,21 +1712,26 @@ class App {
     }
     if (type === 'pole') this.audio.hit(type, true);
     if (type === 'land') {
-      this.audio.hit(type, true, s.impact);
-      this.input.buzz(s.impact, true);
+      const rough = Math.max(info.sit, info.nose);
+      this.audio.hit(type, true, s.impact, rough);
+      this.input.buzz(s.impact + 0.35 * rough, true);
       if ((s.freeSki && !s.wasJump) || this.feedbackTime > 0) return;
       const sideways = Math.abs(info.alignment) > 25 * DEG;
-      const clean = s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035;
+      const clean =
+        s.wasJump && Math.abs(info.alignment) < 9 * DEG && info.loss < 0.035 && rough < 0.08;
+      const heavy = rough > 0.25;
       const label = sideways
         ? 'De lado'
-        : info.loss > 0.17
-          ? 'Aterrizaje duro'
-          : clean
-            ? 'Recepción limpia'
-            : 'Salto';
+        : heavy && s.freeSki
+          ? t(info.sit > info.nose ? 'salto.atras' : 'salto.puntas')
+          : heavy || info.loss > 0.17
+            ? 'Aterrizaje duro'
+            : clean
+              ? 'Recepción limpia'
+              : 'Salto';
       this.feedback(
         label + ' · ' + (info.distance < 1 ? fmt(info.time) + ' s de vuelo' : length(info.distance)),
-        sideways || info.loss > 0.17 ? 'bad' : 'good'
+        sideways || heavy || info.loss > 0.17 ? 'bad' : 'good'
       );
     }
     // Un parcial solo dice algo frente a una bajada anterior.

@@ -67,3 +67,8 @@
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar`.
+- En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
+- La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
+- Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
+- Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
+- `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.

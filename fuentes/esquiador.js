@@ -1,4 +1,4 @@
-import { bootLift } from './cuerpo.js';
+import { bootLift, landing } from './cuerpo.js';
 import { Equipment } from './equipo.js';
 import { customBoard } from './tablas.js';
 import { DEFAULT_LIGHT } from './luz.js';
@@ -993,7 +993,8 @@ export class Athlete extends Batch {
     const a = s.skiAngle + (s.airTurn || 0),
       sin = Math.sin(a),
       cos = Math.cos(a);
-    const inFlight = s.airborne;
+    const inFlight = s.airborne,
+      fresh = landing(s);
     const tangent = Math.sin(pitch),
       sideRise = Math.cos(pitch) * Math.sin(roll);
     const ny = Math.cos(pitch) * Math.cos(roll);
@@ -1019,10 +1020,10 @@ export class Athlete extends Batch {
         // Ajustar la suela a los triángulos visibles. La diferencia respecto
         // a la cota interpolada de la física suele ser de milímetros.
         const y = s.snow.height(x, z);
-        foot.set(x, y + 0.008, z).applyMatrix4(this.inverse);
+        if (fresh < 1) foot.lerp(vec(x, y + 0.008, z).applyMatrix4(this.inverse), 1 - fresh);
         const expected = tangent * Math.cos(angle) + sideRise * Math.sin(angle);
-        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105);
-        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052);
+        rise = clamp((contact.rise - expected) * ny, -0.105, 0.105) * (1 - fresh);
+        bow = clamp((contact.bump * ny) / 0.533, -0.018, 0.052) * (1 - fresh);
       } else if (inFlight && s.left) {
         // El cuerpo sigue a la nieve con retraso y la suela cubre la
         // diferencia. Al despegar, las tablas conservan la inclinación de la
@@ -1099,8 +1100,11 @@ export class Athlete extends Batch {
     const gesture = this.gesture;
     const swing = s.swing ?? smooth(phase / 0.105) * (1 - smooth((phase - 0.65) / 0.35));
     const push = s.sweep ?? smooth((phase - 0.04) / 0.5);
-    const flight = smooth((s.bootRise ?? 0) / 0.12),
-      spread = s.spread ?? 0;
+    // Con las piernas recogidas en el aire las manos suben. Junto a la nieve la
+    // bota también se levanta, pero porque la cola toca antes: ahí no cuenta.
+    const flight = s.airborne ? smooth((s.bootRise ?? 0) / 0.12) * smooth(s.height / 0.4) : 0,
+      spread = Math.min(1, s.spread ?? 0),
+      flail = Math.max(0, (s.spread ?? 0) - 1);
     const seat = s.seat ?? clamp(0.13 + s.crouch + 2.55 * s.flex + 0.17 * swing, 0, 1.18);
     // Lo que se ve es más bajo que lo que se simula. En cuanto los esquís
     // corren, la cadera baja y se queda detrás de los pies. Hacerlo al
@@ -1227,6 +1231,12 @@ export class Athlete extends Batch {
         hand.x += side * 0.06 * knock;
         hand.y += 0.08 * knock;
         hand.z += 0.22 * knock;
+      }
+      // Desequilibrado, los brazos suben y bracean cada uno por su lado.
+      if (flail) {
+        hand.x += side * 0.17 * flail;
+        hand.y += flail * (0.3 + 0.13 * side * Math.sin(7.5 * clock));
+        hand.z += flail * (0.09 * side * Math.cos(7.5 * clock) - 0.03);
       }
       const reach = hand.clone().sub(root).clampLength(0, 0.596);
       hand.copy(root).add(reach);

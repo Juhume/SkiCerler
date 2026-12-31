@@ -25,8 +25,9 @@ PREFIX = "cerler.v1."
 OPTIONS = PREFIX + "options"
 STAMPS = PREFIX + "remontes"
 SERIES = PREFIX + "virajes.ampriu.guia.pista"
-# La 1.7.0 abrió la tabla ski5 porque cada par de esquís cambia la física. Las
-# marcas ski4 se conservan y se enseñan aparte, como física anterior.
+# La 1.7.0 abrió la tabla ski5 porque cada par de esquís cambia la física, y
+# los saltos con absorción y postura abrieron la ski6. Las marcas ski5 y ski4
+# se conservan y se enseñan aparte, como física anterior.
 RECORD = re.compile(re.escape(PREFIX) + r"(ski\d)\.ampriu\.guia\.(\w+)$")
 READY = "window.cerler?.stage.classList.contains('ready') && cerler.view==='home'"
 

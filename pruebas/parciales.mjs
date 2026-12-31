@@ -38,13 +38,13 @@ function attempt([a, b, c], def = CIRCUITS[0], mode = 'guia', surface = 'pista')
   };
   return run;
 }
-const key = (s) => ['ski5', s.course.def.slug, s.mode, s.surface].join('.');
+const key = (s) => ['ski6', s.course.def.slug, s.mode, s.surface].join('.');
 const result = (s) => SkiRun.prototype.result.call(s);
 const values = new Map();
 let writes = 0;
 const read = (k, fallback) => values.get(k) ?? fallback;
 function store(k, v) {
-  assert.match(k, /^parciales\.ski5\./);
+  assert.match(k, /^parciales\.ski6\./);
   assert.equal(v.length, 3);
   assert.ok(v.every(Number.isSafeInteger));
   values.set(k, structuredClone(v));
