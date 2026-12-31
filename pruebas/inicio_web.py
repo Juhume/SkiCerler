@@ -208,7 +208,10 @@ def mountain_incidents(page):
     page.wait_for_function("cerler.day.rate===4")
     page.evaluate("testPad.buttons[3]={pressed:true}")
     page.wait_for_function("cerler.view==='race' && cerler.mountain.stamps.size===1")
-    assert "Solo esta sesión" in page.locator("#notice").text_content()
+    # El primer guardado que falla avisa una vez, con el motivo.
+    page.wait_for_function(
+        "document.querySelector('#notice').textContent.startsWith('Tu navegador no deja guardar')"
+    )
     assert page.evaluate("localStorage.getItem('cerler.v1.remontes')===null")
     page.keyboard.press("b")
     assert "1 / 9" in page.locator(".atlasPass b").text_content()

@@ -559,7 +559,7 @@ export class Mountain {
       const fresh = !this.stamps.has(lift.id);
       this.stamps.add(lift.id);
       a.season.lift(lift.key);
-      const persisted = this.save([...this.stamps]);
+      this.save([...this.stamps]);
       if (this.start(this.stops.get(lift.to))) {
         if (fresh)
           a.message(
@@ -568,8 +568,7 @@ export class Mountain {
               this.stamps.size +
               ' de ' +
               this.network.lifts.length +
-              ' remontes' +
-              (persisted ? '' : ' · Solo esta sesión'),
+              ' remontes',
             2700
           );
         return;
