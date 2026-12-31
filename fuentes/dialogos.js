@@ -3,7 +3,8 @@ import { previewProfile } from './perfil_pista.js';
 import { sectionPanel } from './perfil_tramo.js';
 import { CIRCUITS, circuitCount } from './circuitos.js';
 import { raceTime, deltaTime, hundredths, timeGap } from './esqui.js';
-import { distance, heightParts, length, lengthParts, number, speed, speedParts } from './unidades.js';
+import { LANGUAGES, LANGUAGE_NAMES, language, t } from './idioma.js';
+import { distance, heightParts, length, lengthParts, number, speed, speedParts, units } from './unidades.js';
 import { SNOWS } from './dinamica.js';
 import { lightOptions } from './luz.js';
 import { turnGoal } from './reto.js';
@@ -16,6 +17,27 @@ const fmt = (n) => number(n, 1);
 // Centésimas enteras, como las guardan los parciales, escritas en segundos.
 const seconds = (cs) => number(cs / 100, 2);
 const split = (a, i) => a[i] - (i ? a[i - 1] : 0);
+// Un desplegable de preferencias, como Calidad o Cadencia.
+const choiceRow = (label, mark, options, current) =>
+  '<label class="lightRow">' +
+  label +
+  '<select ' +
+  mark +
+  '>' +
+  options
+    .map(
+      ([value, text, lang]) =>
+        '<option value="' +
+        value +
+        '"' +
+        (lang ? ' lang="' + lang + '"' : '') +
+        (value === current ? ' selected' : '') +
+        '>' +
+        text +
+        '</option>'
+    )
+    .join('') +
+  '</select></label>';
 
 // Qué hace la ayuda, sin las cifras del ajuste. La guía también frena.
 function tip(a) {
@@ -274,6 +296,23 @@ export class Dialogs {
               .join('') +
             '</select></label>'
           : '') +
+        // El idioma recarga la página y las unidades se cambian en el acto.
+        // Cada idioma se nombra en el suyo.
+        choiceRow(
+          t('comun.idioma'),
+          'data-lang',
+          LANGUAGES.map((code) => [code, LANGUAGE_NAMES[code], code]),
+          language()
+        ) +
+        choiceRow(
+          t('comun.unidades'),
+          'data-units',
+          [
+            ['metrico', t('comun.metricas')],
+            ['imperial', t('comun.imperiales')],
+          ],
+          units()
+        ) +
         (a.touch
           ? '<label class="lightRow">Giro al deslizar<select data-response>' +
             [

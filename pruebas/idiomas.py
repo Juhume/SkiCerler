@@ -10,6 +10,8 @@
   extraiga se añade a TRADUCIDAS.
 - Elección: el idioma del dispositivo, `?lang=` y lo guardado, también con
   el almacenamiento bloqueado y junto a `?reto=`.
+- Unidades: elegir Imperiales en Tu bajada no recarga, se guarda y deja la
+  portada, las pistas y la meta sin una sola cifra en km/h, km ni m.
 
   npm run build:web
   uv run --no-project --with playwright==1.66.0 python pruebas/idiomas.py
@@ -289,6 +291,45 @@ def screens(site, browser, locale):
     return out
 
 
+# Una cifra seguida de una unidad métrica: «239 m», «1,34 km», «72 km/h».
+METRIC = re.compile(r"(?<![\w.,])\d[\d.,]*\s?(?:km/h|km²|km|m)(?![\w/²])")
+
+
+def imperial(site, browser):
+    """Imperiales desde «Más opciones», sin recargar, y lo que queda en métrico."""
+    track = "localStorage.setItem('cerler.v1.options',JSON.stringify({track:1290234898}));"
+    ctx = site.context(browser, "es-ES", None, (1280, 720), track)
+    page = site.page(ctx)
+    page.goto(BASE + "#cpu", wait_until="commit")
+    page.wait_for_function(READY)
+    page.evaluate("()=>{window.requestAnimationFrame=()=>0;window.sinRecargar=true}")
+    page.evaluate("cerler.action('settings')")
+    page.evaluate("document.querySelector('#dialog details.prefs').open=true")
+    page.select_option("#dialog [data-units]", "imperial")
+    problems = []
+    if not page.evaluate("window.sinRecargar===true"):
+        problems.append("la página se recargó")
+    stored = page.evaluate("localStorage.getItem('cerler.v1.unidades')")
+    if stored != '"imperial"':
+        problems.append(f"guardado {stored}")
+    page.evaluate("cerler.action('dismiss')")
+    out = {"portada": visible(page, "#stage")}
+    page.evaluate("cerler.action('courses')")
+    out["pistas"] = visible(page, "#dialog")
+    page.evaluate("cerler.action('dismiss')")
+    page.evaluate(RUN, "meta")
+    out["meta"] = visible(page, "#dialog")
+    out["marcador"] = visible(page, "#ride")
+    ctx.close()
+    for key, part in out.items():
+        for line in texts(part):
+            if METRIC.search(line):
+                problems.append(f"{key}: «{line}»")
+    if not any(re.search(r"\d (ft|mi)\b", line) for line in texts(out["portada"])):
+        problems.append("portada sin ft ni mi")
+    return out, problems
+
+
 def capture(site, browser, locale):
     return {**loading(site, browser, locale), **screens(site, browser, locale)}
 
@@ -411,9 +452,14 @@ def main(o):
 
         count, bad = choices(site, browser)
         print(f"Elección del idioma · {count} casos, {len(bad)} fallos.", *bad)
+
+        shown, wrong = imperial(site, browser)
+        print(f"Imperiales · {len(shown)} pantallas, {len(wrong)} cifras en métrico.", *wrong[:6])
+        if o.detalle:
+            print(json.dumps(shown, indent=1, ensure_ascii=False))
         browser.close()
     print(f"{len(site.errors)} errores JS.", *site.errors[:4])
-    assert not differ and not found and not bad and not site.errors
+    assert not differ and not found and not bad and not wrong and not site.errors
 
 
 if __name__ == "__main__":

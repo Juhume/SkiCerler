@@ -18,6 +18,8 @@
 import catalogs from './textos/catalogo.js';
 
 export const LANGUAGES = ['es', 'en'];
+// Cada idioma con su nombre en sí mismo, para encontrarlo sin entender el otro.
+export const LANGUAGE_NAMES = { es: 'Español', en: 'English' };
 export const LANGUAGE_KEY = 'cerler.v1.idioma';
 
 // El guion de la cabecera. compilar.mjs lo copia como texto, así que no
