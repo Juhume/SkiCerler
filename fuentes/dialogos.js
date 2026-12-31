@@ -947,7 +947,7 @@ export class Dialogs {
       content =
         '<div class="freeFinish"><dl class="figures">' +
         figure(...speedParts(a.last.maxSpeed), t('metalibre.velocidad')) +
-        figure(...heightParts(drop), t('metalibre.desnivel')) +
+        figure(...heightParts(drop), t('comun.desnivel')) +
         (a.last.maxJump > 1 ? figure(...lengthParts(a.last.maxJump), t('meta.salto')) : '') +
         '</dl>' +
         btn('restart', t('meta.repetir'), 'RotateCcw', 'primary') +

@@ -176,7 +176,7 @@ export class Replay {
     }
     const button = $('replayPlay');
     button.innerHTML = a.data.icons[paused ? 'Play' : 'Pause'];
-    button.setAttribute('aria-label', t(paused ? 'repeticion.reproducir' : 'repeticion.pausar'));
+    button.setAttribute('aria-label', t(paused ? 'comun.reproducir' : 'comun.pausar'));
     a.lastFrame = performance.now();
     a.dirty = true;
   }

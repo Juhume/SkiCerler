@@ -2,9 +2,10 @@ import { bootLift } from './cuerpo.js';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { clamp, mix, smooth, wrap } from './dem.js';
 import { gateJolt } from './palos.js';
+import { t } from './idioma.js';
 
 export const SPOTS = [
-  { name: 'Toda la estación', x: -560, z: 170, eye: [-4150, 4860, -5510], offset: 20 },
+  { name: t('lugar.estacion'), x: -560, z: 170, eye: [-4150, 4860, -5510], offset: 20 },
   { name: 'Cogulla', x: -2241, z: 852, eye: [-2950, 2630, -583], offset: -145 },
   { name: 'Pico Gallinero', lift: 'Gallinero', x: -1236, z: 2467, eye: [-1950, 3040, 1255], offset: -45 },
   { name: 'Cota 2000', x: -2090, z: -306, eye: [-2530, 2370, -985], offset: 0 },
@@ -14,7 +15,7 @@ export const SPOTS = [
   { name: 'Rincón del Cielo', x: -2850, z: 486, eye: [-3558, 2735, -445], offset: 0 },
   { name: 'Basibé', x: 1613, z: 1586, eye: [740, 2695, 772], offset: 0 },
   {
-    name: 'Bosque de Labert',
+    name: t('lugar.labert'),
     x: -2484,
     z: -504,
     eye: [-2524, 2046, -449],
@@ -23,7 +24,7 @@ export const SPOTS = [
     foot: [-2471, -486],
   },
   {
-    name: 'Telesilla Cogulla',
+    name: t('lugar.cogulla'),
     lift: 'Cogulla',
     x: -2092.19,
     z: -65.09,
@@ -33,7 +34,7 @@ export const SPOTS = [
     foot: [-2099, -64],
   },
   {
-    name: 'Base de El Molino',
+    name: t('lugar.molino'),
     lift: 'El Molino',
     x: -2335,
     z: -2640,
@@ -43,7 +44,7 @@ export const SPOTS = [
     foot: [-2341, -2643],
   },
   {
-    name: 'Embarque Basibé',
+    name: t('lugar.basibe'),
     lift: 'Basibé',
     x: -10,
     z: 521,
@@ -53,7 +54,7 @@ export const SPOTS = [
     foot: [-19, 524],
   },
   {
-    name: 'Terraza Cota 2000',
+    name: t('lugar.terraza'),
     x: -2116,
     z: -322,
     eye: [-2137, 2010, -285],
@@ -62,7 +63,7 @@ export const SPOTS = [
     foot: [-2117, -303],
   },
   {
-    name: 'Cintas de Ampriu',
+    name: t('lugar.cintas'),
     x: -4,
     z: 482,
     eye: [-34, 1914.6, 491],
@@ -71,7 +72,7 @@ export const SPOTS = [
     foot: [-32, 487],
   },
   {
-    name: 'Salida de Sarrau',
+    name: t('lugar.sarrau'),
     lift: 'Sarrau',
     x: -2026.08,
     z: -254.6,
@@ -81,7 +82,7 @@ export const SPOTS = [
     foot: [-2035, -251],
   },
   {
-    name: 'Embarque Castanesa',
+    name: t('lugar.castanesa'),
     lift: 'Castanesa',
     x: 2970.53,
     z: 1380.77,
