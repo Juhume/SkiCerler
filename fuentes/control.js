@@ -492,7 +492,7 @@ export function controls(a) {
   // como un enlace con #jornada, se abre igual que una visita nueva, porque
   // la entrada directa sólo se lee al arrancar. El cambio de # también
   // provoca un popstate, que aquí no cuenta como atrás.
-  const hash = location.hash;
+  const hash = globalThis.location?.hash;
   window.addEventListener('popstate', (event) => {
     if (location.hash === hash && !event.state?.cerler) a.back();
   });

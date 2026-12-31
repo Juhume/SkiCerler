@@ -1404,9 +1404,10 @@ class App {
   // la bajada a la pausa y de la pausa o la meta a la portada. Para eso la
   // bajada deja una entrada propia en el historial, con la misma dirección.
   guardHistory() {
-    if (this.data.frame || history.state?.cerler) return;
+    const log = globalThis.history;
+    if (!log || this.data.frame || log.state?.cerler) return;
     try {
-      history.pushState({ cerler: true }, '');
+      log.pushState({ cerler: true }, '');
     } catch {
       // Safari limita las entradas por segundo. Atrás sigue saliendo de la web.
     }
