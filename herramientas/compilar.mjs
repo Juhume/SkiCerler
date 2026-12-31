@@ -41,7 +41,7 @@ const svg = (name) => {
   );
 };
 const list =
-  'VolumeX Volume2 Check Trophy Timer Play Pause X RotateCcw ArrowUpRight ArrowRight ArrowLeft Home Camera FlagTriangleRight Navigation2 Settings2 Maximize Minimize Gamepad2 ChartNoAxesColumn Eye Footprints Check CircleHelp ChevronRight ChevronLeft'.split(
+  'VolumeX Volume2 Check Trophy Timer Play Pause X RotateCcw ArrowUpRight ArrowRight ArrowLeft Home Camera FlagTriangleRight Navigation2 Settings2 Maximize Minimize Gamepad2 ChartNoAxesColumn Eye Footprints Check Circle CircleHelp ChevronRight ChevronLeft'.split(
     ' '
   );
 const glyphs = Object.fromEntries(
