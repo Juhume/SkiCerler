@@ -244,7 +244,7 @@ const POLE = 1.6; // metros que se dejan hasta cada palo
 const FINISH = 0.6; // parte del giro a partir de la cual la guía lo termina
 const NARROW = 0.15; // radianes: por debajo, el eje y la puerta son casi el mismo rumbo
 const FORGET = 0.6; // segundos girando hacia otro lado hasta olvidar la puerta
-function gateHeading(s, axis, steer) {
+function gateHeading(s, road, steer) {
   const g = s.freeSki || s.course.aimAt ? null : s.course.gates?.[s.next];
   if (!g) return null;
   // Más lejos, el camino a la puerta se mide sobre el eje para no atajar en
@@ -258,9 +258,12 @@ function gateHeading(s, axis, steer) {
   // cruza la caseta. Manda el eje hasta que la pista se endereza.
   const bow = (look * Math.abs(wrap(c.yaw - s.course.at(s.p.d).yaw))) / 8;
   if (bow > BEND) return null;
+  // En vuelo se giran las tablas, no la trayectoria: el rumbo elegido es el suyo.
+  const yaw = s.airborne ? s.yaw + s.skiAngle + s.airTurn : s.yaw,
+    axis = wrap(road - yaw);
   const toward = (offset) => {
     const o = mix(s.p.offset, offset, look / left);
-    return wrap(Math.atan2(c.x + cos * o - s.x, s.z - c.z - sin * o) - s.yaw);
+    return wrap(Math.atan2(c.x + cos * o - s.x, s.z - c.z - sin * o) - yaw);
   };
   const half = Math.max(0, g.r - POLE),
     lo = toward(g.offset - half),
@@ -287,7 +290,7 @@ function controls(s, input) {
   let assist = 0,
     automatic = 0,
     gate = null;
-  if (s.mode === 'guia' && !s.airborne) {
+  if (s.mode === 'guia') {
     const ahead = clamp(5 + v * 1.18, 10, 30),
       pos = s.p;
     const d = pos.d + ahead;
@@ -296,23 +299,25 @@ function controls(s, input) {
       pos.d + ahead > s.course.length
         ? target.yaw - Math.atan2(pos.offset, ahead)
         : Math.atan2(target.x - s.x, s.z - target.z);
-    const arc = wrap(target.yaw - pos.yaw);
-    automatic = clamp((Math.abs(arc) * v - 5.8) * 0.16 + (v - 18.2) * 0.24, 0, 0.94);
-    if (s.course.tightBends) {
-      // La llegada es una zona de encuentro. Soltar velocidad antes del cruce.
-      const stop = Math.sqrt(5.5 + 4.25 * Math.max(0, s.course.length - pos.d - 3));
-      automatic = Math.max(automatic, clamp(0.42 * (v - stop), 0, 1));
-      for (const turn of s.course.tightBends) {
-        const remaining = turn.d - pos.d;
-        if (remaining < -5 || remaining > 48) continue;
-        const safe = Math.sqrt(23 + 3.75 * Math.max(0, remaining - 7));
-        automatic = Math.max(automatic, clamp(0.39 * (v - safe), 0, 0.96));
+    // En el aire no corrige el rumbo ni frena. Sólo se queda con lo que se gira.
+    gate = gateHeading(s, aim, steer);
+    if (!s.airborne) {
+      const arc = wrap(target.yaw - pos.yaw);
+      automatic = clamp((Math.abs(arc) * v - 5.8) * 0.16 + (v - 18.2) * 0.24, 0, 0.94);
+      if (s.course.tightBends) {
+        // La llegada es una zona de encuentro. Soltar velocidad antes del cruce.
+        const stop = Math.sqrt(5.5 + 4.25 * Math.max(0, s.course.length - pos.d - 3));
+        automatic = Math.max(automatic, clamp(0.42 * (v - stop), 0, 1));
+        for (const turn of s.course.tightBends) {
+          const remaining = turn.d - pos.d;
+          if (remaining < -5 || remaining > 48) continue;
+          const safe = Math.sqrt(23 + 3.75 * Math.max(0, remaining - 7));
+          automatic = Math.max(automatic, clamp(0.39 * (v - safe), 0, 0.96));
+        }
       }
+      const heading = gate ? gate.aim : wrap(aim - s.yaw);
+      assist = limit((heading * 1.95 - s.turn * 0.22) / clamp(11.6 / Math.max(3, v), 0.36, 1.3), 1);
     }
-    const axis = wrap(aim - s.yaw);
-    gate = gateHeading(s, axis, steer);
-    const heading = gate ? gate.aim : axis;
-    assist = limit((heading * 1.95 - s.turn * 0.22) / clamp(11.6 / Math.max(3, v), 0.36, 1.3), 1);
   }
   let correction = assist * (1 - 0.88 * effort);
   if (steer * correction < 0) {

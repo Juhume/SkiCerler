@@ -7,6 +7,7 @@ import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
 import { clamp, wrap } from '../fuentes/dem.js';
+import { staggerTime } from '../fuentes/cuerpo.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const { paths } = get('referencias'),
@@ -72,13 +73,13 @@ for (const slug of ['cogulla', 'quebrantahuesos']) {
 }
 
 // 3. Girar hacia la puerta hasta apuntarle y soltar. Desde el eje, a 50 m.
-// En los últimos 5 m, ya entre los palos, el rumbo a su centro no dice nada. Y en
-// una horquilla la recta a la puerta se sale de la pista: ahí la guía sigue el eje.
-const CLOSE = 5;
+// Dónde es exacto que una orden acerca a la puerta. Más lejos, la guía mira por
+// el eje. En los últimos 5 m, ya entre los palos, el rumbo a su centro no dice
+// nada. Y en una horquilla la recta a la puerta se sale de la pista.
 function straight(s, g) {
-  const look = Math.min(50, g.d - s.d);
+  const look = g.d - s.d;
   const bow = (look * Math.abs(wrap(s.course.at(s.d + look).yaw - s.course.at(s.d).yaw))) / 8;
-  return look > CLOSE && bow < 4;
+  return look > 5 && look <= 50 && bow < 4;
 }
 let released = 0;
 for (const c of courses) {
@@ -113,7 +114,47 @@ for (const c of courses) {
   }
 }
 
-// 4. Jugadores aproximados: miran la siguiente puerta con retraso, con teclas de
+// 4. En el aire manda el jugador. Lo que gira hacia la puerta antes de caer se
+// conserva después, también si la caída lo desequilibra.
+function hop(c, i, mode, turn) {
+  const g = c.gates[i],
+    s = new SkiRun(c, mode);
+  s.place(Math.max(2, g.d - 75), 19);
+  s.next = i;
+  let flown = 0,
+    landed = 0,
+    side = 0;
+  while (s.next === i && landed < 1 && s.clock < 6) {
+    const flying = s.airborne;
+    if (flying && !flown) side = Math.sign(bearing(s, g));
+    // Un toque de 0,35 s en vuelo o, con `hold`, girando hasta el final.
+    const steer = turn && flown < 0.35 && flying ? 0.9 * side : turn === 'hold' && landed ? 0.5 * Math.sign(bearing(s, g)) : 0;
+    const near = straight(s, g),
+      aim = guided(s, { steer, tuck: true, jump: !flown && s.clock < 0.5 });
+    if (flying) flown += STEP;
+    if (flying && s.airborne) assert.ok(Math.abs(aim - steer) < 1e-9, `${c.def.name} puerta ${i + 1}: la guía gira en el aire`);
+    if (flying && !s.airborne) {
+      s.upset = 0.8;
+      s.upsetTime = staggerTime(0.8);
+    }
+    if (landed && steer && near && !s.airborne) assert.ok(aim * Math.sign(steer) >= 0.5 - 1e-9, `${c.def.name} puerta ${i + 1}: se opone al recuperar el equilibrio`);
+    if (flown && !s.airborne) landed += STEP;
+  }
+  return landed ? side * bearing(s, g) : null;
+}
+const kept = ['guia', 'libre'].map((mode) => {
+  let total = 0;
+  for (const slug of ['labert', 'cogulla', 'tempestades', 'marmotas'])
+    for (const i of bySlug(slug).gates.keys()) {
+      const [still, turned] = [false, true].map((turn) => hop(bySlug(slug), i, mode, turn));
+      if (still !== null && turned !== null) total += still - turned;
+      hop(bySlug(slug), i, mode, 'hold');
+    }
+  return total;
+});
+assert.ok(kept[0] > 0.6 * kept[1], `Del giro en el aire quedan ${kept[0].toFixed(2)} rad con guía y ${kept[1].toFixed(2)} sin ella`);
+
+// 5. Jugadores aproximados: miran la siguiente puerta con retraso, con teclas de
 // todo o nada o arrastrando el dedo, y con un tope de velocidad propio.
 function random(a) {
   return () => {
@@ -176,7 +217,7 @@ for (const slug of wide ? CIRCUITS.map((c) => c.slug) : ['tempestades', 'quebran
           if (s.ticks % 4 === 0) keys = act(s);
           const g = c.gates[s.next],
             error = g && Math.abs(keys.steer) > 0.1 && !s.airborne ? bearing(s, g) : 0;
-          const near = g && g.d - s.d < 50 && straight(s, g);
+          const near = g && straight(s, g);
           const aim = guided(s, keys);
           if (digital || !near || Math.abs(error) < 0.03) continue;
           // Acercarse a la puerta no se discute. Alejarse conserva la mitad.
@@ -197,4 +238,4 @@ for (const slug of wide ? CIRCUITS.map((c) => c.slug) : ['tempestades', 'quebran
     table.push(`${label} ${Math.round((100 * sum(help)) / people.length / c.gates.length)}/${Math.round((100 * sum(none)) / people.length / c.gates.length)} %`);
   }
 }
-console.log(`Guía · sola ${alone.join(', ')} · ${released} puertas soltadas con rumbo y pasadas · acierto con guía/sin ayudas: ${table.join(', ')}`);
+console.log(`Guía · sola ${alone.join(', ')} · ${released} puertas soltadas con rumbo y pasadas · conserva el ${Math.round((100 * kept[0]) / kept[1])} % del giro en el aire · acierto con guía/sin ayudas: ${table.join(', ')}`);
