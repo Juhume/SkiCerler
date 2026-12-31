@@ -1637,6 +1637,7 @@ class App {
       this.audio.update(null);
       this.practiceResult = info;
       this.dialog.show('practiceEnd');
+      this.brakeAfter(s);
       this.dirty = true;
     }
     if (type === 'finish') {
@@ -1659,12 +1660,15 @@ class App {
       }
       if (!s.freeSki) this.splitReport = this.splitBests.finish(this.recordKey, s, info, this.previous);
       this.dialog.show('finish');
-      // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
-      const space = this.walkways;
-      const clear = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
-      this.arrival.begin(s, this.rig, clear, this.stable);
+      this.brakeAfter(s);
       this.dirty = true;
     }
+  }
+  // Frenar de lado y rodearlo con la cámara. Choca lo mismo que en la bajada.
+  brakeAfter(s) {
+    const space = this.walkways;
+    const built = space ? (x, z, h) => (s.freeSki ? space.free(x, z, h) : space.fixed(x, z, h)) : null;
+    this.arrival.begin(s, this.rig, built, this.stable, this.freeArea());
   }
   balance(s, edging) {
     const meter = $('#balance');
@@ -1771,11 +1775,12 @@ class App {
       arrow.style.rotate = right ? '' : '180deg';
     }
   }
-  // Lo que deja a la vista la hoja de la meta, en píxeles del escenario: a su
-  // derecha en una pantalla ancha y encima en un teléfono. Sin hoja, nada.
+  // Lo que deja a la vista la hoja de la meta o de la práctica, en píxeles del
+  // escenario: a su derecha en una pantalla ancha y encima en un teléfono.
+  // Sin hoja, nada.
   freeArea() {
     const d = this.dialog;
-    if (d.opened !== 'finish') return null;
+    if (d.opened !== 'finish' && d.opened !== 'practiceEnd') return null;
     const stage = this.stage.getBoundingClientRect(),
       r = d.panel.getBoundingClientRect();
     const { w, h } = this;

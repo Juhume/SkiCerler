@@ -42,7 +42,7 @@
 - Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
 - El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
 - Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
-- La frenada tras la meta (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, o al tocar el arco de meta, pasar `pruebas/frenada.mjs`.
+- La frenada tras la meta y tras la práctica (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, el arco de meta o las hojas de meta y práctica, pasar `pruebas/frenada.mjs`.
 - `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
