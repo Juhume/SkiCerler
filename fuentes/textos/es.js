@@ -42,4 +42,8 @@ export default {
   'inicio.compartir': 'Toca <b>Compartir</b>',
   'inicio.compartir26': 'Toca <b>···</b> y luego <b>Compartir</b>',
   'inicio.anadir': 'Elige <b>Añadir a pantalla de inicio</b>',
+
+  // El aviso breve de una mala recepción.
+  'salto.atras': 'Peso atrás',
+  'salto.puntas': 'De puntas',
 };

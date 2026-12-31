@@ -37,4 +37,7 @@ export default {
   'inicio.compartir': 'Tap <b>Share</b>',
   'inicio.compartir26': 'Tap <b>···</b>, then <b>Share</b>',
   'inicio.anadir': 'Choose <b>Add to Home Screen</b>',
+
+  'salto.atras': 'Leaning back',
+  'salto.puntas': 'Tips first',
 };

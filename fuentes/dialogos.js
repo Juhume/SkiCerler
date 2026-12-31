@@ -670,7 +670,7 @@ export class Dialogs {
       title = 'Mis marcas';
       eyebrow = course.name + ' · En este navegador';
       content = enlacesTemporada(a) + difficulty + snow;
-      const { record: best, turns, prior, earlier, rolling, legacy: previous } = this.category;
+      const { record: best, turns, priors, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
       if (series)
@@ -695,10 +695,10 @@ export class Dialogs {
           '<p>Completa ' +
           course.name +
           ' para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.</p>';
-      if (Number.isFinite(prior))
+      if (priors.length)
         content +=
           '<p class="fine">Física anterior · ' +
-          raceTime(prior) +
+          priors.map((time) => raceTime(time)).join(' · ') +
           '. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.</p>';
       if (Number.isFinite(earlier))
         content += '<p class="fine">Giros anteriores · ' + raceTime(earlier) + '</p>';
