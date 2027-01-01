@@ -2,6 +2,12 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.10.1
+
+1 de enero de 2027
+
+El primer reto semanal pasa a [Tempestades](https://skicerler.vercel.app/?reto=tempestades) hasta el domingo 3 de enero. El lunes 4 llega Cogulla y el 11 vuelve Ampriu. Las seis pistas siguen en la [rotación semanal](CLASIFICACION.md).
+
 ## v1.10.0
 
 1 de enero de 2027

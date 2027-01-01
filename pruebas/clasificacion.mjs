@@ -106,11 +106,17 @@ for (const [before, start] of [
 let instant = Date.UTC(2027, 0, 1, 11);
 const week = weekAt(instant);
 const next = weekAt(instant + 7 * 86400000);
-assert.deepEqual(week, { course: 'ampriu', start: '2026-12-28', end: '2027-01-03' });
-assert.deepEqual(
-  new Set(CIRCUITS.map((_, n) => weekAt(instant + n * 7 * 86400000).course)),
-  new Set(CIRCUITS.map((c) => c.slug))
-);
+assert.deepEqual(week, { course: 'tempestades', start: '2026-12-28', end: '2027-01-03' });
+assert.deepEqual(next, { course: 'cogulla', start: '2027-01-04', end: '2027-01-10' });
+const cycle = ['tempestades', 'cogulla', 'ampriu', 'labert', 'marmotas', 'quebrantahuesos'];
+assert.deepEqual(new Set(cycle), new Set(CIRCUITS.map((c) => c.slug)));
+for (let i = 0; i < cycle.length; i++) {
+  // El domingo a las 23:59:59 de Cerler se conserva la pista. Un segundo
+  // después se estrena la siguiente, incluido el regreso a Tempestades.
+  const monday = Date.UTC(2027, 0, 3 + 7 * i, 23);
+  assert.equal(weekAt(monday - 1000).course, cycle[i]);
+  assert.equal(weekAt(monday).course, cycle[(i + 1) % cycle.length]);
+}
 
 const dir = await mkdtemp(join(tmpdir(), 'cerler-clasificacion-'));
 const file = join(dir, 'marcas.sqlite');
@@ -124,7 +130,7 @@ let db = local(file);
 try {
   const save = (n, cs, alias = 'Ski' + n, course = week.course, period = week) =>
     db.save(course, period, key(n), alias, 'ES', cs, result);
-  const list = (n, page = 0, weekly = false) => db.list('ampriu', week, weekly, key(n), page);
+  const list = (n, page = 0, weekly = false) => db.list(week.course, week, weekly, key(n), page);
   assert.equal((await list(1)).total, 0);
   for (let n = 1; n <= 14; n++) await save(n, 2000 + Math.max(2, n));
   const page = await list(14);
@@ -188,11 +194,11 @@ try {
   assert.equal(after.me.alias, 'Veloz');
   assert.equal((await list(14, 0, true)).me.cs, 1990);
   const weeklyId = (await list(14, 0, true)).me.id;
-  assert.deepEqual((await db.ghost('ampriu', week, before)).frames, result.frames);
-  assert.equal((await db.ghost('ampriu', week, before)).weekly, false);
-  assert.equal((await db.ghost('ampriu', week, weeklyId)).weekly, true);
+  assert.deepEqual((await db.ghost(week.course, week, before)).frames, result.frames);
+  assert.equal((await db.ghost(week.course, week, before)).weekly, false);
+  assert.equal((await db.ghost(week.course, week, weeklyId)).weekly, true);
   assert.equal(await db.ghost('labert', week, before), null);
-  assert.equal(await db.ghost('ampriu', next, weeklyId), null);
+  assert.equal(await db.ghost(week.course, next, weeklyId), null);
   assert.deepEqual(await save(14, 6900, 'Veloz', 'cogulla'), { global: true, weekly: false });
   assert.deepEqual(await save(14, 7200, 'Veloz', 'cogulla', next), { global: false, weekly: true });
   assert.equal((await db.list('cogulla', next, true, key(14), 0)).me.cs, 7200);
@@ -201,7 +207,7 @@ try {
   await db.remove(key(14));
   assert.equal((await list(14)).total, 13);
   assert.equal((await db.list('cogulla', next, false, key(14), 0)).me, null);
-  assert.equal(await db.ghost('ampriu', week, before), null);
+  assert.equal(await db.ghost(week.course, week, before), null);
 } finally {
   db.close();
   await rm(dir, { recursive: true, force: true });
@@ -249,11 +255,11 @@ try {
     assert(!json.includes('dato privado') && !json.includes(key(1)) && !json.includes('carrera'));
     return JSON.parse(json);
   };
-  const read = { action: 'list', rules: RULES, course: 'ampriu', weekly: false, page: 0 };
+  const read = { action: 'list', rules: RULES, course: week.course, weekly: false, page: 0 };
   const publish = {
     action: 'publish',
     rules: RULES,
-    course: 'ampriu',
+    course: week.course,
     weekly: false,
     key: key(1),
     alias: 'Nieve',
@@ -261,7 +267,7 @@ try {
     cs: 2013,
     proof: 'carrera',
   };
-  const ghost = { action: 'ghost', rules: RULES, course: 'ampriu' };
+  const ghost = { action: 'ghost', rules: RULES, course: week.course };
   assert.equal((await fetch(url)).status, 405);
   await post(403, read, { origin: 'https://otra.invalid' });
   await post(415, read, { 'content-type': 'text/plain' });
@@ -307,8 +313,13 @@ try {
   assert.equal((await post(200, read)).me, null);
   assert.equal((await post(200, { ...read, key: key(1) })).me.alias, 'Nieve');
   const weekly = await post(200, { ...read, course: 'cogulla', weekly: true });
-  assert.equal(weekly.course, 'ampriu');
+  assert.equal(weekly.course, 'tempestades');
   assert.equal(weekly.total, 1);
+  // Una pestaña con el reto anterior aún puede enviar la bajada a Mundial.
+  const former = { ...publish, course: 'ampriu', key: key(2) };
+  await post(409, { ...former, weekly: true });
+  assert.deepEqual((await post(200, former)).saved, { global: true, weekly: false });
+  assert.equal((await post(200, { ...read, weekly: true })).total, 1);
   assert(!validBoard({ ...posted, me: { ...posted.me, alias: '<b>' } }, publish, CIRCUITS));
   assert(!validBoard({ ...posted, entries: [{}] }, publish, CIRCUITS));
   assert(!validBoard({ ...posted, leader: key(42) }, publish, CIRCUITS));

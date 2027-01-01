@@ -15,6 +15,7 @@ En meta, **Publicar marca** abre la clasificación. Elige un alias de 2 a 16 car
 - Cuenta tu mejor tiempo por pista y navegador, con las penalizaciones de puertas y rescates incluidas. Los empates a la centésima comparten puesto. Si dos personas empatan en el primero, la siguiente queda tercera.
 - Se muestran diez marcas por página. Aunque estés fuera de los diez primeros, verás tu puesto y la diferencia respecto al décimo. **Ir a mi puesto** te lleva a la página de tu marca.
 - Cada lunes a las 00:00 de Cerler cambia la pista semanal. Cuenta la fecha de recepción en el servidor. Publicar en esa pista opta a ambas tablas. Puedes mejorar tu semana aunque ya tuvieras un tiempo mundial mejor. Si cambia la semana mientras esquías, aún puedes enviar la marca desde **Mundial**.
+- El ciclo de seis semanas empieza en Tempestades, sigue por Cogulla, Ampriu, Labert, Marmotas y Quebrantahuesos, y vuelve a Tempestades.
 - **Copiar mi reto** crea un enlace a tu mejor marca de la tabla abierta. Al mejorar en esa tabla, el enlace lleva al nuevo tiempo. Si se retira la marca o caduca el reto semanal, la pista sigue abriéndose. Sin marca propia se puede copiar el enlace de la pista.
 
 ## Qué viaja y qué se conserva

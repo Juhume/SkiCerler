@@ -176,8 +176,8 @@ try {
   const key = 'b'.repeat(64);
   const week = weekAt(Date.UTC(2027, 0, 1));
   const result = { frames: [[1.222, 42, 4.12]], splits: [6, 12, 20], penalty: 0 };
-  const send = (store, cs, owner = key) => store.save('ampriu', week, owner, 'Esquí', 'ES', cs, result);
-  const list = (store) => store.list('ampriu', week, false, key, 0);
+  const send = (store, cs, owner = key) => store.save(week.course, week, owner, 'Esquí', 'ES', cs, result);
+  const list = (store) => store.list(week.course, week, false, key, 0);
   assert.deepEqual(await send(prod, 2000), { global: true, weekly: true });
   const first = (await list(prod)).me;
   assert.equal(first.rank, 1);
@@ -195,8 +195,8 @@ try {
   assert.equal(next.total, 2);
   assert.equal(next.me.rank, 2);
   assert.equal(next.me.cs, 1950);
-  assert.deepEqual((await prod.ghost('ampriu', week, first.id)).frames, result.frames);
-  assert.equal(await preview.ghost('ampriu', week, first.id), null);
+  assert.deepEqual((await prod.ghost(week.course, week, first.id)).frames, result.frames);
+  assert.equal(await preview.ghost(week.course, week, first.id), null);
   await send(preview, 2200);
   await prod.remove(key);
   assert.equal((await list(prod)).me, null);
@@ -213,7 +213,7 @@ try {
          WHERE entorno='pruebas' AND periodo='*'`,
     'cerler_clasificacion_pruebas'
   );
-  const later = await preview.list('ampriu', week, false, '12'.padStart(64, '0'), 1);
+  const later = await preview.list(week.course, week, false, '12'.padStart(64, '0'), 1);
   assert.equal(later.me.page, 1);
   assert.equal(later.me.rank, 10);
   assert.equal(later.entries[1].id, later.me.id);
@@ -221,7 +221,7 @@ try {
   assert.equal(later.leader, '1'.padStart(24, '0'));
   assert.equal(later.total, 22);
   assert.equal((await list(prod)).total, 1);
-  assert.equal((await preview.list('ampriu', week, true, key, 0)).total, 1);
+  assert.equal((await preview.list(week.course, week, true, key, 0)).total, 1);
   // La función usa la fecha de hoy y puede limpiar el reto de la semana
   // fija del ensayo. La tabla mundial debe seguir intacta.
   await checkPackage();

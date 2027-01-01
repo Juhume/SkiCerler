@@ -8,7 +8,7 @@ const localDay = new Intl.DateTimeFormat('sv-SE', {
 });
 const day = 86400000;
 const first = Date.UTC(2026, 11, 28);
-const rotation = ['ampriu', 'cogulla', 'tempestades', 'labert', 'marmotas', 'quebrantahuesos'];
+const rotation = ['tempestades', 'cogulla', 'ampriu', 'labert', 'marmotas', 'quebrantahuesos'];
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 export function weekAt(now) {
