@@ -2,6 +2,18 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.10.0
+
+1 de enero de 2027
+
+- **Clasificación mundial.** Consulta los mejores tiempos de cada una de las seis pistas, tu puesto y cuánto te falta para entrar en los diez primeros.
+- **Un reto cada semana.** Cada lunes a medianoche, hora de Cerler, cambia la pista. Una bajada en ella puede mejorar a la vez tu marca semanal y la mundial.
+- **Duelos con fantasmas.** Elige a cualquier rival o pulsa **Retar al líder**. Al publicar tu marca puedes copiar un enlace para que otra persona corra contra tu fantasma.
+- **La misma salida para todos.** Se compite sin ayudas, con nieve Polvo dura y los esquís Original. El servidor repite la bajada y comprueba el tiempo y las penalizaciones.
+- **Tú decides qué compartir.** Publica con un alias y una bandera opcional. Puedes retirar tus marcas públicas desde el mismo navegador y conservar tus récords personales.
+
+[Jugar](https://skicerler.vercel.app/) · [Clasificación y privacidad](CLASIFICACION.md) · [Decisiones](DECISIONES.md#clasificación-de-contrarrelojes)
+
 ## v1.9.1
 
 1 de enero de 2027
