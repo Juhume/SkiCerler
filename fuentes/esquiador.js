@@ -426,9 +426,12 @@ export function joint(a, b, bend, l1, l2) {
 }
 
 // Canto y apoyo de cada tabla en el marco de la trayectoria. En el aire las dos
-// comparten el del cuerpo.
-const skiEdge = (s, side) =>
-  (s.airborne ? null : side < 0 ? s.left : s.right)?.edge ?? s.edge - side * s.wedge * 1.65;
+// comparten el del cuerpo: cada una lo toma desde el de su última huella.
+function skiEdge(s, side) {
+  const edge = s.edge - side * s.wedge * 1.65,
+    own = (side < 0 ? s.left : s.right)?.edge ?? edge;
+  return s.airborne ? mix(own, edge, smooth((s.airTime ?? 1) / 0.12)) : own;
+}
 const footing = (s, side, sin, cos) =>
   vec(side * (s.lead * sin + s.stance * cos), 0, side * (s.stance * sin - s.lead * cos));
 
@@ -975,7 +978,7 @@ export class Athlete extends Batch {
       const k = i === -1 ? 3 : 10;
       const contact = inFlight ? null : i === -1 ? s.left : s.right;
       const angle = a - i * s.wedge;
-      const edge = skiEdge(s, i) + 0.45 * lag[i < 0 ? 0 : 1];
+      const edge = skiEdge(s, i) + lag[i < 0 ? 0 : 1];
       const foot = footing(s, i, sin, cos);
       let rise = 0,
         bow = 0,
@@ -1217,7 +1220,9 @@ export class Athlete extends Batch {
     // al giro anterior, y una bota no cede de lado lo que eso pide. Se reparte:
     // la rodilla entra hacia el giro nuevo y el canto dibujado espera unos
     // grados. Al pulsar no hay diferencia, así que la respuesta no se retrasa.
-    const share = (1 - crossed) * grounded;
+    const share = 1 - crossed;
+    // Junto a la nieve se consiente algo más: al tocar entra el canto de golpe.
+    const slack = 0.12 + 0.03 * (s.airborne ? 1 - smooth(s.height / 0.4) : landing(s));
     const lag = [-1, 1].map((i) => {
       const yaw = angle - i * s.wedge,
         edge = skiEdge(s, i),
@@ -1226,9 +1231,12 @@ export class Athlete extends Batch {
       ankle.y = 0.161 * Math.cos(edge);
       const shin = joint(ankle, thigh(i), bend(i), 0.447, 0.461).sub(ankle);
       const gap = Math.atan2(shin.dot(beside), shin.y) - edge;
-      return share * Math.sign(gap) * beyond(Math.abs(gap), 0.12, 0.08);
+      return share * Math.sign(gap) * beyond(Math.abs(gap), slack, 0.08);
     });
-    this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam, lag);
+    // En el aire nada sujeta la tabla: la lleva la bota, y cuanto más alta, más.
+    const toBoard = 0.45 + 0.45 * (s.airborne ? smooth(s.height / 0.4) : 0);
+    const tilts = lag.map((x) => toBoard * x);
+    this.boots(s, pitch, sideways, fullBody, this.appearance ? null : cam, tilts);
     this.skiFaces = this.j;
     const skiVertices = this.n;
     for (const i of [-1, 1]) {
@@ -1269,7 +1277,7 @@ export class Athlete extends Batch {
       const ankle = key[k];
       const upper = thigh(side);
       const knee = joint(ankle, upper, bend(side), 0.447, 0.461);
-      swivelKnee(knee, ankle, upper, -0.55 * lag[side < 0 ? 0 : 1] + 0.028 * rough * grain(side));
+      swivelKnee(knee, ankle, upper, (toBoard - 1) * lag[side < 0 ? 0 : 1] + 0.028 * rough * grain(side));
       key[k + 1].copy(knee);
       if (fullBody) {
         const hem = this.outfit.boot(this, side, this.feet[side < 0 ? 0 : 1], ankle, knee);

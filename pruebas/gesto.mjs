@@ -402,6 +402,36 @@ for (const [v, slope, steer] of [
   assert.ok(Math.abs(flexed(1) - deep) < 1.5, 'El fantasma no hace el mismo gesto en el giro largo');
 }
 
+// En el aire la tabla la sujeta la bota. El canto del cuerpo cambiaba de golpe al
+// despegar y la tibia llegaba a 27° de lado, con tirones de 8° por paso. Ahora
+// la tabla espera a la rodilla en el salto y en la recepción, igual que al
+// cambiar de canto.
+for (const [name, v, slope, turned, from, to, steer] of [
+  ['recto', 18, 13, 0, 36, 102, () => 0],
+  ['girando en el aire', 18, 13, 9, 36, 102, (i) => (i >= 102 && i < 175 ? 1 : 0)],
+  ['al salir de un giro', 18, 15, 0, 70, 130, (i) => (i < 130 ? 1 : 0)],
+  ['al giro contrario', 18, 15, 0, 70, 130, (i) => (i < 130 ? 1 : -1)],
+  ['corto', 15, 14, 0, 50, 70, (i) => (i < 70 ? -1 : 1)],
+  ['a 24 m/s', 24, 20, 0, 70, 140, (i) => Math.sin(i / 25)],
+]) {
+  const s = plane(v, slope, turned);
+  let flew = 0,
+    last;
+  for (let i = 0; i < 360; i++) {
+    s.step({ jump: i >= from && i < to, steer: steer(i), digital: true });
+    joints(s);
+    flew += s.airborne;
+    const sides = shins(rider).map((shin) => shin.side);
+    const where = `${s.airborne ? 'en el aire' : 'en la nieve'}, salto ${name}, paso ${i}`;
+    sides.forEach((side, k) => {
+      assert.ok(Math.abs(side) < 11.5, `La tibia se vence ${side.toFixed(0)}° de lado ${where}`);
+      if (last) assert.ok(Math.abs(side - last[k]) < 4.5, `La tibia da un tirón de ${Math.abs(side - last[k]).toFixed(1)}° ${where}`);
+    });
+    last = sides;
+  }
+  assert.ok(flew > 20, `El salto ${name} no despega`);
+}
+
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
 // no puede cortar la ropa, las botas ni el casco: ni en marcha, ni con la
 // pierna exterior estirada en el giro, ni al entrar y salir del recogido. Se
