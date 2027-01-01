@@ -5049,6 +5049,8 @@ function basis(up, axis = xAxis) {
 function axis(a, b, axis) {
   return basis(b.clone().sub(a).normalize(), axis);
 }
+const narrow = ([right, up, back], slim) =>
+  slim === 1 ? [right, up, back] : [right.clone().multiplyScalar(slim), up, back.clone().multiplyScalar(slim)];
 
 export class Equipment {
   constructor(detail=false,studio=false) {
@@ -5203,11 +5205,12 @@ export class Equipment {
     this.kit.shin.apply(b, ankle, ...axis(ankle, knee, pelvis), side, scale);
     this.kit.thigh.apply(b, knee, ...axis(knee, upper, pelvis), side);
   }
-  sleeve(b, side, root, elbow) {
-    this.kit.sleeve.apply(b, elbow, ...axis(elbow, root), side);
+  // En recogido el brazo aprieta la manga contra el bastón: `slim` la afina.
+  sleeve(b, side, root, elbow, slim = 1) {
+    this.kit.sleeve.apply(b, elbow, ...narrow(axis(elbow, root), slim), side);
   }
-  hand(b, side, elbow, hand, tip, grip = 0) {
-    const arm = axis(hand, elbow);
+  hand(b, side, elbow, hand, tip, grip = 0, slim = 1) {
+    const arm = narrow(axis(hand, elbow), slim);
     this.kit.arm.apply(b, hand, ...arm, side);
     const phi = grip * side * Math.PI * 0.5;
     const pole = tip

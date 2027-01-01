@@ -10,6 +10,7 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { snapshot, SNOWS } from '../fuentes/dinamica.js';
 import { ghostAt, SkiRun, STEP } from '../fuentes/esqui.js';
 import { plane } from './plano.mjs';
+import { conjunto } from '../fuentes/coleccion.js';
 import { shins } from './bota.mjs';
 
 const rider = new Athlete();
@@ -147,9 +148,11 @@ for (const [v, slope, input] of [
     for (const k of [3, 10]) {
       const arm = p[k + 2].clone().sub(p[k + 3]).normalize();
       const shaft = p[k + 4].clone().sub(p[k + 3]).normalize();
-      // Con unos 45° entre el antebrazo y el bastón, éste sale del guante sin tocar
-      // la manga. Es el mismo límite de pie, en recogido y al pasar de uno a otro.
-      assert.ok(Math.abs(arm.dot(shaft)) < 0.735, 'El bastón se cierra contra la manga');
+      // De pie quedan unos 45° entre el antebrazo y el bastón, que así sale del
+      // guante sin tocar la manga. En recogido la vara va bajo el brazo, por
+      // dentro del codo, y con la manga recogida bastan 28.
+      const shut = Math.acos(arm.dot(shaft)) * deg;
+      assert.ok(shut > (s.tuck > 0.02 ? 28 : 42.6), `El bastón se cierra a ${shut.toFixed(0)}° de la manga`);
       if (last) assert.ok(p[k + 4].distanceTo(last[k + 4]) < 0.085, 'El bastón salta');
     }
     last = p;
@@ -200,13 +203,28 @@ for (const [tuck, speed] of [
   assert.ok(trunk > back[0] && trunk < back[1], 'Tronco: ' + trunk);
   // El peso queda sobre los pies: la cabeza delante y la cadera detrás.
   assert.ok(p[2].z < p[3].z - 0.15 && p[0].z > p[3].z + 0.05);
-  // Con las puntas atrás, lejos de la nieve. En recogido, por fuera del brazo.
-  assert.ok(tuck ? p[14].y > 0.3 && p[14].y < p[1].y : p[14].y > 0.05 && p[14].y < 0.45, 'Punta: ' + p[14].y);
+  // Con las puntas atrás, lejos de la nieve.
+  assert.ok(tuck || (p[14].y > 0.05 && p[14].y < 0.45), 'Punta: ' + p[14].y);
   const hands = p[13].x - p[6].x,
     elbows = p[12].x - p[5].x,
     tips = p[14].x - p[7].x;
   assert.ok(tuck ? hands < 0.27 : hands > 0.7 && hands < 0.95, 'Manos: ' + hands);
-  assert.ok(!tuck || (p[12].y < p[13].y - 0.1 && p[12].z < p[11].z + 0.05), 'Los codos van delante de la rodilla');
+  // En recogido las varas van bajo el brazo y pegadas al costado. Con los codos
+  // caídos sólo cabían por fuera, abiertas 30° y con las rosetas por encima de
+  // la espalda: por detrás parecían dos alas.
+  if (tuck)
+    for (const [k, side] of [
+      [3, -1],
+      [10, 1],
+    ]) {
+      const shaft = p[k + 4].clone().sub(p[k + 3]);
+      const open = Math.atan2(side * shaft.x, shaft.z) * deg;
+      assert.ok(open > 8 && open < 15, `Cada bastón se abre ${open.toFixed(1)}°`);
+      const basket = p[k + 4].y - p[0].y;
+      assert.ok(basket > -0.12 && basket < 0.01, `La roseta va a ${(100 * basket).toFixed(0)} cm de la cadera`);
+      assert.ok(p[k + 2].y < p[1].y - 0.05, 'El codo sube hasta el hombro');
+      assert.ok(side * (p[k + 2].x - p[1].x) < 0.36, 'El codo se abre');
+    }
   // Vista por detrás, la silueta de quien esquía bien: las manos a la altura
   // de la cintura, los codos por dentro de ellas y los bastones casi paralelos.
   if (!tuck && speed > 9) {
@@ -435,36 +453,48 @@ for (const [name, v, slope, turned, from, to, steer] of [
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
 // no puede cortar la ropa, las botas ni el casco: ni en marcha, ni con la
 // pierna exterior estirada en el giro, ni al entrar y salir del recogido. Se
-// comprueba con los mismos triángulos que se dibujan.
+// comprueba con los mismos triángulos que se dibujan y con todas las prendas,
+// cada una en sus propios instantes: en recogido la vara pasa bajo el brazo, a
+// milímetros de la manga y del costado, y cada corte deja un hueco distinto.
 const solid = new Athlete(),
   solids = [];
 solid.anticipate = true;
-for (const [kit, name] of [
-  ...['jacket', 'trousers', 'head', 'boot', 'sleeve'].map((name) => [solid.outfit, name]),
-  [solid.outfit.kit.arm, 'apply'],
-]) {
+// Cada prenda trae sus propias piezas de manga y de puño.
+const watched = new Set();
+function watch(kit, name) {
   const sew = kit[name];
+  if (watched.has(sew)) return;
   kit[name] = function (...args) {
     const from = solid.j,
       result = sew.apply(this, args);
     solids.push([from, solid.j]);
     return result;
   };
+  watched.add(kit[name]);
 }
+for (const name of ['jacket', 'trousers', 'head', 'boot', 'sleeve']) watch(solid.outfit, name);
+const WARDROBE = ['', 'arista', 'bruma', 'umbra', 'ritmo', 'duna', 'orbita'].map((id) => ({
+  ...conjunto(id),
+  pack: true,
+  name: id || 'la ropa de serie',
+}));
+const CORNERS = [0, 1, 2, 3].map(() => new Vector3());
 function pierced(s) {
   solids.length = 0;
+  for (const name of ['arm', 'cuff']) watch(solid.outfit.kit[name], 'apply');
   solid.pose(s, true);
   const { data, index, joints: p, transform } = solid;
-  const at = (i) => new Vector3().fromArray(data, 7 * index[i]);
+  const at = (v, i) => v.fromArray(data, 7 * index[i]);
   let cuts = 0;
   for (const k of [6, 13]) {
     const hand = p[k].clone().applyMatrix4(transform);
     const shaft = new Ray(hand, p[k + 1].clone().applyMatrix4(transform).sub(hand).normalize());
     for (const [from, to] of solids)
       for (let i = from; i < to; i += 3) {
-        const hit = shaft.intersectTriangle(at(i), at(i + 1), at(i + 2), false, new Vector3());
+        const hit = shaft.intersectTriangle(at(CORNERS[0], i), at(CORNERS[1], i + 1), at(CORNERS[2], i + 2), false, CORNERS[3]);
         const along = hit?.distanceTo(hand);
-        if (along > 0.12 && along < 1.12) cuts++;
+        // La vara sale del guante a 12,5 cm del centro del puño.
+        if (along > 0.125 && along < 1.12) cuts++;
       }
   }
   return cuts;
@@ -478,11 +508,18 @@ for (const [v, slope, input] of [
   [17, 14, (i) => ({ brake: i > 30, steer: i > 60 ? 1 : 0, digital: true })],
   [15, 12, (i) => ({ jump: i >= 36 && i < 102, tuck: i > 150 })],
   [0, 1, () => ({ tuck: true })],
+  [24, 20, (i) => ({ tuck: true, steer: i < 60 ? 0 : i < 150 ? -1 : 1 })],
+  [20, 16, (i) => ({ tuck: i % 90 < 45, steer: Math.sin(i / 30) })],
+  [18, 15, (i) => ({ tuck: true, jump: i >= 60 && i < 110 })],
+  [20, 16, (i) => ({ tuck: i < 90, brake: i >= 90, steer: i > 120 ? 1 : 0 })],
 ]) {
   const s = plane(v, slope);
   for (let i = 0; i < 300; i++) {
     s.step(input(i));
-    if (i % 5 === 0) assert.equal(pierced(s), 0, `Un bastón atraviesa el cuerpo a ${v} m/s en el paso ${i}`);
+    if (i % 3) continue;
+    const look = WARDROBE[(i / 3) % WARDROBE.length];
+    solid.equip(look);
+    assert.equal(pierced(s), 0, `Un bastón atraviesa el cuerpo con ${look.name} a ${v} m/s en el paso ${i}`);
   }
 }
 // El primer fotograma de un segundo salto no hereda los metros ni los

@@ -214,7 +214,8 @@ let checks = 0;
 // simulación y no cambian con el dibujo. Lo que no puede ocurrir es lo
 // contrario: una mano dibujada por fuera cruzaría una lona sin golpearla. Se
 // mira desde 8,5 m/s, por debajo de la velocidad con la que se llega a la
-// primera puerta. Al entrar en recogido la dibujada tarda unas centésimas más.
+// primera puerta. En recogido el codo dibujado se abre para dejar sitio a la
+// vara bajo el brazo, y ahí se mide el brazo entero.
 // Al cambiar de canto la pierna dibujada entra antes en el giro nuevo, hacia el
 // lado contrario al que cae el cuerpo. Hacia el que cae, que es el que roza la
 // lona, no se aparta, y con el canto asentado vuelve a su sitio.
@@ -232,7 +233,15 @@ let checks = 0;
     legs = 0,
     apart = 0,
     outside = -1,
-    passing = -1;
+    adrift = 0,
+    elbows = -1;
+  // Los palos están de pie: cuenta lo que los separa visto desde arriba.
+  const flat = new Vector3(1, 0, 1);
+  const away = (...points) => {
+    const [p, a, b] = points.map((v) => v.clone().multiply(flat));
+    const d = b.clone().sub(a);
+    return p.distanceTo(d.multiplyScalar(Math.min(1, Math.max(0, p.clone().sub(a).dot(d) / d.lengthSq()))).add(a));
+  };
   while (run.clock < 40) {
     if (run.ticks % 4 === 0) keys = pilot(c, run);
     run.step(keys);
@@ -256,10 +265,19 @@ let checks = 0;
       const drawn = rider.joints[i];
       const { x, y, z } = j.hands[k];
       if (run.speed < 8.5) continue;
-      apart = Math.max(apart, Math.hypot(drawn.x - x, drawn.y - y, drawn.z - z));
-      const beyond = side * (drawn.x - x);
-      if (run.tuck < 0.05 || run.tuck > 0.95) outside = Math.max(outside, beyond);
-      else passing = Math.max(passing, beyond);
+      if (run.tuck < 0.05) {
+        apart = Math.max(apart, Math.hypot(drawn.x - x, drawn.y - y, drawn.z - z));
+        outside = Math.max(outside, side * (drawn.x - x));
+        continue;
+      }
+      const hand = new Vector3(x, y, z),
+        root = new Vector3(body.root[k].x, body.root[k].y, body.root[k].z),
+        elbow = rider.joints[i - 1];
+      for (const t of [0.35, 0.7, 1]) {
+        const p = root.clone().lerp(hand, t);
+        adrift = Math.max(adrift, Math.min(away(p, root, elbow), away(p, elbow, drawn)));
+      }
+      elbows = Math.max(elbows, side * (elbow.x - root.x));
     }
     for (const [p, i] of pairs) {
       const a = body.world({ ...p }, {});
@@ -280,7 +298,8 @@ let checks = 0;
   assert.ok(apartLegs < 0.25 * legs, 'la pierna dibujada pasa ' + Math.round((100 * apartLegs) / legs) + ' % del tiempo lejos de la de contacto');
   assert.ok(apart < 0.27, 'la mano de contacto a ' + apart.toFixed(3) + ' m de la dibujada');
   assert.ok(outside < 0.03, 'la mano dibujada asoma ' + outside.toFixed(3) + ' m por fuera de la de contacto');
-  assert.ok(passing < 0.18, 'al recogerse la mano dibujada asoma ' + passing.toFixed(3) + ' m');
+  assert.ok(adrift < 0.21, 'en recogido el brazo de contacto a ' + adrift.toFixed(3) + ' m del dibujado');
+  assert.ok(elbows < 0.25, 'en recogido el codo asoma ' + elbows.toFixed(3) + ' m por fuera del hombro');
 }
 
 // 2. Bajadas limpias: sin contactos, la bajada es idéntica a una pista sin
