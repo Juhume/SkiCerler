@@ -2,6 +2,17 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.9.1
+
+1 de enero de 2027
+
+- **La ayuda, también en la pausa.** Elige **Con guía** o **Sin ayudas** sin volver a la portada. En Esquí libre y en Jornada cambia al momento. En contrarreloj se sale otra vez, porque cada ayuda tiene sus marcas.
+- **Una mano en la meta.** Si se te escapan varias puertas sin ayudas, la meta te propone probar con guía.
+- **Un solo logo.** Las dos cumbres de la portada están también en las puertas, la meta, los carteles, la pestaña y el icono de la pantalla de inicio. Si ya tenías el juego en la pantalla de inicio, bórralo y añádelo otra vez para ver el nuevo.
+- **Los nombres, en inglés.** La portada en inglés dice qué significan Tempestades, Marmotas y Quebrantahuesos.
+
+[Decisiones](DECISIONES.md#entradas-para-el-lanzamiento) · [Hoja de meta](DECISIONES.md#hoja-de-meta) · [Idiomas](DECISIONES.md#idiomas-y-unidades)
+
 ## v1.9.0
 
 1 de enero de 2027

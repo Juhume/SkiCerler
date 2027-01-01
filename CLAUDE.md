@@ -60,6 +60,8 @@
 - Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
 - Al girar cadera o piernas en `Athlete.pose`, `pruebas/golpes.mjs` exige menos de 4 cm entre el dibujo y `ContactBody` (`golpes.js`), que copia la postura y es simulación. En el cambio de canto (`lag`) la pierna puede apartarse hasta 15, y sólo hacia el lado contrario al que cae el cuerpo. `pruebas/bota.mjs` mide la tibia respecto a su tabla.
 - La frenada tras la meta y tras la práctica (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, el arco de meta o las hojas de meta y práctica, pasar `pruebas/frenada.mjs`.
+- La ayuda (`App.mode`) no cambia en plena contrarreloj: las marcas se guardan con ella. La pausa sólo la deja marcada (`Dialogs.assist`) y `App.action` la aplica al reiniciar o salir. Sin reloj, `switchAssist`. Al tocarlo, pasar `pruebas/ayuda.py`.
+- El logo se dibuja una sola vez, en `logo.js`: `PEAKS` como trazado y `PATCHES` para estamparlo en la lona y la ropa. En las plantillas entra por `<!--CUMBRES-->` y `<!--ICONO-->`. Al cambiarlo, pasar `pruebas/puertas.mjs`, `pruebas/gente.mjs` y `pruebas/integridad_web.mjs`.
 - `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.

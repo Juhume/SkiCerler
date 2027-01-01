@@ -35,7 +35,7 @@ También se juega con mando: la palanca izquierda gira, los gatillos frenan e im
 
 ## Unos consejos
 
-- **Primera vez:** elige **Ampriu** y **Con guía**. La guía te ayuda a girar y a frenar mientras aprendes.
+- **Primera vez:** elige **Ampriu** y **Con guía**. La guía te ayuda a girar y a frenar mientras aprendes. Se quita y se pone también en la pausa.
 - **Cada puerta cuenta:** fallarla suma 2 s, y volver a la pista después de salirte, 3 s.
 - **Reta a alguien:** el enlace [skicerler.vercel.app/?reto=cogulla](https://skicerler.vercel.app/?reto=cogulla) abre directamente la contrarreloj de Cogulla, sin ayudas. Cambia `cogulla` por `ampriu`, `labert`, `tempestades`, `marmotas` o `quebrantahuesos`.
 - **En el iPhone:** en Safari, toca **Compartir** y luego **Añadir a pantalla de inicio**, y se abrirá como una app, sin las barras del navegador. En Safari 26, Compartir está dentro de **···**.
