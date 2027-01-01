@@ -20,9 +20,9 @@ El juego se llama **Ski Cerler** y habla español e inglés.
 - **Montaña.** La roca asoma solo en los cortados, los bloques del canchal están asentados en la ladera y el cielo cubierto deja ver las cumbres. Se han quitado del relieve vallas, cables y vacas que el láser había grabado como suelo.
 - **Inglés y millas.** El idioma sigue al del dispositivo y se cambia en la portada. Las unidades se cambian también en la pausa.
 - **En el móvil.** La carga recomienda jugar en el ordenador o girar el teléfono, una vez cada consejo. En el iPhone explica cómo abrirlo sin las barras del navegador. El botón atrás pausa la bajada y, desde la pausa o la meta, vuelve a la portada.
-- **Compartir.** La portada, la pausa y la meta permiten enviar el juego por WhatsApp, Telegram o correo. El enlace de un reto abre esa contrarreloj sin ayudas.
+- **Compartir.** La portada, la pausa y la meta permiten enviar el juego por WhatsApp o X, copiar el enlace o abrir el menú del teléfono. El enlace de un reto abre esa contrarreloj sin ayudas.
 - **Menos texto.** La meta cabe en una tarjeta y los ajustes dicen qué hacen en una frase.
-- **Estadísticas con permiso.** La portada pregunta si puede contar la visita. Sin permiso no se envía nada.
+- **Estadísticas con permiso.** Un aviso al pie de la portada pide permiso. Si lo rechazas no se envía nada, y se cambia en **Sobre Cerler**.
 
 Los saltos cambian los tiempos, así que las marcas empiezan una tabla nueva. Las anteriores se conservan y se ven aparte.
 

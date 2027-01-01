@@ -55,26 +55,17 @@
       <p id="activityNote">Un intento es elegir una opción. Una acción es copiar el enlace, completar el menú del sistema o pulsar la salida a otra aplicación. Una acción puede generar varias visitas o ninguna. Las visitas se cuentan cuando se abre un enlace marcado y se aceptan las estadísticas.</p>
       <p id="rateNote" hidden>Los porcentajes se calculan sobre las visitas que llegan por cada canal. Para meta y repetición se usan sólo las que empiezan una bajada. Difunden indica las que vuelven a compartir por cualquier canal. El guion indica que falta una base de cálculo.</p>
     </section>
-    <div class="bar sub"><label for="channel">Público y horario</label><select id="channel"><option value="">Todos los canales</option></select></div>
-    <div class="pair">
-      <section>
-        <div class="bar"><h2>Público del enlace</h2>
-          <select id="groupMode" aria-label="Métricas por público">
-            <option value="actividad">Actividad</option>
-            <option value="conversion">Conversión de las visitas</option>
-          </select>
+    <section>
+      <div class="bar"><h2>Por hora</h2>
+        <div class="filters">
+          <select id="channel" aria-label="Canal"><option value="">Todos los canales</option></select>
+          <select id="hourMetric" aria-label="Métrica por hora"><option value="acciones">Acciones de difusión</option><option value="intento">Intentos</option><option value="visita">Visitas</option><option value="enlaces">Desde enlaces</option></select>
         </div>
-        <div class="scroll" id="groups"></div>
-        <p id="groupRateNote" hidden>Juegan y Difunden se calculan sobre las visitas del grupo. Meta y Repiten usan las que empiezan una bajada. Un guion indica que falta la base de cálculo.</p>
-        <p>El grupo lo indica quien comparte. Las visitas de un enlace reenviado conservan ese grupo. No se conoce la identidad de quien lo abre.</p>
-      </section>
-      <section>
-        <div class="bar"><h2>Por hora</h2><select id="hourMetric" aria-label="Métrica por hora"><option value="acciones">Acciones de difusión</option><option value="intento">Intentos</option><option value="visita">Visitas</option><option value="enlaces">Desde enlaces</option></select></div>
-        <div id="hour" class="bars"></div>
-        <p id="hourDetail" class="detail" aria-live="polite"></p>
-        <p>Horas agrupadas según el periodo elegido. El canal indica cómo se creó la invitación. El menú del dispositivo no revela la aplicación elegida.</p>
-      </section>
-    </div>
+      </div>
+      <div id="hour" class="bars"></div>
+      <p id="hourDetail" class="detail" aria-live="polite"></p>
+      <p>Horas agrupadas según el periodo elegido. El canal indica cómo se creó la invitación. El menú del dispositivo no revela la aplicación elegida.</p>
+    </section>
     <div class="pair equal">
       <section><h2>Origen de las visitas</h2><div id="sources" class="scroll"></div><p>Los enlaces marcados tienen prioridad sobre la referencia del navegador. «Sin referencia» incluye direcciones pegadas y aplicaciones que ocultan el origen.</p></section>
       <section><h2>Desde dónde se comparte</h2><div id="places" class="scroll"></div><p>La posición de la invitación se conserva en las visitas que llegan desde ese enlace.</p></section>

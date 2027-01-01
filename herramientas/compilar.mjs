@@ -62,6 +62,8 @@ const glyphs = Object.fromEntries(
     'Ticket',
     'Download',
     'Share2',
+    'Link',
+    'Ellipsis',
     'Image',
     'MountainSnow',
     'Map',

@@ -48,9 +48,25 @@ AUDIT = """() => {
       issues.push(n.id||n.dataset.action||n.outerHTML.slice(0,30));
   }
   if(overlap(box('#cineStart'),box('#wardrobeBtn'))) issues.push('travesía y vestuario');
-  if(document.querySelector('#statAsk')){
-    for(const s of ['#summitName','#playBtn','#courseTitle','#shareGame']){
-      if(overlap(box(s),box('#statAsk')))issues.push('aviso junto a '+s);
+  const ask=document.querySelector('#statAsk');
+  if(ask?.offsetHeight){
+    const r=ask.getBoundingClientRect();
+    if(r.left<0||r.right>innerWidth||r.bottom>innerHeight) issues.push('aviso fuera');
+    if(r.height>130) issues.push('aviso demasiado alto: '+r.height);
+    // Los botones ocultos en ese tamaño no cuentan: su caja mide cero.
+    for(const s of ['#summitName','#playBtn','#tune','#routesBtn','#profileBtn','#courseTitle','#shareGame','#credits']){
+      if(document.querySelector(s)&&overlap(box(s),r)) issues.push('aviso junto a '+s);
+    }
+    for(const s of ['.pisteRail','#courseTitle']){
+      if(document.querySelector(s)&&overlap(box(s),box('#summitName'))) issues.push(s+' sobre el rótulo');
+    }
+    // La salida y la meta se marcan fuera de la ficha y del aviso, o no se marcan.
+    for(const pin of document.querySelectorAll('#endpoints .routepin:not([hidden])')){
+      const p=pin.getBoundingClientRect(),x=p.left+p.width/2,y=p.top+p.height/2;
+      for(const s of ['.pisteInfo','#statAsk']){
+        const b=box(s);
+        if(x>b.left&&x<b.right&&y>b.top&&y<b.bottom) issues.push('extremo bajo '+s);
+      }
     }
   }
   return issues;
@@ -88,10 +104,13 @@ def audit(page, out):
         (667, 375),
         (740, 360),
         (812, 375),
+        (844, 340),
         (844, 390),
         (768, 1024),
         (810, 600),
         (1024, 768),
+        (1040, 780),
+        (1180, 820),
         (1280, 800),
         (1440, 900),
     ]:
@@ -207,11 +226,20 @@ def test(browser, base, opts):
         audit(sender, out)
     assert not entries(sender)
     sender.locator("#shareGame").click()
-    assert sender.locator("#shareAudience").is_hidden()
+    destinations = sender.locator("#difusionPanel [data-via]")
+    assert destinations.evaluate_all("all=>all.map(x=>x.dataset.via)") == [
+        "whatsapp",
+        "x",
+        "copiar",
+        "sistema",
+    ]
     copy(sender, base)
+    assert "done" in sender.locator("[data-via=copiar]").get_attribute("class")
     assert not entries(sender)
     if opts.sin_negocio:
-        assert sender.locator("#sharePrivacy").is_hidden()
+        sender.locator("#dialog .close").click()
+        sender.evaluate("cerler.action('about')")
+        assert not sender.locator("#statToggle").count()
         assert sender.request.get(stats).status == 404
         assert sender.request.post(endpoint, data=[]).status == 405
         sender.context.close()
@@ -222,18 +250,35 @@ def test(browser, base, opts):
         return
 
     sender.locator("#dialog .close").click()
+    # El detalle se despliega y se recoge sin contestar.
+    more = sender.locator("#statAsk .statMore")
+    more.click()
+    assert sender.locator("#statDetail").is_visible()
+    sender.screenshot(path=out / "saber.png")
+    more.click()
+    assert sender.locator("#statDetail").is_hidden()
+    # Sin contestar no hay ni permiso ni negativa. Los dos botones pesan igual.
+    assert sender.evaluate(f"localStorage.getItem('{PREF}')") is None
+    sizes = sender.locator("#statAsk [data-consent]").evaluate_all(
+        "all=>all.map(x=>[x.offsetWidth,x.offsetHeight,getComputedStyle(x).backgroundColor].join())"
+    )
+    assert len(sizes) == 2 and len(set(sizes)) == 1, sizes
     sender.locator("#statAsk [data-consent=no]").click()
+    assert not sender.locator("#statAsk").count()
     assert sender.evaluate(f"localStorage.getItem('{PREF}')") == "no"
     sender.locator("#shareGame").click()
     copy(sender, base)
     assert not entries(sender)
-    sender.locator("#sharePrivacy summary").click()
-    sender.locator('#sharePrivacy [data-consent="si"]').click()
+    sender.locator("#dialog .close").click()
+    sender.evaluate("cerler.action('about')")
+    toggle = sender.locator("#statToggle")
+    assert not toggle.is_checked()
+    toggle.check()
     expect(sender, "visita")
+    sender.screenshot(path=out / "sobre.png")
     sender.locator("#dialog .close").click()
     sender.locator("#shareGame").click()
-    sender.locator("#shareAudience select").select_option("amigos")
-    invite = base + "?via=copiar&desde=portada&para=amigos"
+    invite = base + "?via=copiar&desde=portada"
     copy(sender, invite)
     sender.screenshot(path=out / "compartir.png")
     expect(sender, "copiado")
@@ -248,31 +293,29 @@ def test(browser, base, opts):
     expect(sender, "error")
     assert sender.locator("#difusionPanel input").input_value() == invite
     sender.evaluate("window.copyError=false")
-    sender.locator("#shareAudience select").select_option("club")
     for key, site, param in [
         ("whatsapp", "wa.me", "text"),
-        ("telegram", "t.me", "url"),
-        ("correo", "", "body"),
+        ("x", "x.com", "url"),
     ]:
         control = sender.locator("[data-via=" + key + "]")
         assert "noreferrer" in control.get_attribute("rel")
         control.click()
         route = urlsplit(sender.evaluate("testLinks.at(-1)"))
-        assert route.netloc == site and (site or route.scheme == "mailto")
+        assert route.netloc == site and route.scheme == "https"
         assert parse_qs(route.query)[param][0].endswith(
-            base + "?via=" + key + "&desde=portada&para=club"
+            base + "?via=" + key + "&desde=portada"
         )
-    expect(sender, "salida", 3)
+    expect(sender, "salida", 2)
     assert Counter(row[1] for row in entries(sender)) == Counter(
         visita=1,
         panel=1,
-        intento=7,
+        intento=6,
         copiado=1,
         recomienda=1,
         nativo=1,
         cancelacion=1,
         error=1,
-        salida=3,
+        salida=2,
     )
     assert not sender.evaluate("testBusiness.some(x=>x.during)")
     # El cambio de preferencia en otra pestaña limpia los enlaces ya abiertos.
@@ -281,13 +324,17 @@ def test(browser, base, opts):
     other.evaluate(f"localStorage.setItem('{PREF}','no')")
     other.close()
     sender.bring_to_front()
-    sender.locator("#shareAudience").wait_for(state="hidden")
+    sender.wait_for_function(
+        "!document.querySelector('[data-via=whatsapp]').href.includes('via')"
+    )
     copy(sender, base)
-    assert "para" not in sender.locator("[data-via=whatsapp]").get_attribute("href")
+    sender.locator("#dialog .close").click()
+    sender.evaluate("cerler.action('about')")
+    assert not sender.locator("#statToggle").is_checked()
     assert all(SECRET not in str(x) for x in entries(sender))
     sender.context.close()
     print(
-        "Copia, portapapeles bloqueado, menú nativo, cancelación, tres salidas y retirada del permiso."
+        "Copia, portapapeles bloqueado, menú nativo, cancelación, dos salidas y retirada del permiso."
     )
 
     actor = profile(ua="Android 13; Tablet")
@@ -296,7 +343,7 @@ def test(browser, base, opts):
     actor.locator("#statAsk [data-consent=si]").click()
     ride = profile_business(actor)
     assert ride["red"]["posts"] == 1, ride
-    assert all(row[2:] == ["copiar", "amigos", "portada"] for row in entries(actor))
+    assert all(row[2:] == ["copiar", "sin", "portada"] for row in entries(actor))
     (out / "bajada.json").write_text(json.dumps(ride, indent=2))
     actor.screenshot(path=out / "meta.png")
     actor.locator("#dialog .shareGame").click()
@@ -335,8 +382,10 @@ def test(browser, base, opts):
         load(p, base + query)
         assert not p.locator("#statAsk").count(), index
         p.locator("#shareGame").click()
-        assert p.locator("#sharePrivacy").is_hidden()
         copy(p, base)
+        p.locator("#dialog .close").click()
+        p.evaluate("cerler.action('about')")
+        assert not p.locator("#statToggle").count(), index
         p.evaluate("dispatchEvent(new Event('pagehide'))")
         assert not entries(p), index
         p.context.close()
@@ -395,11 +444,12 @@ def test(browser, base, opts):
         "lugar:pausa:copiado": 1,
         "lugar:meta:copiado": 1,
         "lugar:portada:copiado": 1,
-        "enlace:copiar.amigos:visita": 1,
-        "enlace:copiar.amigos:meta": 1,
-        "enlace:copiar.amigos:repite": 1,
-        "enlace:copiar.amigos:recomienda": 1,
-        "enlace:whatsapp.club:salida": 1,
+        "canal:copiar:visita": 1,
+        "canal:copiar:meta": 1,
+        "canal:copiar:repite": 1,
+        "canal:copiar:recomienda": 1,
+        "canal:whatsapp:salida": 1,
+        "canal:x:salida": 1,
         "canal:sistema:cancelacion": 1,
     }.items():
         assert counts[key] == value, (key, counts)
@@ -426,26 +476,26 @@ def test(browser, base, opts):
     assert job.value.suggested_filename.endswith(data["days"][-1]["day"] + "-1d.csv")
     panel.locator('[data-range="30"]').click()
     assert not panel.locator("#rangeDay").input_value()
+    assert panel.locator("#channels tbody th").all_text_contents() == [
+        "Copiar enlace",
+        "Menú del dispositivo",
+        "WhatsApp",
+        "X",
+    ]
+    # El filtro por canal cuenta las salidas de WhatsApp y las visitas copiadas.
     panel.locator("#channel").select_option("whatsapp")
-    assert (
-        panel.locator("#groups tbody tr").nth(3).locator("td").first.inner_text() == "1"
-    )
-    panel.locator("#groupMode").select_option("conversion")
-    assert panel.locator("#groupRateNote").is_visible()
-    friends = panel.locator("#groups tbody tr").filter(has_text="Amigos").locator("td")
-    assert friends.all_text_contents() == ["0"] + ["—"] * 4
-    panel.locator("#channel").select_option("")
-    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
+    assert panel.locator("#hourMetric option[value=visita]").is_disabled()
+    assert "· 1" in panel.locator("#hourDetail").inner_text()
     panel.locator("#hourMetric").select_option("enlaces")
+    assert "· 0" in panel.locator("#hourDetail").inner_text()
     panel.locator("#channel").select_option("copiar")
-    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
     assert "· 1" in panel.locator("#hourDetail").inner_text()
     panel.locator("#deviceChannel").select_option("copiar")
     assert panel.locator(".device b").first.inner_text() == "Tableta"
     panel.locator("#deviceChannel").select_option("acciones")
     assert panel.locator(".device").first.locator("b").all_text_contents() == [
         "Móvil",
-        "5",
+        "4",
     ]
     assert "1 cancelación" in panel.locator(".deviceDetail").first.inner_text()
     panel.locator("#channelMode").select_option("conversion")
@@ -455,7 +505,7 @@ def test(browser, base, opts):
     assert panel.locator("#rateNote").is_visible()
     panel.locator("#refresh").click()
     panel.wait_for_function("!document.getElementById('refresh').disabled")
-    assert friends.all_text_contents() == ["1"] + ["100 %"] * 4
+    assert rows.first.locator("td").all_text_contents() == ["1"] + ["100 %"] * 4
     with panel.expect_download() as job:
         panel.locator("#export").click()
     csv = out / "exportacion.csv"
@@ -468,9 +518,6 @@ def test(browser, base, opts):
             "tables=>tables.every(el=>el.scrollWidth<=el.clientWidth)"
         ), w
         panel.screenshot(path=out / f"panel-{w}.png", full_page=True)
-    panel.locator("#groupMode").select_option("actividad")
-    assert panel.locator("#groupRateNote").is_hidden()
-    assert friends.all_text_contents() == ["1", "1", "1", "1"]
     panel.locator("#channelMode").select_option("actividad")
     assert panel.locator("#activityNote").is_visible()
     assert rows.first.locator("td").all_text_contents() == [
@@ -487,7 +534,7 @@ def test(browser, base, opts):
     panel.context.close()
     assert not errors, errors[:5]
     print(
-        "Informe privado, canales, grupo, desglose por equipo, calendario y CSV verificados."
+        "Informe privado, canales, desglose por equipo, calendario y CSV verificados."
     )
 
 

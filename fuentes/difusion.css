@@ -1,88 +1,261 @@
-/* La salida y sus controles siguen disponibles mientras se decide. */
-#stage:not([data-view='home']) #bar :is(#shareGame, #statAsk) {
+/* Compartir el juego y permiso para las estadísticas. Sólo en la web. */
+#stage:not([data-view='home']) #bar #shareGame {
   display: none;
 }
+
+/* Aviso de las estadísticas, al pie. En vertical cierra el bloque de la pista
+   y lo sube: nunca tapa «Esquiar». En horizontal ocupa el rincón libre. */
 #stage #statAsk {
-  grid-column: 1/-1;
-  justify-self: center;
-  display: grid;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 6px 6px 6px 16px;
-  background: #0a2335d9;
-  border: 1px solid #def2ff4d;
-  border-radius: 14px;
-  text-shadow: none;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 16px;
   color: #fff;
+  background: linear-gradient(160deg, #173a55f2, #0b2336f5 70%);
+  border-radius: 18px;
+  box-shadow:
+    0 14px 40px #06152459,
+    inset 0 0 0 1px #ffffff26;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  text-align: left;
+  text-shadow: none;
   font:
-    520 13px/1.35 Inter,
+    520 13px/1.4 Inter,
     sans-serif;
+  animation: statAskIn 0.5s cubic-bezier(0.16, 0.84, 0.3, 1) both;
 }
-#stage[data-view='home'] #bar:has(#statAsk) {
-  row-gap: 6px;
+@keyframes statAskIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
 }
-#stage #statAsk b {
-  font-size: 15px;
-}
-#stage #statAsk button {
-  gap: 0;
+#stage #statAsk > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
 }
 #stage #statAsk p {
-  margin: 2px 0 0;
-  color: #d7e9f4;
+  margin: 0;
+  color: #e9f3f9;
 }
-#stage .statChoices,
-#stage #dialog .shareChoices {
+#stage #statAsk #statDetail {
+  margin-top: 6px;
+  color: #b9d2e1;
+  font-size: 12px;
+}
+#stage #statAsk .statMore {
+  position: relative;
+  display: inline;
+  width: auto;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9d2e1;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* El dedo necesita más sitio del que ocupan las palabras. */
+#stage #statAsk .statMore::after {
+  content: '';
+  position: absolute;
+  inset: -16px -10px -12px;
+}
+#stage #statAsk .statChoices {
+  flex: 1 0 auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
-#stage #statAsk button,
-#stage #dialog .statChoices button,
-#stage #dialog .shareChoices a,
-#stage #dialog .shareGame {
-  background: #ffffff19;
-  color: white;
-  border-radius: 10px;
+#stage #statAsk .statChoices button {
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid #e6f4ff40;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: #ffffff21;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+  font:
+    680 14px/1 Inter,
+    sans-serif;
+  cursor: pointer;
+}
+#stage #statAsk .statChoices button:hover {
+  color: var(--navy);
+  background: #f7faf8;
+}
+@container (aspect-ratio < 1.1) {
+  #stage #statAsk {
+    width: min(100%, 635px);
+    margin: 14px auto 0;
+  }
+  /* La ficha sube hasta la nieve. La penumbra del pie la acompaña. */
+  #stage[data-view='home'] #fade::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, transparent 18%, #061f35a8 38%, #08263f80 52%, transparent 68%);
+    opacity: 0;
+    transition: opacity 0.42s;
+  }
+  #stage[data-view='home']:has(#statAsk) #fade::after {
+    opacity: 1;
+  }
+}
+@container (width <= 500px) {
+  #stage #statAsk {
+    padding: 12px 14px 14px;
+  }
+}
+/* En un teléfono bajo, la explicación abierta llega hasta el rótulo. */
+@container (aspect-ratio < 1.1) and (height <= 640px) {
+  #stage:has(#statDetail:not([hidden])) #summitName {
+    visibility: hidden;
+  }
+}
+@container (aspect-ratio >= 1.1) {
+  #stage #statAsk {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(480px, 44cqw);
+  }
+  /* El perfil se abre en el mismo rincón. */
+  #stage #landing:has(#profileBtn[aria-expanded='true']) #statAsk {
+    display: none;
+  }
+}
+/* En una ventana amplia «Trazados» está centrado: dejarle su sitio. */
+@container (aspect-ratio >= 1.1) and (width >= 1030px) and (height >= 635px) {
+  #stage #statAsk {
+    width: min(480px, calc(50cqw - 130px));
+  }
+}
+/* Con «Trazados» en ese mismo rincón, el aviso va justo encima. */
+@container (width < 1030px) or (height < 635px) or (aspect-ratio < 1.1) {
+  #stage #statAsk {
+    bottom: calc(clamp(44px, 5.6cqh, 64px) + 10px);
+  }
+}
+@container (aspect-ratio >= 1.1) and (height <= 555px) {
+  #stage #statAsk {
+    width: min(300px, 50cqw);
+    gap: 8px;
+    padding: 10px 11px 11px;
+    border-radius: 15px;
+    font-size: 12px;
+  }
+}
+/* Sin rincón libre no se pregunta. Queda la casilla de «Sobre Cerler». */
+@container (aspect-ratio >= 1.1) and ((height <= 300px) or (width <= 600px)) {
+  #stage #statAsk {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage #statAsk {
+    animation: none;
+  }
+}
+
+/* Hoja de compartir: cuatro destinos, como en el menú del teléfono. */
+#stage #dialog .shareGame {
   display: flex;
   align-items: center;
   justify-content: center;
-  font:
-    660 14px/1.25 Inter,
-    sans-serif;
-  text-decoration: none;
+  width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  color: #fff;
+  background: #ffffff19;
+  border: 1px solid #e6f4ff40;
+  border-radius: 10px;
   cursor: pointer;
 }
-#stage #statAsk button:hover,
-#stage #dialog :is(.statChoices button, .shareGame, .shareChoices a):hover {
+#stage #dialog .shareGame:hover {
   background: #ffffff32;
-}
-#stage #dialog .shareGame {
-  width: 44px;
-  flex: none;
 }
 #stage #dialog .shareGame svg {
   width: 20px;
 }
-#stage #dialog .statChoices [aria-pressed='true'] {
-  color: var(--navy);
-  background: #d0edf8;
+#stage #dialog .shareChoices {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 2.2cqw, 14px);
+  padding-top: 10px;
 }
-#stage #dialog #shareAudience {
-  display: block;
-  line-height: 1.5;
+#stage #dialog .shareChoices > * {
+  flex: 0 1 88px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  height: auto;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 14px;
+  color: #dceaf2;
+  background: none;
+  font:
+    600 13px/1.2 Inter,
+    sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
 }
-#stage #dialog #shareAudience small {
-  color: #add1e6;
-  margin-left: 6px;
+#stage #dialog .shareChoices i {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  color: #fff;
+  background: #ffffff1c;
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+  transition:
+    transform 0.16s,
+    background 0.16s;
 }
-#stage #dialog #difusionPanel :is(input, select) {
+#stage #dialog .shareChoices svg {
+  width: 25px;
+  height: 25px;
+  margin: 0;
+}
+#stage #dialog .shareChoices [data-via='whatsapp'] i {
+  background: #25d366;
+  box-shadow: none;
+}
+#stage #dialog .shareChoices [data-via='whatsapp'] svg {
+  width: 32px;
+  height: 32px;
+}
+#stage #dialog .shareChoices [data-via='x'] i {
+  background: #000;
+}
+#stage #dialog .shareChoices .done i {
+  color: #072b1d;
+  background: #5fe3b0;
+  box-shadow: none;
+}
+#stage #dialog .shareChoices :hover > i {
+  transform: scale(1.06);
+}
+#stage #dialog #shareResult {
+  margin: 14px 0 0;
+  text-align: center;
+}
+#stage #dialog #shareResult:empty {
+  display: none;
+}
+#stage #dialog #difusionPanel input {
   display: block;
   width: 100%;
   min-width: 0;
@@ -95,34 +268,16 @@
   font:
     560 16px/1.3 Inter,
     sans-serif;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 #stage #dialog #difusionPanel [hidden] {
   display: none;
 }
-#stage #dialog .shareChoices {
-  margin-top: 18px;
+#stage #dialog #statSetting {
+  margin: 16px 0;
 }
-#stage #dialog .shareChoices button {
-  min-height: 48px;
-  font:
-    680 15px/1.16 Inter,
-    sans-serif;
-  padding: 6px 8px;
-  height: auto;
-}
-#stage #dialog .shareChoices .primary {
-  margin-bottom: 4px;
-}
-#stage #dialog .shareChoices button:only-of-type,
-#stage #dialog .shareChoices a:last-child {
-  grid-column: 1/-1;
-}
-#stage #dialog #shareResult {
-  color: #a0f4dd;
-}
-#stage #dialog #sharePrivacy p {
-  margin-top: 0;
+#stage #dialog #statSetting:empty {
+  display: none;
 }
 @container (width < 560px) {
   #stage[data-view='home'] #bar #wardrobeBtn {
@@ -131,34 +286,11 @@
     margin: 0;
   }
   #stage[data-view='home'] #bar #wardrobeBtn span,
-  #stage[data-view='home'] #bar #brand span,
-  #stage #statAsk button span {
+  #stage[data-view='home'] #bar #brand span {
     display: none;
-  }
-  #stage #statAsk {
-    padding: 5px 5px 5px 10px;
-    font-size: 11.5px;
-    gap: 6px;
-    margin-top: 4px;
-  }
-  #stage #statAsk b {
-    font-size: 13px;
-  }
-  #stage #statAsk button {
-    min-width: 44px;
   }
 }
 @container (height < 680px) and (height >= 500px) and (width < 560px) {
-  #stage[data-view='home'] #bar:has(#statAsk) #brand {
-    flex-direction: column;
-    gap: 0;
-  }
-  #stage[data-view='home'] #bar:has(#statAsk) #brand span {
-    display: block;
-    font:
-      italic 800 12px/1 Barlow,
-      sans-serif;
-  }
   #stage[data-view='home'] #bar #brand small {
     display: none;
   }
@@ -167,12 +299,6 @@
    tapaba la salida. Compartir sigue en la ayuda, la pausa y la meta. */
 @container (height <= 555px) and (aspect-ratio >= 1.1) and (width < 690px) {
   #stage[data-view='home'] #bar #shareGame {
-    display: none;
-  }
-}
-/* Con poco alto se mantiene la misma elección en Compartir. */
-@container (height < 500px) {
-  #stage #statAsk {
     display: none;
   }
 }
