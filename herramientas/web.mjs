@@ -112,12 +112,11 @@ function meshDeltas(part) {
   return { ...part, delta: true, mesh: deflateSync(data, { level: 9 }).toString('base64') };
 }
 
-// El icono de la pantalla de inicio es la montaña de la pestaña, sin
-// esquinas: iOS y Android ponen las suyas. `scale` deja la montaña dentro de
-// lo que no recortan. Para la máscara adaptable de Android cabe en el
-// círculo central.
-const appIcon = (size, scale) =>
-  sharp(Buffer.from(iconSvg({ size, scale })))
+// El icono de la pantalla de inicio va sin esquinas: iOS y Android ponen las
+// suyas. Para la máscara adaptable de Android, el dibujo cabe en el círculo
+// central.
+const appIcon = (size, span) =>
+  sharp(Buffer.from(iconSvg({ size, span })))
     .png({ compressionLevel: 9 })
     .toBuffer();
 
@@ -203,7 +202,7 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   // El manifiesto vive en recursos/ como todo lo versionado: sus rutas son
   // relativas a esa carpeta. Sólo lleva el nombre, que es el mismo en los dos
   // idiomas: por eso no dice en cuál está.
-  const touchIcon = put('recursos/icono-180.png', await appIcon(180, 0.85));
+  const touchIcon = put('recursos/icono-180.png', await appIcon(180));
   const inside = (src) => src.replace(/^recursos\//, '');
   const manifest = put(
     'recursos/manifiesto.webmanifest',
@@ -217,10 +216,10 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
       background_color: '#0a2740',
       theme_color: '#0a2740',
       icons: [
-        { src: inside(put('recursos/icono-192.png', await appIcon(192, 0.85))), sizes: '192x192', type: 'image/png' },
-        { src: inside(put('recursos/icono-512.png', await appIcon(512, 0.85))), sizes: '512x512', type: 'image/png' },
+        { src: inside(put('recursos/icono-192.png', await appIcon(192))), sizes: '192x192', type: 'image/png' },
+        { src: inside(put('recursos/icono-512.png', await appIcon(512))), sizes: '512x512', type: 'image/png' },
         {
-          src: inside(put('recursos/icono-adaptable.png', await appIcon(512, 0.72))),
+          src: inside(put('recursos/icono-adaptable.png', await appIcon(512, 0.61))),
           sizes: '512x512',
           type: 'image/png',
           purpose: 'maskable',

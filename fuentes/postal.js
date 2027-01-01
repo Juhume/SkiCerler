@@ -1,5 +1,6 @@
 import { distanceParts, height, speed } from './unidades.js';
 import { t } from './idioma.js';
+import { PEAKS } from './logo.js';
 
 const dark = '#071e2d',
   paper = '#f7faf8',
@@ -174,11 +175,7 @@ export function drawPostcard(canvas, map, log) {
   c.translate(68, 62);
   c.scale(1.48, 1.48);
   c.fillStyle = red;
-  c.fill(
-    new Path2D(
-      'M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38Z M22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z'
-    )
-  );
+  c.fill(new Path2D(PEAKS));
   c.restore();
   text(t('jornada.mia').toUpperCase(), 190, 100, small(33), paper, 382);
   text('CERLER', 55, 313, display(231), paper, 565);

@@ -1,6 +1,8 @@
 import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
 import { siteName, titleTag } from './sitio.mjs';
+import { PEAKS } from '../fuentes/logo.js';
+import { tabIcon } from '../fuentes/pantalla_inicio.js';
 import { t } from '../fuentes/idioma.js';
 import { viewer } from './visor.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
@@ -203,6 +205,8 @@ const base = read('fuentes/index.html')
   .replace('<!--IDIOMA-->', () => chooser)
   .replace('<!--DESCRIPCION-->', () => t('sitio.descripcion', { pistas: circuitCount() }))
   .replace('<!--SITIO-->', () => titleTag())
+  .replace('<!--ICONO-->', () => tabIcon())
+  .replace('<!--CUMBRES-->', () => PEAKS)
   .replaceAll('<!--NOMBRE-->', () => siteName())
   .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
   .replace('<!--CARGA-->', () => textsScript() + ascent.html)

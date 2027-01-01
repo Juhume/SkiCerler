@@ -11,6 +11,7 @@ import { emblema, modelo, pantalla } from './coleccion.js';
 import { montarGafas, tinteGafas } from './gafas.js';
 import { restingHead } from './semblantes.js';
 import { clamp, mix, smooth } from './dem.js';
+import { MIDDLE, SPAN, SUMMITS } from './logo.js';
 
 // Con flip a -1 el dibujo sale del revés y sus caras siguen mirando hacia fuera.
 function stamp(a, style, point, color, flip) {
@@ -202,12 +203,18 @@ class Garment {
       }
     }
   }
-  // Marca de montaña bordada. Orientada hacia la espalda o hacia la cámara.
+  // El logo bordado. Mira hacia la espalda o, con el ancho negativo, hacia la cámara.
   peaks(x, y, z, w, color = ivory) {
-    const p = (u, v) => [x + u * w, y + v * Math.abs(w), z];
-    this.face(p(-0.51, -0.244), p(-0.05, 0.31), p(0.049, 0.113), p(-0.074, 0.005), color, 1.08);
-    this.face(p(-0.51, -0.244), p(-0.071, 0.014), p(-0.279, -0.244), null, color, 1.08);
-    this.face(p(-0.17, -0.244), p(0.23, 0.243), p(0.48, -0.244), p(0.26, -0.244), color, 1.08);
+    const k = Math.abs(w) / SPAN,
+      turn = Math.sign(w),
+      normal = V(0, 0, turn);
+    for (const summit of SUMMITS) {
+      const [foot, top, far, tip, notch, heel] = summit.map(([u, v]) =>
+        this.pt([x + turn * k * (u - MIDDLE[0]), y + k * (MIDDLE[1] - v), z], normal, color, 1.08)
+      );
+      this.quad(foot, heel, notch, top);
+      this.quad(top, notch, tip, far);
+    }
   }
   // La pieza izquierda es la derecha reflejada, y con ella se reflejarían los
   // nombres y los emblemas. Lo impreso se guarda también del revés, en los

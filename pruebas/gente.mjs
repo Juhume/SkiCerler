@@ -71,7 +71,7 @@ for (const tailored of [false, true]) {
   }
 }
 // Móvil y CPU conservan su coste al vértice. En ordenador se admite algo más.
-assert.deepEqual(heaviest.sencilla, [5088, 8500], 'La ropa ligera ha cambiado de peso');
+assert.deepEqual(heaviest.sencilla, [5088, 8504], 'La ropa ligera ha cambiado de peso');
 assert.ok(heaviest.colección[0] <= 7200 && heaviest.colección[1] <= 10100, heaviest.colección);
 
 // El hilo auxiliar manda copias. Al colgarlas no se pierde ni un rótulo y lo

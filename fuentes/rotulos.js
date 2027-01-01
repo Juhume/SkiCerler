@@ -3,6 +3,7 @@ import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { Model } from './mallas.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
 import { t } from './idioma.js';
+import { MIDDLE, SPAN, SUMMITS } from './logo.js';
 
 const white = '#fbfdfe',
   navy = '#102c43';
@@ -93,32 +94,24 @@ function board(name, level, turn) {
     c.restore();
   };
 }
+// El logo en blanco, centrado en x, y.
 function emblems(c, x, y, s) {
+  const k = s / SPAN;
   c.fillStyle = white;
-  c.beginPath();
-  c.moveTo(x - 0.67 * s, y + 0.39 * s);
-  c.lineTo(x + 0.03 * s, y - 0.51 * s);
-  c.lineTo(x + 0.21 * s, y - 0.132 * s);
-  c.lineTo(x - 0.02 * s, y + 0.094 * s);
-  c.lineTo(x - 0.08 * s, y - 0.012 * s);
-  c.lineTo(x - 0.413 * s, y + 0.39 * s);
-  c.fill();
-  c.beginPath();
-  c.moveTo(x - 0.244 * s, y + 0.39 * s);
-  c.lineTo(x + 0.398 * s, y - 0.393 * s);
-  c.lineTo(x + 0.754 * s, y + 0.39 * s);
-  c.lineTo(x + 0.432 * s, y + 0.39 * s);
-  c.lineTo(x + 0.301 * s, y + 0.114 * s);
-  c.lineTo(x + 0.094 * s, y + 0.39 * s);
-  c.fill();
+  for (const summit of SUMMITS) {
+    c.beginPath();
+    for (const [i, [u, v]] of summit.entries())
+      c[i ? 'lineTo' : 'moveTo'](x + k * (u - MIDDLE[0]), y + k * (v - MIDDLE[1]));
+    c.fill();
+  }
 }
 function finish(c) {
   c.fillStyle = navy;
   c.fillRect(0, 0, 1008, 136);
   c.fillStyle = '#fa5125';
   c.fillRect(0, 125, 1008, 11);
-  emblems(c, 127, 62, 70);
-  emblems(c, 879, 62, 70);
+  emblems(c, 130, 62, 100);
+  emblems(c, 882, 62, 100);
   text(c, t('comun.meta').toUpperCase(), 491, 61, 110, white, 483, true);
   for (const x of [204, 761]) {
     c.fillStyle = '#557286';
@@ -226,7 +219,7 @@ export function paintLabels(c, data) {
       (c) => {
         c.fillStyle = '#102939';
         c.fillRect(0, 0, 336, 50);
-        emblems(c, 32, 25, 31);
+        emblems(c, 33, 25, 44);
         text(c, line.name, 171, 24, 33, white, 210);
         c.fillStyle = white;
         c.fillRect(284, 7, 2, 36);
@@ -314,7 +307,7 @@ export function paintLabels(c, data) {
       (c) => {
         c.fillStyle = id === '574819600' ? '#a92c20' : id === '98602084' ? '#57392a' : navy;
         c.fillRect(0, 0, 297, 48);
-        emblems(c, 28, 24, 27);
+        emblems(c, 29, 24, 38);
         text(c, title, 169, 24, 32, white, 229);
       },
     ]);

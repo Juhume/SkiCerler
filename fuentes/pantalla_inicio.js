@@ -3,6 +3,7 @@
 // Añadida a la pantalla de inicio se abre como una app, sin barras. El iPad
 // sí tiene pantalla completa y se queda fuera.
 import { t } from './idioma.js';
+import { MIDDLE, PEAKS, SPAN } from './logo.js';
 
 // La web ya abierta desde la pantalla de inicio.
 export function installed(nav = navigator, media = (query) => matchMedia(query).matches) {
@@ -13,17 +14,18 @@ export function needsHomeScreen(nav = navigator, media) {
   return /iPhone|iPod/.test(nav.userAgent) && !installed(nav, media);
 }
 
-// La montaña de la pestaña. web.mjs dibuja con ella los iconos de la
-// pantalla de inicio, y los avisos enseñan ese mismo icono.
-export const MOUNTAIN = 'M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z';
 export const ORANGE = '#fa572e';
-export function appIcon({ size = 64, radius = 0, scale = 0.85 } = {}) {
+// El logo en blanco. `span` es la parte del lado que ocupa.
+export function appIcon({ size = 64, radius = 0, span = 0.72 } = {}) {
+  const scale = ((64 * span) / SPAN).toFixed(3);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">` +
     `<rect width="64" height="64" rx="${radius}" fill="${ORANGE}"/>` +
-    `<path d="${MOUNTAIN}" fill="#fff" transform="translate(32 32) scale(${scale}) translate(-32 -29)"/></svg>`
+    `<path d="${PEAKS}" fill="#fff" transform="translate(32 32) scale(${scale}) translate(${-MIDDLE[0]} ${-MIDDLE[1]})"/></svg>`
   );
 }
+// El de la pestaña se ve a 16 píxeles: el dibujo casi llega a los bordes.
+export const tabIcon = () => 'data:image/svg+xml,' + encodeURIComponent(appIcon({ radius: 14, span: 0.84 }));
 // Con las esquinas de iOS, en proporción al lado.
 export const homeIcon = (size) => appIcon({ size, radius: 14.3 });
 

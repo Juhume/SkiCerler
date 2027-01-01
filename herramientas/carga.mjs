@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { sharedTexts, textsScript } from './textos.mjs';
+import { PEAKS } from '../fuentes/logo.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const file = (path) => resolve(root, path);
@@ -26,6 +27,7 @@ export async function loadingScreen() {
   const model = await script('maqueta_carga');
   const template = read('carga.html')
     .trimEnd()
+    .replace('<!--CUMBRES-->', () => PEAKS)
     .replace('/*MODEL*/', () => model);
   const html = template.replace('<!--DEMO_CONTROL-->', '').replace('<!--DEMO_SEEK-->', '');
   return { css, html, template };

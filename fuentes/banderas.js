@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { GATE } from './golpes.js';
+import { PATCHES } from './logo.js';
 import { NU, NV } from './tela.js';
 
 // La lona de cada bandera: una rejilla de tela entre los dos palos, la misma
@@ -29,30 +30,9 @@ const BLANK = 0xfafff7;
 // Banda blanca del palo interior, en metros sobre la nieve.
 const BAND = [0.785, 0.99];
 
-// Las dos cumbres de la chaqueta. Tres polígonos convexos, en anchos de lona
-// desde el centro y en metros desde la altura CENTRE. Los dos de la primera se
-// solapan: si sólo compartieran un canto, la nitidez lo dibujaría como una raya.
-const CENTRE = 1.633,
+// El logo en la lona: alto de su centro, a media tela, y ancho.
+const CENTRE = (GATE.low + GATE.high) / 2,
   SCALE = 0.69;
-export const PEAKS = [
-  [
-    [-0.51, -0.244],
-    [-0.358, -0.244],
-    [0.049, 0.113],
-    [-0.05, 0.31],
-  ],
-  [
-    [-0.51, -0.244],
-    [-0.279, -0.244],
-    [0.034, 0.144],
-    [-0.05, 0.31],
-  ],
-  [
-    [-0.17, -0.244],
-    [0.48, -0.244],
-    [0.23, 0.243],
-  ],
-];
 
 const fract = (x) => x - Math.floor(x);
 
@@ -199,8 +179,8 @@ export function flag(b, p, side, color) {
 function stamp(b, round, across, ink) {
   const corners = round.map((i) => [across(i % NU), GATE.low + (SPAN * Math.floor(i / NU)) / (NV - 1)]);
   const [o, , far] = corners;
-  for (const peak of PEAKS) {
-    let poly = peak.map(([x, y]) => [0.5 + SCALE * x, CENTRE + SCALE * y]);
+  for (const patch of PATCHES) {
+    let poly = patch.map(([x, y]) => [0.5 + SCALE * x, CENTRE + SCALE * y]);
     for (let e = 0; e < 4 && poly.length > 2; e++) poly = cut(poly, corners[e], corners[(e + 1) % 4]);
     if (poly.length < 3) continue;
     const first = b.n;
@@ -355,12 +335,11 @@ float edge(vec2 p,vec2 a,vec2 b){
   vec2 e=b-a;
   return (e.x*(p.y-a.y)-e.y*(p.x-a.x))*inversesqrt(dot(e,e));
 }
-// Las dos cumbres, con el borde a la medida de un píxel.
+// El logo, con el borde a la medida de un píxel.
 float emblem(vec2 t){
   vec2 p=vec2(t.x-.5,t.y-${CENTRE.toFixed(3)})/${SCALE.toFixed(2)};
-  float inside=max(max(${shape(PEAKS[0])},
-    ${shape(PEAKS[1])}),
-    ${shape(PEAKS[2])});
+  float inside=${PATCHES.map(shape).reduce((a, b) => `max(${a},
+    ${b})`)};
   float w=.75*max(length(dFdx(p)),length(dFdy(p)));
   return smoothstep(-w,w,inside);
 }

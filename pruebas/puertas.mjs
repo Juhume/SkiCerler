@@ -6,7 +6,8 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { SkiRun, STEP } from '../fuentes/esqui.js';
 import { markers, markerShadows } from '../fuentes/esquiador.js';
 import { GateHits } from '../fuentes/palos.js';
-import { COUNT, LONE, PEAKS, RELIEF, SHEET, gauge, slack } from '../fuentes/banderas.js';
+import { COUNT, LONE, RELIEF, SHEET, gauge, slack } from '../fuentes/banderas.js';
+import { PATCHES } from '../fuentes/logo.js';
 import { BANNER, BILLOW, FOAM, STEEL, arch, billow, rise } from '../fuentes/arco.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { GATE } from '../fuentes/golpes.js';
@@ -218,9 +219,9 @@ assert.ok(hinge > 0.5, 'hay laderas donde se nota');
 
 // 3. El dibujo cabe en la lona y está del derecho: el emblema a lo ancho crece
 // hacia la derecha de quien llega en las dos banderas de cada puerta.
-for (const peak of PEAKS)
-  for (const [x, y] of peak) {
-    const h = 1.633 + 0.69 * y;
+for (const patch of PATCHES)
+  for (const [x, y] of patch) {
+    const h = (GATE.low + GATE.high) / 2 + 0.69 * y;
     assert.ok(Math.abs(0.69 * x) < 0.47 && h > GATE.low + 0.03 && h < GATE.high - 0.03);
   }
 for (const c of courses.values()) {

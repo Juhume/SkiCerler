@@ -14,6 +14,7 @@ import { readSnow } from '../fuentes/teselas_nieve.js';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { SITE } from '../herramientas/sitio.mjs';
+import { PEAKS } from '../fuentes/logo.js';
 import { resourceName } from '../fuentes/recurso.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -131,6 +132,9 @@ assert.deepEqual([manifest.name, manifest.short_name], [SITE.title, SITE.title])
 const card = await sharp(web('recursos/tarjeta.jpg')).metadata();
 assert.deepEqual([card.format, card.width, card.height], ['jpeg', 1200, 630]);
 assert.ok(web('recursos/tarjeta.jpg').length <= 300 * 1024, 'WhatsApp descarta las tarjetas pesadas');
+// Un solo logo: el de la portada es también el de la pestaña.
+const tab = decodeURIComponent(page.match(/<link rel="icon" type="image\/svg\+xml" href="([^"]+)"/)[1]);
+assert.ok(tab.includes(PEAKS) && page.includes('class="mark" aria-hidden="true">\n        <path d="' + PEAKS + '"'));
 const touch = await sharp(web('recursos/icono-180.png')).metadata();
 assert.deepEqual([touch.format, touch.width, touch.height], ['png', 180, 180]);
 console.log(
