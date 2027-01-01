@@ -18,7 +18,7 @@ import rasterio
 from scipy.ndimage import map_coordinates
 
 from comun import CORE, DATA, E, N, ROOT, dumps
-from depurar_nieve import limpiar
+from depurar_nieve import depurar
 from rellanos import leer as abrir_parche
 
 
@@ -102,7 +102,7 @@ def medir(mdt, anterior=None, controles=None):
             col, row = ~raster.transform * (E + x, N - z)
             puntos[k] = (row - 0.5, col - 0.5)
             crudas[k] = map_coordinates(g, puntos[k], order=1)
-    print("Celdas tratadas en memoria", limpiar(g, leer("estacion")["lifts"]))
+    print("Celdas tratadas en memoria", depurar(g, leer("estacion")["lifts"]))
     for pista in pistas:
         k = pista["key"]
         d, x, z, malla, contacto = todas[k]

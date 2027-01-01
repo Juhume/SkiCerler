@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from comun import CORE, DATA, E, N, ROOT, dumps
-from depurar_nieve import limpiar, preparar_nieve
+from depurar_nieve import depurar, preparar_nieve
 from preparar import compress
 from rellanos import RELLANOS, guardar, relleno, sumar
 from scipy.ndimage import map_coordinates
@@ -28,12 +28,14 @@ def prepare(terrain, line, name, remontes):
     x0, z0 = (np.floor((line.min(0) - 128) / 32) * 32).astype(int).tolist()
     x1, z1 = (np.ceil((line.max(0) + 128) / 32) * 32).astype(int).tolist()
     w, l = x1 - x0, z1 - z0
-    win = terrain.window(E + x0 - 8, N - z1 - 8.5, E + x1 + 8.5, N - z0 + 8)
+    # Se leen 16 m más por lado para limpiar entera una valla que cruza el borde.
+    win = terrain.window(E + x0 - 16, N - z1 - 16.5, E + x1 + 16.5, N - z0 + 16)
     native = terrain.read(1, window=win)
     # El CSV conserva el dato nativo salvo los retornos de cables e
     # instalaciones, igual que perfiles.json. El cable del Gallinero cruza
     # Tempestades y en bruto dibujaba un escalón de 13 m en el metro 165.
-    limpiar(native, remontes, x0 - 7.75, z0 - 7.75)
+    depurar(native, remontes, x0 - 15.75, z0 - 15.75)
+    native = native[16:-16, 16:-16]
     raw = native[16:-16, 16:-16].copy()
     assert raw.shape == (2 * l + 1, 2 * w + 1)
     snow = preparar_nieve(native)[16:-16:2, 16:-16:2]

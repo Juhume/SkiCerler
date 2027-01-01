@@ -13,6 +13,7 @@
 - `selectCourse` es asíncrono, porque en la web descarga la nieve de la pista. Esperarlo antes de leer `app.course`.
 - `servir.mjs` comprime `index.html` al arrancar. Reiniciarlo tras cada compilación o se prueba la versión vieja.
 - `servir.mjs` sirve `dist/`, que solo rehace `npm run build:web` (admite `--rapido`). `npm run build` no la toca.
+- `--rapido` conserva `terreno/base.js` si ya existe. Tras cambiar el relieve, la luz o el mapa, compilar una vez sin él o la edición sin conexión sigue con los datos viejos.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
@@ -94,3 +95,5 @@
 - `npm run test:gesto -- [pistas]` salta en las pistas reales y no entra en `npm test`: pasarlo al tocar el salto, la recepción, `boots`, `settle` o los brazos (`esquiador.js`). Sus límites no se suben; el fallo dice dónde ir a mirar.
 - `landing` y `bootRise` (`cuerpo.js`) también colocan el cuerpo de los golpes. Cómo se apoya la tabla se ajusta en `Athlete.settle`, que sólo dibuja.
 - El giro del rumbo al despegar y al caer pasa por `reorient` (`cuerpo.js`), que lo apunta en `veer` para que los brazos no salten.
+- Los bloques del canchal (`settle`, `canchales.js`) se tumban con la ladera y su base llega 24 alturas bajo tierra. Al tocar su forma, su talla o su alcance, pasar `pruebas/canchales.mjs`.
+- Las vallas, lanzas y cables que el láser midió como suelo se quitan con `datos/instalaciones.json` y `depurar` (`depurar_nieve.py`), nunca en el sombreador. Con `"nieve": false` siguen en la nieve de carrera y de jornada, que protege los tiempos. Al cambiar la lista: `preparar.py`, `circuitos.py`, `jornada.py`, `perfiles.py`, `iluminacion.py --local` y `colocar_balizas.mjs`, y pasar `pruebas/puas.mjs`.

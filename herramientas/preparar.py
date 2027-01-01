@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import json
 import os
 import urllib.request
 import zlib
@@ -25,6 +26,7 @@ from comun import (
     guardar_referencias,
 )
 from cordillera import blend
+from depurar_nieve import depurar
 from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 from scipy import ndimage as ndi
@@ -78,17 +80,14 @@ BASES = (
 )
 
 
-def bases():
+def bases(a):
     fragments = []
-    with rio.open(CORE) as src:
-        for x, z, r in BASES:
-            # Un nodo de cada dos del original. Misma fase de 25 cm y
-            # misma cuantización vertical que las teselas de 50 cm.
-            window = rio.windows.Window(
-                2 * (4000 + x - r), 2 * (3250 + z - r), 4 * r + 1, 4 * r + 1
-            )
-            raw = src.read(1, window=window)[::2, ::2]
-            fragments.append({"x": x, "z": z, **layer(raw, r, 1, 1024, 32)})
+    for x, z, r in BASES:
+        # Un nodo de cada dos del original. Misma fase de 25 cm y
+        # misma cuantización vertical que las teselas de 50 cm.
+        top, left = 2 * (4096 + z - r), 2 * (4096 + x - r)
+        raw = a[top : top + 4 * r + 1 : 2, left : left + 4 * r + 1 : 2]
+        fragments.append({"x": x, "z": z, **layer(raw, r, 1, 1024, 32)})
     return fragments
 
 
@@ -137,6 +136,10 @@ def main(with_tiles):
             assert np.array_equal(block, sl)
             sl[:] = block
     print("Centro y borde registrados. Rango ampliado", a.min(), a.max(), flush=True)
+    # El dato original no se toca. En la copia, el retorno de un cable o de una
+    # valla sería una aguja de roca de hasta 20 m en medio de la pista.
+    remontes = json.loads((DATA / "estacion.json").read_text())["lifts"]
+    print("Celdas de instalaciones", depurar(a, remontes, -4095.75, -4095.75, nieve=False))
     if with_tiles:
         # En el disco cada tesela guarda 512 m y un nodo común con la siguiente.
         # La aplicación lee las vecinas antes de refinar los bordes.
@@ -198,7 +201,7 @@ def main(with_tiles):
         layer(mid[::4, ::4], 8192, 32, 0, 2),
         layer(far[::4, ::4], 32768, 128, 0, 2),
     ]
-    mini[0]["bases"] = bases()
+    mini[0]["bases"] = bases(a)
     (DATA / "niveles.json").write_text(dumps(full))
     (DATA / "ligero.json").write_text(dumps(mini))
     guardar_referencias()
