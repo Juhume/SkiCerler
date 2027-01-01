@@ -185,6 +185,8 @@ export function openPlan(container, map, log, selected, back) {
   const directions = container.querySelector('#wayHome');
   if (directions) {
     directions.ontoggle = () => {
+      // El navegador avisa después: si entre tanto se cierra el plano, ya no hay hoja.
+      if (!directions.isConnected) return;
       const returning = directions.open;
       const goal = log.network.stops[returning ? log.start : selected.to];
       container.querySelector('header .eyebrow').textContent = log.network.stops[log.stop] + ' · ' + goal;

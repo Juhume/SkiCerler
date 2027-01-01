@@ -554,6 +554,22 @@ body {
   right: calc(var(--space) + 56px);
   padding: 19px 21px;
 }
+/* Capas y Perfiles: el título a la izquierda y la ✕ en la esquina, con sitio
+   para el dedo. Lo que sobresale del botón lo absorbe el relleno del panel. */
+#stage :is(#layers, #profPanel) header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+#stage :is(#layers, #profPanel) .close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  border-radius: var(--radio);
+}
 /* Instalar como app, bajo el botón de pantalla completa del iPhone. app.js
    la cuelga del botón y carga.css pone la cabecera y los pasos. */
 #stage #homePop {
@@ -1360,13 +1376,6 @@ body {
   border-radius: 17px;
   z-index: 2;
   max-height: calc(100cqh - 174px);
-}
-#stage #profPanel header {
-  margin-bottom: 8px;
-}
-#stage #profPanel .close {
-  height: 25px;
-  width: 25px;
 }
 #stage #trackKind {
   font:
