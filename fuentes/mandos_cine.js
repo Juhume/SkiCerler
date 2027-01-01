@@ -5,6 +5,7 @@ import { LIGHTS } from './luz.js';
 import { saveScene } from './foto.js';
 import { COLORS, LEVEL } from './red.js';
 import { locateLeg } from './itinerario.js';
+import { t } from './idioma.js';
 
 const $ = (id) => document.getElementById('cine' + id);
 const put = (el, text) => {
@@ -12,7 +13,7 @@ const put = (el, text) => {
 };
 const km = (m) => distance(m, { long: true });
 const number = (n) => String(n).padStart(2, '0');
-const views = { cine: 'Cine', seguimiento: 'Seguimiento', ojos: 'Primera persona' };
+const views = { cine: t('travesia.cine'), seguimiento: t('camara.seguimiento'), ojos: t('camara.primera') };
 
 export class FilmControls {
   constructor(tour) {
@@ -20,7 +21,7 @@ export class FilmControls {
     const a = (this.app = tour.app);
     const panel = (this.panel = document.getElementById('cinema'));
     this.meter = new FrameMeter($('Stats'), a.render, false, a.gpuName);
-    const { legs, total, down } = tour.route;
+    const { legs, total } = tour.route;
     const { icons } = a.data;
     const tape = $('Tape');
     const seek = (this.seek = $('Seek'));
@@ -28,14 +29,9 @@ export class FilmControls {
     if (a.data.frame) $('Start').hidden = true;
     if (!a.render.gpu) $('Quality').querySelector('[value="auto"]').remove();
     $('Day').innerHTML =
-      '<option value="-1">Según el tramo</option>' +
+      '<option value="-1">' + t('travesia.luzTramo') + '</option>' +
       LIGHTS.map((l) => '<option value="' + l.id + '">' + l.title + '</option>').join('');
-    const climbs = legs.filter((l) => l.route.lift).length;
-    put(
-      $('Overview'),
-      legs.length - climbs + ' bajadas · ' + climbs + ' telesillas · ' + km(down) + ' de esquí'
-    );
-    for (const { route, index, start, length } of legs) {
+    for (const { route, index, start } of legs) {
       const section = document.createElement('button');
       section.dataset.leg = index;
       const icon = route.lift ? icons.CableCar : '<i style="background:' + COLORS[route.level] + '"></i>';
@@ -47,14 +43,12 @@ export class FilmControls {
         '<span><b>' +
         route.name +
         '</b><small>' +
-        (route.lift ? 'Telesilla' : LEVEL[route.level]) +
+        (route.lift ? t('comun.telesilla') : LEVEL[route.level]) +
         ' · ' +
         tour.network.stops[route.from] +
         ' → ' +
         tour.network.stops[route.to] +
-        '</small></span><em>' +
-        km(length) +
-        '</em>';
+        '</small></span><em></em>';
       $('Legs').append(section);
       if (index === 0) continue;
       const notch = document.createElement('span');
@@ -115,8 +109,19 @@ export class FilmControls {
     this.meter.toggle(visible);
     $('Readings').value = visible ? '1' : '0';
   }
+  // Al entrar, por si en la portada se han cambiado las unidades.
+  distances() {
+    const { legs, down } = this.tour.route;
+    const climbs = legs.filter((l) => l.route.lift).length;
+    put(
+      $('Overview'),
+      t('travesia.resumen', { bajadas: legs.length - climbs, telesillas: climbs, distancia: km(down) })
+    );
+    for (const { index, length } of legs) put($('Legs').children[index].querySelector('em'), km(length));
+  }
   enter() {
     this.panel.hidden = false;
+    this.distances();
     this.readings(this.app.showMeter);
     this.scrubbing = false;
     $('Quality').value = this.app.quality;
@@ -139,7 +144,7 @@ export class FilmControls {
     this.panel.classList.remove('failed');
     $('Wait').hidden = true;
     $('Wait').querySelector('button').hidden = true;
-    put($('Wait').querySelector('span'), 'Preparando ' + leg.route.name + '…');
+    put($('Wait').querySelector('span'), t('travesia.preparando', { tramo: leg.route.name }));
     clearTimeout(this.waitTimer);
     this.waitTimer = setTimeout(() => {
       $('Wait').hidden = false;
@@ -149,7 +154,7 @@ export class FilmControls {
     clearTimeout(this.waitTimer);
     this.panel.classList.add('failed');
     $('Wait').hidden = $('Wait').querySelector('button').hidden = false;
-    put($('Wait').querySelector('span'), error.message + ' Comprueba la carpeta «terreno» o la conexión.');
+    put($('Wait').querySelector('span'), t('travesia.fallo', { motivo: error.message }));
   }
   caption() {
     clearTimeout(this.waitTimer);
@@ -178,27 +183,27 @@ export class FilmControls {
   lighting(light) {
     $('Day').value = this.tour.timeOfDay;
     $('Sky').innerHTML = this.app.data.icons[light.icon] + '<span>' + light.time + '</span>';
-    $('Sky').title = (this.tour.timeOfDay < 0 ? 'Según el tramo · ' : '') + light.title + ' · T';
+    $('Sky').title = (this.tour.timeOfDay < 0 ? t('travesia.luzTramo') + ' · ' : '') + light.title + ' · T';
   }
   transport() {
-    const t = this.tour,
+    const tour = this.tour,
       icons = this.app.data.icons;
-    this.panel.classList.toggle('steering', !!t.run && (t.locked || t.hold > 0));
-    $('Take').hidden = !!t.ride;
-    $('Climb').hidden = !t.ride || t.reduced || t.director.mode !== 'cine';
-    $('Duration').disabled = t.reduced || t.director.mode !== 'cine';
-    $('Duration').value = +t.whole;
-    put($('Climb').querySelector('span'), t.whole ? 'Completo' : 'En cuatro planos');
-    $('Take').setAttribute('aria-pressed', String(t.locked));
-    const label = t.locked ? 'Volver al guía' : t.hold > 0 ? 'Fijar manual' : 'Tomar el control';
+    this.panel.classList.toggle('steering', !!tour.run && (tour.locked || tour.hold > 0));
+    $('Take').hidden = !!tour.ride;
+    $('Climb').hidden = !tour.ride || tour.reduced || tour.director.mode !== 'cine';
+    $('Duration').disabled = tour.reduced || tour.director.mode !== 'cine';
+    $('Duration').value = +tour.whole;
+    put($('Climb').querySelector('span'), t(tour.whole ? 'travesia.completo' : 'travesia.planos'));
+    $('Take').setAttribute('aria-pressed', String(tour.locked));
+    const label = t(tour.locked ? 'travesia.guia' : tour.hold > 0 ? 'travesia.fijar' : 'travesia.control');
     put($('Take').querySelector('span'), label);
     $('Take').title = label + ' · R';
     $('Take').setAttribute('aria-label', label);
-    const mode = views[t.director.mode];
+    const mode = views[tour.director.mode];
     put($('View').querySelector('span'), mode);
-    $('View').setAttribute('aria-label', 'Cámara · ' + mode);
-    const title = t.paused ? 'Reanudar' : 'Pausar';
-    $('Pause').innerHTML = icons[t.paused ? 'Play' : 'Pause'];
+    $('View').setAttribute('aria-label', t('travesia.camara', { camara: mode }));
+    const title = t(tour.paused ? 'travesia.reanudar' : 'comun.pausar');
+    $('Pause').innerHTML = icons[tour.paused ? 'Play' : 'Pause'];
     $('Pause').setAttribute('aria-label', title);
     $('Pause').title = title + ' · P';
     $('Sound').innerHTML = icons[this.app.audio.enabled ? 'Volume2' : 'VolumeX'];
@@ -214,7 +219,7 @@ export class FilmControls {
     if (this.playMusic && !$('Volume').valueAsNumber) $('Volume').value = 42;
     this.music.volume = $('Volume').valueAsNumber / 100;
     this.syncMusic();
-    this.hint(this.playMusic ? '♫  Aire de altura' : 'Música desactivada');
+    this.hint(this.playMusic ? '♫  Aire de altura' : t('travesia.sinMusica'));
   }
   syncMusic() {
     $('Track').setAttribute('aria-pressed', String(!!this.playMusic));
@@ -226,7 +231,7 @@ export class FilmControls {
           if (e.name === 'AbortError' || !this.tour.active) return;
           this.playMusic = false;
           $('Track').setAttribute('aria-pressed', 'false');
-          this.hint('No se pudo reproducir la música');
+          this.hint(t('travesia.falloMusica'));
         });
     } else this.music.pause();
   }
@@ -331,13 +336,13 @@ export class FilmControls {
   }
   save() {
     const a = this.app,
-      t = this.tour;
-    if (t.pending || t.failure) return;
-    const state = { ...t.state, photo: true, cut: true };
-    saveScene(a, 'travesia-' + t.leg.route.key, () => {
+      tour = this.tour;
+    if (tour.pending || tour.failure) return;
+    const state = { ...tour.state, photo: true, cut: true };
+    saveScene(a, t('travesia.archivo', { tramo: tour.leg.route.key }), () => {
       // Al terminar la copia volver a dibujar el tramo a su tamaño real,
       // incluso si el visitante ha detenido el reloj en este encuadre.
-      const current = a.render.exportScale ? state : t.state;
+      const current = a.render.exportScale ? state : tour.state;
       a.resort.prepare(a.rig.cam, current);
       a.render.render(a.rig.cam, current);
     });

@@ -93,11 +93,13 @@ export function checkMarkup(html, { es, en } = catalogs) {
 }
 
 // Los textos y etiquetas del HTML que no tienen clave, con los id de donde
-// están. No cuentan los nombres propios ni lo que se pasa en `skip`, por id.
+// están. No cuentan los nombres propios, lo que se pasa en `skip`, por id, ni
+// lo que lleva su propio `lang`: ya está escrito en su idioma.
 export function unmarked(html, { names = [], skip = [] } = {}) {
   const found = [];
   for (const { name, attr, inside, own } of elements(html)) {
     if (['script', 'style', 'title', 'noscript'].includes(name) || inside.some((id) => skip.includes(id))) continue;
+    if (attr('lang')) continue;
     const loose = attr('data-t') ? [] : own;
     for (const [label, mark] of LABELS) if (attr(label) && !attr(mark)) loose.push(attr(label));
     if (attr('placeholder')) loose.push(attr('placeholder'));

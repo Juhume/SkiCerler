@@ -71,15 +71,39 @@ assert.equal(checkMarkup('<b data-t="modo.montana">Montaña<i>x</i> libre</b>').
 // Ningún texto ni etiqueta de accesibilidad sin clave. Las pistas y los modos
 // de la portada los escribe el juego al arrancar, antes de enseñarla.
 const written = ['levelLabel', 'courseTitle', 'gateCount', 'courseSkill', 'modeName'];
-// Por traducir: Explorar, Jornada, Montaña libre y Travesía. Al extraer una
-// zona, quitarla de aquí.
-const pending = ['explore', 'day', 'dayHUD', 'mountainHUD', 'cinema'];
-assert.deepEqual(unmarked(pages, { names: ['CERLER', 'km', 'km/h'], skip: [...written, ...pending] }), []);
+// Los nombres, las unidades y las teclas se escriben igual en los dos idiomas.
+const names = ['CERLER', 'Cerler', 'El Molino', 'Ampriu', 'km', 'km/h', 'Esc'];
+assert.deepEqual(unmarked(pages, { names, skip: written }), []);
 assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar">Cerrar</button><b>Luz</b></p>'), [
   'a · Volver',
   'a · Luz',
 ]);
+assert.deepEqual(unmarked('<p>Hola<b lang="en">Hello</b></p>'), [' · Hola']);
 for (const texts of [es, en]) assert.ok(texts['portada.juego'].startsWith(siteName() + '.'), 'el nombre del juego');
+
+// Los carteles de la montaña se pintan al arrancar. En inglés cambian la meta y
+// los que dicen qué hay en un edificio; los nombres, no. Un cartel nuevo que
+// diga algo tiene que pasar por aquí.
+async function signs(lang) {
+  useLanguage(lang);
+  const written = [];
+  const pen = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (s) => written.push(s) : () => {}), set: () => true });
+  const { paintLabels } = await import('../fuentes/rotulos.js?' + lang);
+  paintLabels(pen, { resort: JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url), 'utf8')) });
+  return written;
+}
+const [carteles, boards] = [await signs('es'), await signs('en')];
+useLanguage(null);
+assert.deepEqual(
+  carteles.map((s, i) => [s, boards[i]]).filter(([a, b]) => a !== b),
+  [
+    ['META', 'FINISH'],
+    ['Cafetería', 'Café'],
+    ['Escuela de esquí', 'Ski school'],
+    ['restaurante', 'restaurant'],
+  ]
+);
+assert.equal(carteles.length, boards.length);
 
 // Elección: ?lang= en la visita, luego lo guardado y luego el dispositivo.
 // Catalán, gallego y euskera ven el juego en español.

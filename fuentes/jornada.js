@@ -86,7 +86,7 @@ export class DayMode {
   }
   persist() {
     this.badge();
-    if (!this.save(this.log.data())) this.app.message('Jornada guardada solo en esta ventana.', 5000);
+    if (!this.save(this.log.data())) this.app.message(t('jornada.sinGuardar'), 5000);
   }
   hub(prefer) {
     const a = this.app;
@@ -112,13 +112,13 @@ export class DayMode {
     for (const b of document.querySelectorAll('[data-base]'))
       b.setAttribute('aria-pressed', String(log.stop === b.dataset.base));
     put($('#dayLog small'), km(log.meters) + ' · ↓ ' + descent(log.drop));
-    put($('#dayLog em'), ' · ' + log.descents + (log.descents === 1 ? ' bajada' : ' bajadas'));
+    put($('#dayLog em'), ' · ' + t('jornada.bajadas', { n: log.descents }));
     const reached = visits(log).size,
       total = Object.keys(this.network.stops).length;
-    put($('#dayStamp'), reached + ' / ' + total + ' zonas');
+    put($('#dayStamp'), t('jornada.zonas', { n: reached, total }));
     $('#dayLog').setAttribute(
       'aria-label',
-      'Mi jornada · ' + km(log.meters) + ' · ' + reached + ' de ' + total + ' zonas visitadas'
+      t('jornada.voz', { distancia: km(log.meters), n: reached, total })
     );
     const list = $('#departures');
     list.innerHTML = this.options.map((route) => this.option(route)).join('');
@@ -140,14 +140,12 @@ export class DayMode {
         const challenge = a.showTurns && this.options.some((r) => !r.lift);
         put(
           info,
-          'Subida en ' +
-            name +
-            (challenge ? ' · Enlaza ' + this.goal + ' virajes' : ' · Elige la siguiente salida')
+          t(challenge ? 'jornada.llegadaReto' : 'jornada.llegadaSilla', { telesilla: name, n: this.goal })
         );
       } else {
         const detail =
           a.showTurns && last.bestTurns > 1
-            ? last.bestTurns + ' virajes seguidos'
+            ? t('jornada.virajes', { n: last.bestTurns })
             : '↓ ' + descent(last.drop);
         put(info, name + ' · ' + length(last.meters) + ' · ' + detail);
       }
@@ -155,7 +153,7 @@ export class DayMode {
     // Como en la portada, la nieve solo se nombra si no es la de siempre.
     put(
       $('#daySettings span'),
-      [a.mode === 'guia' ? 'Con guía' : 'Sin ayudas', a.surface !== 'pista' && SNOWS[a.surface].name]
+      [t('ayuda.' + a.mode), a.surface !== 'pista' && SNOWS[a.surface].name]
         .filter(Boolean)
         .join(' · ')
     );
@@ -163,7 +161,7 @@ export class DayMode {
   option(r) {
     const { icons } = this.app.data;
     const details = r.lift
-      ? r.seats + ' plazas · ↑ ' + descent(r.drop)
+      ? t('jornada.plazas', { n: r.seats }) + ' · ↑ ' + descent(r.drop)
       : length(r.distance) + ' · ↓ ' + descent(r.drop);
     return (
       '<button data-route="' +
@@ -178,7 +176,7 @@ export class DayMode {
       this.network.stops[r.to] +
       '</small></span>' +
       '<span class="dayMinor"><b>' +
-      (r.lift ? 'Telesilla' : LEVEL[r.level]) +
+      (r.lift ? t('comun.telesilla') : LEVEL[r.level]) +
       '</b><small>' +
       details +
       '</small></span>' +
@@ -198,7 +196,7 @@ export class DayMode {
     const previous = this.selected;
     this.selected = route;
     const back = this.log.homeward && this.returnTrip[0] === route;
-    put($('#dayTrip'), back ? 'Vuelta a ' + this.network.stops[this.log.start] : 'Un día en Cerler');
+    put($('#dayTrip'), back ? t('jornada.vuelta', { lugar: this.network.stops[this.log.start] }) : t('modo.jornadaTitulo'));
     for (const b of $('#departures').children) {
       const on = b.dataset.route === route.key;
       b.setAttribute('aria-pressed', String(on));
@@ -206,8 +204,8 @@ export class DayMode {
     }
     const walk = transfer(this.log.last, route);
     $('#dayTransfer').hidden = walk < 20;
-    put($('#dayTransfer span'), 'Enlace a pie · ' + span(walk) + ' en planta');
-    put($('#dayGo span'), route.lift ? 'Subir en telesilla' : 'Empezar bajada');
+    put($('#dayTransfer span'), t('jornada.enlace', { distancia: span(walk) }));
+    put($('#dayGo span'), t(route.lift ? 'jornada.subir' : 'jornada.bajar'));
     this.drawMap();
     if (
       reframe ||
@@ -284,7 +282,7 @@ export class DayMode {
     const b = $('#dayGo');
     b.disabled = true;
     b.setAttribute('aria-busy', 'true');
-    put($('#dayGo span'), 'Preparando nieve…');
+    put($('#dayGo span'), t('comun.preparandoNieve'));
     try {
       const grid = await this.depot.warm(route.group);
       if (this.pending !== token) return;
@@ -308,8 +306,8 @@ export class DayMode {
       if (this.pending !== token) return;
       if (a.course !== this.saved.course) throw error;
       this.cancel();
-      put($('#dayGo span'), 'Reintentar bajada');
-      a.message('No se pudo preparar la nieve. Comprueba la conexión o la carpeta «terreno».', 6500);
+      put($('#dayGo span'), t('jornada.reintentar'));
+      a.message(t('jornada.sinNieve'), 6500);
     }
   }
   finish() {
@@ -364,7 +362,7 @@ export class DayMode {
     if (this.state.chair) this.state.chair.eyes = onboard;
     this.manual = false;
     a.rig.r = 1;
-    put($('#chairCamera span'), onboard ? 'Vista exterior' : 'A bordo');
+    put($('#chairCamera span'), t(onboard ? 'jornada.exterior' : 'jornada.bordo'));
     a.dirty = true;
   }
   pause(paused) {
@@ -374,7 +372,7 @@ export class DayMode {
     this.app.lastFrame = performance.now();
     const b = $('#chairPause');
     b.innerHTML = this.app.data.icons[paused ? 'Play' : 'Pause'];
-    b.setAttribute('aria-label', paused ? 'Reanudar subida' : 'Pausar subida');
+    b.setAttribute('aria-label', t(paused ? 'jornada.reanudar' : 'jornada.pausar'));
     this.app.dirty = true;
   }
   frame(dt, now) {
@@ -508,8 +506,8 @@ export class DayMode {
     this.app.challenge.update(s, fork || (s.lastJunction && s.d <= s.lastJunction.d + 20));
     if (fork) {
       for (const [i, b] of this.turns.entries()) b.setAttribute('aria-pressed', String(i === choice));
-      const pad = a.input.active ? 'LB / RB · ' : a.touch ? 'Toca para elegir · ' : '';
-      put($('#forkDistance'), pad + 'Cruce en ' + span(Math.ceil(fork.d - s.d)));
+      const pad = a.input.active ? 'LB / RB · ' : a.touch ? t('jornada.toca') + ' · ' : '';
+      put($('#forkDistance'), pad + t('jornada.cruce', { distancia: span(Math.ceil(fork.d - s.d)) }));
     }
     const route = s.course.route;
     const remaining = Math.max(0, route.distance * (1 - s.d / s.course.length));
@@ -585,7 +583,7 @@ export class DayMode {
       this.log.homeward = !this.log.homeward;
       a.dialog.hide();
       if (this.log.homeward) this.select(this.returnTrip[0]);
-      else put($('#dayTrip'), 'Un día en Cerler');
+      else put($('#dayTrip'), t('modo.jornadaTitulo'));
       this.persist();
       return;
     }
@@ -601,7 +599,7 @@ export class DayMode {
     }
     if (name === 'dayLog' && a.dialog.opened === 'dayCard') return a.dialog.back();
     if (name === 'dayDownload' && a.dialog.opened === 'dayCard' && !a.data.frame)
-      return savePostcard($('#dayPostcard'), (t) => a.message(t));
+      return savePostcard($('#dayPostcard'), (text) => a.message(text), t('jornada.archivo'));
     if (name === 'dayLog' || name === 'daySettings' || name === 'dayConfirm') return a.dialog.show(name);
     if (!this.ride) return;
     if (name === 'chairBack') {
@@ -632,25 +630,23 @@ export class DayMode {
         '</b><small>' +
         stops[r.to] +
         '</small></span><i>' +
-        (r.lift ? 'Telesilla' : LEVEL[r.level]) +
+        (r.lift ? t('comun.telesilla') : LEVEL[r.level]) +
         '</i></li>'
     );
     return (
       '<details id="wayHome"><summary>' +
       icons.Route +
-      'Vuelta a ' +
-      stops[this.log.start] +
+      t('jornada.vuelta', { lugar: stops[this.log.start] }) +
       '<small>' +
-      plan.length +
-      (plan.length === 1 ? ' tramo' : ' tramos') +
+      t('jornada.tramos', { n: plan.length }) +
       '</small>' +
       icons.ChevronDown +
       '</summary><ol>' +
       rows.join('') +
       '</ol>' +
-      '<p>Se priorizan las pistas más fáciles. Si te desvías, recibirás una nueva sugerencia en la próxima parada.</p>' +
+      '<p>' + t('jornada.prioridad') + '</p>' +
       '<button class="secondary" data-action="dayGuide">' +
-      (this.log.homeward ? 'Dejar de sugerir la vuelta' : 'Seguir esta ruta') +
+      t(this.log.homeward ? 'jornada.dejarVuelta' : 'jornada.seguirVuelta') +
       '</button></details>'
     );
   }
@@ -662,7 +658,7 @@ export class DayMode {
     const zones =
       '<details id="dayZones"><summary>' +
       this.app.data.icons.MapPin +
-      '<b>Zonas visitadas</b><span>' +
+      '<b>' + t('jornada.zonasVisitadas') + '</b><span>' +
       visited.size +
       ' / ' +
       stops.length +
@@ -673,8 +669,7 @@ export class DayMode {
         .map(
           ([id, name]) =>
             '<li aria-label="' +
-            name +
-            (visited.has(id) ? ', visitada' : ', pendiente') +
+            t(visited.has(id) ? 'jornada.visitada' : 'jornada.pendiente', { lugar: name }) +
             '" class="' +
             (visited.has(id) ? 'visited' : '') +
             '">' +
@@ -697,7 +692,7 @@ export class DayMode {
           r.name +
           '</b><small>' +
           this.network.stops[r.to] +
-          (e.bestTurns > 1 ? ' · Serie de ' + e.bestTurns : '') +
+          (e.bestTurns > 1 ? ' · ' + t('jornada.serie', { n: e.bestTurns }) : '') +
           '</small></span><i>' +
           (r.lift ? '↑ ' + descent(r.drop) : length(e.meters) + ' · ↓ ' + descent(e.drop)) +
           '</i></div>'
@@ -705,24 +700,24 @@ export class DayMode {
       });
     return (
       '<div class="resultsGrid">' +
-      line(km(log.meters), 'Esquiados') +
-      line(descent(log.drop), 'Desnivel bajado') +
-      line(log.descents, log.descents === 1 ? 'Bajada' : 'Bajadas') +
+      line(km(log.meters), t('jornada.esquiados')) +
+      line(descent(log.drop), t('jornada.desnivel')) +
+      line(log.descents, t('jornada.bajada', { n: log.descents })) +
       '</div><div class="resultsGrid">' +
-      line(log.lifts, log.lifts === 1 ? 'Subida' : 'Subidas') +
-      line(clock(log.seconds), 'Tiempo en pista') +
-      line(speed(log.maxSpeed), 'Máxima') +
+      line(log.lifts, t('jornada.subida', { n: log.lifts })) +
+      line(clock(log.seconds), t('jornada.tiempo')) +
+      line(speed(log.maxSpeed), t('meta.maxima')) +
       '</div>' +
       (log.turns
         ? '<div id="dayTechnique" class="resultsGrid">' +
-          line(log.turns, 'Virajes') +
-          line(log.bestTurns, 'Mejor serie') +
-          line(this.goal, 'Objetivo') +
+          line(log.turns, t('jornada.giros')) +
+          line(log.bestTurns, t('jornada.mejorSerie')) +
+          line(this.goal, t('jornada.objetivo')) +
           '</div>'
         : '') +
       zones +
-      (list.length ? '<h3>Últimos trayectos</h3><div id="dayHistory">' + list.join('') + '</div>' : '') +
-      '<p>La jornada se guarda en este navegador en cada llegada. Los telesillas y los enlaces a pie quedan fuera de la distancia esquiada.</p>'
+      (list.length ? '<h3>' + t('jornada.ultimos') + '</h3><div id="dayHistory">' + list.join('') + '</div>' : '') +
+      '<p>' + t('jornada.guardado') + '</p>'
     );
   }
 }

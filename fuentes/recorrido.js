@@ -1,5 +1,6 @@
 import { BOUNDS, clamp } from './dem.js';
 import { ruler } from './unidades.js';
+import { t } from './idioma.js';
 
 // El mismo punto del terreno tiene que servir para dibujar, rotular y tocar.
 // El relieve comparte el origen UTM y el norte arriba con el plano de jornada.
@@ -138,11 +139,11 @@ const names = [
 ];
 const bases = new Set(['molino', 'ampriu', 'cota']);
 const compactNames = {
-  cielo: 'Rincón',
-  rincon: 'Pie Rincón',
-  collado: 'Collado',
-  alto: 'Alto',
-  gallinero: 'Pie Gallinero',
+  cielo: t('parada.cieloCorto'),
+  rincon: t('parada.rinconCorto'),
+  collado: t('parada.colladoCorto'),
+  alto: t('parada.altoCorto'),
+  gallinero: t('parada.gallineroCorto'),
 };
 
 function middle(points) {

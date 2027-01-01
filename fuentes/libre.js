@@ -3,6 +3,7 @@ import { STEP, SNOWS, simulate } from './dinamica.js';
 import { SkiRun, defaultInput } from './esqui.js';
 import { apoyo } from './patines.js';
 import { verges } from './lindes.js';
+import { t } from './idioma.js';
 
 const bin = (x) => Math.floor(x / 128);
 const cell = (x, z) => z * 128 + x;
@@ -17,7 +18,13 @@ export const onMap = (x, z, pad = 1) => Math.abs(x) <= BOUNDS[0] - pad && Math.a
 // calcula un progreso unidimensional ni decide cuándo termina una bajada.
 export class MountainCourse {
   constructor(data, snow) {
-    this.def = { id: 4100000000, slug: 'montana', title: 'Montaña libre', name: 'Montaña libre' };
+    this.def = {
+      id: 4100000000,
+      slug: 'montana',
+      title: t('modo.montana'),
+      name: t('modo.montana'),
+      photo: t('foto.montana'),
+    };
     this.open = true;
     this.route = true;
     this.snow = snow;

@@ -1,5 +1,6 @@
-import { CIRCUITS, DEFAULT, challengeFrom, circuitById } from './circuitos.js';
+import { CIRCUITS, DEFAULT, challengeFrom, circuitById, circuitCount } from './circuitos.js';
 import { Survey, clamp, DEG } from './dem.js';
+import { nombre } from './catalogo.js';
 import { Rig, SPOTS } from './camara.js';
 import { Flight } from './vuelo.js';
 import { Walkways } from './paseo.js';
@@ -104,6 +105,7 @@ class App {
     this.stage = $('#stage');
     this.boot = boot;
     this.data = data;
+    for (const path of data.paths) path.name = nombre(path.name);
     this.touch = boot.apple || touchControls();
     const params = new URLSearchParams(location.search);
     const detail = params.get('detalle');
@@ -314,7 +316,7 @@ class App {
     $('#courseDrop').innerHTML = '<small aria-hidden="true">↓ </small>' + drop + ' <small>' + dropUnit + '</small>';
     $('#gateCount').innerHTML = t('portada.puertas', { n: gates.length });
     $('#gateScore small').textContent = '/ ' + gates.length;
-    $('#highlightTrack').textContent = 'Destacar ' + def.title;
+    $('#highlightTrack').textContent = t('explorar.destacar', { pista: def.title });
     $('#trackSelect').value = def.id;
     $$('#progressBar i').forEach((el, k) => (el.style.left = (100 * def.splits[k]) / length + '%'));
   }
@@ -511,6 +513,7 @@ class App {
     unitLabels();
     addEventListener('cerler:unidades', () => {
       unitLabels();
+      this.initPlaces();
       this.setupCourse();
       this.dirty = true;
     });
@@ -901,6 +904,7 @@ class App {
       labels = $('#labels');
     el.textContent = '';
     labels.textContent = '';
+    $('#curvesName').textContent = t('explorar.curvas', { intervalo: span(20) });
     this.points = SPOTS.map((b, i) => {
       const h = this.dem.base(b.x, b.z);
       const btn = document.createElement('button');
@@ -926,18 +930,18 @@ class App {
     const watch = document.createElement('button');
     watch.id = 'watchBtn';
     watch.dataset.action = 'watch';
-    watch.innerHTML = '<span>Seguir a un esquiador</span>' + this.data.icons.Play;
+    watch.innerHTML = '<span>' + t('seguir.titulo') + '</span>' + this.data.icons.Play;
     el.insertBefore(watch, first);
     const lift = document.createElement('button');
     lift.id = 'tourBtn';
     lift.dataset.action = 'tour';
-    lift.innerHTML = '<span>Subir en telesilla</span>' + this.data.icons.CableCar;
+    lift.innerHTML = '<span>' + t('explorar.telesilla') + '</span>' + this.data.icons.CableCar;
     el.insertBefore(lift, first);
-    group('A pie de pista');
+    group(t('lugar.cerca'));
     SPOTS.forEach((b, i) => {
       if (b.near) el.insertBefore(el.querySelector('[data-place="' + i + '"]'), first);
     });
-    group('Panorámicas');
+    group(t('lugar.lejos'));
   }
   placeName(name) {
     $('#placeBtn span').textContent = name;
@@ -1107,16 +1111,12 @@ class App {
     }
     if (mode === 'walk')
       this.message(
-        this.touch
-          ? 'Camina con la palanca y arrastra para mirar.'
-          : 'A pie · WASD para caminar, arrastra para mirar. Mayús acelera.',
+        t(this.touch ? 'explorar.paseoDedo' : 'explorar.paseo'),
         3100
       );
     if (mode === 'fly')
       this.message(
-        this.touch
-          ? 'Muévete con la palanca. Sube y baja con las flechas.'
-          : 'Vuelo · WASD para moverte. E sube, Q baja. Mayús acelera.',
+        t(this.touch ? 'explorar.vueloDedo' : 'explorar.vuelo'),
         3100
       );
     this.dirty = true;
@@ -1989,7 +1989,7 @@ class App {
       step = this.dem.stepAt(x, z);
     $('#sampleHeight').textContent = height(y, 1);
     $('#sampleSlope').textContent = Math.round(this.dem.slope(x, z, Math.max(2, step))) + '°';
-    $('#sampleLabel').textContent = here ? 'Bajo cámara' : 'Terreno';
+    $('#sampleLabel').textContent = t(here ? 'explorar.bajoCamara' : 'explorar.terreno');
     $('#sampleGrid').textContent = length(step, step % 1 ? 1 : 0);
     $('#reading').title =
       'E ' + (300500 + x).toFixed(1) + '  N ' + (4715250 - z).toFixed(1) + ' · EPSG:25831';
@@ -2177,6 +2177,7 @@ function restoredContext(gl, wait = 5000) {
 async function start() {
   // La carga ya se tradujo al pintarla. Lo demás sigue oculto debajo.
   translate($('#stage'));
+  $('meta[name="description"]').content = t('sitio.descripcion', { pistas: circuitCount() });
   const script = $('#dataset');
   const boot = script.boot ?? {};
   const options = { ...readData('options', {}) };

@@ -71,6 +71,7 @@
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
 - `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
 - La guía de contrarreloj sólo mira la puerta cuando el jugador gira (`gateHeading` e `intent`, `dinamica.js`). Sin órdenes debe bajar paso a paso igual que por el eje, o `predictable` y las marcas cambian. Al tocarla, pasar `pruebas/guia.mjs`; con `--todas 200` mide las seis pistas puerta a puerta.
+- En Jornada la guía sigue el eje y no ve los obstáculos: los rodea con la tabla de `lineOfSight` (`red.js`). `pruebas/jornada.mjs` exige 0,8 m libres a cada lado; si falla, falta un desvío, no sobra física.
 - El estado de la bajada y el del cuerpo comparten objeto (`INITIAL` y `bodyState`). Un nombre repetido, como `reach`, se pisa en cada paso sin avisar.
 - Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
@@ -81,9 +82,11 @@
 - La nieve de los andenes se construye a ratos. Antes de una captura, llamar a `banks.work(resort, 30000)` y poner `envelope.revision = -1`.
 - Las redes de cerca con GPU las pinta `redes.js`; en móvil, calidad baja y CPU, `balizas.js`. Cambiar los dos y pasar `pruebas/redes.mjs`.
 - El arco de meta (`arco.js`) sólo es dibujo: sus postes no chocan. Con GPU, damero y rótulo los pinta el sombreador (`printing`) desde el atlas de rótulos; por CPU, `banner` y la placa de `balizas.js`. Cambiar los dos.
-- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- `pruebas/idiomas.py` recorre todas las pantallas en los dos idiomas. Una pantalla nueva necesita sus pasos (`pruebas/idiomas_modos.py` si es de otro modo) y su referencia. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- Los ejes y remontes de los datos con nombre descriptivo («Enlace de Pinar») pasan por `nombre()` (`catalogo.js`) al arrancar. Una forma nueva necesita su clave `via.`; los nombres propios salen como están.
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
-- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.
+- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. No hay zonas pendientes: lo nuevo nace en los dos idiomas.
+- Los carteles del atlas (`rotulos.js`) que dicen qué hay en un sitio pasan por `t()`; los nombres propios, no. `pruebas/idioma.mjs` lleva la lista de los que cambian: un cartel nuevo que se traduzca va en ella.
 - La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.
 - En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).

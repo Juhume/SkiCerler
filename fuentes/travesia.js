@@ -6,6 +6,7 @@ import { ChairTour } from './telesilla.js';
 import { circuit, carving, locateLeg, TourRun } from './itinerario.js';
 import { Director } from './realizacion.js';
 import { FilmControls } from './mandos_cine.js';
+import { t } from './idioma.js';
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const driving = (input) => !!(input.steer || input.brake || input.tuck || input.jump);
@@ -213,7 +214,7 @@ export class Journey {
       } else {
         await this.prepare(route, fraction, token);
         if (this.pending !== token) return;
-        if (!this.run) throw Error('La pista no se ha podido preparar.');
+        if (!this.run) throw Error(t('travesia.falloPista'));
       }
       this.light(this.timeOfDay);
       this.director.start(this.leg, this.run, this.ride);
@@ -256,7 +257,7 @@ export class Journey {
       a.sports.reset();
       this.director.clear();
       if (this.run.obstacle) a.input.buzz(0.48, true);
-      this.ui.hint('De nuevo en la pista');
+      this.ui.hint(t('travesia.deVuelta'));
     }
     if (type === 'pole') a.audio.hit(type, true);
     if (type === 'land') {
@@ -283,7 +284,7 @@ export class Journey {
     this.locked = !this.locked;
     this.hold = 0;
     this.ui.transport();
-    this.ui.hint(this.locked ? 'Esquía con las flechas o desliza en la pista' : 'El guía retoma la bajada');
+    this.ui.hint(t(this.locked ? 'travesia.mandoTuyo' : 'travesia.mandoGuia'));
   }
   camera() {
     const next = { cine: 'seguimiento', seguimiento: 'ojos', ojos: this.reduced ? 'seguimiento' : 'cine' };

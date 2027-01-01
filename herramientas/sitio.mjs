@@ -5,14 +5,22 @@
 // El nombre es el mismo en español y en inglés. El rótulo «CERLER» de la
 // portada es la estación, no el juego, y no sale de aquí.
 const name = 'Ski Cerler';
+// Quien dibuja la tarjeta de un enlace no ejecuta el juego ni dice su idioma:
+// lee una sola versión, así que lleva las dos. Primero el español.
+const both = (es, en) => es + ' ' + en;
 export const SITE = {
   url: 'https://skicerler.vercel.app/',
   title: name,
-  description:
+  description: both(
     name +
-    ': la estación de Cerler, en el Pirineo aragonés, reconstruida con datos láser del terreno. Esquíala gratis en el navegador, sin instalar nada. Proyecto independiente.',
+      ': la estación de Cerler, en el Pirineo aragonés, reconstruida con datos láser del terreno. Esquíala gratis en el navegador, sin instalar nada. Proyecto independiente.',
+    'A real ski resort in the Spanish Pyrenees, rebuilt from laser terrain data. Ski it free in your browser, nothing to install. Independent project.'
+  ),
   // Describe datos/tarjeta.jpg. Si cambia la imagen, cambia también el texto.
-  alt: 'El rótulo CERLER sobre las cumbres del Pirineo y, debajo, un esquiador que frena en la pista y levanta nieve.',
+  alt: both(
+    'El rótulo CERLER sobre las cumbres del Pirineo y, debajo, un esquiador que frena en la pista y levanta nieve.',
+    'The word CERLER over the peaks of the Pyrenees and, below, a skier braking on the run and kicking up snow.'
+  ),
 };
 
 const escape = (text) =>
@@ -33,6 +41,7 @@ export function cardTags({ title = SITE.title, description = SITE.description, i
     meta('og:type', 'website'),
     meta('og:site_name', SITE.title),
     meta('og:locale', 'es_ES'),
+    meta('og:locale:alternate', 'en_US'),
     meta('og:title', title),
     meta('og:description', description),
     meta('og:image', src),

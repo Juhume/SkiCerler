@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="<!--NOMBRE-->">
-  <meta name="description" content="Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en <!--PISTAS--> contrarrelojes desde tu navegador.">
+  <meta name="description" content="<!--DESCRIPCION-->">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E">
   <style>/*STYLE*/</style>
 </head>
@@ -111,18 +111,18 @@
   </div>
   <section id="explore">
     <div id="places">
-      <button class="glass pill" id="placeBtn" data-action="places" aria-controls="placeList" aria-expanded="false">{{MapPin}}<span>Toda la estación</span>{{ChevronDown}}</button>
-      <button id="profBtn" class="glass round" data-action="profiles" aria-controls="profPanel" aria-expanded="false" title="Perfiles de pistas y remontes" aria-label="Perfiles de pistas y remontes">{{Route}}</button>
+      <button class="glass pill" id="placeBtn" data-action="places" aria-controls="placeList" aria-expanded="false">{{MapPin}}<span data-t="lugar.estacion">Toda la estación</span>{{ChevronDown}}</button>
+      <button id="profBtn" class="glass round" data-action="profiles" aria-controls="profPanel" aria-expanded="false" title="Perfiles de pistas y remontes" data-t-title="perfiles.titulo" aria-label="Perfiles de pistas y remontes" data-t-aria="perfiles.titulo">{{Route}}</button>
       <div class="sheet popover" id="placeList" hidden></div>
     </div>
     <div id="profPin" hidden></div>
     <div id="profPanel" class="sheet popover" hidden>
-      <header><span id="trackKind"></span><button class="close" data-action="hideProfile" aria-label="Cerrar perfil">{{X}}</button></header>
-      <select id="trackSelect" aria-label="Selecciona un tramo para ver su perfil"></select>
+      <header><span id="trackKind"></span><button class="close" data-action="hideProfile" aria-label="Cerrar perfil" data-t-aria="perfiles.cerrar">{{X}}</button></header>
+      <select id="trackSelect" aria-label="Selecciona un tramo para ver su perfil" data-t-aria="perfiles.elige"></select>
       <div class="profStats">
-        <div><b id="trackLength"></b><small>Sobre suelo</small></div>
-        <div><b id="trackDrop"></b><small>Desnivel</small></div>
-        <button id="steepest" data-action="peak"><b id="trackMax"></b><small>Máx. 50 m</small></button>
+        <div><b id="trackLength"></b><small data-t="perfiles.longitud">Sobre suelo</small></div>
+        <div><b id="trackDrop"></b><small data-t="comun.desnivel">Desnivel</small></div>
+        <button id="steepest" data-action="peak"><b id="trackMax"></b><small></small></button>
       </div>
       <div id="profilePlot">
         <svg viewBox="0 0 260 68" preserveAspectRatio="none" aria-hidden="true">
@@ -132,54 +132,54 @@
           <line id="profileCursor" y1="0" y2="68" stroke="white" opacity=".8"/>
           <circle id="profileDot" r="3.7" fill="white"/>
         </svg>
-        <input id="profileRange" type="range" min="0" max="1000" aria-label="Posición sobre el tramo">
+        <input id="profileRange" type="range" min="0" max="1000" aria-label="Posición sobre el tramo" data-t-aria="perfiles.posicion">
       </div>
       <div id="profileRead"><span id="profileStation"></span><b id="profileAltitude"></b></div>
-      <button id="skiFromMap" class="primary" data-action="skiFromMap" hidden>Ir a la salida {{ArrowUpRight}}</button>
+      <button id="skiFromMap" class="primary" data-action="skiFromMap" data-t="perfiles.salida" hidden>Ir a la salida {{ArrowUpRight}}</button>
     </div>
     <div id="mapTools">
-      <button class="glass round" data-action="layers" id="layerBtn" aria-controls="layers" aria-expanded="false" aria-label="Capas y representación" title="Capas y representación">{{Layers}}</button>
-      <button class="glass round" data-action="north" id="northBtn" title="Orientar al norte" aria-label="Orientar al norte">
+      <button class="glass round" data-action="layers" id="layerBtn" aria-controls="layers" aria-expanded="false" aria-label="Capas y representación" data-t-aria="explorar.capas" title="Capas y representación" data-t-title="explorar.capas">{{Layers}}</button>
+      <button class="glass round" data-action="north" id="northBtn" title="Orientar al norte" data-t-title="explorar.norte" aria-label="Orientar al norte" data-t-aria="explorar.norte">
         <span id="compass"><b>N</b><svg viewBox="0 0 28 28"><path d="M14 1 7 15l7-2 7 2Z" fill="#ff613b"/><path d="m14 27 7-12-7 2-7-2Z" fill="currentColor"/></svg></span>
       </button>
       <div class="glass vbuttons">
-        <button data-action="zoomIn" aria-label="Acercar" title="Acercar">{{Plus}}</button>
-        <button data-action="zoomOut" aria-label="Alejar" title="Alejar">{{Minus}}</button>
+        <button data-action="zoomIn" aria-label="Acercar" data-t-aria="comun.acercar" title="Acercar" data-t-title="comun.acercar">{{Plus}}</button>
+        <button data-action="zoomOut" aria-label="Alejar" data-t-aria="comun.alejar" title="Alejar" data-t-title="comun.alejar">{{Minus}}</button>
       </div>
-      <button class="glass round" data-action="reset" title="Vista general" aria-label="Vista general">{{LocateFixed}}</button>
+      <button class="glass round" data-action="reset" title="Vista general" data-t-title="explorar.general" aria-label="Vista general" data-t-aria="explorar.general">{{LocateFixed}}</button>
     </div>
     <div id="layers" class="sheet popover" hidden>
-      <header><h2>Relieve</h2><button class="close" aria-label="Cerrar capas" data-action="dismiss">{{X}}</button></header>
+      <header><h2 data-t="explorar.relieve">Relieve</h2><button class="close" aria-label="Cerrar capas" data-t-aria="explorar.cerrarCapas" data-action="dismiss">{{X}}</button></header>
       <div id="surfaces">
-        <button data-style="0"><i class="piece rock"></i>Terreno</button>
-        <button data-style="1"><i class="piece ice"></i>Nieve</button>
-        <button data-style="2"><i class="piece slope"></i>Pendiente</button>
-        <button data-style="3"><i class="piece clay"></i>Arcilla</button>
+        <button data-style="0" data-t="explorar.terreno"><i class="piece rock"></i>Terreno</button>
+        <button data-style="1" data-t="explorar.nieve"><i class="piece ice"></i>Nieve</button>
+        <button data-style="2" data-t="explorar.pendiente"><i class="piece slope"></i>Pendiente</button>
+        <button data-style="3" data-t="explorar.arcilla"><i class="piece clay"></i>Arcilla</button>
       </div>
       <div id="slopeKey" hidden><div class="ramp"></div><div><span>0°</span><span>10°</span><span>20°</span><span>30°</span><span>50°+</span></div></div>
-      <label>Nombres<input type="checkbox" id="names" checked></label>
-      <label>Pistas y remontes<input type="checkbox" id="paths"></label>
-      <div id="trackKey" hidden><span>Verde</span><span>Azul</span><span>Roja</span><span>Negra</span><span>Remonte</span></div>
-      <label>Estación y arbolado<input type="checkbox" id="resort" checked></label>
-      <label>Curvas de nivel · 20 m<input type="checkbox" id="curves"></label>
-      <label><span id="highlightTrack">Destacar Cogulla</span><input type="checkbox" id="showCircuit"></label>
+      <label data-t="explorar.nombres">Nombres<input type="checkbox" id="names" checked></label>
+      <label data-t="explorar.trazados">Pistas y remontes<input type="checkbox" id="paths"></label>
+      <div id="trackKey" hidden><span data-t="nivel.novice">Verde</span><span data-t="nivel.easy">Azul</span><span data-t="nivel.intermediate">Roja</span><span data-t="nivel.advanced">Negra</span><span data-t="explorar.remonte">Remonte</span></div>
+      <label data-t="explorar.arbolado">Estación y arbolado<input type="checkbox" id="resort" checked></label>
+      <label><span id="curvesName"></span><input type="checkbox" id="curves"></label>
+      <label><span id="highlightTrack"></span><input type="checkbox" id="showCircuit"></label>
       <label data-t="opcion.calidad">Calidad<select id="quality" data-quality><option value="auto" selected data-t="opcion.automatica">Automática</option><option value="ultra" data-t="opcion.ultra">Ultra</option><option value="alta" data-t="opcion.alta">Alta</option><option value="media" data-t="opcion.media">Equilibrada</option><option value="baja" data-t="opcion.baja">Fluida</option></select></label>
     </div>
     <div id="minimap">
-      <canvas id="mapCanvas" width="492" height="400" aria-label="Mapa de posición. Pulsa para desplazarte"></canvas>
-      <button class="close" data-action="toggleMap" title="Ocultar mapa" aria-label="Ocultar mapa">{{PanelLeft}}</button>
+      <canvas id="mapCanvas" width="492" height="400" aria-label="Mapa de posición. Pulsa para desplazarte" data-t-aria="explorar.minimapa"></canvas>
+      <button class="close" data-action="toggleMap" title="Ocultar mapa" data-t-title="explorar.ocultarMapa" aria-label="Ocultar mapa" data-t-aria="explorar.ocultarMapa">{{PanelLeft}}</button>
       <span>N ↑</span>
     </div>
-    <button class="round glass" data-action="toggleMap" id="mapBtn" aria-label="Mostrar mapa">{{Map}}</button>
-    <div id="dock" class="glass" role="group" aria-label="Movimiento de cámara">
-      <button data-mode="orbit" title="Órbita · 1">{{Orbit}}<span>Órbita</span></button>
-      <button data-mode="fly" title="Vuelo · 2">{{Navigation2}}<span>Vuelo</span></button>
-      <button data-mode="walk" title="A pie · 3">{{Footprints}}<span>A pie</span></button>
+    <button class="round glass" data-action="toggleMap" id="mapBtn" aria-label="Mostrar mapa" data-t-aria="explorar.mostrarMapa">{{Map}}</button>
+    <div id="dock" class="glass" role="group" aria-label="Movimiento de cámara" data-t-aria="explorar.movimiento">
+      <button data-mode="orbit" title="Órbita · 1" data-t-title="explorar.orbitaTecla">{{Orbit}}<span data-t="explorar.orbita">Órbita</span></button>
+      <button data-mode="fly" title="Vuelo · 2" data-t-title="explorar.volarTecla">{{Navigation2}}<span data-t="explorar.volar">Vuelo</span></button>
+      <button data-mode="walk" title="A pie · 3" data-t-title="explorar.pieTecla">{{Footprints}}<span data-t="explorar.pie">A pie</span></button>
     </div>
-    <section id="observer" role="region" aria-label="Seguir a un esquiador" hidden>
-      <button id="observerExit" data-action="watchBack" class="pill glass">{{ChevronLeft}}Explorar</button>
+    <section id="observer" role="region" aria-label="Seguir a un esquiador" data-t-aria="seguir.titulo" hidden>
+      <button id="observerExit" data-action="watchBack" class="pill glass" data-t="modo.explorar">{{ChevronLeft}}Explorar</button>
       <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" data-t-aria="luz.titulo" aria-keyshortcuts="T"></select></label>
-      <button id="observerSki" data-action="watchPlay" class="pill">{{Play}}Esquiar</button>
+      <button id="observerSki" data-action="watchPlay" class="pill" data-t="comun.esquiar">{{Play}}Esquiar</button>
       <button id="observerArrival" data-action="arrival" class="pill glass" hidden></button>
       <div id="observerPanel" class="glass">
         <div id="observerRoute">
@@ -188,63 +188,63 @@
           <button data-action="watchNext" aria-label="Pista siguiente" data-t-aria="portada.siguiente" title="Pista siguiente" data-t-title="portada.siguiente">{{ChevronRight}}</button>
         </div>
         <div id="observerControls">
-          <button id="observerToggle" data-action="watchToggle" aria-label="Pausar">{{Pause}}</button>
-          <input type="range" min="0" max="200" value="0" step="0.01" id="observerTime" aria-label="Posición en la bajada">
+          <button id="observerToggle" data-action="watchToggle" aria-label="Pausar" data-t-aria="comun.pausar">{{Pause}}</button>
+          <input type="range" min="0" max="200" value="0" step="0.01" id="observerTime" aria-label="Posición en la bajada" data-t-aria="seguir.enBajada">
           <span id="observerClock"></span>
         </div>
       </div>
     </section>
     <div id="reading" class="glass">
-      <span id="sampleLabel">Terreno</span>
+      <span id="sampleLabel" data-t="explorar.terreno">Terreno</span>
       <b id="sampleHeight">—</b><i></i><b id="sampleSlope">—</b>
       <span id="sampleGrid">—</span>
     </div>
     <div id="stick" class="touch-only"><span></span></div>
-    <div class="touch-only" id="elevator"><button data-key="KeyE" aria-label="Subir">{{ArrowUp}}</button><button data-key="KeyQ" aria-label="Bajar">{{ArrowDown}}</button></div>
+    <div class="touch-only" id="elevator"><button data-key="KeyE" aria-label="Subir" data-t-aria="explorar.subir">{{ArrowUp}}</button><button data-key="KeyQ" aria-label="Bajar" data-t-aria="explorar.bajar">{{ArrowDown}}</button></div>
     <div id="reticle" aria-hidden="true"></div>
   </section>
-  <section id="day" aria-label="Un día en Cerler" hidden>
+  <section id="day" aria-label="Un día en Cerler" data-t-aria="modo.jornadaTitulo" hidden>
     <div id="dayStation">
       <div id="dayPanel">
-        <div class="eyebrow" id="dayEyebrow"><span id="dayTrip">Un día en Cerler</span><i></i><span id="dayHeight"></span></div>
+        <div class="eyebrow" id="dayEyebrow"><span id="dayTrip" data-t="modo.jornadaTitulo">Un día en Cerler</span><i></i><span id="dayHeight"></span></div>
         <h2 id="dayTitle" aria-live="polite"></h2>
-        <div id="dayGates" aria-label="Elegir acceso" role="group">
+        <div id="dayGates" aria-label="Elegir acceso" data-t-aria="jornada.accesos" role="group">
           <button data-base="molino">El Molino</button><button data-base="ampriu">Ampriu</button>
         </div>
         <div id="dayArrival" hidden></div>
-        <div id="departures" role="group" aria-label="Salidas desde aquí"></div>
+        <div id="departures" role="group" aria-label="Salidas desde aquí" data-t-aria="jornada.salidas"></div>
         <div id="dayTransfer" hidden>{{Footprints}}<span></span></div>
         <div id="dayActions">
-          <button id="dayGo" class="primary" data-action="dayGo" aria-keyshortcuts="Enter"><span>Subir en telesilla</span>{{ArrowRight}}</button>
-          <button id="daySettings" class="glass" data-action="daySettings" title="Configurar la jornada" aria-label="Configurar la jornada">{{Settings2}}<span></span></button>
+          <button id="dayGo" class="primary" data-action="dayGo" aria-keyshortcuts="Enter"><span data-t="jornada.subir">Subir en telesilla</span>{{ArrowRight}}</button>
+          <button id="daySettings" class="glass" data-action="daySettings" title="Configurar la jornada" data-t-title="jornada.configurar" aria-label="Configurar la jornada" data-t-aria="jornada.configurar">{{Settings2}}<span></span></button>
         </div>
       </div>
       <aside id="daySide">
-        <button data-action="dayMap" id="dayMap" aria-label="Ampliar el mapa de la jornada">{{Map}}<span>Mapa</span><canvas id="dayCanvas" width="724" height="460"></canvas>{{Maximize2}}</button>
-        <button id="dayLog" class="glass" data-action="dayLog" aria-label="Resumen de mi jornada">{{Ticket}}<span><b>Mi jornada</b><span class="dayTotals"><small></small><em></em></span><span id="dayStamp"></span></span>{{ChevronRight}}</button>
+        <button data-action="dayMap" id="dayMap" aria-label="Ampliar el mapa de la jornada" data-t-aria="jornada.ampliarMapa">{{Map}}<span data-t="ayudas.mapa">Mapa</span><canvas id="dayCanvas" width="724" height="460"></canvas>{{Maximize2}}</button>
+        <button id="dayLog" class="glass" data-action="dayLog" aria-label="Resumen de mi jornada" data-t-aria="jornada.resumen">{{Ticket}}<span><b data-t="jornada.mia">Mi jornada</b><span class="dayTotals"><small></small><em></em></span><span id="dayStamp"></span></span>{{ChevronRight}}</button>
       </aside>
     </div>
     <div id="dayChair" hidden>
-      <button id="chairBack" class="glass" aria-label="Volver a la base" data-action="chairBack">{{ArrowLeft}}<span>Volver a la base</span></button>
+      <button id="chairBack" class="glass" aria-label="Volver a la base" data-t-aria="ayudas.base" data-action="chairBack">{{ArrowLeft}}<span data-t="ayudas.base">Volver a la base</span></button>
       <div id="chairTools">
         <button id="chairSound" class="glass" data-action="audio" aria-label="Activar sonido" data-t-aria="comun.activarSonido" title="Activar sonido" data-t-title="comun.activarSonido" aria-keyshortcuts="M">{{VolumeX}}</button>
-        <button id="chairCamera" class="glass" data-action="chairCamera" aria-keyshortcuts="C">{{Eye}}<span>A bordo</span></button>
+        <button id="chairCamera" class="glass" data-action="chairCamera" aria-keyshortcuts="C">{{Eye}}<span data-t="jornada.bordo">A bordo</span></button>
       </div>
       <div id="chairDeck" class="glass">
         <div id="chairCaption">{{CableCar}}<strong></strong><span></span></div>
         <div id="chairLine"><i></i></div>
         <div id="chairControls">
-          <button data-action="chairPause" id="chairPause" aria-keyshortcuts="P" aria-label="Pausar subida">{{Pause}}</button>
-          <button data-action="chairSpeed" id="chairSpeed" aria-label="Velocidad del viaje">1×</button>
+          <button data-action="chairPause" id="chairPause" aria-keyshortcuts="P" aria-label="Pausar subida" data-t-aria="jornada.pausar">{{Pause}}</button>
+          <button data-action="chairSpeed" id="chairSpeed" aria-label="Velocidad del viaje" data-t-aria="jornada.velocidad">1×</button>
           <small id="chairRemaining"></small>
-          <button data-action="chairEnd" id="chairEnd" aria-keyshortcuts="Enter">Ir a la llegada {{SkipForward}}</button>
+          <button data-action="chairEnd" id="chairEnd" aria-keyshortcuts="Enter" data-t="ayudas.llegada">Ir a la llegada {{SkipForward}}</button>
         </div>
       </div>
     </div>
   </section>
   <section id="ride">
     <div id="mountainHUD" hidden>
-      <button id="openAtlas" class="placa" data-action="mountain" title="Mapa de la estación · B" aria-keyshortcuts="B" aria-label="Abrir mapa de la estación">
+      <button id="openAtlas" class="placa" data-action="mountain" title="Mapa de la estación · B" data-t-title="montana.mapa" aria-keyshortcuts="B" aria-label="Abrir mapa de la estación" data-t-aria="montana.abrirMapa">
         {{Map}}<span><strong></strong><small></small></span><kbd aria-hidden="true">B</kbd>
       </button>
       <div id="liftBearing" class="placa">{{Navigation2}}<span></span></div>
@@ -254,7 +254,7 @@
       <div id="dayDirection" class="placa"><span class="grade"></span><div><strong></strong><small></small></div>{{Navigation2}}</div>
       <div id="dayTotal"></div>
       <div id="turnMarker" aria-hidden="true" hidden><span class="grade"></span><b></b></div>
-      <div id="fork" aria-label="Cruce de pistas" role="group" hidden>
+      <div id="fork" aria-label="Cruce de pistas" data-t-aria="jornada.crucePistas" role="group" hidden>
         <div id="forkDistance" class="placa"></div>
         <div id="forkDirections">
           <button data-turn="0" aria-keyshortcuts="Q 1">{{ArrowUpLeft}}<span><b></b><small></small></span><kbd>Q</kbd></button>
@@ -324,7 +324,7 @@
       </div>
       <input id="replayTime" type="range" min="0" max="1" step="0.01" value="0" aria-label="Instante de la bajada" data-t-aria="repeticion.instante">
       <div class="reviewRow">
-        <button id="replayPlay" data-action="replayPlay" aria-label="Pausar" data-t-aria="repeticion.pausar">{{Pause}}</button>
+        <button id="replayPlay" data-action="replayPlay" aria-label="Pausar" data-t-aria="comun.pausar">{{Pause}}</button>
         <button id="replayRate" data-action="replayRate" title="Cambiar velocidad" data-t-title="repeticion.velocidad" aria-label="Cambiar velocidad" data-t-aria="repeticion.velocidad">1×</button>
         <button data-action="replayView" title="Cambiar cámara · C" data-t-title="carrera.camaraTecla">{{Eye}}<span id="replayView" data-t="repeticion.orbita">Órbita</span></button>
       </div>
@@ -337,18 +337,18 @@
       <button id="photoSave" data-action="savePhoto" data-t="foto.guardar">{{Camera}}Guardar PNG</button>
     </div>
     <div class="photoLens glass" aria-label="Cámara de foto" data-t-aria="foto.camara">
-      <button data-action="photoOut" title="Alejar" data-t-title="foto.alejar" aria-label="Alejar" data-t-aria="foto.alejar">{{Minus}}</button>
+      <button data-action="photoOut" title="Alejar" data-t-title="comun.alejar" aria-label="Alejar" data-t-aria="comun.alejar">{{Minus}}</button>
       <button data-action="front" data-t="foto.frente">Frente</button>
       <button data-action="side" data-t="foto.perfil">Perfil</button>
       <button data-action="back" data-t="foto.espalda">Espalda</button>
-      <button data-action="photoIn" title="Acercar" data-t-title="foto.acercar" aria-label="Acercar" data-t-aria="foto.acercar">{{Plus}}</button>
+      <button data-action="photoIn" title="Acercar" data-t-title="comun.acercar" aria-label="Acercar" data-t-aria="comun.acercar">{{Plus}}</button>
     </div>
   </section>
   <!--TRAVESIA-->
   <button id="credits" data-action="about" data-t="portada.creditos">Juego independiente · IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA</button>
   <div id="notice" role="status" hidden></div>
   <section id="modal" hidden><div id="dialog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></section>
-  <noscript>Activa JavaScript para explorar Cerler.</noscript>
+  <noscript><div lang="es">Activa JavaScript para explorar Cerler.<br><span lang="en">Turn on JavaScript to explore Cerler.</span></div></noscript>
 </main>
 <script type="application/json" id="dataset">/*DATA*/</script>
 <script>/*APP*/</script>

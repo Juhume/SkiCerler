@@ -8,6 +8,7 @@ import { GateWind } from './lonas.js';
 import { GateHits } from './palos.js';
 import { ghostLook, veil } from './fantasma.js';
 import { length, number } from './unidades.js';
+import { t } from './idioma.js';
 import { LEGS } from './cuerpo.js';
 
 export class Sports {
@@ -206,8 +207,10 @@ export class Sports {
     c.resetTransform();
     c.clearRect(0, 0, icon.width, icon.height);
     c.setTransform(2, 0, 0, 2, 88, 102);
-    const label = g === this.course.finish ? 'META' : String(g.i + 1);
-    const w = g === this.course.finish ? 58 : 32;
+    const label = g === this.course.finish ? t('comun.meta').toUpperCase() : String(g.i + 1);
+    const w = g === this.course.finish ? 34 + 6 * label.length : 32;
+    // Lo que ocupa a cada lado, para no salirse por el borde de la pantalla.
+    this.signReach = w / 2 + 4;
     const color = g === this.course.finish ? '#142639' : g.i % 2 ? '#1656c7' : '#e83a16';
     c.shadowColor = '#172b4666';
     c.shadowBlur = 12;
@@ -271,7 +274,7 @@ export class Sports {
       const p = r.project(g.x, g.y + (g === this.course.finish ? 5.3 : 2.68), g.z);
       if (p && p.x >= 0 && p.x <= r.w) {
         const sign = this.gateSign(g);
-        const pad = g === this.course.finish ? 33 : 20;
+        const pad = this.signReach;
         sign.style.transform =
           'translate3d(' + (clamp(p.x, pad, r.w - pad) - 44) + 'px,' + (p.y - 57) + 'px,0)';
         visible = true;
@@ -309,14 +312,14 @@ export class Sports {
       c.fillStyle = '#fff';
       c.fillText(
         s.airborne
-          ? (s.airDistance < 1 && s.speed < 4
-              ? number(s.airTime, 1) + ' s'
-              : length(s.airDistance)) + ' de vuelo'
+          ? t('salto.vuelo', {
+              cuanto: s.airDistance < 1 && s.speed < 4 ? number(s.airTime, 1) + ' s' : length(s.airDistance),
+            })
           : value === 1
-            ? 'Suelta · Carga máxima'
+            ? t('salto.maxima')
             : spare < 0.9
               ? ''
-              : 'Suelta para saltar',
+              : t('salto.suelta'),
         x,
         y - 6
       );

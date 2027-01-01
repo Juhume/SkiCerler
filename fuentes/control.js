@@ -151,7 +151,7 @@ export function controls(a) {
       if (hit && a.dem.inCore(hit.x, hit.z)) {
         if (a.view === 'home') a.explore(false);
         rig.focus(hit.x, hit.z);
-        a.placeName('Punto libre');
+        a.placeName(t('lugar.libre'));
         a.dirty = true;
       }
       previousTap = null;
@@ -216,7 +216,7 @@ export function controls(a) {
     const x = ((e.clientX - loc.left) / loc.width) * 8000 - 4000,
       z = ((e.clientY - loc.top) / loc.height) * 6500 - 3250;
     rig.focus(x, z, clamp(rig.r * 0.6, 350, 1800));
-    a.placeName('Punto libre');
+    a.placeName(t('lugar.libre'));
     a.dirty = true;
   };
   stage.addEventListener('click', (e) => {

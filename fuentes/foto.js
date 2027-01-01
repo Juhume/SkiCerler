@@ -167,7 +167,8 @@ export class Photo {
   }
   save() {
     if (!this.active || this.app.data.frame) return;
-    saveScene(this.app, this.app.course.def.slug, () => this.draw());
+    const { photo, slug } = this.app.course.def;
+    saveScene(this.app, photo ?? slug, () => this.draw());
   }
 }
 

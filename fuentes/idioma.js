@@ -15,8 +15,8 @@
 //    solo trozo de texto suelto. La compilación exige que diga lo de es.js.
 // 6. Las tablas con nombres (pistas, nieves, luces) llaman a t() al cargarse:
 //    el idioma ya está decidido y quien las usa no tiene que saberlo.
-// 7. Añadir la pantalla a TRADUCIDAS en pruebas/idiomas.py, que busca restos
-//    de español en inglés y comprueba que el español no cambia.
+// 7. Dar los pasos de una pantalla nueva en pruebas/idiomas_modos.py, para que
+//    idiomas.py busque restos de español y vigile que el español no cambia.
 import catalogs from './textos/catalogo.js';
 
 export const LANGUAGES = ['es', 'en'];
