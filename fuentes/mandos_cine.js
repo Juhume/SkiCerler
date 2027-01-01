@@ -227,8 +227,9 @@ export class FilmControls {
     // Un corte a otro plano no interrumpe el compás de la banda sonora.
     if (this.playMusic && !this.tour.paused && this.tour.active) {
       if (this.music.paused)
-        this.music.play().catch((e) => {
+        this.music.play().then(() => globalThis.cerlerObserva?.resolve('audio.travesia')).catch((e) => {
           if (e.name === 'AbortError' || !this.tour.active) return;
+          globalThis.cerlerObserva?.problem('audio.travesia');
           this.playMusic = false;
           $('Track').setAttribute('aria-pressed', 'false');
           this.hint(t('travesia.falloMusica'));

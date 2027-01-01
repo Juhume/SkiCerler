@@ -138,7 +138,10 @@ export class Flight {
     this.obstacles = [...app.stage.querySelectorAll(avoid)];
     const resize = new ResizeObserver(() => {
       if (this.a.view !== 'home') return;
+      const bar = this.blocks?.[0]?.bottom;
       this.measure();
+      // Recolocar el título al desaparecer la pregunta de la cabecera.
+      if (this.last && this.blocks.length && bar !== this.blocks[0].bottom) this.mask(true);
       this.projectPins();
       this.project();
     });

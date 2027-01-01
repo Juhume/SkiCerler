@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="<!--NOMBRE-->">
   <meta name="description" content="<!--DESCRIPCION-->">
+  <script id="observador" data-version="__VERSION__" data-build="__BUILD__" data-edition="__EDITION__">/*OBSERVAR*/</script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fa572e'/%3E%3Cpath d='M5 45L33 13l4 14 9-9 13 27H43l-3-10-10 10-3-11-9 11z' fill='white'/%3E%3C/svg%3E">
   <style>/*STYLE*/</style>
 </head>
@@ -59,6 +60,7 @@
       <label class="illumination glass"><span aria-hidden="true"></span><select data-light aria-label="Luz en Cerler" data-t-aria="luz.titulo" aria-keyshortcuts="T"></select></label>
       <button class="round" data-action="records" title="Mis marcas y temporada" data-t-title="portada.marcas" aria-label="Mis marcas y temporada" data-t-aria="portada.marcas">{{Trophy}}</button>
       <button class="round" id="audioBtn" data-action="audio" aria-label="Activar sonido" data-t-aria="comun.activarSonido" title="Activar sonido" data-t-title="comun.activarSonido">{{VolumeX}}</button>
+      <!--COMPARTIR-->
       <button class="round" id="helpBtn" data-action="help" title="Controles y créditos" data-t-title="portada.controles" aria-label="Controles y créditos" data-t-aria="portada.controles">{{CircleHelp}}</button>
       <button class="round fs" data-action="full" title="Pantalla completa" data-t-title="comun.pantallaCompleta" aria-label="Pantalla completa" data-t-aria="comun.pantallaCompleta">{{Maximize}}</button>
     </div>
@@ -350,7 +352,10 @@
   <section id="modal" hidden><div id="dialog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></section>
   <noscript><div lang="es">Activa JavaScript para explorar Cerler.<br><span lang="en">Turn on JavaScript to explore Cerler.</span></div></noscript>
 </main>
+<script>/*PANEL_OBSERVACION*/</script>
 <script type="application/json" id="dataset">/*DATA*/</script>
-<script>/*APP*/</script>
+<script>/*MEDIR*/</script>
+<script id="juego">
+/*APP*/</script>
 </body>
 </html>

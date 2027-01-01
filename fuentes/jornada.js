@@ -279,6 +279,8 @@ export class DayMode {
     a.stage.focus({ preventScroll: true });
     if (route.lift) return this.up();
     const token = (this.pending = {});
+    const log = globalThis.cerlerObserva;
+    const trace = log?.begin('jornada', { course: route.key });
     const b = $('#dayGo');
     b.disabled = true;
     b.setAttribute('aria-busy', 'true');
@@ -299,15 +301,19 @@ export class DayMode {
       $('#day').hidden = true;
       a.dem.trimTiles(8);
       a.play(false);
+      log?.end(trace);
       this.cancel();
     } catch (error) {
       // Si se salió del panel durante la descarga, el fallo ya no corresponde
       // a esta salida. Un error posterior, con la pista creada, sí es del juego.
       if (this.pending !== token) return;
+      log?.fail(trace, error);
       if (a.course !== this.saved.course) throw error;
       this.cancel();
       put($('#dayGo span'), t('jornada.reintentar'));
       a.message(t('jornada.sinNieve'), 6500);
+    } finally {
+      log?.end(trace, { cancelled: true });
     }
   }
   finish() {
@@ -319,6 +325,7 @@ export class DayMode {
   up() {
     const a = this.app;
     const route = this.selected;
+    globalThis.cerlerObserva?.event('remonte.inicio', { lift: route.id });
     a.warming = null;
     const ride = (this.ride = this.tour);
     ride.begin(ride.lines.findIndex((l) => l.data.id === route.id));
@@ -350,6 +357,7 @@ export class DayMode {
   }
   arrive() {
     if (!this.ride) return;
+    globalThis.cerlerObserva?.event('remonte.llegada', { lift: this.selected.id });
     if (this.app.mountain?.active) return this.app.mountain.arrive(true);
     this.log.add({ key: this.selected.key });
     this.app.season.lift(this.selected.key);

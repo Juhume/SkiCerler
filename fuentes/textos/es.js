@@ -1214,6 +1214,37 @@ export default {
   'rotulo.cafeteria': 'Cafetería',
   'rotulo.restaurante': 'restaurante',
 
+  // Compartir el juego y permitir que se cuente la visita
+  'compartir.titulo': 'Compartir el juego',
+  'compartir.mensaje': '¿Bajamos juntos? Esquía en Cerler desde tu navegador.',
+  'compartir.copiar': 'Copiar enlace',
+  'compartir.copiado': 'Enlace copiado',
+  'compartir.mas': 'Más opciones…',
+  'compartir.correo': 'Correo',
+  'compartir.sigueEn': 'Sigue en {app}',
+  'compartir.enlace': 'Enlace para copiar',
+  'compartir.aMano': 'Copia este enlace:',
+  'compartir.paraQuien': '¿Para quién es?',
+  'compartir.opcional': 'Opcional',
+  'compartir.sin': 'Sin indicar',
+  'compartir.amigos': 'Amigos',
+  'compartir.familia': 'Familia',
+  'compartir.club': 'Club o equipo',
+  'compartir.grupo': 'Otro grupo',
+  'compartir.publico': 'Público general',
+  'compartir.etiquetas': 'En el enlace se ve por dónde lo mandas y para quién es.',
+  'compartir.pregunta': '¿Contamos tu visita?',
+  'compartir.preguntaDetalle': 'Sin nombres: de dónde llegas, tu tipo de dispositivo y si bajas.',
+  'compartir.no': 'No<span>, gracias</span>',
+  'compartir.si': 'Sí<span>, vale</span>',
+  'compartir.estadisticas': 'Estadísticas opcionales',
+  'compartir.activadas': 'Estadísticas activadas',
+  'compartir.desactivadas': 'Estadísticas desactivadas',
+  'compartir.queCuenta':
+    'Visitas, origen, tipo de dispositivo, bajadas y enlaces compartidos, por horas y durante 30 días. Sin nombres ni contactos.',
+  'compartir.noPermitir': 'No permitir',
+  'compartir.permitir': 'Permitir',
+
   // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
   'sitio.descripcion':
     'Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en {pistas} contrarrelojes desde tu navegador.',

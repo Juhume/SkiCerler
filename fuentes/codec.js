@@ -2,13 +2,23 @@ import { unzlibSync } from 'fflate';
 
 // Los dos lectores usan código local. El visor sigue funcionando si un
 // marco incrustado o la política del navegador impiden crear el worker.
-export function localWorker(code) {
-  if (!code || typeof Worker === 'undefined') return null;
+export function localWorker(code, task) {
+  if (!code) return null;
+  const log = globalThis.cerlerObserva;
+  const local = () => log?.event('worker.local', { task }, 'warn');
+  if (typeof Worker === 'undefined') {
+    local();
+    return null;
+  }
   let url;
   try {
     url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-    return new Worker(url);
+    const worker = new Worker(url);
+    log?.event('worker.inicio', { task });
+    if (log) worker.addEventListener('error', local, { once: true });
+    return worker;
   } catch {
+    local();
     return null;
   } finally {
     if (url) URL.revokeObjectURL(url);

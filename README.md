@@ -65,7 +65,7 @@ Para seguir leyendo:
 - [Las 74 pistas y el itinerario Cibollés](PISTAS.md)
 - [Travesía: recorrido, rocas y luz](TRAVESIA.md)
 - [Versiones e historial](VERSIONES.md)
-- Más documentación: [interfaz](UX.md), [experiencia de esquí](EXPERIENCIA.md), [avances](AVANCE.md), [rendimiento en el móvil](RENDIMIENTO_MOVIL.md) y [referencias del equipo](REFERENCIAS_EQUIPO.md)
+- Más documentación: [interfaz](UX.md), [experiencia de esquí](EXPERIENCIA.md), [avances](AVANCE.md), [rendimiento en el móvil](RENDIMIENTO_MOVIL.md), [diagnóstico de una partida](OBSERVABILIDAD.md), [audiencia y difusión](NEGOCIO.md) y [referencias del equipo](REFERENCIAS_EQUIPO.md)
 
 ## Créditos
 

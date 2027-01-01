@@ -38,8 +38,11 @@ for (const [key, value] of Object.entries(es)) {
 const sections = new Set(Object.keys(es).map((key) => key.split('.')[0]));
 const named = new Set();
 const built = new Set();
-for (const file of readdirSync(new URL('../fuentes/', import.meta.url)).filter((f) => /\.(js|html)$/.test(f)))
-  for (const [, section, name, joined] of read(file).matchAll(/['"`]([a-z]+)\.([A-Za-z0-9]*)['"`](\s*\+)?/g))
+// Los códigos del diagnóstico tienen la misma forma que una clave y no se leen.
+const codes = ['observador.js', 'registro.js', 'lectura.js', 'panel_observacion.js', 'recurso.js'];
+const spoken = (file) => read(file).replace(/\b(?:log|cerlerObserva)\??\.(?:begin|end|event|fail|issue|mark)\([^;]*/g, '');
+for (const file of readdirSync(new URL('../fuentes/', import.meta.url)).filter((f) => /\.(js|html)$/.test(f) && !codes.includes(f)))
+  for (const [, section, name, joined] of spoken(file).matchAll(/['"`]([a-z]+)\.([A-Za-z0-9]*)['"`](\s*\+)?/g))
     if (sections.has(section)) (joined || !name ? built : named).add(section + '.' + name);
 assert.deepEqual([...named].filter((key) => !es[key]), [], 'claves que nadie ha escrito');
 assert.deepEqual(

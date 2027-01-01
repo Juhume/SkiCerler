@@ -31,7 +31,7 @@ export class SnowDepot {
       this.loading = read
         .then((blocks) => {
           this.blocks = blocks;
-          const w = (this.worker = localWorker(this.code));
+          const w = (this.worker = localWorker(this.code, 'nieve'));
           if (w) {
             w.onmessage = ({ data: { id, grid, error } }) => {
               const job = this.jobs.get(id);
@@ -57,12 +57,24 @@ export class SnowDepot {
     }
     return this.loading;
   }
-  download() {
-    if (this.url)
-      return fetch(this.url).then(async (response) => {
-        if (!response.ok) throw Error(t('nieve.fallo', { codigo: response.status }));
-        return readSnow(new Uint8Array(await response.arrayBuffer()));
-      });
+  async download() {
+    const log = globalThis.cerlerObserva;
+    const id = log?.begin('nieve', { resource: this.url ? log.asset(this.url) : 'jornada.js' });
+    let response;
+    try {
+      if (this.url) response = await fetch(this.url);
+      if (response && !response.ok) throw Error(t('nieve.fallo', { codigo: response.status }));
+      const snow = response
+        ? readSnow(new Uint8Array(await response.arrayBuffer()))
+        : await this.localSnow();
+      log?.end(id, { status: response?.status });
+      return snow;
+    } catch (error) {
+      log?.fail(id, error, { status: response?.status });
+      throw error;
+    }
+  }
+  localSnow() {
     return new Promise((ok, no) => {
       const tag = document.createElement('script');
       let blocks;

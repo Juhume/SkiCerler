@@ -2,11 +2,13 @@ import { build, transform } from 'esbuild';
 import { writeWeb } from './web.mjs';
 import { siteName, titleTag } from './sitio.mjs';
 import { t } from '../fuentes/idioma.js';
+import { viewer } from './visor.mjs';
 import { loadingScreen, writeSample } from './carga.mjs';
 import { checkMarkup, languageScript, sharedTexts, textsScript } from './textos.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { CIRCUITS, circuitCount } from '../fuentes/circuitos.js';
 import { piezas } from '../fuentes/coleccion.js';
 import { trajectories } from './trazadas.mjs';
@@ -59,6 +61,7 @@ const glyphs = Object.fromEntries(
     'Route',
     'Ticket',
     'Download',
+    'Share2',
     'Image',
     'MountainSnow',
     'Map',
@@ -125,17 +128,11 @@ const unsaid = checkMarkup(pages);
 if (unsaid.length) throw Error('Textos del HTML distintos de es.js:\n' + unsaid.join('\n'));
 // Los dos idiomas: la decisión en la cabecera y los textos delante de la carga.
 const chooser = await languageScript();
-const base = read('fuentes/index.html')
-  .replace('<!--IDIOMA-->', () => chooser)
-  .replace('<!--DESCRIPCION-->', () => t('sitio.descripcion', { pistas: circuitCount() }))
-  .replace('<!--SITIO-->', () => titleTag())
-  .replaceAll('<!--NOMBRE-->', () => siteName())
-  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
-  .replace('<!--CARGA-->', () => textsScript() + ascent.html)
-  .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
-  .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const out = await build({
   entryPoints: ['fuentes/app.js'],
+  outfile: 'juego.js',
+  sourcemap: 'external',
+  sourcesContent: false,
   bundle: true,
   format: 'iife',
   target: 'es2020',
@@ -149,27 +146,67 @@ const observer = await transform(read('fuentes/diagnostico.js') + '\n' + read('f
   minify: true,
   target: 'es2020',
 });
-const js = (
+const measure = (
   "if(new URLSearchParams(location.search).has('medir')){" +
   observer.code +
-  '}\n' +
-  out.outputFiles[0].text
+  '}'
 ).replaceAll('</script', '<\\/script');
-async function workerSource(entry) {
+const js = out.outputFiles.find((f) => f.path.endsWith('.js')).text.replaceAll('</script', '<\\/script');
+// El mapa y las posiciones pertenecen a la compilación local. Nunca se
+// publican en dist ni se incluye una ruta local en el informe de un jugador.
+const maps = '.cache/observabilidad/';
+fs.mkdirSync(maps, { recursive: true });
+const sourceMap = out.outputFiles.find((f) => f.path.endsWith('.map')).contents;
+const mapId = createHash('sha256').update(sourceMap).digest('hex').slice(0, 16);
+fs.writeFileSync(maps + 'juego.js.map', sourceMap);
+function seal(html, edition) {
+  const hash = createHash('sha256').update(html).digest('hex').slice(0, 12);
+  const offset = html.slice(0, html.indexOf('<script id="juego">')).split('\n').length;
+  fs.writeFileSync(maps + edition + '.json', JSON.stringify({ build: hash, offset, mapId }));
+  return html.replace('__BUILD__', hash).replace('__EDITION__', edition);
+}
+async function bundle(entry, define = {}, plugins = []) {
   const result = await build({
     entryPoints: ['fuentes/' + entry + '.js'],
+    define,
     bundle: true,
     format: 'iife',
     target: 'es2020',
     minify: true,
     write: false,
     loader: { '.glsl': 'text' },
+    plugins: [
+      ...plugins,
+      {
+        name: 'estilos-en-texto',
+        setup(builder) {
+          builder.onLoad({ filter: /\.css$/ }, async ({ path }) => {
+            const sheet = await transform(read(path), { loader: 'css', minify: true, target: 'es2020' });
+            return { contents: sheet.code, loader: 'text' };
+          });
+        },
+      },
+    ],
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles[0].text.replaceAll('</script', '<\\/script');
 }
 const [worker, passengers, snowWorker] = await Promise.all(
-  ['decoder', 'pasajeros', 'preparacion'].map(workerSource)
+  ['decoder', 'pasajeros', 'preparacion'].map((entry) => bundle(entry))
 );
+const [monitor, panel] = await Promise.all([bundle('observador'), bundle('panel_observacion')]);
+const base = read('fuentes/index.html')
+  .replace('__VERSION__', () => JSON.parse(read('package.json')).version)
+  .replace('/*OBSERVAR*/', () => monitor)
+  .replace('/*PANEL_OBSERVACION*/', () => panel)
+  .replace('/*MEDIR*/', () => measure)
+  .replace('<!--IDIOMA-->', () => chooser)
+  .replace('<!--DESCRIPCION-->', () => t('sitio.descripcion', { pistas: circuitCount() }))
+  .replace('<!--SITIO-->', () => titleTag())
+  .replaceAll('<!--NOMBRE-->', () => siteName())
+  .replace('<!--TRAVESIA-->', () => read('fuentes/travesia.html'))
+  .replace('<!--CARGA-->', () => textsScript() + ascent.html)
+  .replace('</body>', '<script type="text/plain" id="licenses">' + legal + '</script></body>')
+  .replace(/\{\{(\w+)\}\}/g, (_, name) => svg(name));
 const daySnow = data('nieve_jornada');
 const args = process.argv.slice(2);
 // Solo estos cuatro ejes necesitan lectura interactiva a resolución de un metro.
@@ -274,7 +311,7 @@ function write(name, mini, frame, cinema = false) {
     .replace('/*STYLE*/', () => css)
     .replace('/*DATA*/', () => json)
     .replace('/*APP*/', () => js);
-  fs.writeFileSync(name, html);
+  fs.writeFileSync(name, seal(html, frame ? 'vista' : cinema ? 'travesia' : mini ? 'ligero' : 'local'));
   console.log(name, (html.length / 1048576).toFixed(2) + ' MiB');
 }
 if (!args.includes('--ligero')) {
@@ -286,6 +323,7 @@ if (!args.includes('--ligero')) {
 write('Cerler-ligero.html', true, false);
 write('Travesia-Cerler.html', true, false, true);
 write('datos/Vista.html', true, true);
+fs.writeFileSync('Observatorio-Cerler.html', await viewer());
 // Los perfiles se consultan aparte. Ni la descarga inicial ni la partida
 // necesitan las series de cotas, que ya se calcularon sobre el MDT.
 if (!args.includes('--ligero') || args.includes('--web')) {
@@ -299,14 +337,32 @@ function terrain() {
   return { layers: data('niveles'), light: img('luz'), map: img('mapa') };
 }
 if (args.includes('--web')) {
-  await writeWeb({
-    template: base.replace('/*APP*/', () => js),
-    styleTemplate,
+  const share =
+    '<button class="round" id="shareGame" data-action="compartir" data-t-aria="compartir.titulo" aria-label="' +
+    t('compartir.titulo') +
+    '" data-t-title="compartir.titulo" title="' +
+    t('compartir.titulo') +
+    '" aria-haspopup="dialog">' + glyphs.Share2 + '</button>';
+  const audience = args.includes('--negocio') ? '1' : '0';
+  const diffusion = await bundle('difusion', { CERLER_NEGOCIO: audience }, [sharedTexts]);
+  const before = '<script id="difusion" data-negocio="' + audience + '">' + diffusion + '</script>\n';
+  const files = await writeWeb({
+    template: base
+      .replace('<!--COMPARTIR-->', () => share)
+      .replace('<script id="juego">', (tag) => before + tag)
+      .replace('/*APP*/', () => js),
+    seal,
+    styleTemplate: styleTemplate + '\n' + read('fuentes/difusion.css'),
     fonts,
     startup: payload(false, false),
     terrain: terrain(),
     daySnow,
   });
+  if (args.includes('--preparar-negocio') && audience === '1') {
+    const { prepare } = await import('./negocio/preparar.mjs');
+    const target = await prepare(files, JSON.parse(read('package.json')).version);
+    console.log('Copia local para Vercel sin publicar · ' + target);
+  }
 }
 if (!args.includes('--ligero') && (!args.includes('--rapido') || !fs.existsSync('terreno/base.js'))) {
   fs.mkdirSync('terreno', { recursive: true });

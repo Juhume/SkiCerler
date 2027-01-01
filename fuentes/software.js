@@ -26,14 +26,22 @@ function texels(map, w, h) {
 // Se conservan el búfer de profundidad, el movimiento 3D y la simulación.
 export class Software {
   static async compile(data) {
-    const bytes = Uint8Array.fromBase64
-      ? Uint8Array.fromBase64(data.raster)
-      : Uint8Array.from(atob(data.raster), (v) => v.charCodeAt(0));
-    // Chrome 113 para Android rechaza un módulo de este tamaño si se
-    // compila de forma síncrona. Hacerlo mientras se decodifican los mapas.
-    const { instance } = await WebAssembly.instantiate(bytes);
-    data.raster = null;
-    return instance.exports;
+    const log = globalThis.cerlerObserva;
+    const id = log?.begin('wasm');
+    try {
+      const bytes = Uint8Array.fromBase64
+        ? Uint8Array.fromBase64(data.raster)
+        : Uint8Array.from(atob(data.raster), (v) => v.charCodeAt(0));
+      // Chrome 113 para Android rechaza un módulo de este tamaño si se
+      // compila de forma síncrona. Hacerlo mientras se decodifican los mapas.
+      const { instance } = await WebAssembly.instantiate(bytes);
+      data.raster = null;
+      log?.end(id, { bytes: bytes.length });
+      return instance.exports;
+    } catch (error) {
+      log?.fail(id, error);
+      throw error;
+    }
   }
   constructor(canvas, dem, light, data, api, compact) {
     this.canvas = canvas;
@@ -324,6 +332,7 @@ export class Software {
     if (prev !== this.slow) this.resize(this.width, this.height);
   }
   render(cam, state) {
+    const start = this.observer && performance.now();
     if (this.updateMips) {
       this.api.mipmaps();
       this.updateMips = false;
@@ -493,5 +502,6 @@ export class Software {
         true
       );
     this.stats = g.stats;
+    this.observer?.drawn(start);
   }
 }

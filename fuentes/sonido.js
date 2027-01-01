@@ -59,7 +59,7 @@ export class MountainAudio {
   }
   init(Audio = window.AudioContext || window.webkitAudioContext) {
     if (this.ctx) {
-      this.ctx.resume().catch(() => {});
+      this.ctx.resume().catch(() => globalThis.cerlerObserva?.problem('audio.inicio'));
       return;
     }
     if (!Audio) return;
@@ -124,9 +124,12 @@ export class MountainAudio {
       try {
         this.init();
       } catch {
+        globalThis.cerlerObserva?.problem('audio.inicio');
         on = false;
       }
     this.enabled = !!(this.ctx && this.layers && on);
+    if (this.enabled) globalThis.cerlerObserva?.resolve('audio.inicio');
+    globalThis.cerlerObserva?.event('audio', { enabled: this.enabled });
     if (!this.enabled) {
       this.update(null);
       // Dejar acabar el aterrizaje más largo y la caída de los filtros

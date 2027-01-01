@@ -57,6 +57,12 @@ Para ver el trabajo de modelado, entra en **Explorar**. En el menú de lugares, 
 
 En la portada de **Descenso**, usa las flechas de **Cambiar pista** para pasar de una a otra o abre la lista para comparar las seis. **Trazados** sitúa las pistas en el paisaje y **Perfil** abre la gráfica de la pista. El marcador empieza en el centro de los 50 m horizontales de mayor pendiente media. Recorre el perfil con el dedo, el ratón o el teclado para localizar cada tramo en la montaña. La distancia del gráfico sigue el relieve. El cálculo del ángulo usa el avance horizontal.
 
+## Diagnosticar una incidencia
+
+En la copia descargada, pulsa **O** para abrir o cerrar el diagnóstico. En el teléfono, toca los créditos de la portada y elige **Diagnóstico de esta sesión**. En la web, añade `?observar=mini` a la dirección: así aparecen la tecla y un botón que queda a mano mientras esquías. Si falla el arranque, busca **Diagnóstico** antes de reintentar.
+
+Pulsa **Marcar** cuando detectes el problema. **Fijar** detiene la actualización del panel mientras el juego y el registro siguen en marcha. **JSON ↓** guarda la lectura que ves. Abre [el observatorio](Observatorio-Cerler.html) y arrastra el archivo para recorrer el gráfico y la cronología sin conexión. El informe queda en tu dispositivo. Consulta [qué se registra y cómo desactivarlo](OBSERVABILIDAD.md).
+
 ## Montaña libre
 
 Pulsa **B** en la portada, elige **Montaña libre** o abre [el mapa](index.html#montana). La primera vez se preparan las superficies de la estación. Elige una de las 74 pistas, Cibollés o una de las 15 paradas. También puedes tocar una ladera y pulsar **Esquiar aquí**. Si has elegido un obstáculo, el juego busca un claro cercano.

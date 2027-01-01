@@ -1194,6 +1194,37 @@ export default {
   'rotulo.cafeteria': 'Café',
   'rotulo.restaurante': 'restaurant',
 
+  // Compartir el juego y permitir que se cuente la visita
+  'compartir.titulo': 'Share the game',
+  'compartir.mensaje': 'Fancy a run? Ski Cerler, right in your browser.',
+  'compartir.copiar': 'Copy link',
+  'compartir.copiado': 'Link copied',
+  'compartir.mas': 'More options…',
+  'compartir.correo': 'Email',
+  'compartir.sigueEn': 'Finish in {app}',
+  'compartir.enlace': 'Link to copy',
+  'compartir.aMano': 'Copy this link:',
+  'compartir.paraQuien': 'Who is it for?',
+  'compartir.opcional': 'Optional',
+  'compartir.sin': 'Not set',
+  'compartir.amigos': 'Friends',
+  'compartir.familia': 'Family',
+  'compartir.club': 'Club or team',
+  'compartir.grupo': 'Another group',
+  'compartir.publico': 'Anyone',
+  'compartir.etiquetas': 'The link shows where you sent it from and who it’s for.',
+  'compartir.pregunta': 'Can we count your visit?',
+  'compartir.preguntaDetalle': 'No names: where you came from, your type of device and whether you ski.',
+  'compartir.no': 'No<span>, thanks</span>',
+  'compartir.si': 'Yes<span>, sure</span>',
+  'compartir.estadisticas': 'Optional statistics',
+  'compartir.activadas': 'Statistics on',
+  'compartir.desactivadas': 'Statistics off',
+  'compartir.queCuenta':
+    'Visits, where they come from, type of device, runs and shared links, by the hour and for 30 days. No names or contacts.',
+  'compartir.noPermitir': 'Don’t allow',
+  'compartir.permitir': 'Allow',
+
   // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
   'sitio.descripcion':
     'Spend a day skiing in Cerler. Link nine chairlifts, choose from 76 routes and race {pistas} time trials, right in your browser.',

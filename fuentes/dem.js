@@ -14,7 +14,7 @@ export const ORIGIN = [300500, 4715250];
 // impide crear workers blob:, el lector local sigue funcionando sin conexión.
 class Decoder {
   constructor(code) {
-    const worker = (this.channel = localWorker(code));
+    const worker = (this.channel = localWorker(code, 'relieve'));
     this.jobs = new Map();
     this.id = 0;
     if (worker) {
@@ -273,6 +273,8 @@ export class Survey {
       if (this.tiles.has(key) || this.pending.has(key)) continue;
       this.pending.add(key);
       const tag = document.createElement('script');
+      const log = globalThis.cerlerObserva;
+      const id = log?.begin('tesela', { resource: i + '_' + j + '.js' });
       const finish = async () => {
         try {
           const values = await this.loads.get(key);
@@ -282,6 +284,7 @@ export class Survey {
         }
         this.loads.delete(key);
         this.pending.delete(key);
+        log?.end(id, {}, !this.tiles.has(key));
         if (this.tiles.has(key)) this.failed.delete(key);
         else this.miss(key);
         tag.remove();

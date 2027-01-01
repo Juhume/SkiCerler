@@ -8,9 +8,9 @@ from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from tactil_web import browser_for
 
-# Pasos de 1/120 s de la guía en Ampriu con Arista, el par de serie desde la
-# 1.7.0. Sin par asignado siguen siendo los 2299 de la 1.6.0.
-AMPRIU = 2281
+# Pasos de 1/120 s con Arista, guía e Impulso. Con las cotas actualizadas
+# en 068fad3 son 19,025 s. La superficie anterior daba 2281 pasos.
+AMPRIU = 2283
 
 
 def main(opts):
@@ -121,6 +121,13 @@ def main(opts):
                         assert r["inputs"]["received"] >= 1
                         if scene == "ampriu":
                             assert run["ticks"] == AMPRIU and run["passed"] == 4, run
+                            if observation := r.get("observation"):
+                                end = next(
+                                    e["data"] for e in observation["events"]
+                                    if e["code"] == "bajada.finish"
+                                )
+                                assert end["ticks"] == run["ticks"]
+                                assert end["passed"] == run["passed"]
                     print(scene, run, track["draws"], r["marks"], flush=True)
                 assert not errors, errors[:5]
         except Exception:

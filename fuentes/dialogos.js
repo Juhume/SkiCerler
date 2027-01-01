@@ -775,6 +775,9 @@ export class Dialogs {
         '<p class="fine">' +
         t('sobre.motor', { motor: a.render.mode }) +
         '</p>' +
+        (globalThis.cerlerObserva?.open
+          ? btn('observacion', 'Diagnóstico de esta sesión', 'ChartNoAxesColumn')
+          : '') +
         '<h3>' +
         t('sobre.fuentes') +
         '</h3><p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm" target="_blank" rel="noopener">' +
@@ -1025,6 +1028,20 @@ export class Dialogs {
           : '') +
         '</details></div>';
     }
+    const sharing = globalThis.cerlerDifusion;
+    if (sharing && ['help', 'about', 'pause', 'finish', 'practiceEnd'].includes(name))
+      headerAction +=
+        '<button class="shareGame" data-action="compartir" aria-label="' +
+        t('compartir.titulo') +
+        '" title="' +
+        t('compartir.titulo') +
+        '" aria-haspopup="dialog">' +
+        i.Share2 +
+        '</button>';
+    if (name === 'compartir') {
+      title = t('compartir.titulo');
+      content = '<div id="difusionPanel"></div>';
+    }
     const scroll = this.opened === name ? this.panel.scrollTop : 0;
     this.opened = name;
     this.dress(name);
@@ -1044,6 +1061,8 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
+    if (name === 'compartir') sharing?.sheet(this.panel);
+    sharing?.schedule();
     a.placeNotice?.();
     this.panel.scrollTop = scroll;
     if (name === 'modes') this.chooseMode(a.currentMode);
@@ -1308,6 +1327,7 @@ export class Dialogs {
     if (['mountain', 'season', 'valleyCard'].includes(this.opened)) this.panel.replaceChildren();
     this.opened = null;
     this.app.placeNotice?.();
+    if (this.app.view !== 'home') globalThis.cerlerDifusion?.suspend();
     const target = restore && this.opener?.getClientRects().length ? this.opener : this.app.stage;
     this.opener = null;
     if (document.hasFocus()) target.focus({ preventScroll: true });

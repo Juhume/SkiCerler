@@ -15,7 +15,12 @@ import { SITE, cardTags } from './sitio.mjs';
 // Las preferencias de Alta y Ultra evitan pedir los cuatro mapas reducidos.
 function preloadStation(id, images, touch, challenges) {
   const tag = document.currentScript;
-  const request = (url) => fetch(url).catch(() => null);
+  const log = globalThis.cerlerObserva;
+  log?.boot('precarga');
+  const request = (url) => fetch(url).catch(() => {
+    log?.event('precarga.reintento', { resource: log.asset(url) }, 'warn');
+    return null;
+  });
   const params = new URLSearchParams(location.search);
   const trial = params.get('medir');
   const guided = ['ampriu', 'bosque', 'cogulla', 'sesion'].includes(trial);
@@ -31,7 +36,10 @@ function preloadStation(id, images, touch, challenges) {
     const stamp = Date.now();
     try {
       const age = stamp - Number(sessionStorage.getItem(key));
-      if (age >= 0 && age < 120000) boot.safe = true;
+      if (age >= 0 && age < 120000) {
+        boot.safe = true;
+        log?.event('arranque.compatible', { reason: 'interrumpido' });
+      }
       sessionStorage.setItem(key, String(stamp));
       boot.finish = () => {
         try {
@@ -115,16 +123,20 @@ const appIcon = (size, scale) =>
 
 // El ejecutable local se sigue pudiendo abrir con doble clic. Al servirlo
 // por HTTP, el navegador puede guardar en caché y descodificar cada imagen por separado.
-export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow }) {
+export async function writeWeb({ template, styleTemplate, fonts, startup, terrain, daySnow, seal }) {
   const dist = 'dist/';
+  const files = new Map();
   for (const dir of ['recursos', 'terreno']) fs.mkdirSync(dist + dir, { recursive: true });
   const put = (name, value) => {
     // Los bancos de comparación pueden guardar enlaces duros a la entrega anterior.
     const temp = dist + name + '.' + process.pid;
     fs.writeFileSync(temp, value);
     fs.renameSync(temp, dist + name);
-    if (name.endsWith('.html') || name.endsWith('.js') || name.endsWith('.mp3')) return name;
-    return name + '?v=' + createHash('sha256').update(value).digest('hex').slice(0, 16);
+    const revision = /\.(?:html|js|mp3)$/.test(name)
+      ? null
+      : createHash('sha256').update(value).digest('hex').slice(0, 16);
+    files.set(name, revision);
+    return revision ? name + '?v=' + revision : name;
   };
   const pack = (name, value) => put(name + '.bin', deflateSync(JSON.stringify(value)));
   const image = (name, uri) => {
@@ -228,10 +240,13 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   const withCard = (page, title, description) =>
     page.replace('</title>', () => '</title>\n  ' + cardTags({ title, description, image: card, icon: touchIcon }));
   const html = withCard(template, SITE.title)
+    // Iniciar la descarga en cuanto se instala el registro, sin esperar
+    // a recibir y analizar la hoja de estilo de la estación.
+    .replace('<style>/*STYLE*/', () => preloads + '\n  <style>/*STYLE*/')
     .replace('/*STYLE*/', () => compact.code)
-    .replace('</head>', install + preloads + '\n</head>')
+    .replace('</head>', () => install + '\n</head>')
     .replace('<script type="application/json" id="dataset">/*DATA*/</script>', '');
-  put('index.html', html);
+  put('index.html', seal(html, 'web'));
   // El informe tiene el juego a su lado tanto en disco como en la web.
   const report = fs.readFileSync('Pendientes-Cerler.html', 'utf8');
   const reportTitle = report.match(/<title>([^<]*)<\/title>/)[1];
@@ -249,4 +264,5 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
       put(tile, fs.readFileSync(tile));
     }
   console.log('Web en dist/. El detalle del terreno se descarga al entrar en la estación.');
+  return files;
 }

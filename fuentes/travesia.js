@@ -178,6 +178,8 @@ export class Journey {
     const token = (this.pending = {});
     this.leg = legs[(index + legs.length) % legs.length];
     const { route } = this.leg;
+    const log = globalThis.cerlerObserva;
+    const trace = log?.begin('travesia', { leg: this.leg.index, lift: !!route.lift });
     this.ui.loading(this.leg);
     a.dem.pauseDetail();
     a.input.reset();
@@ -235,6 +237,7 @@ export class Journey {
       a.dirty = !drawn;
       a.lastFrame = performance.now();
       if (drawn) this.ui.update(a.lastFrame);
+      log?.end(trace);
       // Anticipar una sola matriz. Pista y telesilla comparten la misma cola.
       for (let i = 1; i < legs.length; i++) {
         const next = legs[(this.leg.index + i) % legs.length].route;
@@ -245,12 +248,15 @@ export class Journey {
       }
     } catch (error) {
       if (this.pending !== token) return;
+      log?.fail(trace, error);
       this.pending = null;
       this.failure = true;
       this.pause(true);
       // El motivo técnico es para la consola. Quien juega sólo puede reintentar.
       console.warn(error);
       this.ui.error();
+    } finally {
+      log?.end(trace, { cancelled: true });
     }
   }
   event(type, info) {

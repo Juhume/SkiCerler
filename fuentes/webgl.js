@@ -720,6 +720,7 @@ export class WebScene {
     }
   }
   draw(camera, state) {
+    const start = this.observer && performance.now();
     this.prepareView(state);
     const live = this.race;
     this.selectLight(state.photo || this.quality === 'alta');
@@ -859,5 +860,6 @@ export class WebScene {
     }
     this.contact.end(camera);
     this.stats = { ...g.stats, ...uploaded, generated: g.generated + this.transition.prepared };
+    this.observer?.drawn(start);
   }
 }

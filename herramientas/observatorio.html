@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092438">
+  <title>Observatorio · Cerler en pista</title>
+  <link rel="icon" href="data:,">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="51" height="36" viewBox="0 0 65 43" fill="#ff743c" aria-hidden="true">
+          <path d="M.8 38 32 2l5.2 14.6-8.6 9.8-1.6-5.3L12.4 38Z"/><path d="M22 38 47.4 8.6 61.5 38H48.4l-5.1-11.2L33.6 38Z"/>
+        </svg>
+        <div><small>CERLER EN PISTA</small><h1>Observatorio</h1></div>
+      </div>
+      <div class="actions">
+        <!--NEGOCIO-->
+        <button id="live" hidden>Abrir juego ↗</button>
+        <button id="save" hidden>Guardar sesión</button>
+        <button id="open" class="accent">Abrir informes</button>
+        <input type="file" id="files" accept=".json,application/json" multiple hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="message" role="status" hidden></div>
+    <section id="server" hidden>
+      <div class="heading"><h2>Servidor local</h2><a href="/__cerler/metrics">Métricas Prometheus ↗</a></div>
+      <div id="serverData"></div>
+      <details><summary>Peticiones recientes</summary><div id="requests" class="scroll"></div></details>
+    </section>
+    <section id="empty">
+      <p class="eyebrow">DIAGNÓSTICO LOCAL</p>
+      <h2>Reconstruye una sesión</h2>
+      <p>Abre o arrastra el JSON que descargaste en Cerler. Para comparar, elige varios informes a la vez.</p>
+      <ol>
+        <li>En el juego, pulsa <kbd>O</kbd> o abre <b>Sobre Cerler → Diagnóstico de esta sesión</b>.</li>
+        <li>Marca el momento que te interesa y pulsa <b>JSON ↓</b>.</li>
+        <li>Vuelve aquí para recorrer los tiempos, los recursos y los avisos.</li>
+      </ol>
+      <p id="liveTip" hidden>Con <b>Abrir juego</b> puedes seguir esta partida en otra ventana. Mantén el juego en primer plano.</p>
+    </section>
+    <div id="session" hidden>
+      <div class="heading" id="summary">
+        <div>
+          <div class="eyebrow" id="build"></div>
+          <h2 id="name"></h2>
+        </div>
+        <div class="actions">
+          <span id="health" class="pill"></span>
+          <button id="freeze" hidden>Fijar lectura</button>
+          <select id="sessions" aria-label="Sesión que se muestra"></select>
+        </div>
+      </div>
+      <div id="cards"></div>
+      <div class="split">
+        <section>
+          <div class="heading">
+            <h2>Evolución</h2>
+            <select id="metric" aria-label="Métrica del gráfico">
+              <option value="fps">FPS y objetivo</option>
+              <option value="p95">Intervalo P95</option>
+              <option value="submission">Entre envíos P95</option>
+              <option value="cpu">CPU P95</option>
+              <option value="render">Dibujo P95</option>
+              <option value="control">Control P95</option>
+              <option value="heap">Memoria JS</option>
+              <option value="bytes">Transferencia</option>
+              <option value="tasks">Tareas largas</option>
+              <option value="kmh">Velocidad en pista</option>
+              <option value="blocks">Bloques de terreno</option>
+            </select>
+          </div>
+          <div id="chart"></div>
+          <input type="range" min="0" max="0" value="0" id="cursor" aria-label="Instante de la sesión">
+          <select id="moments" hidden aria-label="Ir a una marca o incidencia"></select>
+          <p id="point" class="mono"></p>
+          <p id="near" class="mono"></p>
+          <p id="legend"></p>
+        </section>
+        <section>
+          <div class="heading"><h2>Diagnóstico</h2><span id="issueCount" class="mono"></span></div>
+          <div id="issues"></div>
+        </section>
+      </div>
+      <section id="comparison" hidden>
+        <h2>Comparar sesiones</h2><div class="scroll"></div>
+      </section>
+      <section id="history">
+        <div class="heading">
+          <nav aria-label="Explorar la sesión">
+            <button data-tab="events">Cronología</button>
+            <button data-tab="marks">Hitos</button>
+            <button data-tab="phases">Fases</button>
+            <button data-tab="operations">Operaciones</button>
+            <button data-tab="resources">Recursos</button>
+            <button data-tab="minutes">Minutos</button>
+          </nav>
+          <input type="search" id="filter" placeholder="Filtrar por texto" aria-label="Filtrar por texto">
+        </div>
+        <div class="scroll" id="entries"></div>
+        <p id="retention"></p>
+      </section>
+    </div>
+    <footer>Los informes se leen en este navegador. El visor no los envía a ningún servicio.</footer>
+  </main>
+  <script type="application/json" id="data">/*REPORTS*/</script>
+  <script>/*APP*/</script>
+  <script type="text/plain" id="licenses">/*LICENSES*/</script>
+</body>
+</html>

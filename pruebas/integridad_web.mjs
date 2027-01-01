@@ -14,6 +14,7 @@ import { readSnow } from '../fuentes/teselas_nieve.js';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { SITE } from '../herramientas/sitio.mjs';
+import { resourceName } from '../fuentes/recurso.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const previous = resolve(process.argv[2] || root);
@@ -40,6 +41,16 @@ function compare(label, a, b) {
 }
 const local = dataset(old('index.html'));
 const page = web('index.html').toString();
+const monitor = page.indexOf('id="observador"');
+assert.ok(monitor >= 0 && monitor < page.indexOf('id="dataset"'));
+assert.ok(page.indexOf('id="dataset"') < page.indexOf('<style>'), 'La precarga debe preceder a los estilos');
+assert.match(page, /data-build="[a-f0-9]{12}" data-edition="web"/);
+assert.ok(!page.includes('sourceMappingURL=') && !page.includes('/*OBSERVAR*/'));
+for (const folder of ['recursos', 'terreno']) {
+  for (const file of fs.readdirSync(resolve(root, 'dist', folder))) {
+    assert.equal(resourceName(folder + '/' + file + '?v=prueba'), file, 'Recurso sin identificar · ' + file);
+  }
+}
 assert.match(page, /data-src="recursos\/estacion\.bin\?v=[0-9a-f]{16}"/);
 assert.equal(page.match(/id="dataset"/g)?.length, 1);
 assert.equal(page.match(/recursos\/estacion\.bin/g)?.length, 1);
