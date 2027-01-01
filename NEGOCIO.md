@@ -4,6 +4,8 @@
 
 ## Ver el panel
 
+**Datos de la web publicada.** En el equipo del operador, con la [conexión de lectura](#conexión-con-postgresql) configurada y la web compilada, ejecuta `npm run negocio:monitor`. Abre la dirección de **Audiencia y difusión** que aparece en la consola. La cabecera debe indicar **Producción**. Para guardar una instantánea ejecuta `npm run negocio:informe -- --remoto`.
+
 Usa Node.js 24 con las dependencias del proyecto instaladas. Para explorar el panel con **datos simulados** basta con ejecutar
 
 ```sh
@@ -44,7 +46,7 @@ En **Difusión por canal**, la vista **Actividad** distingue los intentos y las 
 
 En **Dispositivos → Acciones de difusión** la barra indica la proporción de las acciones realizadas desde cada clase de equipo. Una visita puede realizar varias acciones y en la misma pantalla se ven también los intentos, las cancelaciones y los errores.
 
-En **Por hora** se elige el canal y la medida. Cada invitación lleva el canal y el sitio desde el que se creó: `?via=whatsapp&desde=meta` es un enlace enviado por WhatsApp desde la meta. **Quien recibe el enlace puede ver esos campos.** El juego limpia la consulta y el fragmento anteriores antes de crear cada invitación.
+En **Por hora** se elige el canal y la medida. Con permiso, cada invitación lleva el canal y el sitio desde el que se creó. Por ejemplo, `?via=whatsapp&desde=meta` corresponde al botón de WhatsApp de la meta. **Quien recibe el enlace puede ver esos campos.** El juego limpia la consulta y el fragmento anteriores antes de crear cada invitación. Sin permiso, comparte el enlace sin etiquetas.
 
 ### Lo que no se puede deducir
 
@@ -69,7 +71,7 @@ Se guarda únicamente `si` o `no` en `cerler.estadisticas.1` para recordar esa e
 
 La edición local guarda los contadores en `.cache/negocio/audiencia.sqlite`, fuera de la web. El servidor acepta `--archivo-negocio ruta` para aislar un ensayo o `--archivo-negocio :memory:` para descartar todo al cerrarlo. El HTML de lectura está en `/__cerler/negocio/` y los totales en `/__cerler/negocio/datos` con `--observar`. La ruta `/api/negocio` es sólo de escritura.
 
-El botón **Descargar CSV** exporta todas las categorías para el periodo elegido. El archivo incluye fecha, dimensión, categoría, suceso y cantidad. Las dimensiones son distintas vistas de los mismos sucesos. Para contar visitas usa sólo `total;todas;visita`. Para ver a qué público se dirige un canal, usa `enlace` y el código `canal.grupo`. Los filtros de dispositivo y público actúan sobre la vista, el CSV conserva todas las categorías.
+El botón **Descargar CSV** exporta todas las categorías del periodo elegido, incluso las que estén ocultas por los filtros del panel. El archivo incluye fecha, dimensión, categoría, suceso y cantidad. Las dimensiones son distintas vistas de los mismos sucesos. Para contar visitas usa sólo `total;todas;visita`. Para ver visitas desde enlaces de WhatsApp en móvil, usa la dimensión `equipoCanal`, la categoría `whatsapp.movil` y el suceso `visita`.
 
 Para guardar un informe autónomo o los contadores en JSON, ejecuta desde la raíz
 
