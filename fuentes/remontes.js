@@ -7,6 +7,7 @@ import { boarding, clearOfBuildings, flatY } from './accesos.js';
 import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } from './embarque.js';
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
+import { TOW, axle, drawHangers, drawSupport, headway, hold, ride, turn } from './telesquis.js';
 import { chairGuest, SeatedRider } from './visitantes.js';
 import { CLOSED, footrest, restraintEvents } from './reposapies.js';
 import { jackets, clothes } from './vestuario.js';
@@ -140,10 +141,11 @@ export class HaulRope {
   constructor(data) {
     this.data = data;
     const { nodes, seats } = data;
-    this.patternRadius = seats === 6 ? 2.76 : seats ? 2.44 : 1.08;
-    this.r = data.radius ?? this.patternRadius;
-    this.scale = this.r / this.patternRadius;
     this.belt = data.kind === 'magic_carpet';
+    this.tow = !seats && !this.belt;
+    this.patternRadius = seats === 6 ? 2.76 : seats ? 2.44 : 1.08;
+    this.r = this.tow ? TOW.wheel.r : (data.radius ?? this.patternRadius);
+    this.scale = this.r / this.patternRadius;
     this.supports = nodes.map(([x, z, y, mapped], i) => {
       const end = i === nodes.length - 1,
         terminal = end || !i;
@@ -193,11 +195,14 @@ export class HaulRope {
       }
       previous = p;
     };
-    const branch = (a, side) => ({
-      x: a.x + side * Math.cos(a.yaw) * this.r,
-      z: a.z + side * Math.sin(a.yaw) * this.r,
-      y: a.y,
-    });
+    const branch = (a, side) =>
+      this.tow
+        ? hold(a, side)
+        : {
+            x: a.x + side * Math.cos(a.yaw) * this.r,
+            z: a.z + side * Math.sin(a.yaw) * this.r,
+            y: a.y,
+          };
     const first = branch(this.supports[0], 1);
     add(first.x, first.y, first.z, true);
     for (const s of [1, -1]) {
@@ -217,7 +222,8 @@ export class HaulRope {
           finish = i === list.length - 1 ? lead : 0;
         const span = len - start - finish;
         const k = s === 1 ? i - 1 : list.length - 1 - i;
-        const sag = 4 * (data.sag?.[k] ?? span * span * (seats ? 0.000145 : 0.00019));
+        const slack = (k, span) => 4 * (data.sag?.[k] ?? span * span * (seats ? 0.000145 : 0.00019));
+        const sag = slack(k, span);
         const divisions = Array.from({ length: n }, (_, j) => (j + 1) / n);
         if (seats && (i === 1 || i === list.length - 1)) {
           for (let d = 1.5; d <= 18 && d < len; d += 1.5) {
@@ -229,8 +235,18 @@ export class HaulRope {
           divisions.sort((a, b) => a - b);
         }
         for (const t of divisions) {
-          if (seats && i < list.length - 1 && t === 1) {
-            rollerGuide(this, list[i], s, b, add);
+          if (i < list.length - 1 && t === 1) {
+            if (seats) rollerGuide(this, list[i], s, b, add);
+            else {
+              const c = branch(list[i + 1], s),
+                far = Math.hypot(c.x - b.x, c.z - b.z);
+              ride(
+                b,
+                { x: dx / len, z: dz / len, slope: (dy + sag) / len },
+                { x: (c.x - b.x) / far, z: (c.z - b.z) / far, slope: (c.y - b.y - slack(k + s, far)) / far },
+                (x, y, z) => add(x, y, z, s === 1)
+              );
+            }
             continue;
           }
           // Reservar el espacio de las dos poleas exteriores, también
@@ -243,11 +259,12 @@ export class HaulRope {
       const end = list.at(-1);
       const cx = Math.cos(end.yaw),
         cz = Math.sin(end.yaw);
-      const n = seats ? 16 : 9;
+      const hub = this.tow ? axle(end) : end;
+      const n = 16;
       for (let i = 1; i <= n; i++) {
-        const u = s * this.r * Math.cos((i * pi) / n),
+        const u = (this.tow ? -s : s) * this.r * Math.cos((i * pi) / n),
           v = s * this.r * Math.sin((i * pi) / n);
-        add(end.x + cx * u + cz * v, end.y, end.z + cz * u - cx * v, s === 1, true);
+        add(hub.x + cx * u + cz * v, hub.y, hub.z + cz * u - cx * v, s === 1, true);
       }
     }
     // Integrar el tiempo de paso conserva tanto la separación en línea como
@@ -293,7 +310,7 @@ export class HaulRope {
       b.incline = (slope(prev) + slope(b)) * 0.5;
       b.inclineEnd = (slope(b) + slope(next)) * 0.5;
     }
-    const period = seats ? (3600 * seats) / data.capacity : 24 / this.speed;
+    const period = seats ? (3600 * seats) / data.capacity : headway(data);
     this.amount = Math.max(1, Math.round(this.travel / (period * this.speed)));
     this.spacing = this.travel / this.amount;
     if (seats) {
@@ -409,25 +426,23 @@ function pads(detail) {
   }
   return m;
 }
-function yoke(r, detail, chair) {
+function yoke(r, detail) {
   const m = new Model();
-  const h = chair ? 0.78 : 0.48;
+  const h = 0.78;
   m.box(0, h, 0, 2 * r + 0.26, 0.33, 0.45, steel, 1, 0.85);
   m.box(0, h + 0.25, 0, 0.68, 0.18, 0.62, iron);
   for (const side of [-1, 1]) {
     const x = r * side;
     m.box(x - 0.28 * side, 0.15, 0, 0.18, 2 * h - 0.1, 0.36, iron);
-    m.box(x - 0.13 * side, -0.21, 0, 0.17, 0.22, chair ? 3.05 : 1.12, steel);
+    m.box(x - 0.13 * side, -0.21, 0, 0.17, 0.22, 3.05, steel);
     if (!detail) continue;
     m.bar([0, -1.24, 0], [x - 0.4 * side, h, 0], 0.081, steel);
     // Balancines, pasarelas de mantenimiento y guardacables.
-    m.box(x - 0.59 * side, h + 0.24, 0, 0.69, 0.095, chair ? 3.9 : 1.4, steel, 1, 0.56);
-    if (chair) {
-      for (const z of [-1.77, 0, 1.77])
-        m.bar([x - 0.85 * side, h + 0.22, z], [x - 0.85 * side, h + 1.09, z], 0.024, iron);
-      m.bar([x - 0.85 * side, h + 1.09, -1.82], [x - 0.85 * side, h + 1.09, 1.82], 0.029, iron);
-    }
-    for (const z of chair ? [-1.42, -0.98, -0.53, 0.53, 0.98, 1.42] : [-0.39, 0, 0.39]) {
+    m.box(x - 0.59 * side, h + 0.24, 0, 0.69, 0.095, 3.9, steel, 1, 0.56);
+    for (const z of [-1.77, 0, 1.77])
+      m.bar([x - 0.85 * side, h + 0.22, z], [x - 0.85 * side, h + 1.09, z], 0.024, iron);
+    m.bar([x - 0.85 * side, h + 1.09, -1.82], [x - 0.85 * side, h + 1.09, 1.82], 0.029, iron);
+    for (const z of [-1.42, -0.98, -0.53, 0.53, 0.98, 1.42]) {
       m.bar([x - 0.076, -0.206, z], [x + 0.076, -0.206, z], 0.197, carbon, 10);
       m.bar([x - 0.116, -0.206, z], [x + 0.116, -0.206, z], 0.134, steel, 8);
       m.bar([x - 0.132, -0.206, z], [x + 0.132, -0.206, z], 0.057, iron, 6);
@@ -459,14 +474,6 @@ function passenger(m, x, i, detail) {
 export function vehicle(n, level, load = 0, platter = false, palette = 0) {
   const m = new Model(),
     detail = level === 0;
-  if (!n) {
-    m.box(0, -0.11, 0, 0.16, 0.23, 0.33, iron);
-    m.bar([0, -0.178, 0], [0, -1.91, 0.54], 0.035, steel);
-    m.bar([0, -1.71, 0.48], [0, -2.27, 0.64], 0.064, red);
-    if (platter) m.bar([0, -2.33, 0.64], [0, -2.25, 0.64], 0.175, brass, 9);
-    else m.bar([-0.55, -2.25, 0.64], [0.55, -2.25, 0.64], 0.075, brass);
-    return m;
-  }
   const w = 0.535 * n + 0.23;
   if (level === 2) {
     m.bar([0, 0, 0], [0.427, -0.094, 0], 0.075, iron, 4);
@@ -645,6 +652,7 @@ export class SkiLifts {
     this.lines = data.map((l) => new HaulRope(l));
     this.wheels = [];
     this.rollers = [];
+    this.towing = [];
     this.visible = [];
     this.carrierPose = {};
     for (const l of this.lines) {
@@ -681,7 +689,7 @@ export class SkiLifts {
     this.fine = cpu ? (near ? (quality === 0 ? 25 : 47) : 66) : quality === 0 ? 94 : 157;
     this.mid = cpu ? (quality === 0 ? 72 : 124) : 315;
     this.range = near ? (cpu ? 440 : quality === 2 ? 2390 : 1740) : 2570;
-    this.wheels.length = this.rollers.length = this.visible.length = 0;
+    this.wheels.length = this.rollers.length = this.towing.length = this.visible.length = 0;
     Object.assign(w.stats, {
       pylons: 0,
       sheaves: 0,
@@ -702,6 +710,7 @@ export class SkiLifts {
           d = w.distance(x, y + 1, z, 3, this.mid);
         if (d >= 0) {
           w.batches.use('placaEntrada', entrySign, 10).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
+          w.banks?.foot(w, x, z, { r: 0.183 }, d);
           w.cards.add(
             'lift' + l.data.id,
             x - 0.123 * Math.sin(yaw),
@@ -720,7 +729,9 @@ export class SkiLifts {
         continue;
       }
       l.lower = l.upper = null;
-      for (const a of l.supports) this.pylon(w, l, a);
+      for (const a of l.supports)
+        if (l.tow) drawSupport(w, l, a, this, this.towing);
+        else this.pylon(w, l, a);
       this.wire(w, l);
       if (l.visible.length || l.lower || l.upper) this.visible.push(l);
     }
@@ -745,8 +756,10 @@ export class SkiLifts {
         )
         .add(a.x, a.y, a.z, yaw - (w.state.seconds * speed) / r, wheelScale, 1, wheelScale, 0, 1, d);
     }
+    turn(w, this.towing);
     for (const l of this.visible) {
       if (l.belt) l.school.passengers(w, this.mid);
+      else if (l.tow) drawHangers(w, l, l.visible);
       else this.chairs(w, l);
     }
     w.stats.visitors += w.stats.waiting + w.stats.leaving;
@@ -755,21 +768,20 @@ export class SkiLifts {
     const { batches: g, dem } = w;
     const { x, y, z, terminal: isEnd } = a;
     const { seats: n, name } = l.data;
-    const d = w.distance(x, y - 4, z, isEnd ? 15 : 16, this.range * (n ? 1 : 0.54));
+    const d = w.distance(x, y - 4, z, isEnd ? 15 : 16, this.range);
     if (d < 0) return;
     const floor = a.apron ? flatY(a) : dem.get(x, z);
     if (w.cpu && d > 325 && w.hidden(x, y + 5, z)) return;
     const h = Math.max(2.5, y - floor + 0.6);
-    const height = isEnd && n ? h - 0.82 : h + 0.2;
+    const height = isEnd ? h - 0.82 : h + 0.2;
     const detail = d < this.fine,
       far = d > this.mid;
     const yaw = a.yaw + (a.end ? pi : 0);
-    const thick = n ? (isEnd ? 1.73 : Math.min(1.59, 1 + Math.max(0, d - 82) * 0.00029)) : 0.51;
+    const thick = isEnd ? 1.73 : Math.min(1.59, 1 + Math.max(0, d - 82) * 0.00029);
     const r = l.r;
     const metal = ['Castanesa', 'Sarrau', 'Gallinero', 'Rincón del Cielo'].includes(name);
     const assembled = !!(
       w.models &&
-      n &&
       !isEnd &&
       d < (w.cpu ? (w.state.skiing && !w.state.photo ? 8 : 26) : w.quality === 0 ? 37 : 80)
     );
@@ -786,14 +798,15 @@ export class SkiLifts {
       1,
       d
     );
-    if (!far || (n && d < this.mid * 2)) {
-      const f = n ? (isEnd ? 1.44 : 1) : 0.69;
-      const snowLevel = isEnd && n ? Math.max(floor, y - (l.freeGrip ? 4.232 : 3.285) - 0.37) : floor;
-      const detailed = w.models && n && d < (w.cpu ? (w.state.skiing ? 8 : 26) : w.quality ? 63 : 39);
+    if (d < this.mid * 2) {
+      const f = isEnd ? 1.44 : 1;
+      const snowLevel = isEnd ? Math.max(floor, y - (l.freeGrip ? 4.232 : 3.285) - 0.37) : floor;
+      const detailed = w.models && d < (w.cpu ? (w.state.skiing ? 8 : 26) : w.quality ? 63 : 39);
       const guard = detailed
         ? g.use('funda', () => w.models.get('funda'), 6)
         : g.use('funda' + detail, () => pads(detail), 24);
-      guard.add(x, snowLevel, z, yaw, f, n ? 1 : 0.83, f, 0, 1, d);
+      guard.add(x, snowLevel, z, yaw, f, 1, f, 0, 1, d);
+      if (!isEnd) w.banks?.foot(w, x, z, { r: 0.75 }, d);
     }
     if (!isEnd) {
       w.stats.pylons++;
@@ -802,91 +815,76 @@ export class SkiLifts {
         const part = 'yugo-' + n + '-' + (metal ? 'zinc' : 'pintado');
         g.use(part, () => w.models.get(part), 4).add(x, y, z, yaw, l.scale, 1, 1, 0, 1, d);
         drawRollers(w, a, d, this.rollers, l.speed);
-      } else g.use('yugo' + r + detail, () => yoke(r, detail, !!n), 20).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
+      } else g.use('yugo' + r + detail, () => yoke(r, detail), 20).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
       return;
     }
     w.stats.terminals++;
     const limit = w.cpu ? (w.state.skiing && !w.state.photo ? 11 : 35) : w.quality === 0 ? 78 : 125;
     const key =
-      w.models && detail && d < limit && n ? (a.end && name === 'Sarrau' ? 'retorno' : domes[name]) : null;
+      w.models && detail && d < limit ? (a.end && name === 'Sarrau' ? 'retorno' : domes[name]) : null;
     const flywheel = key && !l.freeGrip ? 'volante-' + key : null;
     if (!far) this.wheels.push({ a, r, yaw, speed: l.speed, d, flywheel });
-    if (n) {
-      const paint = tones[name] || red,
-        free = l.freeGrip;
-      const lod = detail ? 0 : far ? 2 : 1;
+    const paint = tones[name] || red,
+      free = l.freeGrip;
+    const lod = detail ? 0 : far ? 2 : 1;
+    if (key) {
+      const part = 'terminal-' + key;
+      g.use(part, () => w.models.get(part), 2).add(x, y, z, yaw, l.scale, 1, 1, 0, 1, d);
+      w.stats.stations3d++;
+    } else
+      g.use(
+        'retorno' + free + r + '-' + paint + '-' + lod,
+        () => (free ? terminal(r, paint, lod) : fixedTerminal(r, paint, lod)),
+        2,
+        !far
+      ).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
+    if (!far) {
+      // Lateral exterior, con el rótulo del remonte a ambos lados de la sala.
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      if (a.booth) {
+        const { x: sx, z: sz } = a.booth;
+        const model = metal || name === 'El Molino' ? 'caseta-aluminio' : 'caseta-pino';
+        const gatehouse =
+          w.models && d < (w.cpu ? 28 : 91)
+            ? g.use(model, () => w.models.get(model), 4)
+            : g.use('caseta', shelter, 10);
+        gatehouse.add(sx, a.apron ? flatY(a) : dem.get(sx, sz), sz, yaw, 1, 1, 1, 0, 1, d);
+      }
+      const live = w.camera && w.renderer && w.near && d < (w.cpu ? 42 : 99);
+      if (live) {
+        const pass = landing(l, a.end, dem);
+        if (a.end) l.upper = pass;
+        else l.lower = pass;
+      }
+      boarding(w, l, a, yaw, d, live);
       if (key) {
-        const part = 'terminal-' + key;
-        g.use(part, () => w.models.get(part), 2).add(x, y, z, yaw, l.scale, 1, 1, 0, 1, d);
-        w.stats.stations3d++;
-      } else
-        g.use(
-          'retorno' + free + r + '-' + paint + '-' + lod,
-          () => (free ? terminal(r, paint, lod) : fixedTerminal(r, paint, lod)),
-          2,
-          !far
-        ).add(x, y, z, yaw, 1, 1, 1, 0, 1, d);
-      if (!far) {
-        // Lateral exterior, con el rótulo del remonte a ambos lados de la sala.
-        const c = Math.cos(yaw),
-          s = Math.sin(yaw);
-        if (a.booth) {
-          const { x: sx, z: sz } = a.booth;
-          const model = metal || name === 'El Molino' ? 'caseta-aluminio' : 'caseta-pino';
-          const gatehouse =
-            w.models && d < (w.cpu ? 28 : 91)
-              ? g.use(model, () => w.models.get(model), 4)
-              : g.use('caseta', shelter, 10);
-          gatehouse.add(sx, a.apron ? flatY(a) : dem.get(sx, sz), sz, yaw, 1, 1, 1, 0, 1, d);
-        }
-        const live = w.camera && w.renderer && w.near && d < (w.cpu ? 42 : 99);
-        if (live) {
-          const pass = landing(l, a.end, dem);
-          if (a.end) l.upper = pass;
-          else l.lower = pass;
-        }
-        boarding(w, l, a, yaw, d, live);
-        if (key) {
-          nameplates(w, l, a, yaw, key);
-          return;
-        }
-        const label = 'lift' + l.data.id;
-        for (const sign of [-1, 1]) {
-          const t = sign * (r + (free ? 1.199 : 0.56)),
-            u = free ? 2.34 : 1.83;
-          w.cards?.add(
-            label,
-            x + c * t + s * u,
-            y + (free ? 0.446 : 1.195),
-            z + s * t - c * u,
-            yaw - (sign * pi) / 2,
-            free ? 4.52 : 3.58,
-            free ? 0.62 : 0.54
-          );
-        }
-        const z0 = free ? 4.044 : 1.115;
+        nameplates(w, l, a, yaw, key);
+        return;
+      }
+      const label = 'lift' + l.data.id;
+      for (const sign of [-1, 1]) {
+        const t = sign * (r + (free ? 1.199 : 0.56)),
+          u = free ? 2.34 : 1.83;
         w.cards?.add(
           label,
-          x - s * z0,
-          y + (free ? 0.453 : 1.255),
-          z + c * z0,
-          yaw,
-          free ? 2.52 : 2.905,
-          free ? 0.4 : 0.46
+          x + c * t + s * u,
+          y + (free ? 0.446 : 1.195),
+          z + s * t - c * u,
+          yaw - (sign * pi) / 2,
+          free ? 4.52 : 3.58,
+          free ? 0.62 : 0.54
         );
       }
-    } else if (!far) {
-      g.use('cajaMotor', () => beam(ember)).add(
-        x - Math.sin(yaw) * 0.81,
-        y + 0.32,
-        z + Math.cos(yaw) * 0.81,
+      const z0 = free ? 4.044 : 1.115;
+      w.cards?.add(
+        label,
+        x - s * z0,
+        y + (free ? 0.453 : 1.255),
+        z + c * z0,
         yaw,
-        1.44,
-        0.52,
-        1.62,
-        0,
-        1,
-        d
+        free ? 2.52 : 2.905,
+        free ? 0.4 : 0.46
       );
     }
   }
@@ -907,7 +905,7 @@ export class SkiLifts {
         if (b.turn && d > this.mid) continue;
         if (d < 345 && w.near) w.animate = true;
         const k = Math.max(
-          n ? 0.054 : 0.035,
+          n ? 0.054 : 0.02,
           Math.min(w.near ? 0.76 : 1.04, d * (w.cpu ? 0.00153 : 0.000893))
         );
         const line =

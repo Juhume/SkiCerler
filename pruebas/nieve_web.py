@@ -52,7 +52,8 @@ SCENE = """async () => {
   a.count = 0;
   const { contact } = a.render;
   // La lámina reutiliza el cuadrado de la oclusión. Es transparente, no
-  // escribe profundidad y se dibuja con el mismo orden que la nube.
+  // escribe profundidad y va en el mismo grupo y orden que la nube: detrás de
+  // lo translúcido de la estación, como los cables o la malla de las redes.
   const veil = contact.creases.children[0].clone();
   veil.onBeforeRender = () => {};
   veil.material = a.sports.plume.mesh.material.clone();
@@ -77,8 +78,8 @@ SCENE = """async () => {
       this.buffer.resolveDepthBuffer = true;
       this.uniforms.settled.value = 0;
     };
-    a.render.scene.remove(veil);
-    if (covered) a.render.scene.add(veil);
+    a.render.objects.remove(veil);
+    if (covered) a.render.objects.add(veil);
     // El mismo instante en todas: sólo cambia lo que se pide.
     for (let i = 0; i < 4; i++) step(0.001);
     return document.getElementById('vista').toDataURL('image/png');

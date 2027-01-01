@@ -27,12 +27,16 @@
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
+- Los telesquís (`telesquis.js`) suben por la izquierda y más abajo que bajan. `TOW` repite las medidas de `herramientas/modelado/telesquis.py`: cambiarlas a la vez. Al tocar una pieza, el cable o el almacén, pasar `pruebas/telesquis.mjs`, que busca cruces cara a cara.
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - Si una lona se suelta lo decide `respond` (`golpes.js`) con `tearLoad`. Queda en el golpe (`loose`), en el estado (`st.loose`) y en la bajada (`run.loose`). `TEAR.momentum` sólo lo cambian las pruebas.
 - La lona suelta (`tela.js`) es función de los golpes y de la hora. `LooseCloth` se reinicia al volver atrás: no guardar nada suyo entre fotogramas fuera de esa clase.
 - La normal de la lona cosida se calcula en cada punto (`point`, `palos.js`) con el sentido de reposo. Orientarla con la ladera la hace saltar de cara; `pruebas/golpes.mjs` lo detecta muestreando más fino.
 - La tela, cosida o suelta, queda a nieve + `ABOVE` (`palos.js`) y su sombra a nieve + 0,012.
+- La luz de la nieve (`snowPassing`, `snowDiffuse`, `snowFill` en `sombras.js`) la comparten el suelo y las sombras de las puertas. Cambiar el tono de la sombra ahí, no en `suelo.glsl`. Con GPU, los cuatro colores de cada vértice de `markerShadows` son medidas en metros (`casting`, `banderas.js`).
+- El palo dibujado (`tube`, `banderas.js`) mide lo real y se clava en su propia nieve; el que choca (`GATE.radii`, `gatePanels`) es más grueso y parte de la cota del interior. No igualarlos: cambiaría todas las marcas.
+- La lona se dibuja con la rejilla de `tela.js` (`banderas.js`) y el emblema lo pinta el sombreador según el punto de la tela. Quien mueva sus nudos debe llamar a `dress`, que rehace las normales o, por CPU, la tinta. Pasar `pruebas/puertas.mjs`.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
 - Al mover una puerta, la línea ideal (por los centros de puerta) debe quedar a 8 m de redes, carteles y cañones (`estacion.mjs`), y el piloto de prueba no puede rozar una lona: un golpe rompe `velocimetro.mjs`.
@@ -67,6 +71,11 @@
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
+- La nieve de los andenes y del pie de los postes (`taludes.js`) usa la variante `HEAP` de `suelo.glsl`. Un cuarto valor negativo en `relief` es nieve añadida: no dárselo al terreno.
+- Por los andenes se anda con `accesos.js`; `taludes.js` sólo dibuja. Al tocar cualquiera de los dos, pasar `pruebas/taludes.mjs`.
+- La nieve de los andenes se construye a ratos. Antes de una captura, llamar a `banks.work(resort, 30000)` y poner `envelope.revision = -1`.
+- Las redes de cerca con GPU las pinta `redes.js`; en móvil, calidad baja y CPU, `balizas.js`. Cambiar los dos y pasar `pruebas/redes.mjs`.
+- El arco de meta (`arco.js`) sólo es dibujo: sus postes no chocan. Con GPU, damero y rótulo los pinta el sombreador (`printing`) desde el atlas de rótulos; por CPU, `banner` y la placa de `balizas.js`. Cambiar los dos.
 - Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
 - `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.
