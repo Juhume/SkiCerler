@@ -168,6 +168,7 @@ const fills = Object.values(get('rellanos'));
 const filled = (x, z) =>
   fills.some((f) => x >= f.x - 5 && x <= f.x + f.w + 4 && z >= f.z - 5 && z <= f.z + f.l + 4);
 const kept = installations.filter((o) => o.nieve === false);
+for (const o of kept) assert.ok(o.motivo, `Falta el motivo para conservar «${o.nombre}» en la nieve`);
 
 const found = [],
   lumps = [],

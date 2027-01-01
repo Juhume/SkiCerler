@@ -9,8 +9,9 @@ export const outcrop = (steep, exposed) => mix(-0.037, 0.214, exposed) * smooth(
 export const uncovered = (steep, exposed) => steep + 0.019 + outcrop(steep, exposed) > 0.56;
 
 // Bloques de la misma familia de estratos. El azimut, el tamaño y las
-// fracturas cambian en cada afloramiento. La base queda enterrada aun
-// cuando el talud corta varias caras de la roca.
+// fracturas cambian en cada afloramiento. La base es plana, no lleva cara y
+// la ladera que la corta puede ser un cortado: la raíz baja muy por debajo.
+const ROOT = 24;
 export function block(variant) {
   const shape = new Model();
   const random = seeded(1563 + variant * 98137);
@@ -26,7 +27,7 @@ export function block(variant) {
     const top = 0.804 + 0.195 * random() + x * slope;
     const fracture = 0.58 + random() * 0.31;
     edge.push([
-      [x * 0.88, -1.7, z * 0.88],
+      [x * 0.88, -ROOT, z * 0.88],
       [x, 0.16 + random() * 0.42, z],
       [x * fracture + 0.11, top - 0.24 * random(), z * fracture - 0.07],
       [x * fracture * 0.742 + 0.14, top, z * fracture * 0.87 - 0.07],
@@ -42,7 +43,37 @@ export function block(variant) {
     }
     shape.face(left[3], right[3], [0.078, 1.063, -0.034], null, color, 1, 0.089, SURFACE.schist);
   }
+  shape.foot = edge.map(([[x, , z]]) => [x, z]);
+  // La raíz no da sombra: no cuenta al buscar qué piedras caben en cada una.
+  shape.extent = { x: 1.1, y: 1.7, z: 1.1 };
   return shape;
+}
+
+// Tumba una piedra con la ladera y la asienta en el punto más bajo de su
+// contorno. Nivelada en un talud sería una caja pegada a la pared. No cabe, y
+// no se pone, si para eso se hundiría entera o si de lejos, con la malla de
+// 4 m, el suelo pasaría por debajo de la raíz.
+const LEAN = 0.7,
+  SEAT = 0.7;
+export function settle(stone, foot, dem) {
+  const { size, depth, height } = stone;
+  const c = Math.cos(stone.yaw),
+    s = Math.sin(stone.yaw);
+  const spot = (u, v) => [stone.x + c * size * u - s * depth * v, stone.z + s * size * u + c * depth * v];
+  // Desnivel de la ladera en medio fondo de la piedra, que mira cuesta arriba.
+  const rise = (stone.rise = (LEAN / 2) * (dem.get(...spot(0, 1)) - dem.get(...spot(0, -1))));
+  let low = Infinity,
+    corner;
+  for (const [u, v] of foot) {
+    const gap = dem.get(...spot(u, v)) - rise * v;
+    if (gap >= low) continue;
+    low = gap;
+    corner = [u, v];
+  }
+  const sink = Math.max(0, stone.y - SEAT * height - low);
+  stone.y -= sink;
+  const root = stone.y + rise * corner[1] - ROOT * height;
+  return sink < height && root < dem.base(...spot(...corner)) - 1.5;
 }
 
 export class Scree {
@@ -60,6 +91,7 @@ export class Scree {
     }
     if (at * 2 !== sites.byteLength) throw new Error('Datos de canchales incompletos');
     this.sites = sites;
+    this.feet = [0, 1, 2, 3].map((variant) => block(variant).foot);
   }
   scatter(tile, key, dem) {
     // Solo se mide el terreno de las celdas que llegan al campo de visión.
@@ -86,7 +118,7 @@ export class Scree {
         const radius = j ? width * (0.54 + random()) : 0;
         const u = x + radius * Math.cos(j * 2.471 + yaw);
         const v = z + radius * Math.sin(j * 2.471 + yaw);
-        stones.push({
+        const stone = {
           x: u,
           y: j ? dem.get(u, v) : y,
           z: v,
@@ -96,7 +128,8 @@ export class Scree {
           depth: size * (0.6 + 0.43 * random()),
           light: 0.715 + 0.536 * random(),
           variant: Math.floor(4 * random()),
-        });
+        };
+        if (settle(stone, this.feet[stone.variant], dem)) stones.push(stone);
       }
     }
   }
@@ -136,7 +169,7 @@ export class Scree {
             s.size * scale,
             s.height * scale,
             s.depth * scale,
-            0,
+            -s.rise * scale,
             s.light,
             range
           );
