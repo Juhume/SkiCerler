@@ -1189,6 +1189,12 @@ export default {
   'salto.maxima': 'Let go · Full load',
   'salto.suelta': 'Let go to jump',
 
+  // Los carteles de la montaña que dicen qué hay. Los nombres de pistas, remontes
+  // y locales no pasan por aquí: van como en la estación.
+  'rotulo.escuela': 'Ski school',
+  'rotulo.cafeteria': 'Café',
+  'rotulo.restaurante': 'restaurant',
+
   // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
   'sitio.descripcion':
     'Spend a day skiing in Cerler. Link nine chairlifts, choose from 76 routes and race {pistas} time trials, right in your browser.',

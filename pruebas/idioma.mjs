@@ -81,6 +81,30 @@ assert.deepEqual(unmarked('<p id="a"><button title="Volver" data-t="comun.cerrar
 assert.deepEqual(unmarked('<p>Hola<b lang="en">Hello</b></p>'), [' · Hola']);
 for (const texts of [es, en]) assert.ok(texts['portada.juego'].startsWith(siteName() + '.'), 'el nombre del juego');
 
+// Los carteles de la montaña se pintan al arrancar. En inglés cambian la meta y
+// los que dicen qué hay en un edificio; los nombres, no. Un cartel nuevo que
+// diga algo tiene que pasar por aquí.
+async function signs(lang) {
+  useLanguage(lang);
+  const written = [];
+  const pen = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (s) => written.push(s) : () => {}), set: () => true });
+  const { paintLabels } = await import('../fuentes/rotulos.js?' + lang);
+  paintLabels(pen, { resort: JSON.parse(readFileSync(new URL('../datos/estacion.json', import.meta.url), 'utf8')) });
+  return written;
+}
+const [carteles, boards] = [await signs('es'), await signs('en')];
+useLanguage(null);
+assert.deepEqual(
+  carteles.map((s, i) => [s, boards[i]]).filter(([a, b]) => a !== b),
+  [
+    ['META', 'FINISH'],
+    ['Cafetería', 'Café'],
+    ['Escuela de esquí', 'Ski school'],
+    ['restaurante', 'restaurant'],
+  ]
+);
+assert.equal(carteles.length, boards.length);
+
 // Elección: ?lang= en la visita, luego lo guardado y luego el dispositivo.
 // Catalán, gallego y euskera ven el juego en español.
 function visit({ languages = [], language, search = '', stored = null, blocked = false } = {}) {

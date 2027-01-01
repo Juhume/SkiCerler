@@ -1209,6 +1209,12 @@ export default {
   'salto.maxima': 'Suelta · Carga máxima',
   'salto.suelta': 'Suelta para saltar',
 
+  // Los carteles de la montaña que dicen qué hay. Los nombres de pistas, remontes
+  // y locales no pasan por aquí: van como en la estación.
+  'rotulo.escuela': 'Escuela de esquí',
+  'rotulo.cafeteria': 'Cafetería',
+  'rotulo.restaurante': 'restaurante',
+
   // Fuera del juego: lo que leen los buscadores y los nombres de las fotos
   'sitio.descripcion':
     'Pasa un día esquiando en Cerler. Enlaza nueve telesillas, elige entre 76 itinerarios y compite en {pistas} contrarrelojes desde tu navegador.',

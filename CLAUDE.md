@@ -80,6 +80,7 @@
 - Los ejes y remontes de los datos con nombre descriptivo («Enlace de Pinar») pasan por `nombre()` (`catalogo.js`) al arrancar. Una forma nueva necesita su clave `via.`; los nombres propios salen como están.
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
 - `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. No hay zonas pendientes: lo nuevo nace en los dos idiomas.
+- Los carteles del atlas (`rotulos.js`) que dicen qué hay en un sitio pasan por `t()`; los nombres propios, no. `pruebas/idioma.mjs` lleva la lista de los que cambian: un cartel nuevo que se traduzca va en ella.
 - La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.
 - En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
