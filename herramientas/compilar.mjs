@@ -360,7 +360,8 @@ if (args.includes('--web')) {
   });
   if (args.includes('--preparar-negocio') && audience === '1') {
     const { prepare } = await import('./negocio/preparar.mjs');
-    const target = await prepare(files, JSON.parse(read('package.json')).version);
+    const version = JSON.parse(read('package.json')).version;
+    const target = await prepare(files, version, root, process.env.CERLER_BASE_PUBLICADA);
     console.log('Copia local para Vercel sin publicar · ' + target);
   }
 }

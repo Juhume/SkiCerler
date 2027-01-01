@@ -12,10 +12,7 @@ const remaining = [...files];
 async function download(path) {
   const res = await fetch(source + path, { redirect: 'error', signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw Error(path + ' · HTTP ' + res.status);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (createHash('sha256').update(bytes).digest('hex') !== recover[path])
-    throw Error('La tesela no coincide con la compilación local · ' + path);
-  return bytes;
+  return new Uint8Array(await res.arrayBuffer());
 }
 async function worker() {
   while (remaining.length) {
@@ -31,8 +28,10 @@ async function worker() {
         await wait(1000 * (attempt + 1));
       }
     }
+    if (createHash('sha256').update(bytes).digest('hex') !== recover[path])
+      throw Error('La tesela no coincide con la compilación local · ' + path);
     await writeFile(new URL('dist/' + path, import.meta.url), bytes);
   }
 }
 await Promise.all(Array.from({ length: 6 }, worker));
-console.log(files.length + ' teselas recuperadas y comprobadas con SHA-256.');
+console.log('Teselas recuperadas y comprobadas con SHA-256 · ' + files.length);

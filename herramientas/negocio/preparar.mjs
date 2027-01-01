@@ -23,7 +23,9 @@ function config(files, version) {
     { source: '/terreno/altura.mp3', headers: [{ key: 'Content-Type', value: 'audio/mpeg' }] },
     { source: '/api/negocio', headers: [cache('private, no-store')] },
   ];
-  for (const [file, revision] of files) {
+  // El orden de generación de los recursos no cambia la configuración.
+  for (const file of [...files.keys()].sort()) {
+    const revision = files.get(file);
     if (!revision) continue;
     if (!/^[a-f0-9]{16}$/.test(revision)) throw Error('Versión de recurso incorrecta');
     headers.push({
@@ -59,12 +61,7 @@ function tiles(root, commit) {
   return entries;
 }
 
-export async function prepare(
-  files,
-  version,
-  root = process.cwd(),
-  commit = process.env.CERLER_BASE_PUBLICADA
-) {
+export async function prepare(files, version, root = process.cwd(), commit) {
   const dir = resolve(root, '.cache/negocio');
   if (!files.has('index.html')) throw Error('Falta la portada de la web');
   for (const file of files.keys()) {
@@ -76,11 +73,11 @@ export async function prepare(
     if (!(await lstat(join(root, 'dist', file))).isFile()) throw Error('Se esperaba un archivo normal');
   }
   const settings = config(files, version);
+  const published = commit ? tiles(root, commit) : new Map();
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const target = await mkdtemp(join(dir, 'vercel-'));
   for (const sub of ['api', 'dist/recursos', 'dist/terreno'])
     await mkdir(join(target, sub), { recursive: true });
-  const published = commit ? tiles(root, commit) : new Map();
   const recover = {};
   for (const file of files.keys()) {
     const path = join(root, 'dist', file);
