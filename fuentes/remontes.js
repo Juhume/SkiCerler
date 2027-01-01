@@ -7,7 +7,7 @@ import { boarding, clearOfBuildings, flatY } from './accesos.js';
 import { occupied, occupancy, paletteFor, landing, platformEvents, transfer } from './embarque.js';
 import { Suspension, anchor } from './suspension.js';
 import { School } from './escuela.js';
-import { chairGuest, chairLegs, strides, SeatedRider } from './visitantes.js';
+import { chairGuest, chairLegs, SeatedRider } from './visitantes.js';
 import { CLOSED, footrest, restraintEvents } from './reposapies.js';
 import { jackets, clothes } from './vestuario.js';
 
@@ -995,8 +995,9 @@ export class SkiLifts {
                 ? 41
                 : 22);
       // Mientras la barra se mueve se ven los pies hasta donde el andén dibuja
-      // a la misma gente sentada (transfer): las cajas lejanas no los apartan.
-      const busy = strides(w) && w.quality > 0 && (distance < l.calm || distance > l.stir);
+      // a la misma gente sentada (transfer): las cajas lejanas no los apartan. En
+      // el teléfono no se alarga: a 22 m el apoyo mide punto y medio de grueso.
+      const busy = !w.renderer?.compact && w.quality > 0 && (distance < l.calm || distance > l.stir);
       const close =
         selected || (load && level === 0 && d < (w.cpu ? 6 : w.quality === 0 ? 9 : busy ? 35 : 22));
       const occupants = close ? 0 : load;

@@ -240,12 +240,8 @@ const vert =
  void main(){
   vec3 p=place();
   siteWorld=p-cameraPosition;
-  float finish=paint.a;
-  bool actor=site.w<0.;
-  #ifdef STRIDE
-  if(finish>=32.)finish=0.;
-  actor=actor||site.w>=2.;
-  #endif
+  float finish=paint.a>=32.?0.:paint.a;
+  bool actor=site.w<0.||site.w>=2.;
   rgb=paint.rgb*(actor?1.:site.w);
   float kind=floor(.5*finish+.001);
   coating=vec3(kind,snow*clamp(finish-kind*2.,0.,1.),pitch.z);
@@ -489,8 +485,8 @@ export class Batches {
     this.stats = {};
     if (this.gpu) {
       const uniforms = { snow: { value: 1 }, designs: { value: null }, ...lightUniforms(render.u) };
-      // En el móvil las piernas no se mueven y el programa no las lleva.
-      const defines = render.compact ? {} : { STRIDE: 1 };
+      // Los rótulos comparten la colocación, pero no llevan a nadie sentado.
+      const defines = { STRIDE: 1 };
       this.material = new ShaderMaterial({
         defines,
         vertexShader: vert,

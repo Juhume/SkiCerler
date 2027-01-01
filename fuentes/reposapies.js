@@ -60,8 +60,8 @@ export function footrest(line, phase, i, out = {}) {
 // ---------- reparto del tiempo ----------
 // Segundos de cada paso para un pie, contados desde el cierre o la apertura.
 // Con la T, el pie de fuera abre hueco y el de dentro pasa primero por encima.
-const plan = { aside: 0, asideFor: 1, over: 0, overFor: 1, off: 0, offFor: 1, back: 0, backFor: 1 };
 function schedule(tube, id, sign) {
+  const plan = {};
   const pace = 0.92 + 0.2 * hash(id, 1);
   const inner = tube ? sign === tube : sign === (hash(id, 1) < 0.5 ? -1 : 1);
   plan.asideFor = 1.2 * pace;
@@ -82,7 +82,10 @@ function schedule(tube, id, sign) {
 }
 // Segundos tras el cierre en que cada tabla toca el apoyo, para el sonido.
 export const landings = (tube, id) =>
-  [-1, 1].map((sign) => schedule(tube, id, sign).over + plan.overFor).sort((a, b) => a - b);
+  [-1, 1]
+    .map((sign) => habits(tube, id, sign))
+    .map((p) => p.over + p.overFor)
+    .sort((a, b) => a - b);
 
 const leaving = (ride) => ride.closed + ride.opened < 0;
 
@@ -131,22 +134,36 @@ const step = { aside: 0, lift: 0, reach: 0, pitch: 0, yaw: 0, tilt: 0, spread: 0
 
 // Carriles laterales de un pie, en metros desde el centro de la plaza: el de
 // espera, fuera del ancho del apoyo, y el de descanso, encima de él.
-const lanes = { away: 0, rest: 0, out: 1 };
 function lane(tube, id, sign) {
   const spare = 0.012 * hash(id, 4);
-  if (!tube) {
-    lanes.out = sign;
-    lanes.away = sign * (WEDGE.reach + 0.073 + 0.4 * spare);
-    lanes.rest = sign * 0.102;
-    return lanes;
-  }
+  if (!tube) return { out: sign, away: sign * (WEDGE.reach + 0.073 + 0.4 * spare), rest: sign * 0.102 };
   const out = -tube,
     end = BAR.reach - PITCH / 2;
   const inner = sign === tube;
-  lanes.out = out;
-  lanes.away = out * (end + 0.113 + spare + (inner ? 0 : 0.214));
-  lanes.rest = out * (inner ? -0.142 : 0.036);
-  return lanes;
+  return {
+    out,
+    away: out * (end + 0.113 + spare + (inner ? 0 : 0.214)),
+    rest: out * (inner ? -0.142 : 0.036),
+  };
+}
+
+// Lo que cada pie hace siempre igual: su ritmo, sus carriles y sus alturas. Se
+// calcula una vez por persona, pie y lado del tubo, y vale para toda la estación.
+const known = [];
+function habits(tube, id, sign) {
+  // Cada pie tiene su propia medida: las dos tablas nunca van a la par.
+  const own = id * 2 + (sign > 0 ? 1 : 0),
+    key = own * 3 + tube + 1;
+  if (known[key]) return known[key];
+  const resting = 0.025 + 0.035 * hash(own, 4);
+  return (known[key] = {
+    ...schedule(tube, id, sign),
+    ...lane(tube, id, sign),
+    resting,
+    touch: resting + 0.075 + 0.03 * hash(own, 5),
+    tips: 0.17 + 0.06 * hash(own, 3),
+    high: HIGH + 0.014 * hash(own, 2),
+  });
 }
 
 // Desplazamiento del punto de apoyo de la tabla: `aside` hacia +x, `lift`
@@ -157,19 +174,13 @@ function lane(tube, id, sign) {
 // distancias a la fijación.
 export function footing(ride, id, sign, clock, delta, sole) {
   const { tube } = ride;
-  const p = schedule(tube, id, sign);
-  const { away, rest, out } = lane(tube, id, sign);
+  const p = habits(tube, id, sign);
+  const { away, rest, out, resting, touch, tips, high } = p;
   const pad = tube ? BAR : WEDGE;
   // Con la T las espátulas abren hacia el lado libre. Con el apoyo individual
   // siguen al frente: a cada lado está la tabla del vecino.
   const fan = tube ? 0.04 : 0,
     trail = tube ? 0.075 : 0.02;
-  // Cada pie tiene su propia medida: las dos tablas nunca van a la par.
-  const own = id * 2 + (sign > 0 ? 1 : 0);
-  const resting = 0.025 + 0.035 * hash(own, 4);
-  const touch = resting + 0.075 + 0.03 * hash(own, 5);
-  const tips = 0.17 + 0.06 * hash(own, 3);
-  const high = HIGH + 0.014 * hash(own, 2);
   const home = sign * SEATED.x * WIDTH;
   // Sobre el apoyo, el punto más bajo de la suela toca su tope.
   const at = SEATED.z + delta;
@@ -283,8 +294,8 @@ export function balance(ride, id) {
   const closing = leaving(ride),
     t = closing ? ride.closed : ride.opened;
   for (const sign of [-1, 1]) {
-    const p = schedule(tube, id, sign);
-    const { away, rest } = lane(tube, id, sign);
+    const p = habits(tube, id, sign);
+    const { away, rest } = p;
     const home = sign * SEATED.x * WIDTH;
     const first = closing ? smooth((t - p.aside) / p.asideFor) : smooth((t - p.off) / p.offFor),
       then = closing ? smooth((t - p.over) / p.overFor) : smooth((t - p.back) / p.backFor);
@@ -324,23 +335,33 @@ const f = (n) => (n < 0 ? '(' + n.toFixed(6) + ')' : n.toFixed(6));
 const thigh = (HIP.x - KNEE.x) ** 2 + (HIP.y - KNEE.y) ** 2 + (HIP.z - KNEE.z) ** 2;
 const shin = (SEATED.x - KNEE.x) ** 2 + (SEATED.y + 0.17 - KNEE.y) ** 2 + (SEATED.z + 0.02 - KNEE.z) ** 2;
 // Sólo operaciones entre escalares: `pruebas/reposapies.mjs` ejecuta este mismo
-// texto para comprobar que las sillas vecinas tampoco se atraviesan.
+// texto para comprobar que las sillas vecinas tampoco se atraviesan. Los números
+// se separan con productos por potencias de dos, que en cualquier GPU son
+// exactos. Una división o `mod` pueden quedarse cortos en un teléfono y mandar
+// la bota a otro sitio.
 export const stride = `
  void stride(inout vec3 p,float limb,vec2 left,vec2 right){
-  float group=floor((limb-${f(LIMB)})/4.);
-  float w=limb-${f(LIMB)}-4.*group;
-  float side=mod(group,2.)*2.-1.;
+  float tag=limb-${f(LIMB)};
+  float group=floor(tag*.25);
+  float w=tag-4.*group;
+  float side=2.*group-4.*floor(group*.5)-1.;
   float one=side<0.?left.x:right.x;
   float two=side<0.?left.y:right.y;
-  float aside=floor(one/8192.)*.0004-.4;
+  float high=floor(one*.0001220703125);
+  float low=one-8192.*high;
+  float aside=high*.0004-.4;
   // La pierna que se abre empuja los bastones que cuelgan a su lado. Posada
   // sobre la T no llega a tocarlos.
   if(group>1.){p.x+=side*max(0.,side*aside-.03)*w;return;}
-  float lift=floor(mod(one,8192.)/16.)*.0004-.04;
-  float spread=mod(one,16.)*.002;
-  float pitch=floor(two/65536.)*.0015;
-  float roll=mod(floor(two/256.),256.)*.004-.5;
-  float yaw=mod(two,256.)*.001-.125;
+  float mid=floor(low*.0625);
+  float lift=mid*.0004-.04;
+  float spread=(low-16.*mid)*.002;
+  high=floor(two*.0000152587890625);
+  low=two-65536.*high;
+  mid=floor(low*.00390625);
+  float pitch=high*.0015;
+  float roll=mid*.004-.5;
+  float yaw=(low-256.*mid)*.001-.125;
   // La bota y la tabla giran en la fijación. De la caña basta el tobillo.
   float u=w<2.?0.:p.x-side*${f(SEATED.x)};
   float v=w<2.?.17:p.y-${f(SEATED.y)};

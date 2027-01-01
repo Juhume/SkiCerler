@@ -281,18 +281,18 @@ export function chairGuest(w, id, pose = 1) {
   // El lote conserva la geometría. Soltar la referencia y descartar una
   // respuesta tardía si fue necesario prepararla localmente.
   w.passengers?.set(key, null);
-  return model ?? guest('silla', id, pose, pose === 1 && strides(w));
+  return model ?? guest('silla', id, pose, pose === 1 && !w.cpu);
 }
 
-// Las rutas ligeras, móvil y CPU, conservan la postura fija y su programa.
-export const strides = (w) => !w.cpu && !w.renderer?.compact;
 const ride = {},
   packed = [0, 0, 0, 0],
+  LEVEL = { roll: 0 },
   plain = {};
 // Los pies de un pasajero instanciado en esa fase del cable, listos para
-// `Group.legs`. Null mientras no se aparten de la postura horneada.
+// `Group.legs`. Null mientras no se aparten de la postura horneada, y siempre por
+// CPU, que no tiene programa que mueva las piernas.
 export function chairLegs(w, line, phase, i, id) {
-  if (!strides(w)) return null;
+  if (w.cpu) return null;
   footrest(line, phase, i, ride);
   const shift = Math.sin(id * 2.7);
   let moved = false;
@@ -304,15 +304,17 @@ export function chairLegs(w, line, phase, i, id) {
     moved ||= feet.weight > 0;
     // Los bastones horneados cuelgan más cerca de la rodilla, que se abre menos.
     feet.spread *= 0.4;
-    const foot = v(sign * SEATED.x, SEATED.y, SEATED.z + delta);
-    const { roll } = swing(
-      v(sign * HIP.x, HIP.y, HIP.z),
-      v(sign * KNEE.x, KNEE.y, KNEE.z),
-      foot,
-      0,
-      feet,
-      sign
-    );
+    // La tabla sólo se ladea con la pierna mientras cuelga.
+    const { roll } = feet.tilt
+      ? swing(
+          v(sign * HIP.x, HIP.y, HIP.z),
+          v(sign * KNEE.x, KNEE.y, KNEE.z),
+          v(sign * SEATED.x, SEATED.y, SEATED.z + delta),
+          0,
+          feet,
+          sign
+        )
+      : LEVEL;
     // El programa gira todas las tablas en el mismo punto: la de esta persona
     // está `delta` más atrás.
     feet.lift += delta * Math.sin(feet.pitch);

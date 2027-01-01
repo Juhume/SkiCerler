@@ -822,7 +822,6 @@ const GLSL = {
   cos: Math.cos,
   max: Math.max,
   min: Math.min,
-  mod: (a, b) => a - b * Math.floor(a / b),
   mix: (a, b, k) => a + (b - a) * k,
   clamp: (x, a, b) => Math.min(b, Math.max(a, x)),
 };
@@ -1055,18 +1054,35 @@ function instances() {
       }
   }
   assert.ok(jump < 0.022, 'salto de ' + (jump * 1000).toFixed(1) + ' mm en una silla vecina');
-  // El móvil y la CPU conservan la postura fija, sin marcas que interpretar.
-  for (const w of [
-    { ...station, cpu: true },
-    { ...station, renderer: { compact: true } },
-  ]) {
-    const line = kinds.get('4 fija 2.3');
-    assert.equal(chairLegs(w, line, line.shut, 0, 1), null);
-    const plain = chairGuest(w, 1).freeze(),
-      marked = guest('silla', 1).freeze();
-    assert.deepEqual(plain.index, marked.index);
-    plain.data.forEach((v, k) => assert.equal(v, k % 7 === 6 ? 0 : marked.data[k]));
-  }
+  // Los pies van y vuelven por la instancia sin perder ni un paso, tampoco en
+  // los extremos, donde ocupan los 24 bits de un flotante.
+  for (const aside of [-0.4, -0.0004, 0, 0.4])
+    for (const lift of [-0.04, 0, 0.16])
+      for (const pitch of [0, 0.0015, 0.375])
+        for (const yaw of [-0.125, 0, 0.125]) {
+          const code = packFoot([], 0, { aside, lift, pitch, yaw, spread: 0 }, 0);
+          assert.ok(code.every((v) => Math.fround(v + 2) === v + 2));
+          const boot = { x: SEATED.x, y: SEATED.y, z: SEATED.z };
+          move(boot, LIMB + 6, {}, { x: code[0], y: code[1] });
+          const d = Math.hypot(boot.x - SEATED.x - aside, boot.y - SEATED.y - lift, boot.z - SEATED.z);
+          assert.ok(d < 1e-6, 'el pie llega a ' + d + ' m de su sitio');
+        }
+  // El móvil mueve las mismas piernas, con las marcas que hornea el ayudante de
+  // fondo. La CPU conserva la postura fija, sin marcas que interpretar.
+  const line = kinds.get('4 fija 2.3'),
+    phone = { ...station, renderer: { compact: true } },
+    cpu = { ...station, cpu: true };
+  assert.deepEqual(
+    [...chairLegs(phone, line, line.shut, 0, 1)],
+    [...chairLegs(station, line, line.shut, 0, 1)]
+  );
+  assert.equal(chairLegs(cpu, line, line.shut, 0, 1), null);
+  const marked = guest('silla', 1).freeze();
+  assert.ok(marked.data.some((v, k) => k % 7 === 6 && v >= LIMB));
+  assert.deepEqual(chairGuest(phone, 1).freeze().data, marked.data);
+  const plain = chairGuest(cpu, 1).freeze();
+  assert.deepEqual(plain.index, marked.index);
+  plain.data.forEach((v, k) => assert.equal(v, k % 7 === 6 ? 0 : marked.data[k]));
   return { range, jump };
 }
 
