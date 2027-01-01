@@ -32,7 +32,7 @@ Elige hoy, siete o treinta días naturales, incluido el día actual. Con **Otro 
 | Con bajada, meta y repetición | Visitas que inician al menos una bajada, llegan al menos una vez a meta o vuelven a salir en la misma página. Una segunda salida puede ser un reinicio. |
 | Dispositivo | Estimación de móvil, tableta, ordenador o sin clasificar. El selector muestra las visitas totales, las que llegan por un canal o los dispositivos desde los que se comparte. |
 | Entrada | Sin referencia, buscador, red social, misma web, otra web o invitación. La etiqueta de la invitación tiene prioridad. Abrir desde un chat sin etiqueta puede figurar sin referencia. |
-| Apertura | Veces que se abre **Compartir Cerler** desde la portada, la pausa, la meta o la ayuda. |
+| Apertura | Veces que se abre **Compartir el juego** desde la portada, la pausa, la meta o la ayuda. |
 | Intento | Elección de un canal. Abrir el panel y luego cerrarlo no es un intento. |
 | Acción | Copia confirmada por el navegador, resolución del menú del sistema o pulsación del enlace a WhatsApp, Telegram o correo. Las cancelaciones y errores aparecen aparte. |
 | Visitas con difusión | Visitas con al menos una acción. La columna **Difunden** de un canal cuenta las que llegaron por él y a su vez generaron otra acción. |

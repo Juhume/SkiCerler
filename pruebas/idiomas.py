@@ -70,7 +70,7 @@ PROPIOS = {
 # Palabras corrientes y unidades que coinciden en los dos idiomas.
 IGUALES = {
     "km", "km²", "ms", "FPS", "Hz", "CPU", "Ultra", "Normal", "Auto", "Esc", "Enter", "LT", "RT", "LB", "RB",
-    "Original", "Retro", "RETRO", "Freeride",
+    "Original", "Retro", "RETRO", "Freeride", "No",
 }
 # Las marcas y los modelos inventados del vestuario. Sólo se perdonan donde se
 # enseña el equipo: fuera de ahí, «ritmo» o «nieve» son español sin traducir.

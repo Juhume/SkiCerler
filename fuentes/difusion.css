@@ -163,15 +163,11 @@
     display: none;
   }
 }
+/* En un teléfono pequeño en horizontal no cabe en la barra, y suelto debajo
+   tapaba la salida. Compartir sigue en la ayuda, la pausa y la meta. */
 @container (height <= 555px) and (aspect-ratio >= 1.1) and (width < 690px) {
   #stage[data-view='home'] #bar #shareGame {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    height: 44px;
-    width: 44px;
-    border-radius: 50%;
-    background: #08263edb;
+    display: none;
   }
 }
 /* Con poco alto se mantiene la misma elección en Compartir. */
