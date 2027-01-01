@@ -1,6 +1,6 @@
 // El receptor sólo acepta categorías conocidas. Los informes nunca necesitan
 // una lista de navegaciones, usuarios o destinatarios individuales.
-import { channels, devices, audiences, places, sources } from '../../fuentes/canales.js';
+import { channels, devices, places, sources } from '../../fuentes/canales.js';
 
 export const retention = 30;
 const hour = 3600000;
@@ -31,23 +31,23 @@ const milestones = ['visita', 'inicio', 'meta', 'repite', 'recomienda'];
 const outcomes = ['intento', 'cancelacion', 'error', 'copiado', 'nativo', 'salida'];
 
 function validRoute(event, via, group, place) {
-  if (![event, via, group, place].every((x) => typeof x === 'string') || !Object.hasOwn(audiences, group))
-    return false;
+  // El formato reserva el grupo, que el juego ya no pregunta.
+  if (![event, via, place].every((x) => typeof x === 'string') || group !== 'sin') return false;
   const entry = milestones.includes(event);
-  if (entry && Object.hasOwn(sources, via)) return group === 'sin' && place === 'sin';
+  if (entry && Object.hasOwn(sources, via)) return place === 'sin';
   if (!Object.hasOwn(places, place)) return false;
-  if (event === 'panel') return via === 'sin' && group === 'sin';
+  if (event === 'panel') return via === 'sin';
   if (!Object.hasOwn(channels, via)) return false;
   if (entry) return true;
   if (!outcomes.includes(event)) return false;
   if (event === 'copiado') return via === 'copiar';
   if (event === 'nativo' || event === 'cancelacion') return via === 'sistema';
-  if (event === 'salida') return ['whatsapp', 'telegram', 'correo'].includes(via);
+  if (event === 'salida') return via === 'whatsapp' || via === 'x';
   return true;
 }
 
 // Formato versión 1. Cada cruce se guarda por separado. Nunca se almacena
-// una fila que reúna dispositivo, público, origen y hora de una visita.
+// una fila que reúna dispositivo, origen y hora de una visita.
 export function aggregate(batch, now = Date.now()) {
   if (!Array.isArray(batch) || batch.length !== 3) return;
   const [version, device, rows] = batch;
@@ -93,8 +93,6 @@ export function aggregate(batch, now = Date.now()) {
       if (event === 'visita' || outcomes.includes(event)) add('horaCanal', via + '.' + h);
       if (event === 'visita' || event === 'inicio' || event === 'meta')
         add('equipoCanal', via + '.' + device);
-      add('publico', group);
-      add('enlace', via + '.' + group);
     }
   }
   return result;

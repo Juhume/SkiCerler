@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { allowed, audience } from '../fuentes/audiencia.js';
-import { channels, audiences, places, device, invitation, source } from '../fuentes/canales.js';
+import { channels, places, device, invitation, source } from '../fuentes/canales.js';
 import { aggregate, days, expires, report } from '../herramientas/negocio/agregados.mjs';
 import { local } from '../herramientas/negocio/local.mjs';
 import { remoteReader, remoteWriter } from '../herramientas/negocio/remoto.mjs';
@@ -24,17 +24,16 @@ const link = origin + '/juego/';
 const raw = 'https://nombre:clave@cerler.example/juego/index.html?clave=oculta#privado';
 assert.equal(invitation(raw), link);
 for (const via of Object.keys(channels))
-  for (const group of Object.keys(audiences))
-    for (const place of Object.keys(places)) {
-      const route = [via, group, place];
-      const url = new URL(invitation(raw, route));
-      assert.deepEqual(source(url, 'https://www.google.es/'), route);
-      assert.equal(url.searchParams.has('para'), group !== 'sin');
-      assert(!url.href.match(/oculta|clave|privado|nombre/));
-    }
-assert.throws(() => invitation(raw, ['__proto__', 'familia', 'portada']));
-assert.throws(() => invitation(raw, ['copiar', 'test@example.org', 'portada']));
-assert.deepEqual(source(new URL(link + '?via=correo&desde=meta&para=nombre')), ['correo', 'sin', 'meta']);
+  for (const place of Object.keys(places)) {
+    const route = [via, 'sin', place];
+    const url = new URL(invitation(raw, route));
+    assert.deepEqual(source(url, 'https://www.google.es/'), route);
+    assert.deepEqual([...url.searchParams.keys()], ['via', 'desde']);
+    assert(!url.href.match(/oculta|clave|privado|nombre/));
+  }
+assert.throws(() => invitation(raw, ['__proto__', 'sin', 'portada']));
+assert.throws(() => invitation(raw, ['copiar', 'sin', 'test@example.org']));
+assert.deepEqual(source(new URL(link + '?via=x&desde=meta&para=nombre')), ['x', 'sin', 'meta']);
 for (const [referrer, expected] of [
   ['', 'directa'],
   ['no es una URL', 'directa'],
@@ -78,8 +77,8 @@ const start = Date.parse('2026-07-14T21:59:52Z');
 const end = start + 10000;
 const at = Math.floor(start / hour);
 const direct = ['directa', 'sin', 'sin'];
-const route = ['whatsapp', 'amigos', 'portada'];
-const action = ['copiar', 'familia', 'meta'];
+const route = ['whatsapp', 'sin', 'portada'];
+const action = ['copiar', 'sin', 'meta'];
 let now = start,
   playing = false;
 const queue = [],
@@ -282,8 +281,7 @@ for (const code of [
   'hora:23:visita',
   'canal:whatsapp:inicio',
   'equipo:movil:meta',
-  'publico:amigos:repite',
-  'enlace:whatsapp.amigos:recomienda',
+  'canal:whatsapp:recomienda',
   'horaEnlace:23:visita',
   'equipoCanal:whatsapp.movil:inicio',
   'horaCanal:whatsapp.23:visita',
@@ -292,7 +290,7 @@ for (const code of [
 for (const code of [
   'hora:00:copiado',
   'lugar:meta:panel',
-  'enlace:copiar.familia:copiado',
+  'canal:copiar:copiado',
   'horaCanal:copiar.00:intento',
 ])
   assert.equal(next.get(code), 1, code);
@@ -322,8 +320,10 @@ for (const row of [
   [at, 'panel', ...route],
   [at, 'salida', '__proto__', 'sin', 'portada'],
   [at, 'visita', 'copiar', 'nombre', 'portada'],
-  [at, 'inicio', 'correo', 'sin', 'secreto'],
+  [at, 'inicio', 'x', 'sin', 'secreto'],
   [at, 'visita', 'directa', 'amigos', 'sin'],
+  [at, 'salida', 'whatsapp', 'amigos', 'portada'],
+  [at, 'salida', 'copiar', 'sin', 'portada'],
 ]) {
   assert.equal(aggregate([1, 'movil', [[at, 'intento', ...route], row]], end), undefined);
 }

@@ -4,16 +4,7 @@ export const channels = {
   copiar: 'Copiar enlace',
   sistema: 'Menú del dispositivo',
   whatsapp: 'WhatsApp',
-  telegram: 'Telegram',
-  correo: 'Correo',
-};
-export const audiences = {
-  sin: 'Sin indicar',
-  amigos: 'Amigos',
-  familia: 'Familia',
-  club: 'Club o equipo',
-  grupo: 'Otro grupo',
-  publico: 'Público general',
+  x: 'X',
 };
 export const places = {
   portada: 'Portada',
@@ -44,14 +35,13 @@ export function device(nav) {
   return /Windows NT|Macintosh|CrOS|X11/i.test(ua) ? 'ordenador' : 'otro';
 }
 
+// Canal, grupo y lugar. El formato del receptor reserva el grupo, que el juego
+// ya no pregunta: siempre va «sin».
 export function source(url, referrer) {
   const params = url.searchParams;
   const via = params.get('via'),
-    group = params.get('para'),
     place = params.get('desde');
-  if (Object.hasOwn(channels, via) && Object.hasOwn(places, place)) {
-    return [via, Object.hasOwn(audiences, group) ? group : 'sin', place];
-  }
+  if (Object.hasOwn(channels, via) && Object.hasOwn(places, place)) return [via, 'sin', place];
   let kind = 'directa';
   if (referrer) {
     try {
@@ -79,12 +69,11 @@ export function invitation(url, route) {
   const clean = new URL('./', url);
   clean.username = clean.password = '';
   if (route) {
-    const [via, group, place] = route;
-    if (!Object.hasOwn(channels, via) || !Object.hasOwn(places, place) || !Object.hasOwn(audiences, group))
+    const [via, , place] = route;
+    if (!Object.hasOwn(channels, via) || !Object.hasOwn(places, place))
       throw Error('Origen de enlace desconocido');
     clean.searchParams.set('via', via);
     clean.searchParams.set('desde', place);
-    if (group !== 'sin') clean.searchParams.set('para', group);
   }
   return clean.href;
 }

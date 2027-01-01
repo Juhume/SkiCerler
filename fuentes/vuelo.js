@@ -136,16 +136,19 @@ export class Flight {
       if (document.hidden) this.stop();
     });
     this.obstacles = [...app.stage.querySelectorAll(avoid)];
-    const resize = new ResizeObserver(() => {
-      if (this.a.view !== 'home') return;
-      const bar = this.blocks?.[0]?.bottom;
-      this.measure();
-      // Recolocar el título al desaparecer la pregunta de la cabecera.
-      if (this.last && this.blocks.length && bar !== this.blocks[0].bottom) this.mask(true);
-      this.projectPins();
-      this.project();
-    });
+    // Mientras la ficha se desliza, su sitio es provisional: al acabar se mide.
+    const resize = new ResizeObserver(() => this.sliding || this.settle());
     for (const node of this.obstacles) resize.observe(node);
+  }
+  // Al cambiar lo que ocupa la portada sin girar ni redimensionar: un botón
+  // que aparece o el aviso de las estadísticas, que sube la ficha de la pista.
+  settle() {
+    if (this.a.view !== 'home') return;
+    const bar = this.blocks?.[0]?.bottom;
+    this.measure();
+    if (this.last && this.blocks.length && bar !== this.blocks[0].bottom) this.mask(true);
+    this.projectPins();
+    this.project();
   }
   frame() {
     const a = this.a,
@@ -207,7 +210,11 @@ export class Flight {
     };
   }
   measure() {
-    this.blocks = this.obstacles.map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+    // El aviso de las estadísticas llega después y sólo está una vez.
+    const notice = this.a.stage.querySelector('#statAsk');
+    this.blocks = (notice ? [...this.obstacles, notice] : this.obstacles)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width);
     this.pins.forEach((el) => {
       el.hidden = false;
       el.classList.remove('bare');
@@ -329,7 +336,14 @@ export class Flight {
     if (this.bounds && !this.sky.hidden) used.push(this.bounds);
     this.pins.forEach((el, i) => {
       const p = positions.at(i ? -1 : 0);
-      el.hidden = !p || p.x < 8 || p.y < 8 || p.x > a.w - 8 || p.y > a.h - 8;
+      // Un extremo debajo de la ficha o del aviso no se marca encima de ellos.
+      el.hidden =
+        !p ||
+        p.x < 8 ||
+        p.y < 8 ||
+        p.x > a.w - 8 ||
+        p.y > a.h - 8 ||
+        this.blocks.some((r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom);
       if (el.hidden) return;
       const { width: w, height: h } = this.sizes[i],
         gap = a.w < 550 ? 13 : clamp(a.h * 0.024, 11, 30);

@@ -1,6 +1,6 @@
 # Audiencia y difusión de Cerler
 
-¿Cuántas visitas desde WhatsApp empiezan una bajada? ¿En qué horas se comparte más? ¿Qué dispositivos usan quienes llegan desde un enlace? ¿Qué grupos eligen quienes lo comparten? El informe responde a estas preguntas con los datos de las visitas que han permitido las estadísticas.
+¿Cuántas visitas desde WhatsApp empiezan una bajada? ¿En qué horas se comparte más? ¿Qué dispositivos usan quienes llegan desde un enlace? El informe responde a estas preguntas con los datos de las visitas que han permitido las estadísticas.
 
 ## Ver el panel
 
@@ -18,7 +18,7 @@ Para probar el circuito completo en tu ordenador, ejecuta
 npm run negocio
 ```
 
-Se compila la web con estadísticas y se inicia el servidor local. La consola indica las direcciones. Con el puerto predeterminado puedes abrir el [juego](http://127.0.0.1:4173/), el [observatorio](http://127.0.0.1:4173/__cerler/) y el [panel de audiencia](http://127.0.0.1:4173/__cerler/negocio/). En el juego, permite las estadísticas, copia un enlace para amigos y ábrelo en otro perfil de navegador. Permite allí las estadísticas y juega una bajada. El panel distinguirá las dos visitas y atribuirá la segunda al enlace. **Actualizar** vuelve a leer las cifras. Mientras el panel está visible se actualiza también cada 30 segundos.
+Se compila la web con estadísticas y se inicia el servidor local. La consola indica las direcciones. Con el puerto predeterminado puedes abrir el [juego](http://127.0.0.1:4173/), el [observatorio](http://127.0.0.1:4173/__cerler/) y el [panel de audiencia](http://127.0.0.1:4173/__cerler/negocio/). En el juego, acepta el aviso de la portada, copia un enlace y ábrelo en otro perfil de navegador. Permite allí las estadísticas y juega una bajada. El panel distinguirá las dos visitas y atribuirá la segunda al enlace. **Actualizar** vuelve a leer las cifras. Mientras el panel está visible se actualiza también cada 30 segundos.
 
 Para invitar a alguien de la misma wifi usa `npm run build:negocio` y luego `npm run observar -- --lan`. Abre en el teléfono la dirección de la red que imprime la consola. El panel y los datos de lectura requieren una conexión local al propio ordenador. Un enlace de `127.0.0.1` sólo funciona en la máquina que ejecuta el servidor. Algunos navegadores requieren HTTPS para usar el portapapeles o el menú del sistema. Si falla la copia, queda visible el enlace para seleccionarlo a mano.
 
@@ -34,7 +34,7 @@ Elige hoy, siete o treinta días naturales, incluido el día actual. Con **Otro 
 | Entrada | Sin referencia, buscador, red social, misma web, otra web o invitación. La etiqueta de la invitación tiene prioridad. Abrir desde un chat sin etiqueta puede figurar sin referencia. |
 | Apertura | Veces que se abre **Compartir el juego** desde la portada, la pausa, la meta o la ayuda. |
 | Intento | Elección de un canal. Abrir el panel y luego cerrarlo no es un intento. |
-| Acción | Copia confirmada por el navegador, resolución del menú del sistema o pulsación del enlace a WhatsApp, Telegram o correo. Las cancelaciones y errores aparecen aparte. |
+| Acción | Copia confirmada por el navegador, resolución del menú del sistema o pulsación del enlace a WhatsApp o X. Las cancelaciones y errores aparecen aparte. |
 | Visitas con difusión | Visitas con al menos una acción. La columna **Difunden** de un canal cuenta las que llegaron por él y a su vez generaron otra acción. |
 | Desde enlaces | Visitas con permiso que abren una invitación etiquetada. Se muestran también sus bajadas, metas y repeticiones. |
 
@@ -44,27 +44,25 @@ En **Difusión por canal**, la vista **Actividad** distingue los intentos y las 
 
 En **Dispositivos → Acciones de difusión** la barra indica la proporción de las acciones realizadas desde cada clase de equipo. Una visita puede realizar varias acciones y en la misma pantalla se ven también los intentos, las cancelaciones y los errores.
 
-El selector **Público y horario** filtra los dos gráficos siguientes por canal. El grupo lo indica quien comparte, de forma opcional, entre amigos, familia, club o equipo, otro grupo y público general. También puede dejarlo sin indicar. Por ejemplo, `?via=whatsapp&desde=meta&para=club` describe una invitación creada para un club desde la meta. **Quien recibe el enlace puede ver esos campos.** El juego limpia la consulta y el fragmento anteriores antes de crear cada invitación.
-
-En **Público del enlace → Conversión de las visitas** puedes ver, por ejemplo, qué parte de las visitas desde enlaces para amigos vuelve a compartir. Elige WhatsApp en **Público y horario** para limitar la comparación a los enlaces de ese canal. **Difunden** incluye una nueva acción por cualquier canal. **Meta** y **Repiten** se calculan sobre las visitas del grupo que jugaron.
+En **Por hora** se elige el canal y la medida. Cada invitación lleva el canal y el sitio desde el que se creó: `?via=whatsapp&desde=meta` es un enlace enviado por WhatsApp desde la meta. **Quien recibe el enlace puede ver esos campos.** El juego limpia la consulta y el fragmento anteriores antes de crear cada invitación.
 
 ### Lo que no se puede deducir
 
 - **No se identifica al destinatario.** La [API de compartir del navegador](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) no devuelve la aplicación final ni los contactos. La [especificación de Web Share](https://www.w3.org/TR/web-share/) protege la elección del destino. Una salida a otra aplicación no demuestra que se mandara, recibiera o leyera el mensaje.
-- Una copia puede terminar en varios chats o no usarse. Los reenvíos conservan el grupo inicial. La aplicación desde la que se abre un enlace reenviado puede ser distinta del canal registrado. La barra de direcciones, las capturas y las opciones de compartir del propio navegador quedan fuera de los controles del juego.
+- Una copia puede terminar en varios chats o no usarse. La aplicación desde la que se abre un enlace reenviado puede ser distinta del canal registrado. La barra de direcciones, las capturas y las opciones de compartir del propio navegador quedan fuera de los controles del juego.
 - Los datos son **visitas con permiso**, con el sesgo que eso supone. No permiten contar personas únicas, saber quién volvió otro día ni unir un envío concreto con una persona. Un enlace se puede editar, repetir o bloquear. Las cifras de origen y dispositivo son orientativas.
 - Los fallos previos a cargar la aplicación, la retirada del permiso, una pérdida de conexión o el cierre brusco de la pestaña pueden dejar datos sin enviar. Un reloj del dispositivo desviado fuera de la ventana de las últimas 24 horas se sustituye por la hora del servidor.
 
 ## Privacidad y coste en el juego
 
-`npm run build:web` conserva el control de compartir y elimina el cliente de estadísticas de negocio. Las copias abiertas desde disco tampoco lo activan. En `npm run build:negocio`, ignorar o rechazar la pregunta deja la recogida desactivada. **Compartir Cerler → Estadísticas opcionales** permite decidir más tarde o retirar el permiso. En pantallas de menos de 500 píxeles de alto se usa directamente esa opción para dejar espacio libre a la salida.
+`npm run build:web` conserva el control de compartir y elimina el cliente de estadísticas de negocio. Las copias abiertas desde disco tampoco lo activan. En `npm run build:negocio`, ignorar o rechazar la pregunta deja la recogida desactivada. La casilla **Estadísticas anónimas** de **Sobre Cerler** dice qué se cuenta y permite decidir más tarde o retirar el permiso.
 
 Se guarda únicamente `si` o `no` en `cerler.estadisticas.1` para recordar esa elección. Si el almacenamiento está bloqueado, dura hasta la recarga. Al retirar el permiso, se vacía la cola pendiente y se actualizan las otras pestañas del mismo origen. Las cifras ya agregadas no tienen una clave con la que identificar a quien las generó. El navegador puede excluir la recogida con Global Privacy Control o Do Not Track. También se excluyen `?medir`, `?observar=0` y `?negocio=0`. Este último conserva el [diagnóstico técnico local](OBSERVABILIDAD.md).
 
 - El cliente reacciona al permiso, al inicio y final de bajada, a diálogos, a las acciones de compartir y a cambios de visibilidad. No instala un reloj por fotograma, observadores de entrada ni un sondeo periódico de negocio.
 - Incluso con el permiso guardado, se espera al primer dibujo jugable antes de crear los contadores. La visita espera cinco segundos más antes de solicitar un hueco libre. Al salir a pista se cancela la tarea pendiente y se conservan los contadores. La siguiente pausa, meta o vuelta a portada permite enviar el lote. Se vuelve a comprobar el estado del juego antes de serializar. Al ocultar o abandonar la página se intenta entregar la cola con [`keepalive`](https://developer.mozilla.org/en-US/docs/Web/API/Request/keepalive). Una petición que ya comenzó puede terminar mientras se juega.
 - Como máximo hay 24 sucesos pendientes y 60 por navegación. Cada envío admite hasta 12 sucesos y el receptor valida un límite de 1536 bytes. No hay reintentos, esperas del motor, colas persistentes ni SDK de terceros. Si faltan recursos se pueden perder cifras.
-- El cuerpo contiene la versión del formato, una categoría de dispositivo y filas de hora entera, suceso, canal, grupo y lugar. El servidor permite sólo categorías conocidas y actualiza contadores. El diagnóstico de partida, las marcas, los nombres, los contactos, la URL completa y el agente de usuario no forman parte del cuerpo.
+- El cuerpo contiene la versión del formato, una categoría de dispositivo y filas de hora entera, suceso, canal, un campo reservado y lugar. El servidor permite sólo categorías conocidas y actualiza contadores. El diagnóstico de partida, las marcas, los nombres, los contactos, la URL completa y el agente de usuario no forman parte del cuerpo.
 - El envío se limita al mismo origen, sin credenciales y con la referencia reducida al origen. Como en otras solicitudes HTTP, el alojamiento puede recibir la IP, la ruta y cabeceras del navegador. Revisa por separado la configuración de los registros del proveedor, los avisos de privacidad y el acceso al almacén.
 
 ## Guardar y consultar los resultados

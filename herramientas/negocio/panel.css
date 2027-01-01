@@ -117,6 +117,11 @@ header button:hover {
 .sub {
   margin: 22px 0 16px;
 }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 #period,
 label {
   font-size: 16px;
@@ -403,20 +408,20 @@ article:last-child {
   }
 }
 @container tabla (width < 940px) {
-  :is(#channels, #groups)[data-rates='true'] tbody tr {
+  #channels[data-rates='true'] tbody tr {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @container tabla (width < 430px) {
-  :is(#channels, #groups)[data-rates='true'] tbody tr {
+  #channels[data-rates='true'] tbody tr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  :is(#channels, #groups)[data-rates='true'] tbody td:first-of-type {
+  #channels[data-rates='true'] tbody td:first-of-type {
     grid-column: 1/-1;
   }
 }
 @media (min-width: 531px) {
-  :is(#places, #groups[data-rates='true']) :is(th, td) {
+  #places :is(th, td) {
     padding-inline: 5px;
   }
 }

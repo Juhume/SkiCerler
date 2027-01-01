@@ -1,4 +1,4 @@
-import { audiences, channels, devices, places, sources } from '../../fuentes/canales.js';
+import { channels, devices, places, sources } from '../../fuentes/canales.js';
 
 const $ = (id) => document.getElementById(id);
 const app = JSON.parse($('data').textContent);
@@ -327,20 +327,6 @@ function draw() {
       ' con nueva difusión'
     : 'Todavía no hay visitas atribuidas a enlaces compartidos en este periodo.';
   const channel = $('channel').value;
-  const groups = Object.entries(audiences).map(([k, name]) => [
-    name,
-    channel ? metrics(stats, 'enlace', channel + '.' + k) : metrics(stats, 'publico', k),
-  ]);
-  const groupRates = $('groupMode').value === 'conversion';
-  $('groups').dataset.rates = groupRates;
-  $('groupRateNote').hidden = !groupRates;
-  if (groupRates) conversions('groups', 'Público', groups);
-  else
-    table(
-      'groups',
-      ['Grupo declarado', 'Acciones', 'Visitas', 'Juegan', 'Meta'],
-      groups.map(([name, v]) => [name, v.actions, v.visits, v.starts, v.goals])
-    );
   const select = $('hourMetric');
   select.querySelector('[value=visita]').disabled = !!channel;
   if (channel && select.value === 'visita') select.value = 'enlaces';
@@ -388,7 +374,7 @@ for (const button of ranges)
     draw();
   };
 calendar.onchange = draw;
-for (const id of ['channel', 'hourMetric', 'deviceChannel', 'channelMode', 'groupMode'])
+for (const id of ['channel', 'hourMetric', 'deviceChannel', 'channelMode'])
   $(id).onchange = draw;
 
 $('export').onclick = () => {

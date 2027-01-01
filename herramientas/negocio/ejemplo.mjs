@@ -10,8 +10,8 @@ export function sample(now = Date.now()) {
   };
   const pick = (list) => list[Math.floor(rand() * list.length)];
   const invite = () => [
-    pick(['whatsapp', 'whatsapp', 'sistema', 'copiar', 'telegram', 'correo']),
-    pick(['sin', 'sin', 'amigos', 'amigos', 'familia', 'club', 'publico', 'grupo']),
+    pick(['whatsapp', 'whatsapp', 'whatsapp', 'sistema', 'copiar', 'x']),
+    'sin',
     pick(['meta', 'meta', 'portada', 'portada', 'pausa', 'ayuda']),
   ];
   for (const date of days(now).reverse()) {

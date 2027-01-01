@@ -477,7 +477,7 @@ export class RideMeter extends FrameMeter {
       // Es distinto de la máxima pendiente de la ladera, sobre todo al cruzar.
       const slope = -s.snow.grade(s.x, s.z, s.yaw, 5);
       const degrees = (Math.atan(Math.abs(slope)) * 180) / Math.PI;
-      this.label = (degrees < 0.5 ? '→ ' : slope < 0 ? '↗ ' : '↘ ') + decimal(degrees) + '°';
+      this.label = (degrees < 0.5 ? '→ ' : slope < 0 ? '↗\uFE0E ' : '↘\uFE0E ') + decimal(degrees) + '°';
       const grade = steepestGrade(s.snow, s.x, s.z, slope);
       const label = t('carrera.ladera', {
         grados: decimal(Math.atan(grade) * 180 / Math.PI) + '°',

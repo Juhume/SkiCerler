@@ -40,7 +40,7 @@ También se juega con mando: la palanca izquierda gira, los gatillos frenan e im
 - **Reta a alguien:** el enlace [skicerler.vercel.app/?reto=cogulla](https://skicerler.vercel.app/?reto=cogulla) abre directamente la contrarreloj de Cogulla, sin ayudas. Cambia `cogulla` por `ampriu`, `labert`, `tempestades`, `marmotas` o `quebrantahuesos`.
 - **En el iPhone:** en Safari, toca **Compartir** y luego **Añadir a pantalla de inicio**, y se abrirá como una app, sin las barras del navegador. En Safari 26, Compartir está dentro de **···**.
 - **Si el iPhone se cierra al cargar:** prueba el [modo compatible](https://skicerler.vercel.app/?seguro=1).
-- **Tus marcas son tuyas:** se guardan solo en tu navegador. Si das permiso en la portada, el juego cuenta visitas y bajadas, [sin nombres ni contactos](NEGOCIO.md#privacidad-y-coste-en-el-juego). Puedes retirarlo en **Compartir**.
+- **Tus marcas son tuyas:** se guardan solo en tu navegador. Si das permiso en la portada, el juego cuenta visitas y bajadas, [sin nombres ni contactos](NEGOCIO.md#privacidad-y-coste-en-el-juego). Puedes retirarlo en **Sobre Cerler**.
 
 ## Por qué se parece tanto a Cerler
 

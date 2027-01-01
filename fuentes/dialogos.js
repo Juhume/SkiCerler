@@ -778,7 +778,7 @@ export class Dialogs {
         (globalThis.cerlerObserva?.open
           ? btn('observacion', 'Diagnóstico de esta sesión', 'ChartNoAxesColumn')
           : '') +
-        '<h3>' +
+        '<div id="statSetting"></div><h3>' +
         t('sobre.fuentes') +
         '</h3><p class="fine"><a href="https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt50cm" target="_blank" rel="noopener">' +
         a.data.credit +
@@ -1061,7 +1061,8 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
-    if (name === 'compartir') sharing?.sheet(this.panel);
+    if (name === 'compartir') sharing?.sheet(this.panel, i);
+    if (name === 'about') sharing?.setting(this.panel);
     sharing?.schedule();
     a.placeNotice?.();
     this.panel.scrollTop = scroll;
