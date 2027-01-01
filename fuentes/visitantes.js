@@ -5,6 +5,7 @@ import { Athlete, ski, joint, soleUnder } from './esquiador.js';
 import { chairGlance } from './gestos.js';
 import { standingArm, waitingGesture } from './espera.js';
 import { localWorker } from './codec.js';
+import { hangClothes } from './equipo.js';
 import {
   footing,
   footrest,
@@ -93,7 +94,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   const shoulders = hip
     .clone()
     .addScaledVector(vertical, 0.505 + breath * 0.004 + (chair ? 0.037 * Math.sin(id * 4.697) : 0));
-  const head = shoulders.clone().add(v(0, 0.204, -0.079));
+  // Las gafas de colección sobresalen más que las sencillas. Sentados, la cabeza
+  // va un poco más atrás para que la barra pase por delante sin rozarlas.
+  const head = shoulders.clone().add(v(0, 0.204, -0.079 + (b.outfit.style ? 0.014 * sit : 0)));
   for (const sign of [-1, 1]) {
     const upper = hip.clone().add(v(0.098 * sign, 0, 0));
     const delta = sign * shift * mix(0.034, 0.018, sit);
@@ -132,7 +135,7 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
     }
     let ankle;
     const from = b.n;
-    if(kit){
+    if (b.outfit.style || kit) {
       const {ankle:footJoint,transform}=ski(b,foot,roll,angle,0,0,0,sign,true,false,pitch);
       if (moved) knee = joint(upper, footJoint, bend, thigh, shin);
       ankle=b.outfit.boot(b,sign,transform,footJoint,knee);
@@ -259,7 +262,8 @@ export function preparePassengers(code) {
   const worker = localWorker(code, 'visitantes');
   if (!worker) return;
   const ready = new Map();
-  worker.onmessage = ({ data: { id, pose, v, i, normals, extent } }) => {
+  worker.onmessage = ({ data: { id, parts, pose, v, i, normals, extent } }) => {
+    if (parts) return hangClothes(id, parts);
     const key = id + '/' + pose;
     if (!ready.has(key)) ready.set(key, Object.assign(new Model(), { v, i, normals, extent }));
   };

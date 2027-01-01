@@ -29,9 +29,9 @@ let boards,
   reviews = 0;
 const elbows = new Map();
 // Capturar los puntos resueltos antes de que las prendas los conviertan en matrices.
-outfit.boot = function (b, side, transform) {
+outfit.boot = function (b, side, ...leg) {
   boards = b.n;
-  return boot.call(this, b, side, transform);
+  return boot.call(this, b, side, ...leg);
 };
 outfit.sleeve = function (b, side, root, elbow) {
   shoulder = root;

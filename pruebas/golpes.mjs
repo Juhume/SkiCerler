@@ -209,7 +209,16 @@ function pass(c, gi, side, e, speed, options = {}) {
 
 let checks = 0;
 
-// 1. El cuerpo de contacto sigue al dibujado a pocos centímetros.
+// 1. El cuerpo de contacto sigue al dibujado a pocos centímetros. Las manos
+// dibujadas van más bajas y más recogidas que las que tocan las lonas, que son
+// simulación y no cambian con el dibujo. Lo que no puede ocurrir es lo
+// contrario: una mano dibujada por fuera cruzaría una lona sin golpearla. Se
+// mira desde 8,5 m/s, por debajo de la velocidad con la que se llega a la
+// primera puerta. En recogido el codo dibujado se abre para dejar sitio a la
+// vara bajo el brazo, y ahí se mide el brazo entero.
+// Al cambiar de canto la pierna dibujada entra antes en el giro nuevo, hacia el
+// lado contrario al que cae el cuerpo. Hacia el que cae, que es el que roza la
+// lona, no se aparta, y con el canto asentado vuelve a su sitio.
 {
   const c = course('cogulla');
   const rider = new Athlete();
@@ -217,7 +226,22 @@ let checks = 0;
   const body = new ContactBody();
   const run = new SkiRun(c, 'guia');
   let keys = {},
-    worst = 0;
+    worst = 0,
+    swung = 0,
+    leaning = 0,
+    apartLegs = 0,
+    legs = 0,
+    apart = 0,
+    outside = -1,
+    adrift = 0,
+    elbows = -1;
+  // Los palos están de pie: cuenta lo que los separa visto desde arriba.
+  const flat = new Vector3(1, 0, 1);
+  const away = (...points) => {
+    const [p, a, b] = points.map((v) => v.clone().multiply(flat));
+    const d = b.clone().sub(a);
+    return p.distanceTo(d.multiplyScalar(Math.min(1, Math.max(0, p.clone().sub(a).dot(d) / d.lengthSq()))).add(a));
+  };
   while (run.clock < 40) {
     if (run.ticks % 4 === 0) keys = pilot(c, run);
     run.step(keys);
@@ -231,19 +255,108 @@ let checks = 0;
       [j.head, 2],
       [j.ankles[0], 3],
       [j.knees[0], 4],
-      [j.hands[0], 6],
       [j.ankles[1], 10],
       [j.knees[1], 11],
-      [j.hands[1], 13],
     ];
+    for (const [k, i, side] of [
+      [0, 6, -1],
+      [1, 13, 1],
+    ]) {
+      const drawn = rider.joints[i];
+      const { x, y, z } = j.hands[k];
+      if (run.speed < 8.5) continue;
+      if (run.tuck < 0.05) {
+        apart = Math.max(apart, Math.hypot(drawn.x - x, drawn.y - y, drawn.z - z));
+        outside = Math.max(outside, side * (drawn.x - x));
+        continue;
+      }
+      const hand = new Vector3(x, y, z),
+        root = new Vector3(body.root[k].x, body.root[k].y, body.root[k].z),
+        elbow = rider.joints[i - 1];
+      for (const t of [0.35, 0.7, 1]) {
+        const p = root.clone().lerp(hand, t);
+        adrift = Math.max(adrift, Math.min(away(p, root, elbow), away(p, elbow, drawn)));
+      }
+      elbows = Math.max(elbows, side * (elbow.x - root.x));
+    }
     for (const [p, i] of pairs) {
       const a = body.world({ ...p }, {});
       const drawn = rider.joints[i].clone().applyMatrix4(rider.transform);
-      worst = Math.max(worst, drawn.distanceTo(new Vector3(a.x, a.y, a.z)));
+      const gap = drawn.distanceTo(new Vector3(a.x, a.y, a.z));
+      if (i > 2) {
+        swung = Math.max(swung, gap);
+        leaning = Math.max(leaning, Math.sign(run.bank) * (rider.joints[i].x - p.x));
+        apartLegs += gap > 0.04;
+        legs++;
+      } else worst = Math.max(worst, gap);
       checks++;
     }
   }
   assert.ok(worst < 0.04, 'cuerpo de contacto a ' + worst.toFixed(3) + ' m del dibujo');
+  assert.ok(swung < 0.15, 'al cambiar de canto la pierna de contacto a ' + swung.toFixed(3) + ' m de la dibujada');
+  assert.ok(leaning < 0.05, 'la pierna dibujada asoma ' + leaning.toFixed(3) + ' m por el lado que roza la lona');
+  assert.ok(apartLegs < 0.25 * legs, 'la pierna dibujada pasa ' + Math.round((100 * apartLegs) / legs) + ' % del tiempo lejos de la de contacto');
+  assert.ok(apart < 0.27, 'la mano de contacto a ' + apart.toFixed(3) + ' m de la dibujada');
+  assert.ok(outside < 0.03, 'la mano dibujada asoma ' + outside.toFixed(3) + ' m por fuera de la de contacto');
+  assert.ok(adrift < 0.21, 'en recogido el brazo de contacto a ' + adrift.toFixed(3) + ' m del dibujado');
+  assert.ok(elbows < 0.25, 'en recogido el codo asoma ' + elbows.toFixed(3) + ' m por fuera del hombro');
+}
+
+// 1 bis. Ningún golpe en el vacío. Cuando un palo o una lona se aparta por un
+// golpe de brazo o de mano, el brazo dibujado tiene que estar ahí. Se baja
+// pegado a los palos y se mide lo que los separa de lado y de alto: la manga
+// tiene unos 7 cm de radio y avanzando se cierra lo demás.
+{
+  const c = course('cogulla');
+  const rider = new Athlete();
+  rider.anticipate = true;
+  const forward = new Vector3();
+  const aside = (p, a, b) => {
+    const [o, u, v] = [p, a, b].map((w) => w.clone().addScaledVector(forward, -w.dot(forward)));
+    const d = v.clone().sub(u);
+    return o.distanceTo(u.addScaledVector(d, Math.min(1, Math.max(0, o.clone().sub(u).dot(d) / d.lengthSq()))));
+  };
+  let struck = 0;
+  for (const clear of [0.12, 0.3, 0.45]) {
+    const want = c.gates.map((g, i) => {
+      const mid = ((c.gates[i - 1]?.offset ?? 0) + (c.gates[i + 1]?.offset ?? 0)) / 2;
+      return g.offset + (Math.sign(mid - g.offset) || 1) * (g.r - clear);
+    });
+    const line = (d) => {
+      const i = c.gates.findIndex((g) => d < g.d);
+      if (i < 0) return want.at(-1);
+      const from = i ? c.gates[i - 1].d : 0,
+        x = i ? want[i - 1] : 0;
+      return x + (want[i] - x) * smoothstep((d - from) / (c.gates[i].d - from));
+    };
+    const run = new SkiRun(c, 'libre');
+    let keys = {},
+      seen = 0;
+    while (!run.completed && run.clock < 75) {
+      if (run.ticks % 4 === 0) keys = pilot(c, run, line);
+      run.step(keys);
+      for (; seen < run.hits.length; seen++) {
+        const h = run.hits[seen];
+        if (!h.arm) continue;
+        rider.pose(run, true);
+        const geo = gatePanels(c)[h.key];
+        const [near, far] = run.poles
+          .get(h.key)
+          .poles.map((p, i) => new Vector3(geo.x[i] + p.ux * h.h, geo.y + p.uy * h.h, geo.z[i] + p.uz * h.h));
+        const point = near.lerp(far, h.a);
+        const k = h.arm < 0 ? 5 : 12;
+        const [root, elbow, hand] = [rider.joints[1], rider.joints[k], rider.joints[k + 1]].map((p) =>
+          p.clone().applyMatrix4(rider.transform)
+        );
+        forward.set(Math.sin(run.yaw), 0, -Math.cos(run.yaw));
+        const gap = Math.min(aside(point, root, elbow), aside(point, elbow, hand));
+        assert.ok(gap < 0.13, `golpe de ${PARTS[h.part]} en la puerta ${h.gate} a ${(100 * gap).toFixed(0)} cm del brazo dibujado`);
+        struck++;
+        checks++;
+      }
+    }
+  }
+  assert.ok(struck > 15, 'sólo ' + struck + ' golpes de brazo');
 }
 
 // 2. Bajadas limpias: sin contactos, la bajada es idéntica a una pista sin

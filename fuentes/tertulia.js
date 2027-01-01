@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import { visitor } from './accesos.js';
 import { clamp, mix, smooth } from './dem.js';
 import { Athlete, joint } from './esquiador.js';
+import { crowdTailored } from './equipo.js';
 import { clothes } from './vestuario.js';
 
 const TAU = 2 * Math.PI;
@@ -171,7 +172,7 @@ export function converse(g, group, person, seconds, runner = null) {
 // El mismo esqueleto y la misma ropa que quien esquía, sin tablas ni bastones.
 export class Guest extends Athlete {
   constructor() {
-    super(false, false, false, 6000);
+    super(false, false, false, crowdTailored() ? 12000 : 6000);
     this.deformed = true;
     this.compact = true;
     this.talk = {};
@@ -325,6 +326,7 @@ export class Gatherings {
     this.frame++;
     const near = w.camera && w.renderer?.lighting ? reach(w) : 0;
     const patient = w.renderer?.compact || w.renderer?.slow;
+    const fine = crowdTailored() && w.quality > 1;
     const runner = w.skiers?.arrivals?.runner;
     w.stats.talking = 0;
     let index = 0,
@@ -339,9 +341,13 @@ export class Gatherings {
         const last = this.posed[index];
         if (d < near && (last || w.state.photo || !dressed++)) {
           const body = w.batches.use('contertulio' + index, () => new Guest(), 1, true, true);
+          // Los dedos y los herrajes sólo se cosen a quien se tiene delante. El
+          // resto de la prenda es la misma y el paso de una a otra no se nota.
+          const { model } = body;
+          model.compact = !fine || d > (model.compact ? 14 : 17);
           // De cerca se mueve en cada imagen. Más lejos, por turnos.
           const wait = w.cpu || w.state.photo ? 1 : d < (patient ? 9 : 26) ? 1 : d < 22 || !patient ? 2 : 4;
-          if (last !== person || (this.frame + index) % wait === 0) body.model.live(w, group, person, runner);
+          if (last !== person || (this.frame + index) % wait === 0) model.live(w, group, person, runner);
           this.posed[index] = person;
           body.add(0, 0, 0);
           w.stats.talking++;

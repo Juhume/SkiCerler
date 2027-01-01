@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Ray, Vector3 } from 'three';
+import { Matrix4, Ray, Vector3 } from 'three';
 import { RiderRig } from '../fuentes/articulacion.js';
 import { Athlete } from '../fuentes/esquiador.js';
 import { Rig } from '../fuentes/camara.js';
@@ -10,11 +10,14 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { snapshot, SNOWS } from '../fuentes/dinamica.js';
 import { ghostAt, SkiRun, STEP } from '../fuentes/esqui.js';
 import { plane } from './plano.mjs';
+import { conjunto } from '../fuentes/coleccion.js';
+import { shins } from './bota.mjs';
 
 const rider = new Athlete();
 rider.enableMaterials();
 rider.anticipate = true;
 rider.rigging = new RiderRig(rider);
+const deg = 180 / Math.PI;
 const near = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, a + ' frente a ' + b);
 
 // Quitar solo el avance del esquiador. Un giro espurio de todo el modelo
@@ -145,18 +148,45 @@ for (const [v, slope, input] of [
     for (const k of [3, 10]) {
       const arm = p[k + 2].clone().sub(p[k + 3]).normalize();
       const shaft = p[k + 4].clone().sub(p[k + 3]).normalize();
-      // En recogido la mano afloja el puño y el bastón se tiende bajo la axila.
-      const wrist = Math.abs(arm.dot(shaft));
-      assert.ok(s.tuck < 0.02 ? wrist < 0.57 : s.tuck < 0.95 || wrist < 0.92, 'La muñeca se dobla demasiado');
+      // De pie quedan unos 45° entre el antebrazo y el bastón, que así sale del
+      // guante sin tocar la manga. En recogido la vara va bajo el brazo, por
+      // dentro del codo, y con la manga recogida bastan 28.
+      const shut = Math.acos(arm.dot(shaft)) * deg;
+      assert.ok(shut > (s.tuck > 0.02 ? 28 : 42.6), `El bastón se cierra a ${shut.toFixed(0)}° de la manga`);
       if (last) assert.ok(p[k + 4].distanceTo(last[k + 4]) < 0.085, 'El bastón salta');
     }
     last = p;
   }
 }
+// En primera persona el puño gira con la vara. Al pasar ésta por el eje del
+// antebrazo cambiaba de lado en un solo fotograma, con el guante detrás.
+{
+  const s = plane(20, 16),
+    eyes = new Rig({}),
+    first = new Athlete();
+  eyes.resize(1600, 900);
+  first.anticipate = true;
+  const view = new Matrix4();
+  let shafts = [],
+    last;
+  first.outfit.hand = (_, side, elbow, hand, tip) => shafts.push(tip.clone().sub(hand));
+  for (let i = 0; i < 432; i++) {
+    s.step({ tuck: i % 90 < 45, steer: Math.sin(i / 30) });
+    eyes.ski(s, STEP, false, i === 0);
+    eyes.cam.updateMatrixWorld();
+    shafts = [];
+    first.pose(s, false, eyes.cam);
+    view.copy(eyes.cam.matrixWorld).invert().multiply(first.transform);
+    for (const shaft of shafts) shaft.transformDirection(view);
+    if (last)
+      shafts.forEach((shaft, i) => assert.ok(shaft.angleTo(last[i]) * deg < 6, 'La vara gira de golpe ante los ojos'));
+    last = shafts;
+  }
+}
+
 // Bajada recta, comparada con fotografías de corredores en schuss. De pie,
 // cadera baja y tronco adelantado. En recogido, muslos casi horizontales,
 // espalda tendida y manos juntas bajo la barbilla.
-const deg = 180 / Math.PI;
 for (const [tuck, speed] of [
   [false, 5],
   [false, 15],
@@ -173,41 +203,298 @@ for (const [tuck, speed] of [
   assert.ok(trunk > back[0] && trunk < back[1], 'Tronco: ' + trunk);
   // El peso queda sobre los pies: la cabeza delante y la cadera detrás.
   assert.ok(p[2].z < p[3].z - 0.15 && p[0].z > p[3].z + 0.05);
-  // Con las puntas atrás, lejos de la nieve, o bajo la axila en recogido.
-  assert.ok(tuck ? p[14].y > 0.42 && p[14].y < p[1].y : p[14].y > 0.05 && p[14].y < 0.45, 'Punta: ' + p[14].y);
-  assert.ok(tuck ? p[13].x - p[6].x < 0.26 : p[13].x - p[6].x > 0.7, 'Manos: ' + (p[13].x - p[6].x));
-  assert.ok(!tuck || (p[12].y < p[13].y - 0.1 && p[12].z < p[11].z + 0.05), 'Los codos van delante de la rodilla');
+  // Con las puntas atrás, lejos de la nieve.
+  assert.ok(tuck || (p[14].y > 0.05 && p[14].y < 0.45), 'Punta: ' + p[14].y);
+  const hands = p[13].x - p[6].x,
+    elbows = p[12].x - p[5].x,
+    tips = p[14].x - p[7].x;
+  assert.ok(tuck ? hands < 0.27 : hands > 0.7 && hands < 0.95, 'Manos: ' + hands);
+  // En recogido las varas van bajo el brazo y pegadas al costado. Con los codos
+  // caídos sólo cabían por fuera, abiertas 30° y con las rosetas por encima de
+  // la espalda: por detrás parecían dos alas.
+  if (tuck)
+    for (const [k, side] of [
+      [3, -1],
+      [10, 1],
+    ]) {
+      const shaft = p[k + 4].clone().sub(p[k + 3]);
+      const open = Math.atan2(side * shaft.x, shaft.z) * deg;
+      assert.ok(open > 8 && open < 15, `Cada bastón se abre ${open.toFixed(1)}°`);
+      const basket = p[k + 4].y - p[0].y;
+      assert.ok(basket > -0.12 && basket < 0.01, `La roseta va a ${(100 * basket).toFixed(0)} cm de la cadera`);
+      assert.ok(p[k + 2].y < p[1].y - 0.05, 'El codo sube hasta el hombro');
+      assert.ok(side * (p[k + 2].x - p[1].x) < 0.36, 'El codo se abre');
+    }
+  // Vista por detrás, la silueta de quien esquía bien: las manos a la altura
+  // de la cintura, los codos por dentro de ellas y los bastones casi paralelos.
+  if (!tuck && speed > 9) {
+    assert.ok(hands > elbows + 0.08, `Codos a ${elbows.toFixed(2)} m y manos a ${hands.toFixed(2)}`);
+    assert.ok(p[13].y > p[0].y - 0.02 && p[13].y < p[0].y + 0.15, 'Las manos no van a la cintura');
+    assert.ok(tips < hands + 0.25, 'Los bastones se abren en A');
+  }
+}
+
+// Los codos cuelgan. Ni al girar, ni al agacharse para saltar, ni al recuperar
+// los brazos en la remada suben hasta el hombro. Con las manos a la altura del
+// pecho apuntaban hacia fuera y eran lo más ancho de la figura.
+for (const [name, s, input] of [
+  ['giro largo', plane(22, 18), (i) => ({ steer: i % 264 < 132 ? 1 : -1, digital: true })],
+  ['giro corto', plane(11, 12), (i) => ({ steer: i % 120 < 60 ? 1 : -1, digital: true })],
+  ['salto', plane(15, 12), (i) => ({ jump: i >= 36 && i < 102 })],
+  ['remada', plane(0, 1), () => ({ tuck: true })],
+]) {
+  let highest = -1,
+    widest = -1;
+  for (let i = 0; i < 360; i++) {
+    s.step(input(i));
+    joints(s);
+    const p = rider.joints;
+    for (const [k, side] of [
+      [5, -1],
+      [12, 1],
+    ]) {
+      highest = Math.max(highest, p[k].y - p[1].y);
+      if (s.swing < 0.05) widest = Math.max(widest, side * (p[k].x - p[k + 1].x));
+    }
+  }
+  assert.ok(highest < -0.08, `${name}: el codo llega a ${(100 * highest).toFixed(0)} cm del hombro`);
+  assert.ok(widest < 0, `${name}: el codo asoma ${(100 * widest).toFixed(0)} cm por fuera de la mano`);
+}
+
+// La clavada marca el cambio de canto. Toca el bastón del giro que empieza, por
+// delante de la bota y con las tablas casi planas. Antes la punta pasaba a seis
+// centímetros de la nieve, detrás del tobillo y con el giro ya empezado. A 80
+// por hora queda en un gesto. El fantasma, con diez muestras por segundo, la
+// hace igual.
+for (const [v, slope, ticks, touches] of [
+  [8, 9, 80, true],
+  [11, 12, 110, true],
+  [12.5, 13, 70, true],
+  [26, 26, 150, false],
+]) {
+  const s = plane(v, slope);
+  const look = (pose, side) => {
+    joints(pose);
+    const [near, far] = side > 0 ? [10, 3] : [3, 10],
+      p = rider.joints;
+    return { tip: p[near + 4].y, ahead: p[near].z - p[near + 4].z, other: p[far + 4].y, edge: side * pose.edge * deg };
+  };
+  const check = (name, seen) => {
+    const low = Math.min(...seen.map((m) => m.tip));
+    if (!touches) return assert.ok(low > 0.07, `${name} a ${v} m/s: la punta baja a ${(100 * low).toFixed(1)} cm`);
+    const down = seen.filter((m) => m.tip < 0.012);
+    assert.ok(down.length, `${name} a ${v} m/s: la punta se queda a ${(100 * low).toFixed(1)} cm de la nieve`);
+    for (const m of down) {
+      assert.ok(m.ahead > 0, `${name}: el bastón toca ${(-100 * m.ahead).toFixed(0)} cm por detrás del tobillo`);
+      assert.ok(Math.abs(m.edge) < 32, `${name}: el toque llega con el canto a ${m.edge.toFixed(0)}°`);
+    }
+    assert.ok(Math.max(...down.map((m) => m.ahead)) > 0.22, `${name}: la punta no pasa de la puntera`);
+    assert.ok(Math.min(...seen.map((m) => m.other)) > 0.05, `${name}: también toca el otro bastón`);
+  };
+  let seen = [];
+  for (let i = 0; i < 6 * ticks; i++) {
+    const side = Math.floor(i / ticks) % 2 ? 1 : -1;
+    if (i % ticks === 0) seen = [];
+    s.step({ steer: side, digital: true });
+    seen.push(look(s, side));
+    if (i >= 3 * ticks && i % ticks === ticks - 1) check('Clavada', seen);
+  }
+  for (let turn = 3; turn < 5; turn++) {
+    const side = turn % 2 ? 1 : -1;
+    seen = [];
+    for (let i = 0; i < ticks; i++) seen.push(look(ghostAt(s.history, (turn * ticks + i) * STEP), side));
+    check('Fantasma', seen);
+  }
+}
+
+// Al frenar de lado las tablas se cruzan bajo el cuerpo. La inclinación se
+// medía sobre la trayectoria y la figura acababa de rodillas sobre los
+// esquís, con la tibia a 67° de la vertical de la bota.
+for (const [v, slope, steer] of [
+  [12, 14, 1],
+  [17, 14, -1],
+  [28, 18, 1],
+]) {
+  const s = plane(v, slope);
+  let widest = 0;
+  for (let i = 0; i < 330; i++) {
+    s.step({ brake: i > 30, steer: i > 30 ? steer : 0, digital: true });
+    joints(s);
+    widest = Math.max(widest, Math.abs(s.skiAngle));
+    for (const { forward, knee } of shins(rider)) {
+      assert.ok(forward < 37, `La tibia se vence ${forward.toFixed(0)}° al frenar a ${v} m/s`);
+      assert.ok(knee > 0.36, `Rodilla a ${(knee * 100).toFixed(0)} cm de la nieve al frenar`);
+    }
+  }
+  assert.ok(widest > 1.05, 'La frenada no llega a cruzar las tablas');
+}
+
+// Al cambiar de canto la tabla pasa por plana cuando el cuerpo aún cae al
+// giro anterior: la tibia quedaba a 35° de lado dentro de una bota que cede 7.
+// La rodilla entra antes y el canto dibujado espera un poco, sin que se note
+// al pulsar: se mueve desde el primer instante y nunca va lejos del simulado.
+{
+  const deg = 180 / Math.PI;
+  const roll = (i) => {
+    const up = rider.feet[i](0, 1, 0).sub(rider.feet[i](0, 0, 0));
+    return Math.atan2(up.x, up.y) * deg;
+  };
+  for (const [v, slope] of [
+    [6, 8],
+    [14, 16],
+    [27, 27],
+  ])
+    for (const ticks of [30, 72, 120]) {
+      const s = plane(v, slope),
+        label = `a ${v} m/s con giros de ${(ticks / 120).toFixed(2)} s`;
+      const tilted = (what) => {
+        const side = Math.max(...shins(rider).map((shin) => Math.abs(shin.side)));
+        assert.ok(side < 11, `${what}: la tibia se vence ${side.toFixed(0)}° de lado ${label}`);
+      };
+      for (let i = 0; i < 6 * ticks; i++) {
+        const before = [roll(0), roll(1)],
+          edge = s.edge;
+        s.step({ steer: Math.floor(i / ticks) % 2 ? 1 : -1, digital: true });
+        joints(s);
+        if (i < 2 * ticks) continue;
+        tilted('En marcha');
+        for (const [k, foot] of [
+          [0, s.left],
+          [1, s.right],
+        ]) {
+          const wait = Math.abs(roll(k) - foot.edge * deg);
+          assert.ok(wait < 15, `El canto dibujado va a ${wait.toFixed(0)}° del simulado ${label}`);
+          // En los primeros 50 ms ya se ha movido al menos la mitad.
+          if (ticks > 40 && i % ticks < 6) {
+            const asked = Math.abs(s.edge - edge) * deg,
+              seen = Math.abs(roll(k) - before[k]);
+            assert.ok(asked < 0.3 || seen > 0.4 * asked, `El canto dibujado no responde al pulsar ${label}`);
+          }
+        }
+      }
+      for (let i = 2 * ticks; i < 6 * ticks; i += 3) {
+        rider.pose(ghostAt(s.history, i * STEP), true);
+        tilted('Fantasma');
+      }
+    }
+}
+
+// Con la tecla mantenida la figura se quedaba clavada a media curva. La pierna
+// interior se pliega hasta que las tablas miran al valle y se vuelve a abrir;
+// las rodillas acusan la nieve y el pecho no se balancea con ellas.
+{
+  const s = plane(16, 16),
+    ticks = 300;
+  const inner = [],
+    chest = [];
+  let still = 0;
+  const flexed = (side) => {
+    const [ankle, knee] = (side > 0 ? [10, 11] : [3, 4]).map((k) => rider.joints[k]);
+    const thigh = rider.joints[0].clone().sub(knee);
+    return (thigh.angleTo(ankle.clone().sub(knee)) * 180) / Math.PI;
+  };
+  let last = null;
+  for (let i = 0; i < 4 * ticks; i++) {
+    const side = Math.floor(i / ticks) % 2 ? 1 : -1;
+    s.step({ steer: side, digital: true });
+    joints(s);
+    // Con el giro ya asentado, del principio al final de la misma curva.
+    if (i < 3 * ticks + 90) continue;
+    const knee = rider.joints[side > 0 ? 11 : 4].clone();
+    inner.push(flexed(side));
+    chest.push(rider.joints[1].y);
+    if (last) {
+      const pace = knee.distanceTo(last) / STEP;
+      assert.ok(pace < 0.6, `La rodilla tiembla a ${pace.toFixed(2)} m/s en el giro largo`);
+      still += pace < 0.02;
+    }
+    last = knee;
+  }
+  const deep = Math.min(...inner),
+    where = inner.indexOf(deep) / inner.length;
+  assert.ok(where > 0.2 && where < 0.8, 'La pierna interior no se pliega a media curva');
+  assert.ok(inner[0] - deep > 6 && inner.at(-1) - deep > 4, 'La pierna interior no se pliega y se abre en el giro largo');
+  assert.ok(Math.max(...chest) - Math.min(...chest) < 0.045, 'El pecho se balancea en el giro largo');
+  assert.ok(still < 0.2 * inner.length, 'La figura se queda quieta en el giro largo');
+  rider.pose(ghostAt(s.history, (3 * ticks + 90 + where * inner.length) * STEP), true);
+  assert.ok(Math.abs(flexed(1) - deep) < 1.5, 'El fantasma no hace el mismo gesto en el giro largo');
+}
+
+// En el aire la tabla la sujeta la bota. El canto del cuerpo cambiaba de golpe al
+// despegar y la tibia llegaba a 27° de lado, con tirones de 8° por paso. Ahora
+// la tabla espera a la rodilla en el salto y en la recepción, igual que al
+// cambiar de canto.
+for (const [name, v, slope, turned, from, to, steer] of [
+  ['recto', 18, 13, 0, 36, 102, () => 0],
+  ['girando en el aire', 18, 13, 9, 36, 102, (i) => (i >= 102 && i < 175 ? 1 : 0)],
+  ['al salir de un giro', 18, 15, 0, 70, 130, (i) => (i < 130 ? 1 : 0)],
+  ['al giro contrario', 18, 15, 0, 70, 130, (i) => (i < 130 ? 1 : -1)],
+  ['corto', 15, 14, 0, 50, 70, (i) => (i < 70 ? -1 : 1)],
+  ['a 24 m/s', 24, 20, 0, 70, 140, (i) => Math.sin(i / 25)],
+]) {
+  const s = plane(v, slope, turned);
+  let flew = 0,
+    last;
+  for (let i = 0; i < 360; i++) {
+    s.step({ jump: i >= from && i < to, steer: steer(i), digital: true });
+    joints(s);
+    flew += s.airborne;
+    const sides = shins(rider).map((shin) => shin.side);
+    const where = `${s.airborne ? 'en el aire' : 'en la nieve'}, salto ${name}, paso ${i}`;
+    sides.forEach((side, k) => {
+      assert.ok(Math.abs(side) < 11.5, `La tibia se vence ${side.toFixed(0)}° de lado ${where}`);
+      if (last) assert.ok(Math.abs(side - last[k]) < 4.5, `La tibia da un tirón de ${Math.abs(side - last[k]).toFixed(1)}° ${where}`);
+    });
+    last = sides;
+  }
+  assert.ok(flew > 20, `El salto ${name} no despega`);
 }
 
 // Un bastón es rígido y el cuerpo es macizo. Entre el puño y la cesta su eje
-// no puede cortar la chaqueta, el pantalón ni el casco, tampoco al entrar y
-// salir del recogido. Se comprueba con los mismos triángulos que se dibujan.
+// no puede cortar la ropa, las botas ni el casco: ni en marcha, ni con la
+// pierna exterior estirada en el giro, ni al entrar y salir del recogido. Se
+// comprueba con los mismos triángulos que se dibujan y con todas las prendas,
+// cada una en sus propios instantes: en recogido la vara pasa bajo el brazo, a
+// milímetros de la manga y del costado, y cada corte deja un hueco distinto.
 const solid = new Athlete(),
   solids = [];
 solid.anticipate = true;
-for (const name of ['jacket', 'trousers', 'head']) {
-  const sew = solid.outfit[name];
-  solid.outfit[name] = function (...args) {
+// Cada prenda trae sus propias piezas de manga y de puño.
+const watched = new Set();
+function watch(kit, name) {
+  const sew = kit[name];
+  if (watched.has(sew)) return;
+  kit[name] = function (...args) {
     const from = solid.j,
       result = sew.apply(this, args);
     solids.push([from, solid.j]);
     return result;
   };
+  watched.add(kit[name]);
 }
+for (const name of ['jacket', 'trousers', 'head', 'boot', 'sleeve']) watch(solid.outfit, name);
+const WARDROBE = ['', 'arista', 'bruma', 'umbra', 'ritmo', 'duna', 'orbita'].map((id) => ({
+  ...conjunto(id),
+  pack: true,
+  name: id || 'la ropa de serie',
+}));
+const CORNERS = [0, 1, 2, 3].map(() => new Vector3());
 function pierced(s) {
   solids.length = 0;
+  for (const name of ['arm', 'cuff']) watch(solid.outfit.kit[name], 'apply');
   solid.pose(s, true);
   const { data, index, joints: p, transform } = solid;
-  const at = (i) => new Vector3().fromArray(data, 7 * index[i]);
+  const at = (v, i) => v.fromArray(data, 7 * index[i]);
   let cuts = 0;
   for (const k of [6, 13]) {
     const hand = p[k].clone().applyMatrix4(transform);
     const shaft = new Ray(hand, p[k + 1].clone().applyMatrix4(transform).sub(hand).normalize());
     for (const [from, to] of solids)
       for (let i = from; i < to; i += 3) {
-        const hit = shaft.intersectTriangle(at(i), at(i + 1), at(i + 2), false, new Vector3());
+        const hit = shaft.intersectTriangle(at(CORNERS[0], i), at(CORNERS[1], i + 1), at(CORNERS[2], i + 2), false, CORNERS[3]);
         const along = hit?.distanceTo(hand);
-        if (along > 0.12 && along < 1.12) cuts++;
+        // La vara sale del guante a 12,5 cm del centro del puño.
+        if (along > 0.125 && along < 1.12) cuts++;
       }
   }
   return cuts;
@@ -216,11 +503,23 @@ for (const [v, slope, input] of [
   [15, 14, (i) => ({ tuck: i > 20 && i < 130 })],
   [18, 17, (i) => ({ tuck: true, steer: i < 60 ? 0 : i < 130 ? 0.8 : -0.5 })],
   [26, 25, () => ({ tuck: true })],
+  [22, 18, (i) => ({ steer: i % 200 < 100 ? 1 : -1, digital: true, tuck: i > 260 })],
+  [14, 16, (i) => ({ steer: i % 120 < 60 ? 1 : -1, digital: true })],
+  [17, 14, (i) => ({ brake: i > 30, steer: i > 60 ? 1 : 0, digital: true })],
+  [15, 12, (i) => ({ jump: i >= 36 && i < 102, tuck: i > 150 })],
+  [0, 1, () => ({ tuck: true })],
+  [24, 20, (i) => ({ tuck: true, steer: i < 60 ? 0 : i < 150 ? -1 : 1 })],
+  [20, 16, (i) => ({ tuck: i % 90 < 45, steer: Math.sin(i / 30) })],
+  [18, 15, (i) => ({ tuck: true, jump: i >= 60 && i < 110 })],
+  [20, 16, (i) => ({ tuck: i < 90, brake: i >= 90, steer: i > 120 ? 1 : 0 })],
 ]) {
   const s = plane(v, slope);
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 300; i++) {
     s.step(input(i));
-    if (i % 4 === 0) assert.equal(pierced(s), 0, 'Un bastón atraviesa el cuerpo en el paso ' + i);
+    if (i % 3) continue;
+    const look = WARDROBE[(i / 3) % WARDROBE.length];
+    solid.equip(look);
+    assert.equal(pierced(s), 0, `Un bastón atraviesa el cuerpo con ${look.name} a ${v} m/s en el paso ${i}`);
   }
 }
 // El primer fotograma de un segundo salto no hereda los metros ni los
@@ -330,7 +629,7 @@ for (let i = 0; i < reference.history.length - 1; i++) {
   for (const field of bodyFields) assert.ok(Number.isFinite(pose[field]));
   joints(pose);
 }
-console.log('Gesto · cambio de canto, bastones, siete frecuencias, salto, freno, rasante y fantasma');
+console.log('Gesto · cambio de canto, clavada, frenada, bastones, siete frecuencias, salto, freno, rasante y fantasma');
 console.log(
   'Desplazamiento máximo por paso en mm · mano al frenar, casco en salto recto y cruzado',
   [pole.hand, full.head, crossed.head].map((n) => +(1000 * n).toFixed(1))

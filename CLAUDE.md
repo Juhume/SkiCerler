@@ -5,7 +5,7 @@
 - El programa del terreno (`suelo.glsl`) ya está en el límite de 16 texturas. Lo nuevo debe ser procedural.
 - Todo material que incluya `solar` necesita el uniform `film` (`lightUniforms` lo añade; `maniqui.js` lo define aparte).
 - Con `film` a 1 los shaders escriben la raíz de la radiancia sin recortar. Usar `expose()` y `emit()`, nunca `clamp(...,0.,1.)`.
-- Los codos y los bastones comparten el límite de la muñeca (`plantPole`). Al tocar brazos, pasar `pruebas/gesto.mjs`: un codo mal puesto hace saltar la punta.
+- Los codos y los bastones comparten el límite de la muñeca (`plantPole`). Al tocar brazos, pasar `pruebas/gesto.mjs`: un codo mal puesto hace saltar la punta. En primera persona los brazos son otros (`nearArm`): lo que se mueva por fuera se compensa ahí con `guard`.
 - Un cuadrado orientado al movimiento debe girar en sentido antihorario o la GPU lo descarta sin avisar.
 - En móvil (`render.compact`), calidad baja y CPU se conservan las rutas ligeras. No sustituirlas al añadir efectos de escritorio.
 - La nieve en el aire se pide con `sports.ground()` y `sports.dust()`, que eligen entre rociada y nube ligera. No llamar a `polvo.js` ni a `rociada.js` directamente.
@@ -16,10 +16,14 @@
 - `--rapido` conserva `terreno/base.js` si ya existe. Tras cambiar el relieve, la luz o el mapa, compilar una vez sin él o la edición sin conexión sigue con los datos viejos.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
+- Un nombre o un emblema en una pieza par del equipo se dibuja con `insignia`, `gearName` o `Garment.imprint`: si no, en la izquierda sale en espejo. Lo vigila `pruebas/pares.mjs`.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
+- Los gestos de `Athlete.pose` salen de lo que guarda la toma (`bank`, `edge`, `reach`, `pitch`, `roll`…) o del sitio que se pisa. Con memoria o con un dato que sólo tiene la bajada en marcha, el fantasma no los repite. `pruebas/gesto.mjs` compara los dos.
+- En recogido la vara pasa bajo el brazo a pocos milímetros de la ropa: los números de `TUCK`, `PINCH`, `POKE` y `ENTRY` (`esquiador.js`) salen de una búsqueda con todas las prendas. Si cambia uno, el tronco o la manga, pasar `pruebas/gesto.mjs`, `pruebas/golpes.mjs` y `npm run test:gesto`. La primera persona lleva sus propios brazos (`sightArm`).
 - En recogido, manos y bastones se colocan en el marco del tronco. `pruebas/gesto.mjs` comprueba que el bastón no corta los triángulos del cuerpo: aplicar `transform` antes de medir.
 - Quien baja de la silla (`llegadas.js`) es función del reloj del cable. Lo único con memoria es a quién se sigue (`kept`) y por qué lado se aparta (`avoid`).
 - La gente de la terraza (`tertulia.js`) también es función del reloj. Al tocar un gesto, pasar `pruebas/tertulia.mjs`: vigila tirones, botas que patinan y manos dentro de la mesa.
+- La gente viste con `outfit.dress(id)`: en ordenador, los cortes de la colección (`tailorCrowd`); en móvil y CPU, la ropa sencilla, cuyos vértices no pueden cambiar. En `Garment.rings` el color se funde entre filas: cambiarlo sólo entre filas juntas. Lo vigila `pruebas/gente.mjs`.
 - `selectCourse` espera el id numérico. Con un nombre o una cadena abre Cogulla sin avisar.
 - En `@container`, unir condiciones con `or` y paréntesis, nunca con comas: un Safari anterior descarta el bloque entero. Lo vigila `pruebas/estilos.mjs`.
 - `?reto=<pista>` abre la contrarreloj Sin ayudas sin portada. `preloadStation` (`herramientas/web.mjs`) repite las condiciones de `challengeFrom`: cambiarlas a la vez o se descarga dos veces la nieve.
@@ -54,6 +58,7 @@
 - Tras una instalación pesada (relieve, luz, modelos, programas), llamar a `render.budget?.hold()` o rodearla con `budget.busy++`/`--`: si no, la calidad automática aprende el tirón como lentitud del equipo.
 - El fantasma se dibuja siempre. Su opacidad y su acercamiento a la cámara los decide `ghostLook` (`fantasma.js`), después de posarlo. Al tocarlo, pasar `pruebas/fantasma.mjs`.
 - Las lonas que se interponen entre la cámara exterior y quien baja se aclaran en el programa de las puertas (`revealSubject`). La foto y «Ver puerta» lo apagan. Al tocarlo o al tocar los planos de Cine, pasar `pruebas/tapadas.mjs`.
+- Al girar cadera o piernas en `Athlete.pose`, `pruebas/golpes.mjs` exige menos de 4 cm entre el dibujo y `ContactBody` (`golpes.js`), que copia la postura y es simulación. En el cambio de canto (`lag`) la pierna puede apartarse hasta 15, y sólo hacia el lado contrario al que cae el cuerpo. `pruebas/bota.mjs` mide la tibia respecto a su tabla.
 - La frenada tras la meta y tras la práctica (`frenada.js`) es sólo dibujo sobre una copia de la bajada. Al tocarla, el arco de meta o las hojas de meta y práctica, pasar `pruebas/frenada.mjs`.
 - `App.action(name, source)` recibe el botón pulsado. En la meta, `data-gate` y `data-section` mandan sobre el selector de «Parciales».
 - La meta no tiene «Ver puerta»: la puerta es un momento de la repetición (`Replay.study`). `pruebas/repeticion.py` llega a ella con la estrella.
@@ -62,7 +67,7 @@
 - El gesto de la silla seguida (`reposapies.js`) es función de los segundos al cierre o a la apertura de la barra (`line.shut`, `line.unlock`), la hora y el `id`. Debe volver a la postura de siempre antes de 2,6 m: ahí dibuja `embarque.js`. Nada se atraviesa: tablas, botas, piernas, bastones, manos y cabeza contra la barra, el tubo, el apoyo, el asiento, el vecino y uno mismo. Al tocar el gesto, la barra, el asiento, las tablas o los bastones, pasar `pruebas/reposapies.mjs` (`--fino` recorre todos los conjuntos).
 - Las demás sillas repiten ese gesto en el programa de vértices: `stride` (`reposapies.js`), con marcas de `label` en `paint.w` (desde `LIMB`) y los pies de `chairLegs` en `site.w` (2 o más) y `pitch.xyz`. `pruebas/reposapies.mjs` ejecuta ese mismo texto GLSL: sólo operaciones escalares, y los enteros se separan con productos por potencias de dos, nunca con `/` ni `mod`, que en un teléfono pueden no ser exactos. Vale para toda ruta con GPU, también el móvil. La CPU no lo usa: ahí la malla no puede llevar marcas.
 - Las sillas con T llevan un apoyo de 61 cm compartido por dos plazas y Castanesa (`line.single`), un taco por plaza entre las piernas. `BAR` y `WEDGE` repiten las medidas de la malla (`sillas.py`). La paridad del `id` decide la mano de los bastones y `paletteFor` la reparte para que caigan lejos de las piernas al apartarlas.
-- La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
+- La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`. `App.raceSeconds` suma ese mismo tiempo para la estación: lo que se mueve en la escena lee `state.seconds`, nunca `run.clock`.
 - El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
 - `tearLoad` recibe la inclinación de la lona (`lean`); el golpe la guarda en `hit.lean` y `tela.js` la necesita para soltarla igual.
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.

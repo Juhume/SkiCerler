@@ -171,6 +171,11 @@ const render = {
   u,
   lighting: LIGHTS[0],
   raceLine() {},
+  // La pancarta de meta toma su dibujo del atlas de rótulos de la estación.
+  resort: {
+    cards: { tiles: new Map([['meta', [0, 0, 1024, 128]]]) },
+    batches: { material: { uniforms: { designs: { value: null } } } },
+  },
   gpu: {
     getRenderTarget: () => target,
     setRenderTarget: (t) => {

@@ -30,6 +30,7 @@ export class RiderRig {
     this.segment = new BufferAttribute(new Uint8Array(body.data.length / 7), 1);
     body.geo.setAttribute('segment', this.segment);
     this.parts = [];
+    this.signs = [];
     this.count = 0;
     this.resetBody = true;
   }
@@ -53,9 +54,10 @@ export class RiderRig {
     const m = body.transform.elements;
     if (i === 1) this.origin.set(Math.floor(m[12]), Math.floor(m[13]), Math.floor(m[14]));
     if (this.viewSlot) this.visibleParts |= 1 << i;
-    else if (this.parts[i - 1] !== part) {
+    else if (this.parts[i - 1] !== part || this.signs[i - 1] !== sign) {
       this.resetBody = true;
       this.parts[i - 1] = part;
+      this.signs[i - 1] = sign;
     }
     const a = this.viewSlot ? this.viewJoints.value : this.matrices;
     const k = 16 * i;
@@ -98,24 +100,29 @@ export class RiderRig {
         detail = body.appearance;
       for (let i = 0; i < this.parts.length; i++) {
         const part = this.parts[i];
-        const { vertices: v, index } = part;
+        const { index } = part;
         const count = compact ? part.coarse[0] : part.count;
         const faces = compact ? part.coarse[1] : index.length;
         const first = body.n;
         this.segment.array.fill(i + 1, first, first + count);
-        for (let j = 0, k = 7 * first; j < count * 10; j += 10, k += 7) {
-          positions[k] = detail[k + 4] = v[j];
-          positions[k + 1] = detail[k + 5] = v[j + 1];
-          positions[k + 2] = detail[k + 6] = v[j + 2];
-          positions[k + 3] = v[j + 6];
-          positions[k + 4] = v[j + 7];
-          positions[k + 5] = v[j + 8];
-          positions[k + 6] = 1;
-          detail[k] = v[j + 3];
-          detail[k + 1] = v[j + 4];
-          detail[k + 2] = v[j + 5];
-          detail[k + 3] = v[j + 9] < 0 ? -1 + 0.259 * (this.filter || 0) : v[j + 9];
-        }
+        for (const [from, v] of part.layers(this.signs[i]))
+          for (
+            let j = 0, k = 7 * (first + from);
+            j < v.length && k < 7 * (first + count);
+            j += 10, k += 7
+          ) {
+            positions[k] = detail[k + 4] = v[j];
+            positions[k + 1] = detail[k + 5] = v[j + 1];
+            positions[k + 2] = detail[k + 6] = v[j + 2];
+            positions[k + 3] = v[j + 6];
+            positions[k + 4] = v[j + 7];
+            positions[k + 5] = v[j + 8];
+            positions[k + 6] = 1;
+            detail[k] = v[j + 3];
+            detail[k + 1] = v[j + 4];
+            detail[k + 2] = v[j + 5];
+            detail[k + 3] = v[j + 9] < 0 ? -1 + 0.259 * (this.filter || 0) : v[j + 9];
+          }
         for (let j = 0; j < faces; j++) body.index[body.j++] = first + index[j];
         body.n += count;
       }

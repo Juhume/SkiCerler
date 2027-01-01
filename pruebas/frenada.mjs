@@ -5,6 +5,7 @@
 // bajada ni la práctica cuentan otra cosa.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { SkiRun } from '../fuentes/esqui.js';
 import { Forest } from '../fuentes/bosque.js';
 import { TrailSigns } from '../fuentes/balizas.js';
@@ -18,6 +19,8 @@ import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Arrival } from '../fuentes/frenada.js';
 import { bannerGap } from '../fuentes/arco.js';
 import { snapshot } from '../fuentes/dinamica.js';
+import { Athlete } from '../fuentes/esquiador.js';
+import { shins } from './bota.mjs';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const { paths } = get('referencias'),
@@ -34,6 +37,15 @@ const space = new Walkways({
 });
 const built = (x, z, h) => space.fixed(x, z, h);
 const rig = new Rig(dem);
+const rider = new Athlete();
+rider.anticipate = true;
+// La línea de los hombros sólo la conoce la chaqueta.
+const shoulders = new Vector3(),
+  dress = rider.outfit.jacket;
+rider.outfit.jacket = function (b, hip, along, cross, ...rest) {
+  shoulders.copy(cross);
+  return dress.call(this, b, hip, along, cross, ...rest);
+};
 // La hoja ocupa la izquierda en las pantallas anchas. En el teléfono, la de
 // la meta deja una franja arriba y la de la práctica, la mitad. Sin hoja se
 // encuadra al centro.
@@ -78,6 +90,48 @@ function nearestFlag(course, x, z, gates) {
       }
     }
   return best;
+}
+
+// La figura: tablas cruzadas sin pasarse, pecho hacia donde bajaba y tibias
+// dentro de la bota. Al parar se yergue y baja las manos una vez, y se queda.
+function figure(run, label) {
+  const arrival = new Arrival();
+  rig.resize(1280, 720);
+  rig.ski(run, dt, true, true, false);
+  arrival.begin(run, rig, built, false);
+  let stopped = null,
+    last,
+    late = 0;
+  for (let i = 0; i < 7 / dt; i++) {
+    const s = arrival.pose(dt);
+    if (i % 6 && s.speed > 0.25) continue;
+    rider.pose(s, true);
+    const [hip, chest] = rider.joints,
+      hands = (rider.joints[6].y + rider.joints[13].y) / 2;
+    for (const { forward, knee } of shins(rider)) {
+      assert.ok(forward < 37, `${label}: tibia a ${forward.toFixed(0)}° en la frenada`);
+      assert.ok(knee > 0.36, `${label}: rodilla a ${(100 * knee).toFixed(0)} cm de la nieve`);
+    }
+    const skis = turnOf(s.yaw + s.skiAngle, run.yaw);
+    assert.ok(skis < 1.62, `${label}: las tablas giran ${((skis * 180) / Math.PI).toFixed(0)}°`);
+    // La cremallera, perpendicular a la línea de los hombros.
+    const front = s.yaw + Math.atan2(shoulders.z, shoulders.x);
+    if (i * dt > 0.4)
+      assert.ok(
+        turnOf(front, run.yaw) < 0.7,
+        `${label}: el pecho se aparta de la bajada a ${(i * dt).toFixed(1)} s`
+      );
+    if (s.speed > 0.25) continue;
+    stopped ??= { t: i * dt, hip: hip.y, hands: hands - chest.y };
+    const now = rider.joints.map((k) => k.clone());
+    if (last && i * dt > stopped.t + 2.6)
+      late = Math.max(late, ...now.map((k, n) => k.distanceTo(last[n])));
+    last = now;
+  }
+  const hands = (last[6].y + last[13].y) / 2 - last[1].y;
+  assert.ok(last[0].y > stopped.hip + 0.03, `${label}: no se yergue al parar`);
+  assert.ok(hands < stopped.hands - 0.06, `${label}: no baja las manos al parar`);
+  assert.ok(late < 1e-6, `${label}: sigue moviéndose con la imagen quieta`);
 }
 
 // Ensaya la frenada en las tres pantallas y en la cámara estable.
@@ -199,6 +253,36 @@ function watch(run, label, finish) {
   return summary;
 }
 
+// La hora de la estación tras la meta: empalma con el crono, corre con la
+// frenada y se detiene sin tirón con la hoja delante. Al cerrarla, sigue.
+function clocks(run, label) {
+  for (const covered of [true, false]) {
+    const arrival = new Arrival();
+    rig.resize(1280, 720);
+    rig.ski(run, dt, true, true, false);
+    arrival.begin(run, rig, built, false);
+    let last = 0,
+      step = dt;
+    for (let i = 0; i < 7 / dt; i++) {
+      const { still } = arrival;
+      const s = arrival.pose(dt, covered);
+      arrival.shot(rig, s, dt, null);
+      assert.ok(
+        Math.abs(s.scene - run.clock - arrival.scene) < 1e-9,
+        `${label}: las banderas llevan otra hora`
+      );
+      const next = arrival.scene - last;
+      assert.ok(next >= 0 && next <= dt + 1e-9, `${label}: la hora salta ${next} s en una imagen`);
+      assert.ok(step - next < 0.0011, `${label}: la escena se detiene de golpe`);
+      if (still === null || !covered)
+        assert.ok(next > dt - 1e-9, `${label}: la escena se para tras la meta`);
+      last = arrival.scene;
+      step = next;
+    }
+    if (covered) assert.ok(arrival.settled && step === 0, `${label}: la escena sigue con la imagen quieta`);
+  }
+}
+
 const report = [];
 let drills = 0,
   longest = 0;
@@ -210,6 +294,8 @@ for (const def of CIRCUITS) {
   while (!run.completed && run.clock < 170) run.advance(dt, { tuck: true });
   assert.ok(run.completed, def.slug);
   report.push(def.slug + ' ' + watch(run, def.slug, course.finish));
+  figure(run, def.slug);
+  clocks(run, def.slug);
   // La práctica de cada puerta suelta y la de cada tramo, con su resultado.
   assert.ok(run.entries.filter(Boolean).length === course.gates.length, def.slug + ': faltan entradas');
   for (const entry of [...run.entries, ...run.sectors]) {

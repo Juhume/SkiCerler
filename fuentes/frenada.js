@@ -1,6 +1,6 @@
 import { simulate, snapshot, STEP } from './dinamica.js';
 import { RideMotion } from './movimiento.js';
-import { clamp, mix, wrap } from './dem.js';
+import { clamp, mix, smooth, wrap } from './dem.js';
 
 // Pasada la meta, o al terminar un tramo de práctica, quien baja frena de lado
 // y la cámara rodea hasta tenerlo de frente, con la meta o la puerta detrás.
@@ -13,6 +13,16 @@ import { clamp, mix, wrap } from './dem.js';
 const COAST = 6,
   STOP = 0.25,
   SETTLE = 0.5,
+  // Lo que tarda en asentarse una vez parado: se yergue, suelta los brazos y
+  // deja caer el peso en una pierna. Una sola vez, y se queda así.
+  RELAX = 2.3,
+  // Al final la imagen se queda quieta. La nieve, la gente y las sillas se van
+  // parando en este tiempo, en vez de helarse de golpe tras la hoja.
+  CALM = 0.8,
+  // Hasta dónde se aparta del sentido en el que venía. Con las tablas ya
+  // cruzadas la fuerza va contra la marcha: seguir curvando, como hace el
+  // canto en una bajada, lo dejaba de espaldas a la meta o mirando arriba.
+  BEND = 0.5,
   SWING = 2.6,
   // La mirada llega antes a la parte libre: la hoja aparece de golpe.
   AIM = 0.9,
@@ -64,6 +74,15 @@ function apart(x, z, parts) {
   return true;
 }
 
+// Un paso de la copia, con la curva contenida.
+function slow(s, input, start) {
+  const before = s.yaw,
+    away = wrap(before - start);
+  simulate(s, input);
+  const step = wrap(s.yaw - before);
+  if (step * away > 0) s.yaw = before + step * (1 - smooth(Math.abs(away) / BEND));
+}
+
 // La frenada entera hacia un lado, para elegir antes de enseñarla. Se corta
 // donde algo construido o una puerta la detendría.
 function rehearse(run, steer, clear) {
@@ -71,7 +90,7 @@ function rehearse(run, steer, clear) {
   let ticks = 0,
     still = 0;
   while (ticks < COAST / STEP && still < SETTLE / STEP) {
-    simulate(s, brake(steer));
+    slow(s, brake(steer), run.yaw);
     ticks++;
     if (clear && !clear(s.x, s.z, s.height ?? 0)) return { steer, ticks, blocked: true, rest: s };
     if (s.speed < STOP) still++;
@@ -110,6 +129,8 @@ export class Arrival {
     this.ticks = 0;
     this.motion = new RideMotion();
     this.time = 0;
+    this.scene = 0;
+    this.still = null;
     this.stable = stable;
     this.clear = clear;
     this.settled = false;
@@ -182,23 +203,31 @@ export class Arrival {
     }
     return keep ? null : { around: AROUND, r: 4.2, rise: 0.62, fov: fov(4.2), narrow, room };
   }
-  // Avanza la copia y devuelve la postura que se dibuja.
-  pose(dt) {
+  // Avanza la copia y devuelve la postura que se dibuja. Con una hoja delante
+  // (covered) la escena se detiene con el esquiador; sin ella sigue viva.
+  pose(dt, covered = false) {
     const b = this.body;
+    const left = covered && this.still !== null ? this.still + RELAX - this.time : CALM;
     this.time += dt;
+    this.scene += dt * ease(left / CALM);
     b.acc += dt;
     while (b.acc + 1e-10 >= STEP && this.ticks < this.limit) {
       if (b.acc + 1e-10 < STEP * 2) this.motion.remember(b);
-      simulate(b, this.input);
+      slow(b, this.input, this.run.yaw);
       b.ticks++;
       this.ticks++;
       b.acc -= STEP;
     }
     if (this.ticks >= this.limit) b.acc = 0;
-    // El crono se para en la meta, pero las banderas golpeadas y la lona
-    // suelta siguen: se dibujan con el tiempo que lleva la frenada.
+    if (this.still === null && b.speed < STOP) this.still = this.time;
+    // El crono se para en la meta, pero las banderas golpeadas, la lona
+    // suelta y la estación siguen con el tiempo que lleva la frenada.
     const pose = this.motion.sample(b);
-    pose.scene = this.run.clock + this.time;
+    pose.scene = this.run.clock + this.scene;
+    // El pecho sigue mirando hacia donde bajaba mientras las tablas cruzan.
+    pose.facing = this.run.yaw;
+    const t = this.still === null ? 0 : (this.time - this.still) / RELAX;
+    pose.rest = { rise: ease(t / 0.62), arms: ease((t - 0.12) / 0.6), sink: ease((t - 0.45) / 0.55) };
     return pose;
   }
   // Coloca la cámara. free es la parte de la pantalla que deja la hoja de la
@@ -245,6 +274,7 @@ export class Arrival {
     this.settled =
       k >= 1 &&
       this.ticks >= this.limit &&
+      (this.still === null || this.time >= this.still + RELAX) &&
       Math.abs(this.aim.yaw - target.yaw) < 1e-4 &&
       Math.abs(this.aim.pitch - target.pitch) < 1e-4;
   }

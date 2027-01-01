@@ -20,7 +20,7 @@
     "test:valle": "node pruebas/montana.mjs --valle",
     "pendientes": "node herramientas/pendientes.mjs --guardar",
     "web": "python pruebas/navegador.py",
-    "test:vestuario": "node pruebas/botas.mjs && node pruebas/cierres.mjs && node pruebas/ropa.mjs && node pruebas/tablas.mjs && node pruebas/agarre.mjs && node pruebas/peto.mjs && node pruebas/lentes.mjs && node pruebas/tejido.mjs && node pruebas/equipacion.mjs && node pruebas/foto_equipo.mjs && node pruebas/limites_sillas.mjs && node pruebas/memoria_probador.mjs",
+    "test:vestuario": "node pruebas/botas.mjs && node pruebas/pares.mjs && node pruebas/gente.mjs && node pruebas/cierres.mjs && node pruebas/ropa.mjs && node pruebas/tablas.mjs && node pruebas/agarre.mjs && node pruebas/peto.mjs && node pruebas/lentes.mjs && node pruebas/tejido.mjs && node pruebas/equipacion.mjs && node pruebas/foto_equipo.mjs && node pruebas/limites_sillas.mjs && node pruebas/memoria_probador.mjs",
     "test:temporada": "node pruebas/patines.mjs && node pruebas/dominio.mjs && node pruebas/tramo.mjs && node pruebas/temporada.mjs && node pruebas/catalogo.mjs && node pruebas/recorrido.mjs && node pruebas/sellos.mjs && npm run test:pistas",
     "test:pistas": "node pruebas/balizas.mjs && node pruebas/laderas.mjs && node pruebas/panoramica.mjs",
     "test:esquiabilidad": "node pruebas/esquiabilidad.mjs --superficies && node pruebas/esquiabilidad.mjs --superficies --tramos && node pruebas/esquiabilidad.mjs --superficies --accesos && node pruebas/esquiabilidad.mjs --superficies --enlaces",

@@ -27,6 +27,7 @@ import { eyes } from '../fuentes/telesilla.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { coleccion, conjunto } from '../fuentes/coleccion.js';
 import { jackets } from '../fuentes/vestuario.js';
+import { crowdTailored, tailorCrowd } from '../fuentes/equipo.js';
 
 // Quien viaja en la silla seguida frente a la barra y su reposapiés
 // (reposapies.js). Se recorre el ciclo con el cuerpo real de SeatedRider y las
@@ -837,7 +838,8 @@ const station = { cpu: false, renderer: {}, state: { seconds: 0 } };
 const lot = new Batches({
   api: { memory: { buffer: new ArrayBuffer(12 * 2048 * 4) }, transforms: () => 0 },
 });
-const bake = (id) => lot.use('pasajero' + id, () => chairGuest(station, id), 1);
+const bake = (id) =>
+  lot.use('pasajero' + id + (crowdTailored() ? '-medida' : ''), () => chairGuest(station, id), 1);
 // Vértices de esa persona en el marco del pasador. Null si no aparta los pies.
 function carried(line, phase, i, id, clock) {
   station.state.seconds = clock;
@@ -1112,7 +1114,10 @@ const CHECKS = {
   gestures: () => gestures(everyone()),
 };
 if (!isMainThread) {
-  parentPort.on('message', (task) => parentPort.postMessage([task.check, CHECKS[task.check](task)]));
+  parentPort.on('message', (task) => {
+    tailorCrowd(!!task.tailored);
+    parentPort.postMessage([task.check, CHECKS[task.check](task)]);
+  });
 } else {
   const started = performance.now();
   assert.deepEqual([...kinds.keys()].sort(), [
@@ -1145,7 +1150,10 @@ if (!isMainThread) {
         // Las instancias comparten postura en las cuatro sillas con T: entre
         // todas completan el paso más fino.
         const wide = FINE ? (line.single ? 1 : shared.length) : 2;
-        tasks.push({ check: 'neighbours', ...task, from: from + wide * late, step: wide * step });
+        // Con la ropa sencilla del móvil y con la de colección del ordenador,
+        // que abulta más: unas gafas rozaban la barra sólo en la segunda.
+        for (const tailored of [false, true])
+          tasks.push({ check: 'neighbours', ...task, tailored, from: from + wide * late, step: wide * step });
       }
     }
   }
