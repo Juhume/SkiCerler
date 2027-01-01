@@ -302,6 +302,63 @@ let checks = 0;
   assert.ok(elbows < 0.25, 'en recogido el codo asoma ' + elbows.toFixed(3) + ' m por fuera del hombro');
 }
 
+// 1 bis. Ningún golpe en el vacío. Cuando un palo o una lona se aparta por un
+// golpe de brazo o de mano, el brazo dibujado tiene que estar ahí. Se baja
+// pegado a los palos y se mide lo que los separa de lado y de alto: la manga
+// tiene unos 7 cm de radio y avanzando se cierra lo demás.
+{
+  const c = course('cogulla');
+  const rider = new Athlete();
+  rider.anticipate = true;
+  const forward = new Vector3();
+  const aside = (p, a, b) => {
+    const [o, u, v] = [p, a, b].map((w) => w.clone().addScaledVector(forward, -w.dot(forward)));
+    const d = v.clone().sub(u);
+    return o.distanceTo(u.addScaledVector(d, Math.min(1, Math.max(0, o.clone().sub(u).dot(d) / d.lengthSq()))));
+  };
+  let struck = 0;
+  for (const clear of [0.12, 0.3, 0.45]) {
+    const want = c.gates.map((g, i) => {
+      const mid = ((c.gates[i - 1]?.offset ?? 0) + (c.gates[i + 1]?.offset ?? 0)) / 2;
+      return g.offset + (Math.sign(mid - g.offset) || 1) * (g.r - clear);
+    });
+    const line = (d) => {
+      const i = c.gates.findIndex((g) => d < g.d);
+      if (i < 0) return want.at(-1);
+      const from = i ? c.gates[i - 1].d : 0,
+        x = i ? want[i - 1] : 0;
+      return x + (want[i] - x) * smoothstep((d - from) / (c.gates[i].d - from));
+    };
+    const run = new SkiRun(c, 'libre');
+    let keys = {},
+      seen = 0;
+    while (!run.completed && run.clock < 75) {
+      if (run.ticks % 4 === 0) keys = pilot(c, run, line);
+      run.step(keys);
+      for (; seen < run.hits.length; seen++) {
+        const h = run.hits[seen];
+        if (!h.arm) continue;
+        rider.pose(run, true);
+        const geo = gatePanels(c)[h.key];
+        const [near, far] = run.poles
+          .get(h.key)
+          .poles.map((p, i) => new Vector3(geo.x[i] + p.ux * h.h, geo.y + p.uy * h.h, geo.z[i] + p.uz * h.h));
+        const point = near.lerp(far, h.a);
+        const k = h.arm < 0 ? 5 : 12;
+        const [root, elbow, hand] = [rider.joints[1], rider.joints[k], rider.joints[k + 1]].map((p) =>
+          p.clone().applyMatrix4(rider.transform)
+        );
+        forward.set(Math.sin(run.yaw), 0, -Math.cos(run.yaw));
+        const gap = Math.min(aside(point, root, elbow), aside(point, elbow, hand));
+        assert.ok(gap < 0.13, `golpe de ${PARTS[h.part]} en la puerta ${h.gate} a ${(100 * gap).toFixed(0)} cm del brazo dibujado`);
+        struck++;
+        checks++;
+      }
+    }
+  }
+  assert.ok(struck > 15, 'sólo ' + struck + ' golpes de brazo');
+}
+
 // 2. Bajadas limpias: sin contactos, la bajada es idéntica a una pista sin
 // banderas. Las puertas de 10 a 16 m dejan sitio de sobra al piloto.
 for (const slug of ['ampriu', 'cogulla']) {
