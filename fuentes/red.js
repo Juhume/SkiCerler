@@ -189,6 +189,8 @@ export function lineOfSight(course) {
   const clear = [];
   if (key === 'liebre') clear.push([1206, -5, 84], [1293, 2.8, 59]);
   if (key === 'cresta') clear.push([141, -9, 58]);
+  // Pilona del Rincón del Cielo dentro de la pista, a 1,5 m del eje.
+  if (key === 'guelles') clear.push([700, -3, 60]);
   if (key === 'torcaces') clear.push([1106, -3.3, 46]);
   if (key === 'snowspeed') clear.push([1246, 3.8, 43]);
   if (key === 'els-falcons') clear.push([1164, 2, 60], [2917, 2.4, 39]);

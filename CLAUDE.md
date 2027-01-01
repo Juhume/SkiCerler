@@ -67,6 +67,7 @@
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
 - `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
 - La guía de contrarreloj sólo mira la puerta cuando el jugador gira (`gateHeading` e `intent`, `dinamica.js`). Sin órdenes debe bajar paso a paso igual que por el eje, o `predictable` y las marcas cambian. Al tocarla, pasar `pruebas/guia.mjs`; con `--todas 200` mide las seis pistas puerta a puerta.
+- En Jornada la guía sigue el eje y no ve los obstáculos: los rodea con la tabla de `lineOfSight` (`red.js`). `pruebas/jornada.mjs` exige 0,8 m libres a cada lado; si falla, falta un desvío, no sobra física.
 - El estado de la bajada y el del cuerpo comparten objeto (`INITIAL` y `bodyState`). Un nombre repetido, como `reach`, se pisa en cada paso sin avisar.
 - Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
