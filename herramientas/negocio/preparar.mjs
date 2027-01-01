@@ -1,7 +1,9 @@
 // Prepara un directorio independiente. Sólo copia los ficheros producidos
 // en esta compilación. El informe y la base de datos se quedan en el equipo.
 import { build } from 'esbuild';
-import { copyFile, lstat, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFile, lstat, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { resourceName } from '../../fuentes/recurso.js';
@@ -33,6 +35,7 @@ function config(files, version) {
   return {
     $schema: 'https://openapi.vercel.sh/vercel.json',
     framework: null,
+    regions: ['fra1'],
     installCommand: '',
     buildCommand: '',
     outputDirectory: 'dist',
@@ -40,7 +43,28 @@ function config(files, version) {
   };
 }
 
-export async function prepare(files, version, root = process.cwd()) {
+// Una revisión pública fija permite reconstruir en Vercel las teselas
+// idénticas. Las teselas nuevas o cambiadas siempre viajan con la página.
+function tiles(root, commit) {
+  if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Se necesita una revisión pública completa');
+  const tree = execFileSync('git', ['ls-tree', '-r', commit, '--', 'terreno'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  const entries = new Map();
+  for (const line of tree.split('\n')) {
+    const m = /^100644 blob ([a-f0-9]{40})\t(terreno\/-?\d_-?\d\.js)$/.exec(line);
+    if (m) entries.set(m[2], m[1]);
+  }
+  return entries;
+}
+
+export async function prepare(
+  files,
+  version,
+  root = process.cwd(),
+  commit = process.env.CERLER_BASE_PUBLICADA
+) {
   const dir = resolve(root, '.cache/negocio');
   if (!files.has('index.html')) throw Error('Falta la portada de la web');
   for (const file of files.keys()) {
@@ -56,7 +80,28 @@ export async function prepare(files, version, root = process.cwd()) {
   const target = await mkdtemp(join(dir, 'vercel-'));
   for (const sub of ['api', 'dist/recursos', 'dist/terreno'])
     await mkdir(join(target, sub), { recursive: true });
-  for (const file of files.keys()) await copyFile(join(root, 'dist', file), join(target, 'dist', file));
+  const published = commit ? tiles(root, commit) : new Map();
+  const recover = {};
+  for (const file of files.keys()) {
+    const path = join(root, 'dist', file);
+    if (published.has(file)) {
+      const bytes = await readFile(path);
+      const id = createHash('sha1')
+        .update('blob ' + bytes.length + '\0')
+        .update(bytes)
+        .digest('hex');
+      if (id === published.get(file)) {
+        recover[file] = createHash('sha256').update(bytes).digest('hex');
+        continue;
+      }
+    }
+    await copyFile(path, join(target, 'dist', file));
+  }
+  if (Object.keys(recover).length) {
+    settings.buildCommand = 'node terreno.mjs';
+    await copyFile(new URL('terreno.mjs', import.meta.url), join(target, 'terreno.mjs'));
+    await writeFile(join(target, 'terreno.json'), JSON.stringify({ commit, recover }) + '\n');
+  }
   await build({
     entryPoints: [fileURLToPath(new URL('api.mjs', import.meta.url))],
     outfile: join(target, 'api/negocio.mjs'),

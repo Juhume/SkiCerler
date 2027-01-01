@@ -1,10 +1,15 @@
 import { days, report, expires } from './agregados.mjs';
+import { postgresReader, postgresWriter } from './postgres.mjs';
+
+export function destination(env) {
+  return env.VERCEL_ENV && env.VERCEL_ENV !== 'production' ? 'pruebas' : 'produccion';
+}
 
 // Una tabla de contadores por día, común a todas las instancias.
 function connection(env, request) {
   const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
   // Las visitas a copias de prueba no deben contaminar la serie publicada.
-  const preview = env.VERCEL_ENV && env.VERCEL_ENV !== 'production';
+  const preview = destination(env) === 'pruebas';
   const name = (day) => (preview ? 'cerler:negocio:pruebas:1:' : 'cerler:negocio:1:') + day;
   async function commands(path, batch, key) {
     if (!key || !url || new URL(url).protocol !== 'https:')
@@ -32,6 +37,7 @@ function connection(env, request) {
 
 // La función publicada se compila sólo con la ruta de escritura.
 export function remoteWriter(env = process.env, request = fetch) {
+  if (env.CERLER_PG_ESCRITURA) return postgresWriter(env.CERLER_PG_ESCRITURA, destination(env));
   const { name, commands } = connection(env, request);
   const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
   return {
@@ -47,14 +53,14 @@ export function remoteWriter(env = process.env, request = fetch) {
   };
 }
 
-export function remoteReader(env = process.env, request = fetch) {
+function redisReader(env, request) {
   const { name, commands, preview } = connection(env, request);
   const reader =
     env.UPSTASH_REDIS_REST_READ_ONLY_TOKEN ||
     env.KV_REST_API_READ_ONLY_TOKEN ||
     env.UPSTASH_REDIS_REST_TOKEN ||
     env.KV_REST_API_TOKEN;
-  async function read(now = Date.now(), previous) {
+  return async (now = Date.now(), previous) => {
     // El receptor admite sucesos de las últimas 24 horas. Tres días
     // cubren también el salto del reloj de primavera en la Península.
     const dates = previous ? days(now).slice(0, 3) : days(now);
@@ -80,7 +86,13 @@ export function remoteReader(env = process.env, request = fetch) {
     if (previous) result.days.splice(3, result.days.length - 3, ...previous.days.slice(3));
     result.remote = preview ? 'pruebas' : 'produccion';
     return result;
-  }
+  };
+}
+
+export function remoteReader(env = process.env, request = fetch) {
+  const read = env.CERLER_PG_LECTURA
+    ? postgresReader(env.CERLER_PG_LECTURA, destination(env))
+    : redisReader(env, request);
   // Las pestañas del operador comparten la lectura. Una consulta fallida
   // conserva el último informe y permite un nuevo intento al actualizar.
   let latest, updated, pending;

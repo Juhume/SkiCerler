@@ -591,7 +591,8 @@ try {
   }
   const filename = join(target, 'api/negocio.mjs');
   const code = await readFile(filename, 'utf8');
-  assert(code.includes('HINCRBY') && !code.match(/HGETALL|READ_ONLY_TOKEN|pipeline/));
+  assert(code.includes('HINCRBY') && code.includes('cerler.sumar'));
+  assert(!code.match(/HGETALL|READ_ONLY_TOKEN|\/pipeline\b|CERLER_PG_LECTURA|cerler\.leer|negocio\.json/));
   assert(!code.includes(secret) && !code.includes('sqlite') && !code.includes('panel.js'));
   const { default: api } = await import(filename);
   let status;
@@ -619,7 +620,7 @@ for (const mode of ['1', '0']) {
     define: { CERLER_NEGOCIO: mode },
   });
   const body = result.outputFiles[0].text;
-  assert(!body.match(/UPSTASH|TOKEN|Vercel|\.sqlite/));
+  assert(!body.match(/UPSTASH|TOKEN|Vercel|\.sqlite|CERLER_PG|neon\.tech|cerler\.sumar/));
   assert.equal(body.includes('/api/negocio'), mode === '1');
   assert.equal(body.includes('cerler.estadisticas.1'), mode === '1');
   assert(body.includes('navigator.share') && body.includes('https://wa.me/'));

@@ -81,24 +81,46 @@ npm run negocio:informe -- --json
 npm run negocio:informe -- --archivo .cache/negocio/ensayo.sqlite --salida .cache/negocio/ensayo.html
 ```
 
-El HTML incluye los datos y puede abrirse sin servidor. Los informes locales predeterminados son `.cache/negocio/local.html` y `.cache/negocio/local.json`. Guarda los informes y la base en ubicaciones privadas. SQLite elimina los días fuera de la ventana al leer o escribir. El almacén remoto fija el vencimiento de cada día al final de su periodo. Los archivos exportados permanecen donde los guardes hasta que los elimines.
+El HTML incluye los datos y puede abrirse sin servidor. Los informes locales predeterminados son `.cache/negocio/local.html` y `.cache/negocio/local.json`. Guarda los informes y la base en ubicaciones privadas. SQLite elimina los días fuera de la ventana al leer o escribir. El informe remoto cubre hoy y los 29 días anteriores en hora peninsular. PostgreSQL descarta los días antiguos al consultar y los elimina al recibir el siguiente lote del entorno. Redis fija una caducidad por día. Los archivos exportados permanecen donde los guardes hasta que los elimines.
 
 ## Preparar una web pública con receptor
 
-La publicación estática habitual funciona sin receptor. Para instalar la versión con estadísticas se necesitan una función del mismo origen y almacenamiento compartido entre las instancias. Los pasos de preparación son locales y no cambian la versión publicada.
+La web con estadísticas utiliza una [función de Node.js](https://vercel.com/docs/functions/runtimes/node-js) del mismo origen y contadores compartidos entre instancias. La conexión con [Neon por HTTPS](https://neon.com/docs/serverless/serverless-driver) se realiza en el servidor. El juego sigue enviando como máximo una petición de hasta 1536 bytes por lote.
 
-1. Ejecuta `npm run negocio:preparar`. La consola indica un directorio nuevo en `.cache/negocio/vercel-…` con `dist/`, `api/negocio.mjs` y `vercel.json`. Sólo se incluyen los archivos generados por esa compilación y el receptor. El panel del operador, la base, los informes y las claves quedan fuera. Se conservan las reglas de caché por versión de recurso. El directorio hermano de publicación de versiones se mantiene independiente.
-2. En la configuración privada del proyecto de Vercel, configura `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` para una instancia de Redis que admita [la API REST de Upstash](https://upstash.com/docs/redis/features/restapi), incluidas las transacciones y la lectura por lotes. Se admiten también `KV_REST_API_URL` y `KV_REST_API_TOKEN`. El receptor se ejecuta en [Node.js en Vercel](https://vercel.com/docs/functions/runtimes/node-js). No introduzcas credenciales en el código de la página ni en una variable pública.
-3. Para desplegar usa únicamente el directorio nuevo como raíz del proyecto. Comprueba en una vista previa que un navegador que acepte las estadísticas recibe un `204` en `POST /api/negocio`, que el recuento privado aumenta y que `GET /api/negocio` no da acceso a los datos. Si `VERCEL_ENV` está definido y no es `production` se usa un prefijo de pruebas separado. Comprueba las cuotas y las reglas de acceso antes de publicar.
-4. En el equipo del operador usa la misma URL de Redis y, preferiblemente, una credencial de sólo lectura en `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` o `KV_REST_API_READ_ONLY_TOKEN`. Si falta, la herramienta admite la clave de escritura. Para separar informes, ejecuta
+### Conexión con PostgreSQL
+
+1. En una base exclusiva de Neon, ejecuta una vez [postgres.sql](herramientas/negocio/postgres.sql) como propietario. Crea cuatro usuarios sin contraseña y dos funciones con permisos restringidos. Asigna contraseñas independientes mediante `\password nombre_del_rol` en una sesión privada de psql. Conserva la conexión de administración fuera del juego y del paquete de publicación.
+2. En los secretos de Vercel guarda `CERLER_PG_ESCRITURA` con la URL de conexión de `cerler_envia_produccion` para Production y la de `cerler_envia_pruebas` para Preview. Cada usuario puede sumar en su entorno. No puede leer los contadores ni acceder directamente a la tabla. El destino se contrasta con la sesión de PostgreSQL, de modo que un cruce de claves falla sin modificar cifras.
+3. En el equipo del operador, guarda las URL de `cerler_lee_produccion` y `cerler_lee_pruebas` en las propiedades `produccion` y `pruebas` de `~/.config/skicerler/negocio.json` (o en `$XDG_CONFIG_HOME/skicerler/negocio.json`). El archivo debe pertenecer al operador y tener permisos `600`. También se admite la URL de lectura del entorno elegido en `CERLER_PG_LECTURA`. No copies las variables de lectura al proyecto público.
+4. En Vercel, `VERCEL_ENV=production` selecciona producción. Los demás valores definidos seleccionan pruebas. La consola local sin esa variable consulta producción por defecto. El monitor sólo usa el acceso remoto para leer.
+
+Se mantiene la compatibilidad con [Redis REST de Upstash](https://upstash.com/docs/redis/features/restapi). Para ese almacén configura `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` en la función, y la URL y `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` en el operador. Los alias son `KV_REST_API_URL`, `KV_REST_API_TOKEN` y `KV_REST_API_READ_ONLY_TOKEN`. En Redis los contadores de pruebas usan un prefijo independiente. Si configuras ambos almacenes, la variable explícita de PostgreSQL tiene prioridad para su operación.
+
+### Publicar
+
+1. Ejecuta `npm run negocio:preparar`. La consola indica un directorio nuevo en `.cache/negocio/vercel-…` con `dist/`, `api/negocio.mjs` y `vercel.json`. Sólo incluye archivos de esa compilación y el receptor. El panel del operador, la base, los informes y las claves quedan fuera. Se conservan las reglas de caché por versión de recurso. La función se ejecuta en Fráncfort junto a la base.
+2. Usa únicamente ese directorio como raíz de despliegue. Comprueba en una vista previa que una visita con permiso recibe un `204` en `POST /api/negocio`, que sólo aumenta la serie de pruebas y que `GET /api/negocio` devuelve `405`. Verifica también el rechazo y la retirada del permiso.
+3. Prepara la versión de producción con [`--prod --skip-domain`](https://vercel.com/docs/cli/deploy) y comprueba su contenido antes de promoverla. Para verificar la web pública sin sumar visitas añade `?negocio=0`. La edición estática normal se genera con `npm run build:web`.
+
+Para respetar el [límite de subida del plan Hobby](https://vercel.com/docs/limits), la 1.9.0 usa como referencia la revisión pública de la 1.8.3. Desde el repositorio de Git ejecuta
 
 ```sh
-VERCEL_ENV=preview npm run negocio:informe -- --remoto --salida .cache/negocio/pruebas.html
+CERLER_BASE_PUBLICADA=ff505562eaafd27f8019ff569c0b676cc882a965 npm run negocio:preparar
+```
+
+En esta modalidad, el paquete lleva también `terreno.json` y `terreno.mjs`. Las teselas modificadas se copian al paquete. Las que coinciden con la revisión de referencia se descargan desde el repositorio de Cerler durante la compilación en Vercel. Se compara cada SHA-256 con la compilación local y se cancela la publicación si falla alguna comprobación. La página sirve todo el terreno desde su propio dominio. Ningún navegador necesita acceder a GitHub para jugar.
+
+### Consultar los datos privados
+
+El informe usa el entorno elegido en el nombre del archivo. Para exportar una copia de pruebas y las dos presentaciones de producción, ejecuta
+
+```sh
+VERCEL_ENV=preview npm run negocio:informe -- --remoto
 npm run negocio:informe -- --remoto
 npm run negocio:informe -- --remoto --json
 ```
 
-Los informes exportados son instantáneas. Para ver los datos remotos en vivo, con la web ya compilada en `dist/` y las credenciales de lectura en el entorno del operador, usa
+Los informes exportados son instantáneas. Para ver los datos remotos en vivo, con la web ya compilada en `dist/` y las credenciales de lectura en el equipo del operador, usa
 
 ```sh
 npm run negocio:monitor
@@ -106,11 +128,11 @@ npm run negocio:monitor
 
 Abre **Audiencia y difusión** en la dirección local indicada en la consola. La cabecera distingue **Producción** de **Pruebas**. Para consultar la segunda, inicia el monitor con `VERCEL_ENV=preview npm run negocio:monitor`. Las partidas del servidor de prueba se quedan en SQLite aunque se esté consultando la audiencia remota. El monitor no envía visitas de ensayo a producción. El panel de `npm run negocio` sigue mostrando la base local.
 
-La primera consulta y el cambio de día leen 30 días. Mientras el panel está visible se comprueban cada minuto los tres días más recientes, que cubren la ventana admitida incluso con el cambio de hora. El servidor agrupa las consultas simultáneas y reutiliza el último resultado durante diez segundos. Cada día consultado supone una orden de lectura, agrupadas en una petición al almacén. Cierra el panel para interrumpir las consultas. Las claves quedan en el equipo del operador y el monitor sigue limitado a conexiones locales.
+El monitor elige un puerto libre del equipo. Mientras la página está visible actualiza los datos cada minuto. El servidor agrupa las consultas simultáneas y reutiliza el último resultado durante diez segundos. PostgreSQL devuelve los 30 días en una consulta. Redis lee 30 días al abrir y al cambiar de día, y los tres más recientes en cada actualización intermedia. Cierra el panel para interrumpir las consultas. Las claves quedan en el equipo del operador y el monitor sigue limitado a conexiones locales.
 
 Para retirar la recogida de la web, publica la edición normal de `npm run build:web` y desactiva el receptor.
 
-Las escrituras admiten únicamente peticiones JSON del mismo origen declarado. El receptor aplica un máximo de 1200 lotes por minuto por proceso. Las cabeceras públicas pueden imitarse y el límite no se comparte entre instancias. Para controlar el gasto, configura límites y alertas en el alojamiento y en Redis. Una escritura puede incrementar varios contadores. El recuento sirve para estudiar uso y difusión, con las limitaciones descritas anteriormente.
+Las escrituras admiten únicamente peticiones JSON del mismo origen declarado. El receptor aplica un máximo de 1200 lotes por minuto por proceso. Las cabeceras públicas pueden imitarse y el límite no se comparte entre instancias. Para controlar el gasto, configura límites y alertas en el alojamiento y el almacén. Una escritura puede incrementar varios contadores. El recuento sirve para estudiar uso y difusión, con las limitaciones descritas anteriormente.
 
 | Respuesta del receptor | Interpretación |
 |---|---|
@@ -122,7 +144,7 @@ Las escrituras admiten únicamente peticiones JSON del mismo origen declarado. E
 
 ## Pruebas de rendimiento
 
-Con las dependencias de [medición móvil](RENDIMIENTO_MOVIL.md), la prueba funcional inicia y cierra su propio servidor en el equipo, intercepta la mensajería y usa una base en memoria. Las pruebas de Redis usan un servicio simulado.
+Con las dependencias de [medición móvil](RENDIMIENTO_MOVIL.md), la prueba funcional inicia y cierra su propio servidor en el equipo, intercepta la mensajería y usa una base en memoria. Las pruebas de Redis y PostgreSQL usan servicios simulados.
 
 ```sh
 npm run test:negocio

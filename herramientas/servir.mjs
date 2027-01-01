@@ -50,15 +50,17 @@ if (index.includes('id="difusion" data-negocio="1"')) {
     store = local(values['archivo-negocio']);
     readBusiness = () => store.read();
   } catch {
-    console.warn('Estadísticas sin almacenamiento. El juego sigue disponible y el receptor responderá 503.');
+    console.warn(
+      'Estadísticas sin almacenamiento. El juego sigue disponible y el receptor responderá 503.'
+    );
   }
   collect = receiver(store);
 }
 // Las bajadas locales siempre se escriben en SQLite, incluso si el operador
 // está consultando los contadores de producción en el mismo ordenador.
 if (values['negocio-remoto']) {
-  const { remoteReader } = await import('./negocio/remoto.mjs');
-  readBusiness = remoteReader().live;
+  const { operator } = await import('./negocio/operador.mjs');
+  readBusiness = (await operator()).live;
 }
 const business = readBusiness && {
   read: readBusiness,
@@ -89,7 +91,7 @@ const variants = {
 };
 const server = createServer(async (req, res) => {
   if (collect && req.url === '/api/negocio') return collect(req, res);
-  if (metrics && await metrics.serve(req, res)) return;
+  if (metrics && (await metrics.serve(req, res))) return;
   const mark = metrics?.begin(req, res);
   const fail = (status) => {
     mark?.();
@@ -169,7 +171,9 @@ server.listen(Number(values.port), host, () => {
     console.log(`Observatorio local · http://127.0.0.1:${server.address().port}/__cerler/`);
     if (business) {
       const source = values['negocio-remoto'] ? 'lectura remota' : 'datos locales';
-      console.log(`Audiencia y difusión · ${source} · http://127.0.0.1:${server.address().port}/__cerler/negocio/`);
+      console.log(
+        `Audiencia y difusión · ${source} · http://127.0.0.1:${server.address().port}/__cerler/negocio/`
+      );
     }
   }
 });

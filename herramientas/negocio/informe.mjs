@@ -51,9 +51,13 @@ async function main() {
   const store = values.ejemplo
     ? { read: (await import('./ejemplo.mjs')).sample }
     : values.remoto
-      ? (await import('./remoto.mjs')).remoteReader()
+      ? await (await import('./operador.mjs')).operator()
       : (await import('./local.mjs')).local(values.archivo);
-  const name = values.ejemplo ? 'ejemplo' : values.remoto ? 'produccion' : 'local';
+  const name = values.ejemplo
+    ? 'ejemplo'
+    : values.remoto
+      ? (await import('./remoto.mjs')).destination(process.env)
+      : 'local';
   const target = resolve(values.salida || '.cache/negocio/' + name + (values.json ? '.json' : '.html'));
   try {
     const data = await store.read();
