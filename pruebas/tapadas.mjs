@@ -14,6 +14,7 @@ import { Take } from '../fuentes/toma.js';
 import { Director } from '../fuentes/realizacion.js';
 import { gatePanels, replayPanel, GATE } from '../fuentes/golpes.js';
 import { revealSubject } from '../fuentes/sombras.js';
+import { bannerGap } from '../fuentes/arco.js';
 
 const get = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const { paths } = get('referencias'),
@@ -62,7 +63,8 @@ function keep(x, cam) {
 }
 
 const report = [];
-let worstLeft = 0;
+let worstLeft = 0,
+  nearest = Infinity;
 for (const def of CIRCUITS) {
   const course = new Course(paths, new PreparedSnow(snows[def.id]), def);
   dem.snow = course.snow;
@@ -90,6 +92,9 @@ for (const def of CIRCUITS) {
     if (!external) continue;
     const cam = rig.cam;
     cam.updateMatrixWorld();
+    const gap = bannerGap(course, cam.position);
+    nearest = Math.min(nearest, gap);
+    assert.ok(gap > 0.5, `${def.slug}: la cámara pasa a ${gap.toFixed(2)} m de la pancarta de meta`);
     revealSubject(gates, cam, s, true);
     const eye = cam.position.clone();
     let hidden = 0,
@@ -144,4 +149,4 @@ for (const def of CIRCUITS) {
 revealSubject(gates, rig.cam, { x: 0, y: 0, z: 0 }, false);
 assert.equal(uniforms.subject.value.w, 0);
 assert.equal(revealSubject({ material: { uniforms: {} } }, rig.cam, { x: 0, y: 0, z: 0 }, true), false);
-console.log('Lonas en Cine ·', report.join(' · '), '· tramado que queda, como mucho', worstLeft.toFixed(2));
+console.log('Lonas en Cine ·', report.join(' · '), '· tramado que queda, como mucho', worstLeft.toFixed(2), '· la pancarta de meta, a', nearest.toFixed(1), 'm de la cámara');

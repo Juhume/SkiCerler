@@ -7,13 +7,13 @@ import { benchmark, resource, root, sha256, sum } from './comun.mjs';
 
 export const pack = (value) => deflateSync(JSON.stringify(value));
 export const unpack = (data) => JSON.parse(new TextDecoder().decode(inflateSync(data)));
-const sources = ['sillas', 'terminales', 'accesos', 'canones', 'pinos'];
+const sources = ['sillas', 'terminales', 'telesquis', 'accesos', 'canones', 'pinos'];
 const files = sources.map((name) => JSON.parse(root('datos/' + name + '.json')));
 export const models = Object.assign({}, ...files);
 const input = resource('modelos.bin');
 const deployed = unpack(input);
 export const passengers = deployed.passengers;
-assert.equal(Object.keys(models).length, 49);
+assert.equal(Object.keys(models).length, 58);
 assert.equal(typeof passengers, 'string');
 const same = JSON.stringify(deployed.models) === JSON.stringify(models);
 // Después de integrar un filtro en la web se puede recrear el paquete anterior

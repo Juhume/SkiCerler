@@ -198,12 +198,16 @@ export function paintLabels(c, data) {
             c.moveTo(22, 10);
             c.lineTo(22, 11);
           } else {
-            c.moveTo(9, 15);
-            c.lineTo(36, 9);
-            c.moveTo(23, 12);
-            c.lineTo(23, 32);
-            c.moveTo(15, 35);
-            c.lineTo(31, 35);
+            // Cable, varilla y plato de la percha de una plaza.
+            c.fillStyle = white;
+            c.ellipse(18.5, 37.5, 8, 3.2, 0.32, 0, 7);
+            c.fill();
+            c.beginPath();
+            c.moveTo(8, 16);
+            c.lineTo(38, 8);
+            c.moveTo(27, 11);
+            c.lineTo(24, 31);
+            c.lineTo(19, 37);
           }
           c.stroke();
           text(c, line.name, 127, 24, 28, white, 147);

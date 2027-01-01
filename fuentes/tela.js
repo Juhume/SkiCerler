@@ -156,9 +156,10 @@ export class LooseCloth {
     for (let c = 0; c < 4; c++) {
       const { k, top } = this.corners[c];
       const p = this.panel.poles[k],
-        h = top ? GATE.high : GATE.low;
+        foot = k ? (geo.rise ?? 0) : 0,
+        h = (top ? GATE.high : GATE.low) - foot;
       this.pin[3 * c] = geo.x[k] + p.ux * h;
-      this.pin[3 * c + 1] = geo.y + p.uy * h;
+      this.pin[3 * c + 1] = geo.y + foot + p.uy * h;
       this.pin[3 * c + 2] = geo.z[k] + p.uz * h;
     }
     return true;

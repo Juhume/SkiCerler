@@ -1,6 +1,8 @@
+import { feet, PAD } from './arco.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
 import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { arrowKey, faceKey, levels, sectorKey } from './rotulos.js';
+import { NET, REACH } from './redes.js';
 import { Model, carbon, steel, iron, ember, ice } from './mallas.js';
 
 const warn = 0xf6bd28;
@@ -35,6 +37,15 @@ function direction(pair, near) {
       }
     }
   }
+  return m;
+}
+// De cerca, tubo de 6 cm con su tapa y las dos cuerdas atadas a él.
+function stake() {
+  const m = new Model();
+  m.bar([0, -0.264, 0], [0, 1.6, 0], 0.03, ember, 12);
+  m.bar([0, 1.545, 0], [0, 1.632, 0], 0.033, ice, 12);
+  m.bar([0, 1.632, 0], [0, 1.644, 0], 0.033, ice, 12, 0.022);
+  for (const h of [NET.low, NET.high]) m.bar([0, h - 0.014, 0], [0, h + 0.014, 0], 0.0345, 0xb63a18, 12);
   return m;
 }
 function perimeter() {
@@ -242,6 +253,15 @@ export class TrailSigns {
         1,
         d
       );
+      // Un pie de nieve en cada poste.
+      for (const s of [-1, 1])
+        w.banks?.foot(
+          w,
+          x + 1.52 * s * Math.cos(yaw) + 0.092 * Math.sin(yaw),
+          z + 1.52 * s * Math.sin(yaw) - 0.092 * Math.cos(yaw),
+          { r: 0.185 },
+          d
+        );
       if (d < range * 0.64) {
         const u = x - 0.029 * Math.sin(yaw),
           v = z + 0.029 * Math.cos(yaw);
@@ -304,9 +324,11 @@ export class TrailSigns {
           ? g.use('lanzaSimple', lance, 12)
           : g.use('tobera' + (d < fine), () => fan(d < fine), 5);
       part.add(p.x, y, p.z, p.yaw, 1, 1, 1, 0, 1, d);
+      w.banks?.foot(w, p.x, p.z, { half: p.lance ? 0.28 : 0.35, yaw: p.yaw }, d);
       stats.guns++;
     }
-    let post, tape, mesh;
+    let tape, mesh;
+    const woven = w.quality ? w.nets : null;
     for (const s of this.netSections) {
       if (beyond(s, eye, shortRange)) continue;
       const parts = s.points;
@@ -315,10 +337,16 @@ export class TrailSigns {
           d = dist(a, 7);
         if (d < 0 || d > shortRange) continue;
         const y = drop(w, a);
-        (post ??= g.use('redPoste', perimeter, 142)).add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
+        const post = woven && d < 60 ? g.use('redTubo', stake, 60) : g.use('redPoste', perimeter, 142);
+        post.add(a.x, y, a.z, 0, 1, 1, 1, 0, 1, d);
         const b = parts[i + 1];
         if (!b) continue;
         const dy = drop(w, b) - y;
+        if (woven && d < REACH) {
+          woven.add(w, a, b, y, dy, d);
+          stats.nets++;
+          continue;
+        }
         (tape ??= g.use('redCinta', cord, 142)).add(a.x, y, a.z, a.spanYaw, 1, 1, a.span, dy, 1, d);
         if (d < fine * 1.58) {
           mesh ??= g.use(
@@ -336,21 +364,26 @@ export class TrailSigns {
         stats.nets++;
       }
     }
-    if (w.state.skiing && !w.state.freeSki) {
+    if (w.banks && w.state.skiing && !w.state.freeSki && w.state.track?.finish)
+      for (const p of feet(w.state.track).posts) w.banks.foot(w, p.x, p.z, { r: PAD }, dist({ ...p }, 2));
+    // Con GPU, el rótulo va impreso en la pancarta (arco.js).
+    if (cpu && w.state.skiing && !w.state.freeSki) {
       const c = w.state.track,
         f = c.finish;
       const d = w.distanceAtGround(f.x, f.z, 1, 22, range);
       if (d >= 0 && d < 433) {
-        const y = Math.max(c.at(c.length, 15).y, c.at(c.length, -15).y);
-        cards.add(
-          'meta',
-          f.x - 0.07 * Math.sin(f.yaw),
-          y + 4.5,
-          f.z + 0.07 * Math.cos(f.yaw),
-          f.yaw,
-          8.48,
-          1.354
-        );
+        const y = feet(c).top;
+        // Se lee por las dos caras.
+        for (const side of [1, -1])
+          cards.add(
+            'meta',
+            f.x - 0.07 * side * Math.sin(f.yaw),
+            y + 4.5,
+            f.z + 0.07 * side * Math.cos(f.yaw),
+            side > 0 ? f.yaw : f.yaw + Math.PI,
+            8.48,
+            1.354
+          );
       }
     }
   }
