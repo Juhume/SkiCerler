@@ -124,12 +124,6 @@
    "Mediodía · 14:00",
    "Tarde · 17:25",
    "Cubierto · 14:00",
-   "¿Contamos tu visita?",
-   "Sin nombres: de dónde llegas, tu tipo de dispositivo y si bajas.",
-   "No",
-   ", gracias",
-   "Sí",
-   ", vale",
    "Verde",
    "Cambiar pista",
    "AMPRIU",
@@ -144,6 +138,9 @@
    "ESQUIAR",
    "Con guía",
    "¿Primera vez? Pista verde",
+   "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
+   "Rechazar",
+   "Aceptar",
    "Salida",
    "Meta",
    "Juego independiente · IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA"
@@ -172,7 +169,6 @@
    "title · Controles y créditos",
    "aria-label · Pantalla completa",
    "title · Pantalla completa",
-   "aria-label · Estadísticas opcionales",
    "aria-label · Pistas de descenso",
    "aria-label · Pista anterior",
    "title · Pista anterior",
@@ -185,7 +181,8 @@
    "title · Perfil de pista",
    "aria-label · Esquiar",
    "aria-label · Configurar bajada",
-   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre"
+   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre",
+   "aria-label · Estadísticas anónimas"
   ]
  },
  "pistas": {
@@ -406,7 +403,7 @@
  "trazados": [
   "Marmotas NEGRA",
   "Labert AZUL",
-  "Pinar ROJA",
+  "La Olla ROJA",
   "Robellons VERDE"
  ],
  "portada con marca": {
@@ -425,7 +422,10 @@
    "ESQUIAR",
    "Con guía",
    "Nieve dura",
-   "Mejor marca 01:01.50"
+   "Mejor marca 01:01.50",
+   "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
+   "Rechazar",
+   "Aceptar"
   ],
   "labels": [
    "aria-label · Pistas de descenso",
@@ -440,7 +440,8 @@
    "title · Perfil de pista",
    "aria-label · Esquiar",
    "aria-label · Configurar bajada",
-   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre"
+   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre",
+   "aria-label · Estadísticas anónimas"
   ]
  },
  "portada con temporada": {
@@ -459,7 +460,10 @@
    "ESQUIAR",
    "Sin ayudas",
    "Nieve polvo",
-   "Mi temporada"
+   "Mi temporada",
+   "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
+   "Rechazar",
+   "Aceptar"
   ],
   "labels": [
    "aria-label · Pistas de descenso",
@@ -474,7 +478,8 @@
    "title · Perfil de pista",
    "aria-label · Esquiar",
    "aria-label · Configurar bajada",
-   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre"
+   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre",
+   "aria-label · Estadísticas anónimas"
   ]
  },
  "portada libre": {
@@ -492,7 +497,10 @@
    "ESQUIAR",
    "Esquí libre",
    "Sin ayudas · Polvo",
-   "Mejor serie · 5 virajes"
+   "Mejor serie · 5 virajes",
+   "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
+   "Rechazar",
+   "Aceptar"
   ],
   "labels": [
    "aria-label · Pistas de descenso",
@@ -507,7 +515,8 @@
    "title · Perfil de pista",
    "aria-label · Esquiar",
    "aria-label · Configurar bajada",
-   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre"
+   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre",
+   "aria-label · Estadísticas anónimas"
   ]
  },
  "pistas en libre": {
@@ -559,7 +568,10 @@
    "ESQUIAR",
    "Esquí libre",
    "Con guía",
-   "Mi temporada"
+   "Mi temporada",
+   "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
+   "Rechazar",
+   "Aceptar"
   ],
   "labels": [
    "aria-label · Pistas de descenso",
@@ -574,7 +586,8 @@
    "title · Perfil de pista",
    "aria-label · Esquiar",
    "aria-label · Configurar bajada",
-   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre"
+   "title · Configurar bajada · L para alternar entre contrarreloj y esquí libre",
+   "aria-label · Estadísticas anónimas"
   ]
  },
  "tu bajada libre": {
@@ -731,7 +744,7 @@
    "CONTROLES",
    "En pista",
    "Girar",
-   "Mantén ◀ o ▶",
+   "Mantén ◀︎ o ▶︎",
    "Inclinar poco a poco",
    "Desliza a los lados",
    "Agacharse o frenar",
@@ -907,6 +920,8 @@
    "El vuelo de 2023 permite estimar las copas del bosque central, 36 cubiertas y el paso de ocho telesillas. Sarrau se renovó después del vuelo. Hay apoyos interpolados y alturas aproximadas. Los modelos de árboles, máquinas y edificios son reconstrucciones.",
    "La nieve, las balizas, las puertas y los trazados estimados son una interpretación para el juego. La pista usa una superficie de contacto suavizada. No sirve para orientarse en la montaña.",
    "Motor CPU · WebAssembly · ETRS89 / UTM 31N · EPSG:25831",
+   "Estadísticas anónimas",
+   "Guardamos la hora, la web de la que vienes, el tipo de dispositivo, si esquías y por dónde compartes. Sin cookies. Se borra a los 30 días.",
    "Fuentes",
    "Obra derivada de MDT50cm-cob3 2022-2025 CC-BY 4.0 scne.es · Licencia",
    "© colaboradores de OpenStreetMap · ODbL 1.0. Ejes provisionales del 27 de diciembre de 2026.",
@@ -989,9 +1004,7 @@
   "Silenciar sonido",
   "Compartir el juego",
   "Controles y créditos",
-  "Salir de pantalla completa",
-  "",
-  ""
+  "Salir de pantalla completa"
  ],
  "sonido": [
   "Sonido activado",
@@ -1067,7 +1080,7 @@
   "lines": [
    "— FPS · CPU",
    "1225 × 689 · Equilibrada",
-   "20,9 km/h · ↘ 4,5°",
+   "20,9 km/h · ↘︎ 4,5°",
    "Ladera 8,1° · 14 %",
    "00:02.99",
    "+2 s",
