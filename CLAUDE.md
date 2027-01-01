@@ -13,6 +13,7 @@
 - `selectCourse` es asíncrono, porque en la web descarga la nieve de la pista. Esperarlo antes de leer `app.course`.
 - `servir.mjs` comprime `index.html` al arrancar. Reiniciarlo tras cada compilación o se prueba la versión vieja.
 - `servir.mjs` sirve `dist/`, que solo rehace `npm run build:web` (admite `--rapido`). `npm run build` no la toca.
+- `--rapido` conserva `terreno/base.js` si ya existe. Tras cambiar el relieve, la luz o el mapa, compilar una vez sin él o la edición sin conexión sigue con los datos viejos.
 - Las placas llevan un bisel que sobresale unos 0,08 × su alto por cada lado. Dentro de una zona con desplazamiento hay que dejarle margen.
 - Al tocar la interfaz, pasar `pruebas/zonas_tactiles.py` y `pruebas/dialogos_movil.py`, que recorren tamaños y orientaciones de teléfono.
 - La postura baja y el recogido son solo dibujo (`Athlete.pose`). La simulación, las marcas y los fantasmas no los conocen.
