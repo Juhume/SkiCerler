@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { clamp, mix } from './dem.js';
 import { catalogo, grados, precision, sectores } from './catalogo.js';
 import { degrees, distance, height, roughLength, span } from './unidades.js';
+import { t } from './idioma.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -20,28 +21,28 @@ export class Profiles {
     this.items = new Map([...routes,...paths].map(p=>[String(p.id),p]));
     for (const sector of sectores) {
       const group=document.createElement('optgroup');
-      const part=routes.filter(t=>t.sector===sector).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+      const part=routes.filter(p=>p.sector===sector).sort((a,b)=>a.name.localeCompare(b.name,'es'));
       group.label=sector+' · '+part.length;
-      for (const t of part) group.append(new Option(t.name+' · '+grados[t.level],t.id));
+      for (const p of part) group.append(new Option(p.name+' · '+grados[p.level],p.id));
       this.select.append(group);
     }
     for (const kind of [false, true]) {
       const group = document.createElement('optgroup');
       const part = paths
-        .filter((t) => t.lift === kind)
+        .filter((p) => p.lift === kind)
         .sort((a, b) => {
           if (a.name === '-' || b.name === '-') return (a.name === '-') - (b.name === '-');
           return a.name.localeCompare(b.name, 'es');
         });
-      group.label = (kind ? 'Remontes' : 'Tramos de pista') + ' · ' + part.length;
-      for (const t of part) {
-        const twins = part.filter((p) => p.name === t.name);
+      group.label = t(kind ? 'comun.remontes' : 'perfiles.tramos') + ' · ' + part.length;
+      for (const path of part) {
+        const twins = part.filter((p) => p.name === path.name);
         const label =
-          t.name === '-'
-            ? 'Sin nombre · ' + t.id
-            : t.name + (twins.length > 1 ? ' · ' + (twins.indexOf(t) + 1) + '/' + twins.length : '');
+          path.name === '-'
+            ? t('perfiles.sinNombre') + ' · ' + path.id
+            : path.name + (twins.length > 1 ? ' · ' + (twins.indexOf(path) + 1) + '/' + twins.length : '');
         const opt = document.createElement('option');
-        opt.value = t.id;
+        opt.value = path.id;
         opt.textContent = label;
         group.appendChild(opt);
       }
@@ -71,18 +72,16 @@ export class Profiles {
     this.select.value = id;
     $('#skiFromMap').hidden = !p.key && !circuitById(p.id);
     $('#profBtn').setAttribute('aria-expanded', 'true');
-    const source = p.key ? precision(p) || p.sector : p.interpolated ? 'Trazado estimado' : 'Eje OSM';
-    $('#trackKind').textContent = (p.lift ? 'Remonte' : grados[p.level] || (p.type==='connection'?'Enlace':'Sin clasificar')) + ' · ' + source;
+    const source = p.key ? precision(p) || p.sector : t(p.interpolated ? 'precision.estimado' : 'perfiles.eje');
+    $('#trackKind').textContent = (p.lift ? t('explorar.remonte') : grados[p.level] || t(p.type==='connection'?'perfiles.enlace':'perfiles.sinClasificar')) + ' · ' + source;
     $('#trackLength').textContent = distance(data.distance);
     const v = data.points;
     $('#trackDrop').textContent = height(Math.abs(v[0] - v.at(-1)) * 0.1);
     $('#trackMax').textContent = data.peak === null ? '—' : degrees(data.peak);
-    $('#steepest small').textContent = 'Máx. ' + roughLength(50, ' ');
+    $('#steepest small').textContent = t('perfiles.maxima', { tramo: roughLength(50, ' ') });
     $('#steepest').disabled = data.peak === null;
     $('#steepest').title =
-      data.peak === null
-        ? 'El tramo tiene menos de ' + roughLength(50, ' ')
-        : 'Localizar los ' + roughLength(50, ' ') + ' más inclinados';
+      t(data.peak === null ? 'perfiles.corto' : 'perfiles.localizar', { tramo: roughLength(50, ' ') });
     const high = Math.max(...v),
       low = Math.min(...v);
     const profile = (this.values = v.map((value, i) => [
@@ -127,7 +126,7 @@ export class Profiles {
     );
     app.rig.move(eye, target, true, 0.95);
     app.stage.dataset.mode = 'orbit';
-    app.placeName('Vista del tramo');
+    app.placeName(t('lugar.tramo'));
     this.update(0.5);
     app.syncLayer();
   }
@@ -137,17 +136,17 @@ export class Profiles {
     const k = f * (v.length - 1),
       idx = Math.min(v.length - 2, k | 0);
     const y = mix(v[idx], v[idx + 1], k - idx) / 10;
-    let t = 1;
-    while (t < this.dist.length - 1 && d > this.dist[t]) t++;
-    const [ax, az] = this.line[t - 1],
-      [bx, bz] = this.line[t];
-    const u = clamp((d - this.dist[t - 1]) / (this.dist[t] - this.dist[t - 1] || 1), 0, 1);
+    let i = 1;
+    while (i < this.dist.length - 1 && d > this.dist[i]) i++;
+    const [ax, az] = this.line[i - 1],
+      [bx, bz] = this.line[i];
+    const u = clamp((d - this.dist[i - 1]) / (this.dist[i] - this.dist[i - 1] || 1), 0, 1);
     const x = mix(ax, bx, u),
       z = mix(az, bz, u);
     this.point = { x, z };
     const dy = mix(this.values[idx][1], this.values[idx + 1][1], k - idx);
     this.slider.value = String(Math.round(f * 1000));
-    $('#profileStation').textContent = 'A ' + distance(d) + ' del inicio';
+    $('#profileStation').textContent = t('perfiles.lectura', { distancia: distance(d) });
     $('#profileAltitude').textContent = height(y);
     $('#profileDot').setAttribute('cx', f * 260);
     $('#profileDot').setAttribute('cy', dy);
@@ -155,7 +154,7 @@ export class Profiles {
     $('#profileCursor').setAttribute('x2', f * 260);
     this.slider.setAttribute(
       'aria-valuetext',
-      span(d) + ' del inicio, cota ' + height(y)
+      t('perfiles.lecturaVoz', { distancia: span(d), cota: height(y) })
     );
     this.project();
   }

@@ -1,5 +1,7 @@
 # Ski Cerler
 
+[In English](#in-english)
+
 **Esquía en el navegador por una estación real del Pirineo, reconstruida a escala con datos láser del terreno.**
 
 ### [▶ Jugar gratis](https://skicerler.vercel.app/)
@@ -44,10 +46,6 @@ También se juega con mando: la palanca izquierda gira, los gatillos frenan e im
 
 El relieve de 8 × 6,5 km sale de los vuelos láser del Instituto Geográfico Nacional, con detalle de hasta 50 cm y sin exagerar las alturas. Las pistas y los remontes siguen OpenStreetMap, y los bosques salen de los mapas de cubierta vegetal y de altura de los árboles. Lo que no se puede medir, como la nieve, la luz o la gente, está recreado para el juego.
 
-## In English
-
-Ski a real ski resort in the Spanish Pyrenees, right in your browser. The mountain is rebuilt at 1:1 scale from laser terrain data. It's free and there's nothing to install. The menus are in Spanish, but the controls are simple: arrows to turn, down to brake, hold Space to jump. **Esquiar** starts the run.
-
 ## Para quien quiera mirar el código
 
 Con Node.js 24 y npm, ejecuta en esta carpeta
@@ -78,3 +76,11 @@ Datos de IGN-CNIG (MDT y LiDAR PNOA, CC BY 4.0 scne.es), © colaboradores de Ope
 ---
 
 Lo hace [Juhume](https://github.com/Juhume). ¿Has encontrado un fallo o se te ocurre una mejora? [Cuéntamelo aquí](https://github.com/Juhume/SkiCerler/issues).
+
+## In English
+
+**Ski a real resort in the Spanish Pyrenees, right in your browser.** Cerler is rebuilt at 1:1 scale from laser terrain data, with its 74 runs, its chairlifts and its forests. It’s free and there’s nothing to install: [▶ Play now](https://skicerler.vercel.app/?lang=en).
+
+Race the clock down six runs, roam the whole mountain, ride the lifts for a day, fly over the valley or just watch it go by from morning to dusk. Turn with ← →, brake with ↓, push or tuck with ↑, and hold Space and let go to jump. On a phone, turn it sideways and swipe on the snow. Controllers work too. First time? Pick **Ampriu** and **Guided**.
+
+Terrain by IGN-CNIG, Spain’s mapping agency (MDT and LiDAR PNOA, CC BY 4.0 scne.es). Runs and lifts © OpenStreetMap contributors (ODbL). More data from Copernicus, ESA WorldCover and Meta/WRI. Textures by Poly Haven. Music made with Sound by OpenAI. An independent game by [Juhume](https://github.com/Juhume), not affiliated with Aramón or the Cerler resort. The runs and markers are made for the game, so don’t use it to find your way on the mountain.

@@ -1,4 +1,5 @@
 import { gafas } from './gafas.js';
+import { t } from './idioma.js';
 
 // Las piezas de un conjunto comparten tejidos y familia gráfica. Los códigos
 // son estables para que una combinación guardada sobreviva al orden del catálogo.
@@ -83,13 +84,13 @@ export function emblema(design) {
 // El conjunto completo es un atajo para elegir siete piezas. Sólo el par
 // de esquís determina la respuesta en nieve. La ropa es puramente visual.
 export const piezas = {
-  jacket: 'Chaqueta',
-  pants: 'Pantalón',
-  helmet: 'Casco y gafas',
-  gloves: 'Guantes',
-  skis: 'Esquís',
-  boots: 'Botas',
-  poles: 'Bastones',
+  jacket: t('pieza.jacket'),
+  pants: t('pieza.pants'),
+  helmet: t('pieza.helmet'),
+  gloves: t('pieza.gloves'),
+  skis: t('pieza.skis'),
+  boots: t('pieza.boots'),
+  poles: t('pieza.poles'),
 };
 const campos = Object.keys(piezas);
 const variantes = new Map(gafas.map(m=>[m.id,m]));

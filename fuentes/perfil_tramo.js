@@ -1,6 +1,7 @@
 import { puntoEnPista } from './catalogo.js';
 import { clamp } from './dem.js';
-import { length, number as figure, span, spanRange } from './unidades.js';
+import { t } from './idioma.js';
+import { length, number as figure, roughLength, span, spanRange } from './unidades.js';
 
 const number = (v, places = 0) => {
   const text = figure(v, places);
@@ -38,7 +39,7 @@ export function sectionModel(trail, snow) {
   };
 }
 
-export const sectionPanel = `
+export const sectionPanel = () => `
   <section id="sectionProfile">
     <div class="sectionEnds"><span></span><span></span></div>
     <svg id="sectionGraph" aria-hidden="true">
@@ -54,22 +55,22 @@ export const sectionPanel = `
       </g>
     </svg>
     <div class="sectionTravel">
-      <button type="button" data-shift="-1" aria-label="Retroceder un metro" title="Retroceder un metro">
+      <button type="button" data-shift="-1" aria-label="${t('corte.retroceder')}" title="${t('corte.retroceder')}">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 4 7 10 13 16"/></svg>
       </button>
-      <input id="sectionDistance" type="range" min="0" step="1" aria-label="Inicio del tramo en metros desde la salida">
-      <button type="button" data-shift="1" aria-label="Avanzar un metro" title="Avanzar un metro">
+      <input id="sectionDistance" type="range" min="0" step="1" aria-label="${t('corte.inicio')}">
+      <button type="button" data-shift="1" aria-label="${t('corte.avanzar')}" title="${t('corte.avanzar')}">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4 13 10 7 16"/></svg>
       </button>
     </div>
     <div class="sectionPick">
       <span id="sectionBounds"></span>
-      <div role="group" aria-label="Longitud del tramo en planta">
-        <button type="button" value="10">10 m</button><button type="button" value="50">50 m</button>
+      <div role="group" aria-label="${t('corte.longitud')}">
+        <button type="button" value="10">${roughLength(10, ' ')}</button><button type="button" value="50">${roughLength(50, ' ')}</button>
       </div>
     </div>
     <output for="sectionDistance" id="sectionMeasure"><b></b><span></span></output>
-    <button type="button" id="sectionChoose" class="primary">Ver tramo en el mapa</button>
+    <button type="button" id="sectionChoose" class="primary">${t('corte.ver')}</button>
   </section>`;
 
 export function mountSection(panel, point, snow, commit) {
@@ -86,8 +87,8 @@ export function mountSection(panel, point, snow, commit) {
     const el = svg.querySelector(selector);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   };
-  start.textContent = 'Inicio · ' + span(model.start);
-  end.textContent = 'Final · ' + span(model.end);
+  start.textContent = t('corte.arriba', { cota: span(model.start) });
+  end.textContent = t('corte.abajo', { cota: span(model.end) });
   svg.setAttribute('viewBox', '-4 0 328 ' + model.depth);
   set('polyline', { points: model.path });
   set('polygon', { points: '0,' + model.depth + ' ' + model.path + ' 320,' + model.depth });
@@ -109,9 +110,9 @@ export function mountSection(panel, point, snow, commit) {
     for (const b of shifts) b.disabled = +b.dataset.shift < 0 ? where <= 0 : where >= model.length - span;
     const interval = spanRange(where, where + span);
     bounds.textContent = interval;
-    range.setAttribute('aria-valuetext', interval + ' desde la salida');
-    degrees.textContent = number(angle, 2) + '° · ' + number(grade * 100, 1) + ' %';
-    drop.textContent = (grade < 0 ? 'Subida ' : 'Caída ') + length(Math.abs(first - last));
+    range.setAttribute('aria-valuetext', t('corte.desdeSalida', { tramo: interval }));
+    degrees.textContent = t('corte.lectura', { grados: number(angle, 2) + '°', porcentaje: number(grade * 100, 1) });
+    drop.textContent = t(grade < 0 ? 'corte.subida' : 'corte.caida', { desnivel: length(Math.abs(first - last)) });
   };
   const entry = point.segment ?? point.trail.profile;
   show(entry.where, entry.span ?? 50);

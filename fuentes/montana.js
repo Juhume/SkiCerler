@@ -10,6 +10,7 @@ import { valleyRoute, ValleyRun } from './valle.js';
 import { drawValleyCard } from './postal_valle.js';
 import { savePostcard } from './postal.js';
 import { degrees, distance as meters, height, roughLength, span, spanRange } from './unidades.js';
+import { t } from './idioma.js';
 
 const $ = (s) => document.querySelector(s);
 function put(el, text) {
@@ -17,7 +18,7 @@ function put(el, text) {
 }
 const distance = (m) => meters(m);
 const place = (p) =>
-  p.onPiste ? (p.path?.name && p.path.name !== '-' ? p.path.name : 'En pista') : 'Fuera de pista';
+  p.onPiste ? (p.path?.name && p.path.name !== '-' ? p.path.name : t('mapa.enPista')) : t('mapa.fueraPista');
 const altitude = (y) => height(y);
 
 export function departures(network) {
@@ -73,17 +74,17 @@ export class Mountain {
   }
   orientation() {
     return (
-      '<div class="atlasSwitch" role="group" aria-label="Orientación del plano">' +
+      '<div class="atlasSwitch" role="group" aria-label="' + t('mapa.orientacion') + '">' +
       '<button type="button" id="atlasPanorama" data-action="mountainPanorama" aria-controls="atlas" ' +
-      'aria-label="Panorámica de pistas" title="Panorámica de pistas">' +
-      this.app.data.icons.MountainSnow + '<span>Panorámica</span></button>' +
+      'aria-label="' + t('mapa.panoramicaPistas') + '" title="' + t('mapa.panoramicaPistas') + '">' +
+      this.app.data.icons.MountainSnow + '<span>' + t('mapa.panoramica') + '</span></button>' +
       '<button type="button" id="atlasNorth" data-action="mountainNorth" aria-controls="atlas" ' +
-      'aria-label="Norte arriba" title="Norte arriba · Vista a escala">' +
+      'aria-label="' + t('mapa.norte') + '" title="' + t('mapa.norteEscala') + '">' +
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
       '<circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.5"/>' +
       '<path d="M12 3.5 16 13 12 11 8 13Z" fill="#ff602b"/>' +
       '<path d="M12 20.5 8 13 12 11 16 13Z" fill="currentColor"/></svg>' +
-      '<span>Norte arriba</span></button></div>'
+      '<span>' + t('mapa.norte') + '</span></button></div>'
     );
   }
   loadPanorama() {
@@ -112,7 +113,7 @@ export class Mountain {
         '<option value="pista-'+t.key+'">'+t.name+'</option>').join('')+'</optgroup>';
     }).join('');
     const a = this.app;
-    const desc = this.active ? distance(this.total + a.run.meters) + ' esquiados' : 'Elige una pista o un remonte';
+    const desc = this.active ? t('mapa.esquiados', { distancia: distance(this.total + a.run.meters) }) : t('mapa.elige');
     const badges = this.network.lifts
       .map(
         (l) =>
@@ -124,21 +125,22 @@ export class Mountain {
       '<canvas id="atlas" width="1600" height="1300" role="img"></canvas>' +
       '<button data-action="mountainZoom" id="atlasZoom" aria-controls="atlas">' +
       a.data.icons.ZoomOut + a.data.icons.ZoomIn + '<span></span></button></div>' +
-      '<div class="atlasLegend"><span><i></i>Pistas</span><span>Remontes</span><span>Salida</span></div></div>' +
+      '<div class="atlasLegend"><span><i></i>' + t('comun.pistas') + '</span><span>' + t('comun.remontes') +
+      '</span><span>' + t('comun.salida') + '</span></div></div>' +
       '<section class="atlasSide"><div class="atlasPlace"><label for="openStop">' +
       desc +
       '</label>' +
       '<select id="openStop">' +
-      (this.active ? '<option value="here">Mi posición</option>' : '') +
-      '<optgroup label="Estaciones y remontes">'+options+'</optgroup>'+pistes+
-      '<option hidden value="pin">Punto del mapa</option></select>' +
+      (this.active ? '<option value="here">' + t('mapa.posicion') + '</option>' : '') +
+      '<optgroup label="' + t('mapa.estaciones') + '">'+options+'</optgroup>'+pistes+
+      '<option hidden value="pin">' + t('mapa.punto') + '</option></select>' +
       '<div class="atlasReading"><div id="atlasInfo" aria-live="polite"></div>' +
       '<button type="button" id="atlasProfile" data-action="mountainProfile" hidden>' +
       '<svg viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
-      '<path d="M1 3 6 6 9 6 13 12 19 14M1 16h18"/></svg>Perfil</button></div></div>' +
+      '<path d="M1 3 6 6 9 6 13 12 19 14M1 16h18"/></svg>' + t('perfil.boton') + '</button></div></div>' +
       '<div id="atlasHint"><span></span><button type="button" id="valleyToggle" data-action="mountainValley" aria-pressed="false" hidden></button>' +
       '<button type="button" id="slopeToggle" data-action="mountainSlope" aria-controls="atlas" hidden></button></div>' +
-      '<div class="atlasPass"><div>Remontes usados <b>' +
+      '<div class="atlasPass"><div>' + t('mapa.usados') + ' <b>' +
       this.stamps.size +
       ' / ' +
       this.network.lifts.length +
@@ -148,7 +150,7 @@ export class Mountain {
       '<div class="atlasActions"><button class="primary" data-action="mountainGo" id="openGo"><span></span>' +
       a.data.icons.ArrowRight +
       '</button>' +
-      (this.active ? '<button class="secondary" data-action="home">Salir al inicio</button>' : '') +
+      (this.active ? '<button class="secondary" data-action="home">' + t('pausa.inicio') + '</button>' : '') +
       '</div></section></div>'
     );
   }
@@ -253,10 +255,9 @@ export class Mountain {
     const button = $('#openGo');
     $('#atlasNorth').setAttribute('aria-pressed', String(this.north));
     $('#atlasPanorama').setAttribute('aria-pressed', String(!this.north));
-    const orientation = this.north ? 'Plano de Cerler con el norte arriba' : 'Panorámica de Cerler desde el valle';
-    $('#atlas').setAttribute('aria-label', orientation + '. Toca una línea para elegir pista o elige la salida con el selector. Los telesillas se dibujan a trazos.');
+    $('#atlas').setAttribute('aria-label', t(this.north ? 'mapa.vozNorte' : 'mapa.vozPanoramica'));
     const zoom = $('#atlasZoom');
-    const zoomLabel = this.overview ? (p.trail ? 'Ver pista' : 'Ampliar zona') : 'Ver estación';
+    const zoomLabel = t(this.overview ? (p.trail ? 'mapa.verPista' : 'mapa.ampliar') : 'mapa.verEstacion');
     zoom.classList.toggle('zoomIn', this.overview);
     zoom.classList.toggle('zoomArea', !p.trail);
     put(zoom.lastElementChild, zoomLabel);
@@ -268,15 +269,15 @@ export class Mountain {
     const profile = $('#atlasProfile');
     profile.hidden = !p.trail || this.failed;
     profile.disabled = !snow;
-    if (p.trail) profile.setAttribute('aria-label', 'Perfil de ' + p.trail.name);
+    if (p.trail) profile.setAttribute('aria-label', t('mapa.perfil', { pista: p.trail.name }));
     const y = snow?.height(p.x, p.z) ?? this.app.dem.base(p.x, p.z);
     const label = p.trail ? grados[p.trail.level]+' · '+p.trail.sector : p.base
-      ? 'Embarque'
-      : (p.name ?? (this.course ? place(this.course.locate(p.x, p.z)) : 'Salida'));
+      ? t('mapa.embarque')
+      : (p.name ?? (this.course ? place(this.course.locate(p.x, p.z)) : t('comun.salida')));
     put(
       status,
       this.failed
-        ? 'No se pudo cargar el terreno. Comprueba la conexión o la carpeta «terreno».'
+        ? t('mapa.sinTerreno')
         : label + ' · ' + altitude(y)
     );
     const toggle = $('#valleyToggle');
@@ -286,16 +287,10 @@ export class Mountain {
     toggle.setAttribute('aria-pressed', String(!!p.valley));
     put(
       toggle,
-      p.valley ? 'Quitar ruta' : progress ? 'Mantener ruta' : 'Marcar ruta a El Molino · ' + length
+      p.valley ? t('mapa.quitarRuta') : progress ? t('mapa.mantenerRuta') : t('mapa.marcarRuta', { distancia: length })
     );
-    let hint = this.overview
-      ? 'Toca una pista o un punto libre. La lupa amplía la zona de salida.'
-      : 'Toca el nombre de una pista o un punto libre para salir desde allí.';
-    if (p.base) {
-      hint = this.overview
-        ? 'Frena junto al telesilla para subir. Usa la lupa para ver las pistas cercanas.'
-        : 'Frena junto al telesilla para subir o elige una pista por su nombre.';
-    }
+    let hint = t(this.overview ? 'mapa.ayuda' : 'mapa.ayudaCerca');
+    if (p.base) hint = t(this.overview ? 'mapa.ayudaBase' : 'mapa.ayudaBaseCerca');
     const shortcut = $('#slopeToggle');
     shortcut.hidden = !p.segment && !(p.trail?.profile.where > 35);
     if(p.trail) {
@@ -303,15 +298,16 @@ export class Mountain {
       const note=precision(p.trail);
       const { peak, where } = p.trail.profile;
       const angle = degrees(peak);
-      hint = (p.from ? 'Salida ' + roughLength(25, ' ') + ' antes del tramo' : distance(distancia)+' · '+height(desnivel)+' de desnivel')+
-        (note?' · '+note:'')+' · Máx. del terreno '+angle+' en '+roughLength(50, ' ');
-      put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Probar el tramo más inclinado');
-      shortcut.title = 'El tramo de ' + roughLength(50, ' ') + ' empieza a ' + span(where) + ' del inicio, medidos en planta.';
+      hint = (p.from ? t('mapa.salidaAntesTramo', { distancia: roughLength(25, ' ') }) :
+          t('pista.cifrasLibre', { distancia: distance(distancia), desnivel: height(desnivel) }))+
+        (note?' · '+note:'')+' · '+t('mapa.maxima', { grados: angle, tramo: roughLength(50, ' ') });
+      put(shortcut, t(p.from ? 'mapa.volverInicio' : 'mapa.probarPala'));
+      shortcut.title = t('mapa.palaTitulo', { tramo: roughLength(50, ' '), distancia: span(where) });
       if (p.segment) {
         const m = Math.round(p.segment.where);
-        hint = 'Tramo ' + spanRange(m, m + p.segment.span) + ' · ' +
-          (p.from ? 'Salida ' + roughLength(25, ' ') + ' antes' : 'Salida al inicio') + (note ? ' · ' + note : '');
-        put(shortcut, p.from ? 'Volver al inicio de la pista' : 'Ver la pista completa');
+        hint = t('mapa.tramo', { tramo: spanRange(m, m + p.segment.span) }) + ' · ' +
+          (p.from ? t('mapa.salidaAntes', { distancia: roughLength(25, ' ') }) : t('mapa.salidaInicio')) + (note ? ' · ' + note : '');
+        put(shortcut, t(p.from ? 'mapa.volverInicio' : 'mapa.pistaCompleta'));
         shortcut.removeAttribute('title');
       }
     }
@@ -320,28 +316,28 @@ export class Mountain {
       p.valley
         ? progress
           ? progress.next
-            ? 'Paso ' + (progress.count + 1) + ' de 5 · ' + progress.next.name
-            : 'El Molino · 5 de 5 pasos completados'
-          : 'Sigue los cinco puntos amarillos hasta el valle. Tú controlas los esquís.'
+            ? t('mapa.rutaPaso', { n: progress.count + 1, total: this.route.stops.length, lugar: progress.next.name })
+            : t('mapa.rutaHecha', { total: this.route.stops.length })
+          : t('mapa.rutaAyuda')
         : hint
     );
     button.disabled = !!this.pending;
     button.setAttribute('aria-busy', String(!!this.pending));
     put(
       button.querySelector('span'),
-      this.pending
-        ? 'Preparando nieve…'
+      t(this.pending
+        ? 'comun.preparandoNieve'
         : this.failed
-          ? 'Reintentar'
+          ? 'comun.reintentar'
           : p.current
-            ? 'Seguir esquiando'
+            ? 'comun.seguirEsquiando'
             : p.valley
-              ? 'Bajar al valle'
+              ? 'mapa.bajarValle'
               : p.from || p.segment
-                ? 'Esquiar el tramo'
+                ? 'mapa.esquiarTramo'
               : this.active
-                ? 'Salir desde aquí'
-                : 'Esquiar aquí'
+                ? 'mapa.salirAqui'
+                : 'mapa.esquiarAqui')
     );
     atlas($('#atlas'), this);
   }
@@ -371,7 +367,7 @@ export class Mountain {
       }
       return this.close(true);
     }
-    if (!this.start(this.point)) put($('#atlasInfo'), 'Salida bloqueada. Elige un claro cercano.');
+    if (!this.start(this.point)) put($('#atlasInfo'), t('mapa.bloqueada'));
   }
   spawn(p) {
     return this.course.start(p.x, p.z, this.app.walkways, p.yaw);
@@ -448,8 +444,8 @@ export class Mountain {
       };
     }
     const label = progress.next
-      ? name + ' · ' + progress.count + ' de ' + progress.route.stops.length
-      : 'El Molino · ' + distance(s.meters) + (s.recovered ? ' esquiados' : ' sin rescates');
+      ? t('montana.paso', { lugar: name, n: progress.count, total: progress.route.stops.length })
+      : t(s.recovered ? 'montana.llegada' : 'montana.llegadaLimpia', { distancia: distance(s.meters) });
     a.feedback(label, 'good', progress.next ? 1.65 : 4);
     this.nextHud = 0;
   }
@@ -491,8 +487,7 @@ export class Mountain {
             lift.id +
             '">' +
             a.data.icons.CableCar +
-            'Subir en ' +
-            lift.name +
+            t('montana.subir', { telesilla: lift.name }) +
             (pad
               ? '<kbd aria-hidden="true">' + (i ? 'RB' : 'LB') + '</kbd>'
               : !i
@@ -510,13 +505,13 @@ export class Mountain {
     if (next && !ready) {
       const { x, z, far } = s.itinerary.cue(s);
       this.liftIcon.style.transform = 'rotate(' + (Math.atan2(x - s.x, s.z - z) - s.yaw) + 'rad)';
-      put(this.liftText, far ? 'Volver a la ruta' : s.itinerary.count + 1 + '/5 · ' + next.name);
+      put(this.liftText, far ? t('montana.volverRuta') : s.itinerary.count + 1 + '/5 · ' + next.name);
       return;
     }
     if (!ready) {
       const [x, z] = lift.line[0];
       this.liftIcon.style.transform = 'rotate(' + (Math.atan2(x - s.x, s.z - z) - s.yaw) + 'rad)';
-      put(this.liftText, atBase ? 'Frena para subir' : lift.name + ' · ' + distance(d));
+      put(this.liftText, atBase ? t('montana.frena') : lift.name + ' · ' + distance(d));
     }
   }
   boardOption(index) {
@@ -531,8 +526,8 @@ export class Mountain {
       if (target)
         a.message(
           target.distance <= BOARD_RADIUS
-            ? 'Frena para subir'
-            : target.lift.name + ' a ' + distance(target.distance)
+            ? t('montana.frena')
+            : t('montana.lejos', { telesilla: target.lift.name, distancia: distance(target.distance) })
         );
       return;
     }
@@ -564,12 +559,7 @@ export class Mountain {
       if (this.start(this.stops.get(lift.to))) {
         if (fresh)
           a.message(
-            lift.name +
-              ' · ' +
-              this.stamps.size +
-              ' de ' +
-              this.network.lifts.length +
-              ' remontes',
+            t('montana.estrenado', { telesilla: lift.name, n: this.stamps.size, total: this.network.lifts.length }),
             2700
           );
         return;

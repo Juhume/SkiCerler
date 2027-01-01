@@ -1,5 +1,6 @@
 import { raceTime } from './esqui.js';
 import { distance, height, speed } from './unidades.js';
+import { t } from './idioma.js';
 import { clamp } from './dem.js';
 
 const dark = '#092333',
@@ -98,8 +99,8 @@ export function drawValleyCard(canvas, grid, card) {
     c.fill(new Path2D(path.getAttribute('d')));
   c.restore();
   write('CERLER', 157, 103, headline(96));
-  write('MONTAÑA LIBRE', 1027, 61, number(23), ice, 'right');
-  write('Mi bajada al valle', 1027, 110, body(44), paper, 'right');
+  write(t('modo.montana').toUpperCase(), 1027, 61, number(23), ice, 'right');
+  write(t('postal.valle'), 1027, 110, body(44), paper, 'right');
 
   // Los saltos al recuperar la posición no forman parte del recorrido.
   c.lineJoin = c.lineCap = 'round';
@@ -168,9 +169,9 @@ export function drawValleyCard(canvas, grid, card) {
   c.fillStyle = orange;
   c.fillRect(0, 1116, 1080, 6);
   const stats = [
-    ['DISTANCIA', distance(card.meters, { long: true })],
-    ['DESNIVEL', height(first.y - end.y)],
-    ['TIEMPO', raceTime(end.clock)],
+    [t('postal.distancia'), distance(card.meters, { long: true })],
+    [t('postal.desnivel'), height(first.y - end.y)],
+    [t('postal.tiempo'), raceTime(end.clock)],
   ];
   for (let i = 0; i < stats.length; i++) {
     const x = [50, 391, 727][i];
@@ -178,12 +179,7 @@ export function drawValleyCard(canvas, grid, card) {
     write(stats[i][1], x, 1241, headline(78), paper, 'left', 300);
   }
   write(
-    '5/5 PASOS   ·   ' +
-      (card.recovered
-        ? card.recovered + (card.recovered === 1 ? ' RESCATE' : ' RESCATES')
-        : 'SIN RESCATES') +
-      '   ·   MÁXIMA ' +
-      speed(card.maxSpeed),
+    t(card.recovered ? 'postal.pasos' : 'postal.pasosLimpia', { n: card.recovered, velocidad: speed(card.maxSpeed) }),
     51,
     1288,
     number(24),
@@ -192,7 +188,7 @@ export function drawValleyCard(canvas, grid, card) {
     978
   );
   write(
-    'Simulación de esquí   /   Relieve IGN · PNOA   /   © OpenStreetMap   /   Cerler',
+    t('postal.valleCreditos'),
     51,
     1325,
     '500 20px Inter, sans-serif',

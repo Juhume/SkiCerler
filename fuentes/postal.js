@@ -1,4 +1,5 @@
 import { distanceParts, height, speed } from './unidades.js';
+import { t } from './idioma.js';
 
 const dark = '#071e2d',
   paper = '#f7faf8',
@@ -150,7 +151,7 @@ export function drawPostcard(canvas, map, log) {
     red,
     7
   );
-  text('Bajadas', 816, 72, small(25), paper, 114);
+  text(t('jornada.bajada', { n: 2 }), 816, 72, small(25), paper, 114);
   line(
     [
       [950, 63],
@@ -160,9 +161,9 @@ export function drawPostcard(canvas, map, log) {
     5,
     [9, 8]
   );
-  text('Remontes', 1010, 72, small(25), paper, 135);
+  text(t('comun.remontes'), 1010, 72, small(25), paper, 135);
   dot(1160, 63, 10, red);
-  text('Llegada', 1181, 72, small(25), paper, 120);
+  text(t('postal.llegada'), 1181, 72, small(25), paper, 120);
   dot(1519, 70, 43, dark);
   text('N', 1519, 66, small(22), paper, 40, 'center');
   const needle = new Path2D('M1519 70 1532 97 1519 91 1506 97Z');
@@ -179,9 +180,9 @@ export function drawPostcard(canvas, map, log) {
     )
   );
   c.restore();
-  text('MI JORNADA', 190, 100, small(33), paper, 382);
+  text(t('jornada.mia').toUpperCase(), 190, 100, small(33), paper, 382);
   text('CERLER', 55, 313, display(231), paper, 565);
-  text('P I R I N E O   A R A G O N É S', 69, 364, small(25), ice, 498);
+  text(t('postal.pirineo'), 69, 364, small(25), ice, 498);
   line(
     [
       [69, 403],
@@ -191,17 +192,17 @@ export function drawPostcard(canvas, map, log) {
     2
   );
   text(measure(log.meters), 59, 550, display(163), red, 480);
-  text('DESDE ' + stops[log.start].toUpperCase(), 70, 621, small(29), ice, 468);
+  text(t('postal.desde', { lugar: stops[log.start].toUpperCase() }), 70, 621, small(29), ice, 468);
   text(stops[log.stop], 68, 706, '750 53px Inter, sans-serif', paper, 455);
-  text('ÚLTIMA PARADA', 70, 742, small(22), ice, 462);
+  text(t('postal.ultima'), 70, 742, small(22), ice, 462);
 
   rect(paper, 0, 780, 1600, 158);
   const data = [
-    [height(log.drop), 'DESNIVEL'],
-    [log.descents, log.descents === 1 ? 'BAJADA' : 'BAJADAS'],
-    [log.lifts, log.lifts === 1 ? 'SUBIDA' : 'SUBIDAS'],
-    [speed(log.maxSpeed), 'MÁXIMA'],
-    [visited.size + ' / ' + Object.keys(stops).length, 'ZONAS VISITADAS'],
+    [height(log.drop), t('postal.desnivel')],
+    [log.descents, t('jornada.bajada', { n: log.descents }).toUpperCase()],
+    [log.lifts, t('jornada.subida', { n: log.lifts }).toUpperCase()],
+    [speed(log.maxSpeed), t('meta.maxima').toUpperCase()],
+    [visited.size + ' / ' + Object.keys(stops).length, t('jornada.zonasVisitadas').toUpperCase()],
   ];
   for (const [i, [value, label]] of data.entries()) {
     const x = 62 + i * 306;
@@ -209,9 +210,9 @@ export function drawPostcard(canvas, map, log) {
     text(value, x, 866, display(76), dark, 253);
     text(label, x, 907, small(24), dark, 253);
   }
-  text('SKICERLER  /  SIMULACIÓN', 58, 979, small(23), ice, 400);
+  text(t('postal.simulacion'), 58, 979, small(23), ice, 400);
   text(
-    'IGN/PNOA · Copernicus GLO-30 · © OpenStreetMap · Itinerarios del juego',
+    t('postal.creditos'),
     1540,
     979,
     '500 22px Inter, sans-serif',
@@ -222,10 +223,10 @@ export function drawPostcard(canvas, map, log) {
   c.restore();
 }
 
-export function savePostcard(canvas, message, filename = 'Cerler-Mi-jornada.png') {
+export function savePostcard(canvas, message, filename) {
   canvas.toBlob((blob) => {
     if (!blob) {
-      message('No se pudo preparar la postal.');
+      message(t('postal.fallo'));
       return;
     }
     const link = document.createElement('a');
