@@ -55,10 +55,16 @@ export class Sports {
       if (this.plume) render.objects.add(this.plume.mesh);
     }
     this.course = course;
-    this.gates = markers(course);
-    if (render.gpu) lightSkier(this.gates.mesh, render.u);
+    this.gates = markers(course, !!render.gpu);
+    if (render.gpu) {
+      const { cards, batches } = render.resort;
+      lightSkier(this.gates.mesh, render.u, false, null, {
+        texture: batches.material.uniforms.designs,
+        tile: cards.tiles.get('meta').map((v) => v / 2048),
+      });
+    }
     this.player.lighting = this.ghost.lighting = render.lighting;
-    this.shadows = markerShadows(course, render.lighting);
+    this.shadows = markerShadows(course, render.lighting, undefined, !!render.gpu);
     render.gateWind =
       render.gpu && this.gates.panels.length ? new GateWind(this.gates, this.shadows, course.snow) : null;
     this.struck = new GateHits(this.gates, this.shadows, course, !!render.gpu);
@@ -147,7 +153,11 @@ export class Sports {
     // Mirar alrededor gira la cámara sin rehacer sus matrices.
     if (clearing || ghost) cam.updateMatrixWorld();
     revealSubject(this.gates.mesh, cam, run, clearing);
-    if (this.rendering.gateWind) this.rendering.gateWind.focus = run;
+    const wind = this.rendering.gateWind;
+    if (wind) {
+      wind.focus = run;
+      wind.after = run.scene ? run.scene - run.clock : 0;
+    }
     this.player.photograph = photo;
     this.gateHits(run, photo ? 0 : dt);
     this.player.compact = !!(chase && !photo && this.rendering.slow === 2 && !this.rendering.gpu);
