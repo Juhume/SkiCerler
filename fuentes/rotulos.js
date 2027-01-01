@@ -2,6 +2,7 @@ import { CanvasTexture } from 'three';
 import fichas from '../datos/catalogo.json' with { type: 'json' };
 import { Model } from './mallas.js';
 import plan from '../datos/balizas.json' with { type: 'json' };
+import { t } from './idioma.js';
 
 const white = '#fbfdfe',
   navy = '#102c43';
@@ -16,6 +17,8 @@ export const sectors = {
   tempestades: 'Gallinero',
   quebrantahuesos: 'Cogulla',
 };
+// Los nombres van como en la estación. Lo que sólo dice qué hay dentro, en el
+// idioma del juego.
 export const places = {
   30820634: 'Colladeta Burger',
   98601333: 'Ampriu · 1900',
@@ -23,7 +26,7 @@ export const places = {
   98602084: 'El Molino · 1500',
   116919991: 'Pizzería El Bosque',
   574819600: 'Cota 2000',
-  574819604: 'Escuela de esquí',
+  574819604: t('rotulo.escuela'),
   1409766842: 'Deportes Güerri',
   1424637404: 'Bar Remascaro',
 };
@@ -116,7 +119,7 @@ function finish(c) {
   c.fillRect(0, 125, 1008, 11);
   emblems(c, 127, 62, 70);
   emblems(c, 879, 62, 70);
-  text(c, 'META', 491, 61, 110, white, 483, true);
+  text(c, t('comun.meta').toUpperCase(), 491, 61, 110, white, 483, true);
   for (const x of [204, 761]) {
     c.fillStyle = '#557286';
     c.fillRect(x, 27, 3, 68);
@@ -198,12 +201,16 @@ export function paintLabels(c, data) {
             c.moveTo(22, 10);
             c.lineTo(22, 11);
           } else {
-            c.moveTo(9, 15);
-            c.lineTo(36, 9);
-            c.moveTo(23, 12);
-            c.lineTo(23, 32);
-            c.moveTo(15, 35);
-            c.lineTo(31, 35);
+            // Cable, varilla y plato de la percha de una plaza.
+            c.fillStyle = white;
+            c.ellipse(18.5, 37.5, 8, 3.2, 0.32, 0, 7);
+            c.fill();
+            c.beginPath();
+            c.moveTo(8, 16);
+            c.lineTo(38, 8);
+            c.moveTo(27, 11);
+            c.lineTo(24, 31);
+            c.lineTo(19, 37);
           }
           c.stroke();
           text(c, line.name, 127, 24, 28, white, 147);
@@ -228,7 +235,7 @@ export function paintLabels(c, data) {
     ]);
   }
   for (const [key, name] of [
-    ['cafeteria', 'Cafetería'],
+    ['cafeteria', t('rotulo.cafeteria')],
     ['elMolino', 'El Molino'],
   ]) {
     tiles.push([
@@ -293,7 +300,7 @@ export function paintLabels(c, data) {
           89,
           17,
           (c) => {
-            text(c, 'restaurante', 32, 8, 11.8, white, 60);
+            text(c, t('rotulo.restaurante'), 32, 8, 11.8, white, 60);
             text(c, '& café', 74, 8, 11.8, '#c8dc50', 25);
           },
         ]

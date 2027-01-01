@@ -27,30 +27,30 @@ function goals(a) {
   const challenges=s.goals;
   const finished=challenges.filter(t=>t.value===t.goal).length;
   const mastered=retos.filter(t=>s.skills[t.id]===t.goal).length;
-  return '<div class="sHead"><h3>Por sectores</h3><span>'+finished+' / '+challenges.length+'</span></div>'+
+  return '<div class="sHead"><h3>'+say('temporada.sectores')+'</h3><span>'+finished+' / '+challenges.length+'</span></div>'+
     '<div class="sCards sAreas">'+challenges.map(t=>card(t,t.value,'data-area="'+t.key+'"',
-        t.sector,'Ver en el mapa',i)).join('')+'</div>'+
-    '<div class="sHead"><h3>Con tus esquís</h3><span>'+mastered+' / '+retos.length+'</span></div>'+
+        t.sector,say('temporada.verMapa'),i)).join('')+'</div>'+
+    '<div class="sHead"><h3>'+say('temporada.esquis')+'</h3><span>'+mastered+' / '+retos.length+'</span></div>'+
     '<div class="sCards sSkills">'+retos.map(t=>card(t,s.skills[t.id],'data-skill="'+t.id+'"',
-        modelo(t.id).name+(a.kit.skis===t.id?' · En uso':''),'Ver en el vestuario',i)).join('')+'</div>';
+        modelo(t.id).name+(a.kit.skis===t.id?' · '+say('temporada.enUso'):''),say('temporada.verVestuario'),i)).join('')+'</div>';
 }
 
 function mapPage(s,i){
   const pistes=s.routes.filter(t=>t.level!=='itinerary');
-  return '<div class="sMapPage"><section><div class="sHead"><h3>Pistas recorridas</h3><span>'+
+  return '<div class="sMapPage"><section><div class="sHead"><h3>'+say('temporada.recorridas')+'</h3><span>'+
     count(pistes,s.done)+' / '+pistes.length+'</span></div>'+
-    '<canvas id="seasonMap" role="img" aria-label="Mi mapa de pistas y remontes. Selecciona también desde la lista."></canvas>'+
-    '<div class="sLegend"><span>Recorridas</span><span>Pendientes</span><span>Selección</span></div>'+
+    '<canvas id="seasonMap" role="img" aria-label="'+say('temporada.voz')+'"></canvas>'+
+    '<div class="sLegend"><span>'+say('temporada.hechas')+'</span><span>'+say('temporada.pendientes')+'</span><span>'+say('jornada.seleccion')+'</span></div>'+
     '<div id="seasonPick" aria-live="polite"></div></section>'+
-    '<section class="sInventory"><div class="sHead"><h3>Remontes usados</h3><span>'+count(s.lifts,s.done)+' / '+s.lifts.length+'</span></div>'+
-    '<label class="sFind">'+i.Search+'<input type="search" id="seasonFind" autocomplete="off" placeholder="Buscar pista o remonte" aria-label="Buscar pista o remonte"></label>'+
-    '<div id="seasonList" role="group" aria-label="Pistas y remontes"></div></section></div>';
+    '<section class="sInventory"><div class="sHead"><h3>'+say('mapa.usados')+'</h3><span>'+count(s.lifts,s.done)+' / '+s.lifts.length+'</span></div>'+
+    '<label class="sFind">'+i.Search+'<input type="search" id="seasonFind" autocomplete="off" placeholder="'+say('temporada.buscar')+'" aria-label="'+say('temporada.buscar')+'"></label>'+
+    '<div id="seasonList" role="group" aria-label="'+say('explorar.trazados')+'"></div></section></div>';
 }
 
 export function enlacesTemporada(a) {
   if(!a.season)return '';
   return '<div class="sLinks"><button data-action="season">'+a.data.icons.Medal+
-    'Temporada</button><button data-action="personalMap">'+a.data.icons.Map+'Mi mapa</button></div>';
+    say('pausa.temporada')+'</button><button data-action="personalMap">'+a.data.icons.Map+say('temporada.mapa')+'</button></div>';
 }
 
 // En la meta solo se habla de la temporada si la bajada la ha movido. El
@@ -111,7 +111,7 @@ export class MiTemporada {
       for (const button of this.root.querySelectorAll('[data-skill]')){
         const id=button.dataset.skill;
         const title=button.querySelector('.sBrand');
-        const label=modelo(id).name+(this.app.kit.skis===id?' · En uso':'');
+        const label=modelo(id).name+(this.app.kit.skis===id?' · '+say('temporada.enUso'):'');
         button.setAttribute('aria-label',button.getAttribute('aria-label').replace(title.textContent,label));
         title.textContent=label;
       }
@@ -152,11 +152,11 @@ export class MiTemporada {
     const {season:s,app:a}=this;
     const term=normal(this.filter.value);
     const all=[...s.routes,...s.lifts];
-    const rows=all.filter(t=>normal([t.name,t.sector,grados[t.level],...(t.aliases??[]),t.lift?'telesilla remonte':''].join(' ')).includes(term));
+    const rows=all.filter(t=>normal([t.name,t.sector,grados[t.level],...(t.aliases??[]),t.lift?say('temporada.palabras'):''].join(' ')).includes(term));
     this.list.innerHTML=rows.map(t=>'<button data-show-trail="'+t.key+'" aria-pressed="'+(t.key===this.key)+'">'+
       (t.lift?a.data.icons.CableCar:'<i class="sGrade '+t.level+'" aria-label="'+grados[t.level]+'"></i>')+
-      '<span>'+t.name+'</span>'+(s.done.has(t.key)?'<b aria-label="Completada">'+a.data.icons.Check+'</b>':'')+'</button>').join('')||
-      '<div class="sEmpty">No hay coincidencias</div>';
+      '<span>'+t.name+'</span>'+(s.done.has(t.key)?'<b aria-label="'+say('temporada.completada')+'">'+a.data.icons.Check+'</b>':'')+'</button>').join('')||
+      '<div class="sEmpty">'+say('temporada.nada')+'</div>';
     this.list.scrollTop=0;
   }
   paint(){
@@ -179,11 +179,11 @@ export class MiTemporada {
     if(t.lift) data=s.stops[t.from]+' → '+s.stops[t.to];
     else {
       const {distancia,desnivel}=medidas(t);
-      data=[t.sector,grados[t.level],distance(distancia),height(desnivel)+' de desnivel',precision(t)].filter(Boolean).join(' · ');
+      data=[t.sector,grados[t.level],say('pista.cifrasLibre',{distancia:distance(distancia),desnivel:height(desnivel)}),precision(t)].filter(Boolean).join(' · ');
     }
     this.root.querySelector('#seasonPick').innerHTML='<div><strong>'+t.name+
       (s.done.has(key)?a.data.icons.Check:'')+'</strong><span>'+data+'</span></div>'+
-      '<button data-visit="'+key+'">'+(t.lift?'Ver base':'Ver salida')+a.data.icons.ArrowRight+'</button>';
+      '<button data-visit="'+key+'">'+say(t.lift?'temporada.verBase':'temporada.verSalida')+a.data.icons.ArrowRight+'</button>';
     this.paint();
   }
 }

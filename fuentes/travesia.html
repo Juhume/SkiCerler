@@ -1,15 +1,15 @@
-<section id="cinema" aria-label="Travesía en Cerler" hidden>
-  <div id="cineStats" aria-label="Rendimiento y resolución interna" aria-live="off" hidden><span></span><span></span></div>
+<section id="cinema" aria-label="Travesía en Cerler" data-t-aria="travesia.zona" hidden>
+  <div id="cineStats" aria-label="Rendimiento y resolución interna" data-t-aria="travesia.lecturas" aria-live="off" hidden><span></span><span></span></div>
   <div id="cineUI">
     <header>
-      <button data-film="exit" id="cineExit" title="Volver a Cerler · Esc" aria-label="Volver a Cerler">{{ArrowLeft}}<span>Cerler</span></button>
-      <i></i><span class="cineWord">Travesía</span>
+      <button data-film="exit" id="cineExit" title="Volver a Cerler · Esc" data-t-title="travesia.salirTecla" aria-label="Volver a Cerler" data-t-aria="travesia.salir">{{ArrowLeft}}<span>Cerler</span></button>
+      <i></i><span class="cineWord" data-t="modo.travesia">Travesía</span>
       <div class="cineTools">
-        <button id="cineSky" data-film="light" title="Cambiar luz · T" aria-label="Cambiar luz"></button>
-        <button id="cineTrack" data-film="music" title="Música · Aire de altura · M" aria-pressed="false" aria-label="Música · Aire de altura">{{Music2}}</button>
-        <button id="cineSound" data-film="sound" title="Sonido del entorno" aria-label="Sonido del entorno" aria-pressed="false">{{VolumeX}}</button>
-        <button id="cineStill" data-film="photo" aria-keyshortcuts="V" title="Guardar fotografía · V" aria-label="Guardar fotografía">{{Camera}}</button>
-        <button class="fs" data-action="full" title="Pantalla completa" aria-label="Pantalla completa">{{Maximize}}</button>
+        <button id="cineSky" data-film="light" title="Cambiar luz · T" data-t-title="travesia.luzTecla" aria-label="Cambiar luz" data-t-aria="travesia.luz"></button>
+        <button id="cineTrack" data-film="music" title="Música · Aire de altura · M" data-t-title="travesia.musicaTecla" aria-pressed="false" aria-label="Música · Aire de altura" data-t-aria="travesia.musica">{{Music2}}</button>
+        <button id="cineSound" data-film="sound" title="Sonido del entorno" data-t-title="travesia.entorno" aria-label="Sonido del entorno" data-t-aria="travesia.entorno" aria-pressed="false">{{VolumeX}}</button>
+        <button id="cineStill" data-film="photo" aria-keyshortcuts="V" title="Guardar fotografía · V" data-t-title="travesia.fotoTecla" aria-label="Guardar fotografía" data-t-aria="travesia.foto">{{Camera}}</button>
+        <button class="fs" data-action="full" title="Pantalla completa" data-t-title="comun.pantallaCompleta" aria-label="Pantalla completa" data-t-aria="comun.pantallaCompleta">{{Maximize}}</button>
       </div>
     </header>
     <footer>
@@ -20,53 +20,53 @@
       <div id="cineMeters"><span id="cineAltitude">0</span> <abbr data-unit="height">m</abbr> <i></i><span id="cineSpeed">0</span> <abbr data-unit="speed">km/h</abbr></div>
       <div id="cineTimeline">
         <div id="cineTape"><i></i><b></b></div>
-        <input id="cineSeek" type="range" min="0" step="1" value="0" aria-label="Posición en la travesía">
+        <input id="cineSeek" type="range" min="0" step="1" value="0" aria-label="Posición en la travesía" data-t-aria="travesia.posicion">
         <output id="cineSeekTip" for="cineSeek" hidden></output>
       </div>
       <div id="cineControls">
-        <button data-film="prev" title="Tramo anterior · Re Pág" aria-label="Tramo anterior">{{SkipBack}}</button>
-        <button data-film="pause" id="cinePause" title="Pausa · P" aria-label="Pausar">{{Pause}}</button>
-        <button data-film="next" title="Siguiente tramo · Av Pág" aria-label="Siguiente tramo">{{SkipForward}}</button>
-        <button data-film="list" id="cineList" aria-expanded="false" aria-controls="cineIndex" title="Itinerario · L" aria-label="Elegir tramo">{{List}}<span></span></button>
+        <button data-film="prev" title="Tramo anterior · Re Pág" data-t-title="travesia.anteriorTecla" aria-label="Tramo anterior" data-t-aria="travesia.anterior">{{SkipBack}}</button>
+        <button data-film="pause" id="cinePause" title="Pausa · P" data-t-title="travesia.pausaTecla" aria-label="Pausar" data-t-aria="comun.pausar">{{Pause}}</button>
+        <button data-film="next" title="Siguiente tramo · Av Pág" data-t-title="travesia.siguienteTecla" aria-label="Siguiente tramo" data-t-aria="travesia.siguiente">{{SkipForward}}</button>
+        <button data-film="list" id="cineList" aria-expanded="false" aria-controls="cineIndex" title="Itinerario · L" data-t-title="travesia.itinerarioTecla" aria-label="Elegir tramo" data-t-aria="travesia.elegir">{{List}}<span></span></button>
         <span id="cinePosition"></span>
         <div class="cineSpacer"></div>
-        <button data-film="take" id="cineTake" aria-label="Tomar el control" title="Tomar el control · R" aria-pressed="false">{{Gamepad2}}<span>Tomar el control</span><kbd>R</kbd></button>
-        <button data-film="climb" id="cineClimb" title="Cambiar duración de los remontes" hidden>{{CableCar}}<span></span></button>
-        <button data-film="camera" id="cineView" title="Cambiar cámara · C" aria-label="Cambiar cámara">{{Aperture}}<span></span></button>
-        <button data-film="options" id="cineSettings" title="Ajustes y controles" aria-label="Ajustes y controles" aria-expanded="false" aria-controls="cineOptions">{{Settings2}}</button>
+        <button data-film="take" id="cineTake" aria-label="Tomar el control" data-t-aria="travesia.control" title="Tomar el control · R" data-t-title="travesia.controlTecla" aria-pressed="false">{{Gamepad2}}<span data-t="travesia.control">Tomar el control</span><kbd>R</kbd></button>
+        <button data-film="climb" id="cineClimb" title="Cambiar duración de los remontes" data-t-title="travesia.duracion" hidden>{{CableCar}}<span></span></button>
+        <button data-film="camera" id="cineView" title="Cambiar cámara · C" data-t-title="carrera.camaraTecla" aria-label="Cambiar cámara" data-t-aria="carrera.camara">{{Aperture}}<span></span></button>
+        <button data-film="options" id="cineSettings" title="Ajustes y controles" data-t-title="travesia.ajustes" aria-label="Ajustes y controles" data-t-aria="travesia.ajustes" aria-expanded="false" aria-controls="cineOptions">{{Settings2}}</button>
       </div>
     </footer>
   </div>
   <div id="cineHint" role="status" hidden></div>
   <aside class="cineSheet" id="cineIndex" role="dialog" aria-modal="true" aria-labelledby="cineIndexTitle" hidden>
-    <div><h2 id="cineIndexTitle">Itinerario</h2><button data-film="close" aria-label="Cerrar itinerario">{{X}}</button></div>
+    <div><h2 id="cineIndexTitle" data-t="travesia.itinerario">Itinerario</h2><button data-film="close" aria-label="Cerrar itinerario" data-t-aria="travesia.cerrarItinerario">{{X}}</button></div>
     <p id="cineOverview"></p>
     <div id="cineLegs"></div>
   </aside>
   <aside class="cineSheet" id="cineOptions" role="dialog" aria-modal="true" aria-labelledby="cineOptionsTitle" hidden>
-    <div><h2 id="cineOptionsTitle">Travesía</h2><button data-film="close" aria-label="Cerrar ajustes">{{X}}</button></div>
+    <div><h2 id="cineOptionsTitle" data-t="modo.travesia">Travesía</h2><button data-film="close" aria-label="Cerrar ajustes" data-t-aria="travesia.cerrarAjustes">{{X}}</button></div>
     <div id="cineForm">
-      <label>Luz<select id="cineDay"></select></label>
-      <label>Calidad<select id="cineQuality"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Equilibrada</option><option value="baja">Fluida</option></select></label>
-      <label>Rendimiento<select id="cineReadings"><option value="0">Oculto</option><option value="1">FPS y resolución</option></select></label>
-      <label>Remontes<select id="cineDuration"><option value="0">En cuatro planos</option><option value="1">Completos</option></select></label>
-      <label>Música · Aire de altura<input id="cineVolume" type="range" min="0" max="100" step="1" value="42" aria-label="Volumen de música"></label>
-      <p>La vuelta se repite al llegar a Gallinero. Puedes saltar a cualquier tramo o esquiar sin alterar tu Jornada.</p>
-      <p>Arrastra en la parte superior para mirar. Para esquiar, desliza en la mitad inferior o usa las flechas. Al soltar, vuelve el guía.</p>
+      <label data-t="travesia.opcionLuz">Luz<select id="cineDay"></select></label>
+      <label data-t="opcion.calidad">Calidad<select id="cineQuality"><option value="auto" data-t="opcion.automatica">Automática</option><option value="alta" data-t="opcion.alta">Alta</option><option value="media" data-t="opcion.media">Equilibrada</option><option value="baja" data-t="opcion.baja">Fluida</option></select></label>
+      <label data-t="travesia.rendimiento">Rendimiento<select id="cineReadings"><option value="0" data-t="travesia.oculto">Oculto</option><option value="1" data-t="travesia.fps">FPS y resolución</option></select></label>
+      <label data-t="comun.remontes">Remontes<select id="cineDuration"><option value="0" data-t="travesia.planos">En cuatro planos</option><option value="1" data-t="travesia.completos">Completos</option></select></label>
+      <label data-t="travesia.musica">Música · Aire de altura<input id="cineVolume" type="range" min="0" max="100" step="1" value="42" aria-label="Volumen de música" data-t-aria="travesia.volumen"></label>
+      <p data-t="travesia.vuelta">La vuelta se repite al llegar a Gallinero. Puedes saltar a cualquier tramo o esquiar sin alterar tu Jornada.</p>
+      <p data-t="travesia.gestos">Arrastra en la parte superior para mirar. Para esquiar, desliza en la mitad inferior o usa las flechas. Al soltar, vuelve el guía.</p>
       <dl>
-        <dt>Girar, impulso y freno</dt><dd>← → ↑ ↓</dd>
-        <dt>Preparar y soltar el salto</dt><dd>Espacio</dd>
-        <dt>Control manual continuo</dt><dd>R</dd>
-        <dt>Volver a la pista</dt><dd>F</dd>
-        <dt>Cambiar cámara y luz</dt><dd>C · T</dd>
-        <dt>Itinerario y pausa</dt><dd>L · P</dd>
-        <dt>Fotografía y música</dt><dd>V · M</dd>
-        <dt>FPS y resolución</dt><dd>I</dd>
-        <dt>Ocultar los controles</dt><dd>H</dd>
-        <dt>Volver a Cerler</dt><dd>Esc</dd>
+        <dt data-t="travesia.girar">Girar, impulso y freno</dt><dd>← → ↑ ↓</dd>
+        <dt data-t="travesia.salto">Preparar y soltar el salto</dt><dd data-t="tecla.espacio">Espacio</dd>
+        <dt data-t="travesia.manual">Control manual continuo</dt><dd>R</dd>
+        <dt data-t="travesia.volverPista">Volver a la pista</dt><dd>F</dd>
+        <dt data-t="travesia.camaraLuz">Cambiar cámara y luz</dt><dd>C · T</dd>
+        <dt data-t="travesia.itinerarioPausa">Itinerario y pausa</dt><dd>L · P</dd>
+        <dt data-t="travesia.fotoMusica">Fotografía y música</dt><dd>V · M</dd>
+        <dt data-t="travesia.fps">FPS y resolución</dt><dd>I</dd>
+        <dt data-t="travesia.ocultar">Ocultar los controles</dt><dd>H</dd>
+        <dt data-t="travesia.salir">Volver a Cerler</dt><dd>Esc</dd>
       </dl>
-      <p>Relieve IGN/PNOA y Copernicus GLO-30 · © OpenStreetMap · CHMv2 Meta/WRI · ESA WorldCover 2021</p>
+      <p data-t="travesia.creditos">Relieve IGN/PNOA y Copernicus GLO-30 · © OpenStreetMap · CHMv2 Meta/WRI · ESA WorldCover 2021</p>
     </div>
   </aside>
-  <div id="cineWait" role="status" hidden><span>Preparando la nieve…</span><button data-film="retry" hidden>Reintentar</button></div>
+  <div id="cineWait" role="status" hidden><span data-t="travesia.nieve">Preparando la nieve…</span><button data-film="retry" data-t="comun.reintentar" hidden>Reintentar</button></div>
 </section>

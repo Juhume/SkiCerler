@@ -51,6 +51,12 @@ export class Walkways {
         const yaw = a.yaw + (a.end ? Math.PI : 0);
         solid(a.x, a.z, (l.data.seats ? (a.terminal ? 1.063 : 0.76) : 0.524) + margin);
         if (a.booth) box(a.booth.x, a.booth.z, yaw, 1.19, 1.46);
+        // Escala, rejilla y perchas en espera de la estación motriz.
+        if (l.tow && !a.index) {
+          const c = Math.cos(yaw),
+            s = Math.sin(yaw);
+          box(a.x - 0.86 * c + 0.33 * s, a.z - 0.86 * s - 0.33 * c, yaw, 0.92, 1.47);
+        }
         if (a.terminal && l.data.seats) {
           this.decks.push({ a, l, yaw, slopes: platformSlopes(l.data.seats, a.end) });
         }

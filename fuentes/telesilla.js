@@ -3,6 +3,7 @@ import { clamp, wrap, smooth } from './dem.js';
 import { anchor } from './suspension.js';
 import { CIRCUITS } from './circuitos.js';
 import { recoil } from './reposapies.js';
+import { t } from './idioma.js';
 
 // Altura y fondo de los ojos en el marco del pasador. La barra baja a un palmo
 // de la cara: la cabeza se echa atrás para que no la corte el plano cercano.
@@ -110,6 +111,6 @@ export class ChairTour {
       false
     );
     a.stage.dataset.mode = 'orbit';
-    a.placeName('Llegada · ' + this.line.data.name);
+    a.placeName(t('lugar.llegada', { telesilla: this.line.data.name }));
   }
 }

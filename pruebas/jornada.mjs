@@ -173,6 +173,9 @@ let count = 0,
   nearest = Infinity,
   covered = 0,
   vertical = 0;
+// Lo que la guía deja libre a cada lado, en m. Pasar más cerca es librar una
+// pilona por suerte: un toque o un saltito de quien juega basta para chocar.
+const ELBOW = 0.8;
 for (const family of network.sectors.values()) {
   const courses = network.prepare(family[0].key, blocks);
   for (const c of courses.values()) {
@@ -270,6 +273,12 @@ for (const family of network.sectors.values()) {
       s.step();
       actual += Math.hypot(s.x - x, s.y - y, s.z - z);
       if (s.recovered) assert.fail(key + ' ' + snow + ' ' + s.d + ' ' + s.obstacle);
+      if (s.ticks % 6 === 0)
+        for (const side of [-ELBOW, ELBOW])
+          assert.ok(
+            space.free(s.x + side * Math.cos(s.yaw), s.z + side * Math.sin(s.yaw), s.height),
+            key + ' ' + snow + ': la guía roza un obstáculo en el metro ' + s.d.toFixed(0)
+          );
       if (s.ticks % 60 !== 0) continue;
       assert.ok(c.snow.inside(s.x, s.z, 60));
       for (let i = 0; i < party.count; i++) {

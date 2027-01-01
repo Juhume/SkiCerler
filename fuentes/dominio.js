@@ -2,6 +2,7 @@ import { DEG } from './dem.js';
 import { STEP, SNOWS } from './dinamica.js';
 import { MIN_TURN_TIME, onPiste } from './virajes.js';
 import { roughLength, roughSpeed } from './unidades.js';
+import { t } from './idioma.js';
 
 // Cada reto en una línea, con la cifra delante. Entre cifra y unidad va un
 // espacio duro para que no se separen al partir la línea. Las cifras se
@@ -10,53 +11,53 @@ import { roughLength, roughSpeed } from './unidades.js';
 export const retos = [
   {
     id: 'arista',
-    title: 'Flota en polvo',
+    title: t('retos.arista'),
     goal: 30,
     unit: 'm',
     get description() {
-      return roughLength(30) + ' girando en polvo, sin frenar.';
+      return t('retos.aristaComo', { distancia: roughLength(30) });
     },
   },
   {
     id: 'bruma',
-    title: 'Giro corto',
+    title: t('retos.bruma'),
     goal: 3,
     unit: 'giros',
     get description() {
-      return '3 giros cortos a menos de ' + roughSpeed(40 / 3.6) + '.';
+      return t('retos.brumaComo', { velocidad: roughSpeed(40 / 3.6) });
     },
   },
   {
     id: 'umbra',
-    title: 'Línea limpia',
+    title: t('retos.umbra'),
     goal: 50,
     unit: 'm',
     get description() {
-      return roughLength(50) + ' agachado en polvo dura, sin derrapar.';
+      return t('retos.umbraComo', { distancia: roughLength(50) });
     },
   },
   {
     id: 'ritmo',
-    title: 'Cambio de canto',
+    title: t('retos.ritmo'),
     goal: 4,
     unit: 'cambios',
-    description: '4 cambios de canto, menos de 1\u00a0s entre ellos.',
+    description: t('retos.ritmoComo'),
   },
   {
     id: 'duna',
-    title: 'Derrape medido',
+    title: t('retos.duna'),
     goal: 2,
     unit: 'derrapes',
     get description() {
-      return '2 derrapes a unos ' + roughSpeed(30 / 3.6) + ' sin pararte.';
+      return t('retos.dunaComo', { velocidad: roughSpeed(30 / 3.6) });
     },
   },
   {
     id: 'orbita',
-    title: 'Aterrizaje suave',
+    title: t('retos.orbita'),
     goal: 2,
     unit: 'saltos',
-    description: '2 recepciones limpias.',
+    description: t('retos.orbitaComo'),
   },
 ];
 

@@ -189,7 +189,8 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
   // Añadida a la pantalla de inicio, la web se abre sin las barras del
   // navegador. En iOS el título lo pone apple-mobile-web-app-title (index.html).
   // El manifiesto vive en recursos/ como todo lo versionado: sus rutas son
-  // relativas a esa carpeta.
+  // relativas a esa carpeta. Sólo lleva el nombre, que es el mismo en los dos
+  // idiomas: por eso no dice en cuál está.
   const touchIcon = put('recursos/icono-180.png', await appIcon(180, 0.85));
   const inside = (src) => src.replace(/^recursos\//, '');
   const manifest = put(
@@ -197,7 +198,6 @@ export async function writeWeb({ template, styleTemplate, fonts, startup, terrai
     JSON.stringify({
       name: SITE.title,
       short_name: SITE.title,
-      lang: 'es',
       start_url: '../',
       scope: '../',
       display: 'fullscreen',

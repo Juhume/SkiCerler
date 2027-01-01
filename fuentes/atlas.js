@@ -3,6 +3,7 @@ import { labels } from './plano.js';
 import { projection, width as w, height as h } from './proyeccion.js';
 import { masCercana, puntoEnPista } from './catalogo.js';
 import { degrees, roughLength, ruler, spanRange } from './unidades.js';
+import { t } from './idioma.js';
 
 const palette = {
   novice: '#0a9762',
@@ -105,7 +106,7 @@ function markPitch(c, trail, project, boxes, short, stroke, segment) {
   stroke(line, '#102c43', short ? 16 : 13);
   stroke(line, '#ffdb69', short ? 10 : 8, trail.status === 'ausente' ? [7, 5] : []);
   c.setLineDash([]);
-  const label = segment ? spanRange(where, where + span) : degrees(peak) + ' en ' + roughLength(50, ' ');
+  const label = segment ? spanRange(where, where + span) : t('mapa.pala', { grados: degrees(peak), tramo: roughLength(50, ' ') });
   const font = short ? 26 : 19;
   c.font = '720 ' + font + 'px Inter, sans-serif';
   c.textBaseline = 'middle';

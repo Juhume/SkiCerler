@@ -2,6 +2,7 @@ import { clamp, wrap } from './dem.js';
 import { CIRCUITS } from './circuitos.js';
 import { ChairTour } from './telesilla.js';
 import { Wake } from './estela.js';
+import { t } from './idioma.js';
 
 const $ = (q) => document.querySelector(q);
 const stamp = (time) => Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
@@ -57,23 +58,25 @@ export class Spectator {
     this.ride = lift ? new ChairTour(a) : null;
     if (!lift) this.state.wake = this.wake ??= new Wake(a.dem, a.render.gpu, a.render.u);
     this.panel.classList.toggle('onLift', lift);
-    this.panel.setAttribute('aria-label', lift ? 'Subir en telesilla' : 'Seguir a un esquiador');
-    this.range.setAttribute('aria-label', lift ? 'Posición en la subida' : 'Posición en la bajada');
+    this.panel.setAttribute('aria-label', t(lift ? 'explorar.telesilla' : 'seguir.titulo'));
+    this.range.setAttribute('aria-label', t(lift ? 'seguir.enSubida' : 'seguir.enBajada'));
     for (const dir of ['Prev', 'Next']) {
       const button = $('[data-action="watch' + dir + '"]');
       const prev = dir === 'Prev';
-      button.title = lift
-        ? prev
-          ? 'Telesilla anterior'
-          : 'Telesilla siguiente'
-        : prev
-          ? 'Pista anterior'
-          : 'Pista siguiente';
+      button.title = t(
+        lift
+          ? prev
+            ? 'seguir.anterior'
+            : 'seguir.siguiente'
+          : prev
+            ? 'portada.anterior'
+            : 'portada.siguiente'
+      );
       button.setAttribute('aria-label', button.title);
     }
     $('#observerArrival').hidden = true;
     const action = $('#observerSki');
-    action.innerHTML = a.data.icons.Play + 'Esquiar';
+    action.innerHTML = a.data.icons.Play + t('comun.esquiar');
     action.removeAttribute('title');
     action.removeAttribute('aria-keyshortcuts');
     a.input.reset();
@@ -125,8 +128,8 @@ export class Spectator {
       $('#observerArrival').innerHTML =
         (ride.course ? a.data.icons.Play : a.data.icons.Orbit) + '<span></span>';
       $('#observerArrival span').textContent = ride.course
-        ? 'Esquiar en ' + ride.course.title
-        : 'Explorar la llegada';
+        ? t('seguir.esquiar', { pista: ride.course.title })
+        : t('seguir.llegada');
       this.seat(ride.onboard);
       return;
     }
@@ -152,8 +155,8 @@ export class Spectator {
     this.manual = false;
     a.rig.r = 1;
     const b = $('#observerSki');
-    b.innerHTML = eyes ? a.data.icons.Orbit + 'Exterior' : a.data.icons.Eye + 'A bordo';
-    b.title = eyes ? 'Cámara exterior · C' : 'Vista desde el asiento · C';
+    b.innerHTML = eyes ? a.data.icons.Orbit + t('seguir.exterior') : a.data.icons.Eye + t('jornada.bordo');
+    b.title = t(eyes ? 'seguir.exteriorTecla' : 'seguir.asientoTecla');
     b.setAttribute('aria-keyshortcuts', 'C');
     a.dirty = true;
   }
@@ -161,7 +164,7 @@ export class Spectator {
     this.paused = value;
     const b = $('#observerToggle');
     b.innerHTML = this.app.data.icons[value ? 'Play' : 'Pause'];
-    b.title = value ? 'Reproducir' : 'Pausar';
+    b.title = t(value ? 'comun.reproducir' : 'comun.pausar');
     b.setAttribute('aria-label', b.title);
     this.app.dirty = true;
   }

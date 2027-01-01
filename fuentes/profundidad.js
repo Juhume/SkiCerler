@@ -46,12 +46,13 @@ export class DepthLayer extends Group {
       mesh.material = depth;
     }
   }
-  update(pages, resort, pixels) {
+  update({ pages, banks }, resort, pixels) {
     this.used = 0;
     // Por debajo de 1,2 Mpx el coste de repetir vértices supera el ahorro.
     // En las resoluciones mayores compensa incluir las copas más densas.
     if (this.enabled && pixels >= 1200000) {
       for (const { mesh } of pages) if (mesh.visible) this.include(mesh, false);
+      for (const mesh of banks) if (mesh.visible) this.include(mesh, false);
       if (pixels >= 2200000 && resort.active) {
         const { print, scene } = resort.batches;
         const far = resort.forest.far?.mesh;

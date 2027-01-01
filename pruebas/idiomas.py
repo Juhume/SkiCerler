@@ -1,13 +1,13 @@
 """Comprueba los dos idiomas en el navegador, sobre dist/ y sin abrir puertos.
 
-- Español idéntico: el texto visible de la carga, la portada, Tu bajada, la
-  pausa y la meta, junto con sus etiquetas de accesibilidad, sale igual que
-  en `pruebas/textos_es.json`, guardado antes de extraer ningún texto. Los
-  selectores de idioma y de unidades son lo único nuevo y no cuentan.
-- Fugas: en inglés se recorre lo visible de cada pantalla ya traducida y no
-  puede quedar nada en español: tildes, «¿», «¡» ni palabras corrientes.
-  Sólo se perdonan los nombres propios de PROPIOS. Cada pantalla que se
-  extraiga se añade a TRADUCIDAS.
+- Español idéntico: el texto visible de cada pantalla, junto con sus etiquetas
+  de accesibilidad, sale igual que en `pruebas/textos_es.json`, guardado
+  antes de extraer ningún texto. Los selectores de idioma y de unidades son
+  lo único nuevo y no cuentan.
+- Fugas: en inglés se recorre lo visible de las mismas pantallas y no puede
+  quedar nada en español: tildes, «¿», «¡» ni palabras corrientes. Tampoco
+  un hueco sin dato («undefined»). Se perdonan los nombres propios: los de
+  PROPIOS y las pistas, remontes y paradas de los datos.
 - Elección: el idioma del dispositivo, `?lang=` y lo guardado, también con
   el almacenamiento bloqueado y junto a `?reto=`.
 - Unidades: elegir Imperiales en Tu bajada no recarga, se guarda y deja la
@@ -29,6 +29,7 @@ from multiprocessing import get_context
 from pathlib import Path
 from urllib.parse import urlparse
 
+from idiomas_modos import HELPERS, SCRIPTS
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,34 +49,13 @@ IPHONE_26 = IPHONE.replace("Version/18.5", "Version/26.0")
 READY = "window.cerler?.stage.classList.contains('ready')"
 SKIP = "label:has([data-lang]),label:has([data-units])"
 
-# Pantallas cuyo texto ya pasa por t(). La fase 2 añade aquí las suyas.
-TRADUCIDAS = [
-    "carga", "consejos", "instalar", "instalar 26", "error", "hoja de instalar", "salida preparada", "estados",
-    # La portada, Tu bajada, la lista de pistas y los trazados.
-    "portada", "pistas", "tu bajada", "más opciones", "perfil", "cambio de pista", "trazados",
-    "portada con marca", "portada con temporada", "portada libre", "portada libre con guía", "pistas en libre",
-    "tu bajada libre", "tu bajada en el móvil", "tu bajada en dura", "botones", "sonido",
-    "portada en el móvil", "ajustes en el móvil",
-    # La carrera: marcador, avisos, indicaciones, virajes y mandos.
-    "cuenta atrás", "avisos", "avisos de esquí libre", "indicaciones", "reto de virajes", "marcador",
-    "marcador completo", "marcador en el móvil", "práctica de puerta", "práctica de tramo", "final del tramo",
-    # La pausa, la meta, la práctica, la repetición y la foto.
-    "pausa", "pausa en libre", "pausa en el móvil", "pausa de puerta", "pausa de tramo", "modos", "cambio de modo",
-    "meta", "meta sin marca", "meta mejorada", "meta con fallo a la derecha", "meta con fallo a la izquierda",
-    "meta sin tramo", "meta con ritmo", "meta con tiempo pendiente", "meta sin ayudas", "meta otra pista",
-    "meta libre con 0 virajes", "meta libre con 2 virajes", "meta libre con 4 virajes",
-    "puerta superada", "puerta fallada a la izquierda", "puerta fallada a la derecha", "puerta sin llegar",
-    "tramo mejorado", "tramo completado", "tramo con puerta perdida", "tramo fuera",
-    "repetición", "repetición en pausa", "cámaras", "momentos", "ver puerta", "foto", "créditos de la foto",
-    # Los avisos comunes, los controles y «Sobre».
-    "mensajes", "controles", "controles en el móvil", "sobre", "sobre mini", "sobre detalle", "sobre cargando",
-]
 
 # Nombres propios y siglas que se escriben igual en los dos idiomas.
 PROPIOS = {
     "Cerler", "CERLER", "Debutante Ampriu", "Ampriu", "Cogulla", "Labert", "Tempestades", "Marmotas",
     "Quebrantahuesos", "Pinar", "Robellons", "Molino", "Aramón", "Castanesa", "Gallinero", "Benasque",
-    "Pirineo", "IGN", "Copernicus", "OpenStreetMap", "Meta/WRI", "ESA",
+    "Batisielles", "Colladeta", "Rincón", "“terreno”", "Cerler-Gallinero-El-Molino.png",
+    "Pico Gallinero", "Aire de altura", "Pirineo", "IGN", "Copernicus", "OpenStreetMap", "Meta/WRI", "ESA",
     # El par de esquís, siempre con su uso detrás. La cámara sí se traduce.
     "Órbita · ",
     # Las atribuciones van como las piden sus autores.
@@ -88,7 +68,17 @@ PROPIOS = {
     "Three.js · fflate · Lucide · Inter Tight · Barlow Condensed · IBM Plex Mono",
 }
 # Palabras corrientes y unidades que coinciden en los dos idiomas.
-IGUALES = {"km", "FPS", "Hz", "CPU", "Ultra", "Normal", "Auto", "Esc", "Enter", "LT", "RT"}
+IGUALES = {
+    "km", "km²", "ms", "FPS", "Hz", "CPU", "Ultra", "Normal", "Auto", "Esc", "Enter", "LT", "RT", "LB", "RB",
+    "Original", "Retro", "RETRO", "Freeride",
+}
+# Las marcas y los modelos inventados del vestuario. Sólo se perdonan donde se
+# enseña el equipo: fuera de ahí, «ritmo» o «nieve» son español sin traducir.
+MODELOS = {
+    "Tórvel", "Nérua", "Zérkan", "Arista", "Bruma", "Umbra", "Ritmo", "Duna", "Órbita",
+    "Parabrisas", "Limón", "Nieve", "Carbón",
+}
+CON_EQUIPO = ("temporada", "vestuario")
 # Palabras corrientes del español que no existen en inglés.
 ESPANOL = set(
     """
@@ -105,25 +95,68 @@ ESPANOL = set(
     nueva nuevo obstáculo otra otro paralelo parcial parciales pausa perdida práctica practicar puntos
     récord repetir resultado reto salto seguidos sobre suelta temporada tiempo tramo tramos tu tus velocidad
     vestuario viraje virajes vuelo vuelta
+    abrir ampliar anterior antes bajo cerca cercano claro completar completa cota descargar desde desnivel
+    distancia día elegir empezar esquiadas esquiado esquiados fuera guardar guardado hacia hasta itinerario jornada
+    llegadas longitud mapa mapas metros ninguna ninguno norte nieve objetivo parada paradas paso pasos pendiente
+    pendientes perfil plano posición postal quitar remonte rescate rescates ruta seguimiento serie siguiente subida
+    subidas subir telesilla telesillas terreno tiempos trayecto trayectos valle visitada visitadas zona zonas
+    chaqueta pantalón casco gafas guantes esquís botas bastones peto azul negra roja verde tela tejido negro blanco
     """.split()
 )
 
 
-def nameless(text):
-    """La frase sin nombres propios. Los largos van antes: algunos llevan otro dentro."""
-    for name in sorted(PROPIOS, key=len, reverse=True):
-        text = re.sub(re.escape(name), "", text, flags=re.I)
-    return text
+def places():
+    """Pistas, remontes y paradas, con los nombres de los datos."""
+    found = set()
+
+    def visit(item):
+        for key, value in item.items() if isinstance(item, dict) else enumerate(item):
+            if key in ("name", "aliases"):
+                found.update([value] if isinstance(value, str) else value or [])
+            elif isinstance(value, (dict, list)):
+                visit(value)
+
+    for file in ("catalogo", "jornada"):
+        data = json.loads((ROOT / "datos" / f"{file}.json").read_text())
+        visit(data)
+        # Las tres paradas descriptivas («Pie de Rincón») sí se traducen.
+        stops = data["stops"].items() if file == "jornada" else ()
+        found.update(name for id, name in stops if id not in ("rincon", "gallinero", "alto"))
+    # Los ejes. Los remontes con «Telesilla» delante sí se traducen.
+    paths = json.loads((ROOT / "datos" / "referencias.json").read_text())["paths"]
+    found.update(path["name"] for path in paths if len(path["name"]) > 2 and "Telesilla" not in path["name"])
+    return found - {""}
 
 
-def leaks(texts):
+def proper(words):
+    """Los largos van antes, porque algunos llevan otro dentro. Los que no son
+    de PROPIOS van en palabras enteras. Valen también en versales."""
+    return re.compile(
+        "|".join(
+            [
+                rf"\b{re.escape(name)}\b" if name not in PROPIOS else re.escape(name)
+                for name in sorted(PROPIOS | words, key=len, reverse=True)
+            ]
+        ),
+        re.I,
+    )
+
+
+NOMBRES = proper(places())
+NOMBRES_EQUIPO = proper(places() | MODELOS)
+
+
+def leaks(texts, names=NOMBRES):
     """Frases que delatan español. Devuelve (frase, motivo)."""
     found = []
     for text in texts:
         if re.fullmatch(r"[a-z]+(\.[A-Za-z0-9]+)+", text):
             found.append((text, "clave sin texto"))
             continue
-        clean = nameless(text)
+        if re.search(r"\b(undefined|NaN|null)\b|\[object ", text):
+            found.append((text, "hueco sin dato"))
+            continue
+        clean = names.sub("", text)
         if re.search(r"[áéíóúñüÁÉÍÓÚÑÜ¿¡]", clean):
             found.append((text, "tilde o signo"))
             continue
@@ -135,11 +168,11 @@ def leaks(texts):
     return found
 
 
-def untouched(english, spanish):
+def untouched(english, spanish, names=NOMBRES):
     """Frases que salen igual en los dos idiomas sin ser un nombre ni una cifra."""
     found = []
     for text in set(english) & set(spanish):
-        words = [w for w in re.findall(r"[^\W\d_]{2,}", nameless(text)) if w not in IGUALES]
+        words = [w for w in re.findall(r"[^\W\d_]{2,}", names.sub("", text)) if w not in IGUALES]
         if words:
             found.append((text, "igual que en español"))
     return found
@@ -740,6 +773,21 @@ def phone(site, browser, locale):
     return out
 
 
+def modes(script):
+    """Las pantallas de otro modo, con su guion de idiomas_modos.py."""
+
+    def group(site, browser, locale):
+        ctx, page = ampriu(site, browser, locale)
+        page.evaluate(HELPERS)
+        page.evaluate("([visible,skip])=>{const read=eval(visible);window.look=(sel,more)=>read([sel,more?skip+','+more:skip])}",
+                      [VISIBLE, SKIP])
+        out = page.evaluate(script)
+        ctx.close()
+        return out
+
+    return group
+
+
 # Una cifra seguida de una unidad métrica: «239 m», «1,34 km», «72 km/h».
 METRIC = re.compile(r"(?<![\w.,])\d[\d.,]*\s?(?:km/h|km²|km|m)(?![\w/²])")
 
@@ -793,6 +841,7 @@ GROUPS = {
     "hojas": sheets,
     "carrera": race,
     "movil": phone,
+    **{name: modes(script) for name, script in SCRIPTS.items()},
 }
 
 
@@ -820,8 +869,10 @@ def compare(saved, now):
 def texts(capture_part):
     if capture_part is None:
         return []
+    if isinstance(capture_part, str):
+        return [capture_part]
     if isinstance(capture_part, list):
-        return capture_part
+        return [text for part in capture_part for text in texts(part)]
     return capture_part["lines"] + [x.split(" · ", 1)[1] for x in capture_part["labels"]]
 
 
@@ -912,7 +963,7 @@ def main(o):
     with ProcessPoolExecutor(o.a_la_vez, mp_context=get_context("spawn")) as pool:
         waiting = {job: pool.submit(work, o.dist, *job) for job in jobs}
         done = {job: future.result() for job, future in waiting.items()}
-    errors = [error for _, found in done.values() for error in found]
+    errors = [f"{' '.join(job).strip()}: {error}" for job, (_, found) in done.items() for error in found]
     spanish, english = (
         {k: v for (_, lang), (part, _) in done.items() if lang == locale for k, v in part.items()}
         for locale in ("es-ES", "en-US")
@@ -934,19 +985,15 @@ def main(o):
         print(f"Español · {len(saved)} pantallas, {len(differ)} distintas de la referencia.", *missing)
         assert not missing, "Pantallas sin referencia: guardarla antes de tocar sus textos"
     if english:
-        # Lo que falta por traducir no cuenta, pero se dice cuánto es.
-        pending = [key for key in english if key not in TRADUCIDAS]
-        found = [
-            (key, text, why)
-            for key in english
-            if key in TRADUCIDAS
-            for text, why in leaks(texts(english[key])) + untouched(texts(english[key]), texts(saved_all.get(key)))
-        ]
+        geared = {key for (name, _), (part, _) in done.items() if name in CON_EQUIPO for key in part}
+        found = []
+        for key in english:
+            said, names = texts(english[key]), NOMBRES_EQUIPO if key in geared else NOMBRES
+            for text, why in leaks(said, names) + untouched(said, texts(saved_all.get(key)), names):
+                found.append((key, text, why))
         for key, text, why in found:
             print(f"  fuga en {key}: «{text}» ({why})")
-        print(f"Inglés · {len(found)} fugas en {len(english) - len(pending)} pantallas traducidas.")
-        if pending:
-            print("Sin traducir:", ", ".join(pending))
+        print(f"Inglés · {len(found)} fugas en {len(english)} pantallas.")
         if o.detalle:
             print(json.dumps(english, indent=1, ensure_ascii=False))
     if ("elección", "") in done:

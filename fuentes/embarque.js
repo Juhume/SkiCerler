@@ -11,8 +11,10 @@ export const occupancy = (index) => (index % 5 < 3 ? 1 + (index % 2) : 0);
 // Los números pares llevan los bastones a la izquierda y los impares a la
 // derecha. En las sillas con T caen junto al tubo, lejos de las piernas al
 // apartarlas. Con apoyos individuales se abren las dos y el lado libre es el
-// contrario: la paleta empieza en impar.
-export const paletteFor = (l, index) => ((l.data.id + index * 3) % 4) * 2 + (l.single ? 1 : 0);
+// contrario: la paleta empieza en impar. También en las sillas a medio llenar,
+// que sólo ocupan las plazas impares.
+export const paletteFor = (l, index) =>
+  ((l.data.id + index * 3) % 4) * 2 + (l.single || occupancy(index) === 2 ? 1 : 0);
 const wrap = (k, n) => k - n * Math.floor(k / n);
 
 // El punto de relevo coincide con un vértice del carril. Entre las

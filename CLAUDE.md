@@ -27,12 +27,16 @@
 - Instalar en el iPhone se dibuja con `pantalla_inicio.js` y las piezas `.tipHead`/`.homeSteps` de `carga.css`, que comparten la carga y `#homePop`. Cambiar el texto en un sitio lo cambia en los dos.
 - `servir.mjs` y el despliegue solo sirven `index.html`, `recursos/` y `terreno/`. El manifiesto y los iconos van en `recursos/`, y sus rutas son relativas a esa carpeta.
 - `stepPanel` (`golpes.js`) es simulación: cambiarlo cambia tiempos y repeticiones. El aspecto del golpe se ajusta en `palos.js`. Al tocar cualquiera de los dos, pasar `pruebas/golpes.mjs`.
+- Los telesquís (`telesquis.js`) suben por la izquierda y más abajo que bajan. `TOW` repite las medidas de `herramientas/modelado/telesquis.py`: cambiarlas a la vez. Al tocar una pieza, el cable o el almacén, pasar `pruebas/telesquis.mjs`, que busca cruces cara a cara.
 - La toma está en su límite de memoria. Los golpes no se copian en ella: comparte la lista `hits` de la bajada.
 - `GateWind` no escribe una lona golpeada (`f.struck`): la dibuja `GateHits`, que suma la misma racha de viento.
 - Si una lona se suelta lo decide `respond` (`golpes.js`) con `tearLoad`. Queda en el golpe (`loose`), en el estado (`st.loose`) y en la bajada (`run.loose`). `TEAR.momentum` sólo lo cambian las pruebas.
 - La lona suelta (`tela.js`) es función de los golpes y de la hora. `LooseCloth` se reinicia al volver atrás: no guardar nada suyo entre fotogramas fuera de esa clase.
 - La normal de la lona cosida se calcula en cada punto (`point`, `palos.js`) con el sentido de reposo. Orientarla con la ladera la hace saltar de cara; `pruebas/golpes.mjs` lo detecta muestreando más fino.
 - La tela, cosida o suelta, queda a nieve + `ABOVE` (`palos.js`) y su sombra a nieve + 0,012.
+- La luz de la nieve (`snowPassing`, `snowDiffuse`, `snowFill` en `sombras.js`) la comparten el suelo y las sombras de las puertas. Cambiar el tono de la sombra ahí, no en `suelo.glsl`. Con GPU, los cuatro colores de cada vértice de `markerShadows` son medidas en metros (`casting`, `banderas.js`).
+- El palo dibujado (`tube`, `banderas.js`) mide lo real y se clava en su propia nieve; el que choca (`GATE.radii`, `gatePanels`) es más grueso y parte de la cota del interior. No igualarlos: cambiaría todas las marcas.
+- La lona se dibuja con la rejilla de `tela.js` (`banderas.js`) y el emblema lo pinta el sombreador según el punto de la tela. Quien mueva sus nudos debe llamar a `dress`, que rehace las normales o, por CPU, la tinta. Pasar `pruebas/puertas.mjs`.
 - En contrarreloj solo choca lo construido (`Walkways.fixed`). `free` añade las copas estimadas y es para Esquí libre y el paseo.
 - Una pista nueva necesita entrada en `sectores` (`mobiliario.mjs`), `sectors` (`rotulos.js`) y `predictable` (`fisica.mjs`). `pruebas/circuitos.mjs` lo exige.
 - Al mover una puerta, la línea ideal (por los centros de puerta) debe quedar a 8 m de redes, carteles y cañones (`estacion.mjs`), y el piloto de prueba no puede rozar una lona: un golpe rompe `velocimetro.mjs`.
@@ -55,6 +59,7 @@
 - La banda de Esquiar en Tu bajada (`.runGo`, `hojas.css`) repite el relleno inferior de `#dialog` en cada tamaño. Si cambia ese relleno, cambiar también la banda.
 - El interior de un `<details>` cerrado conserva su caja en Chrome, pero no se ve ni recibe toques. Las pruebas de diseño y los recuentos deben saltar `details:not([open])`.
 - El gesto de la silla seguida (`reposapies.js`) es función de los segundos al cierre o a la apertura de la barra (`line.shut`, `line.unlock`), la hora y el `id`. Debe volver a la postura de siempre antes de 2,6 m: ahí dibuja `embarque.js`. Nada se atraviesa: tablas, botas, piernas, bastones, manos y cabeza contra la barra, el tubo, el apoyo, el asiento, el vecino y uno mismo. Al tocar el gesto, la barra, el asiento, las tablas o los bastones, pasar `pruebas/reposapies.mjs` (`--fino` recorre todos los conjuntos).
+- Las demás sillas repiten ese gesto en el programa de vértices: `stride` (`reposapies.js`), con marcas de `label` en `paint.w` (desde `LIMB`) y los pies de `chairLegs` en `site.w` (2 o más) y `pitch.xyz`. `pruebas/reposapies.mjs` ejecuta ese mismo texto GLSL: sólo operaciones escalares, y los enteros se separan con productos por potencias de dos, nunca con `/` ni `mod`, que en un teléfono pueden no ser exactos. Vale para toda ruta con GPU, también el móvil. La CPU no lo usa: ahí la malla no puede llevar marcas.
 - Las sillas con T llevan un apoyo de 61 cm compartido por dos plazas y Castanesa (`line.single`), un taco por plaza entre las piernas. `BAR` y `WEDGE` repiten las medidas de la malla (`sillas.py`). La paridad del `id` decide la mano de los bastones y `paletteFor` la reparte para que caigan lejos de las piernas al apartarlas.
 - La frenada (`frenada.js`) pone su propio reloj en `pose.scene` para las banderas; `pose.clock` es el crono y sigue parado. `GateHits` usa `scene ?? clock`.
 - El palo tumbado y su contacto se miden contra la ladera de su base (`geo.ground`, `golpes.js`), no contra la vertical.
@@ -62,14 +67,22 @@
 - Dos `GateHits` sobre los mismos búferes se pisan: el `reset()` de uno devuelve la lona a su sitio y el otro cree que ya la dibujó.
 - `node pruebas/golpes.mjs --frecuencia [pistas] [bajadas] [estilos]` mide lonas sueltas por 100 bajadas buenas. Tarda varios minutos por pista.
 - La guía de contrarreloj sólo mira la puerta cuando el jugador gira (`gateHeading` e `intent`, `dinamica.js`). Sin órdenes debe bajar paso a paso igual que por el eje, o `predictable` y las marcas cambian. Al tocarla, pasar `pruebas/guia.mjs`; con `--todas 200` mide las seis pistas puerta a puerta.
+- En Jornada la guía sigue el eje y no ve los obstáculos: los rodea con la tabla de `lineOfSight` (`red.js`). `pruebas/jornada.mjs` exige 0,8 m libres a cada lado; si falla, falta un desvío, no sobra física.
 - El estado de la bajada y el del cuerpo comparten objeto (`INITIAL` y `bodyState`). Un nombre repetido, como `reach`, se pisa en cada paso sin avisar.
 - Todo texto visible pasa por `t()` (`idioma.js`), con la misma clave en `fuentes/textos/es.js` y `en.js`. En el HTML, `data-t`, `data-t-aria` y `data-t-title`: la compilación exige que digan lo de `es.js`.
 - Nada de frases pegadas a trozos: una frase entera con huecos, `t('clave', { n })`. El inglés ordena distinto.
 - Las cifras con unidad salen de `unidades.js` (`speed`, `distance`, `height`, `length`…). Nunca `toFixed().replace('.', ',')` ni 'm' o 'km/h' escritos a mano.
 - El idioma se lee de `<html lang>` con `language()`. Las pruebas de navegador heredan el idioma del sistema: fijar `locale` en el contexto.
-- Al extraer una pantalla, añadirla a `TRADUCIDAS` de `pruebas/idiomas.py`. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- La nieve de los andenes y del pie de los postes (`taludes.js`) usa la variante `HEAP` de `suelo.glsl`. Un cuarto valor negativo en `relief` es nieve añadida: no dárselo al terreno.
+- Por los andenes se anda con `accesos.js`; `taludes.js` sólo dibuja. Al tocar cualquiera de los dos, pasar `pruebas/taludes.mjs`.
+- La nieve de los andenes se construye a ratos. Antes de una captura, llamar a `banks.work(resort, 30000)` y poner `envelope.revision = -1`.
+- Las redes de cerca con GPU las pinta `redes.js`; en móvil, calidad baja y CPU, `balizas.js`. Cambiar los dos y pasar `pruebas/redes.mjs`.
+- El arco de meta (`arco.js`) sólo es dibujo: sus postes no chocan. Con GPU, damero y rótulo los pinta el sombreador (`printing`) desde el atlas de rótulos; por CPU, `banner` y la placa de `balizas.js`. Cambiar los dos.
+- `pruebas/idiomas.py` recorre todas las pantallas en los dos idiomas. Una pantalla nueva necesita sus pasos (`pruebas/idiomas_modos.py` si es de otro modo) y su referencia. Si cambia a propósito el español visible, regenerar `pruebas/textos_es.json` con `--guardar` (y `--solo <parte>` para no tocar el resto).
+- Los ejes y remontes de los datos con nombre descriptivo («Enlace de Pinar») pasan por `nombre()` (`catalogo.js`) al arrancar. Una forma nueva necesita su clave `via.`; los nombres propios salen como están.
 - No comparar nunca el texto visible en el código: cambia con el idioma. `supportLabel` devuelve un nombre (`derrape`) y el marcador lo escribe con `t('apoyo.' + nombre)`.
-- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. Lo que falta por traducir está en su lista `pending`, por id de zona.
+- `pruebas/idioma.mjs` exige que toda clave nombrada en `fuentes/` exista, que ninguna sobre y que ningún texto ni etiqueta del HTML vaya sin clave. No hay zonas pendientes: lo nuevo nace en los dos idiomas.
+- Los carteles del atlas (`rotulos.js`) que dicen qué hay en un sitio pasan por `t()`; los nombres propios, no. `pruebas/idioma.mjs` lleva la lista de los que cambian: un cartel nuevo que se traduzca va en ella.
 - La regla de la roca al descubierto (`outcrop`, `laidBare`) está en `suelo.glsl`, `raster.c` y `canchales.js`. Cambiarla en los tres, recompilar con `herramientas/rasterizar.sh` y pasar `pruebas/roca.mjs`.
 - En el aire, ↑ y ↓ (`tuck`, `brake`) inclinan el cuerpo. Un piloto de prueba que frena o se agacha debe soltarlos en vuelo, o cae mal a propósito.
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).

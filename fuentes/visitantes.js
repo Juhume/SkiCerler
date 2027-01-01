@@ -1,11 +1,22 @@
 import { Vector3 } from 'three';
 import { Model } from './mallas.js';
-import { smooth, mix } from './dem.js';
+import { smooth, mix, clamp } from './dem.js';
 import { Athlete, ski, joint, soleUnder } from './esquiador.js';
 import { chairGlance } from './gestos.js';
 import { standingArm, waitingGesture } from './espera.js';
 import { localWorker } from './codec.js';
-import { footing, balance, recoil, gather } from './reposapies.js';
+import {
+  footing,
+  footrest,
+  balance,
+  recoil,
+  gather,
+  packFoot,
+  LIMB,
+  SEATED,
+  KNEE,
+  HIP,
+} from './reposapies.js';
 
 export { jackets } from './vestuario.js';
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -13,6 +24,25 @@ let actor;
 const STILL = { sway: 0, look: 0 };
 // Mano con que cada persona lleva los bastones en la silla.
 const carrySide = (id) => (id % 2 ? 1 : -1);
+// Pierna que se aparta: sale de la cadera, el muslo y la tibia conservan el
+// largo de la postura sentada y la rodilla acompaña al pie a medio camino. Lleva
+// `foot` a su sitio. La bota es rígida: la tabla se ladea (`roll`) con la tibia
+// mientras cuelga.
+function swing(upper, knee, foot, angle, feet, sign) {
+  const thigh = knee.distanceTo(upper);
+  const shin = knee.distanceTo(
+    v(foot.x - 0.02 * Math.sin(angle), foot.y + 0.17, foot.z + 0.02 * Math.cos(angle))
+  );
+  const bend = knee.clone().sub(upper);
+  bend.x += sign * feet.spread;
+  const lean = Math.atan2(foot.x - knee.x, knee.y - foot.y);
+  foot.x += feet.aside;
+  foot.y += feet.lift;
+  foot.z += feet.reach;
+  const leg = joint(upper, foot.clone().add(v(0, 0.17, 0)), bend, thigh, shin);
+  const roll = 0.8 * feet.tilt * (Math.atan2(foot.x - leg.x, leg.y - foot.y) - lean);
+  return { thigh, shin, bend, roll };
+}
 // Hornear una sola vez cada postura cercana. Comparte las prendas y los
 // esquís articulados del protagonista sin simular otro cuerpo en cada paso.
 function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1, kit = null, footrest = null) {
@@ -49,7 +79,7 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   const vertical = v(
     0.043 * shift - 0.42 * sway - 0.1 * mate * settle + (waiting?.shift ?? 0),
     1,
-    mix(wedge ? -0.38 : -0.196, -0.139 - 0.067 * Math.cos(id * 3.82) + 0.016 * breath, sit) -
+    mix(wedge ? -0.38 : -0.196, -0.115 - 0.04 * Math.cos(id * 3.82) + 0.016 * breath, sit) -
       0.05 * look +
       0.13 * back -
       0.38 * flex -
@@ -96,23 +126,12 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       shin,
       bend;
     if (moved) {
-      // La pierna sale de la cadera: muslo y tibia conservan el largo de la
-      // postura sentada y la rodilla acompaña al pie a medio camino.
-      thigh = knee.distanceTo(upper);
-      shin = knee.distanceTo(v(foot.x - 0.02 * Math.sin(angle), foot.y + 0.17, foot.z + 0.02 * Math.cos(angle)));
-      bend = knee.clone().sub(upper);
-      bend.x += sign * feet.spread;
-      const lean = Math.atan2(foot.x - knee.x, knee.y - foot.y);
-      foot.x += feet.aside;
-      foot.y += feet.lift;
-      foot.z += feet.reach;
+      ({ thigh, shin, bend, roll } = swing(upper, knee, foot, angle, feet, sign));
       angle += feet.yaw;
       pitch = feet.pitch;
-      // La bota es rígida: la tabla se ladea con la tibia mientras cuelga.
-      const leg = joint(upper, foot.clone().add(v(0, 0.17, 0)), bend, thigh, shin);
-      roll = 0.8 * feet.tilt * (Math.atan2(foot.x - leg.x, leg.y - foot.y) - lean);
     }
     let ankle;
+    const from = b.n;
     if(kit){
       const {ankle:footJoint,transform}=ski(b,foot,roll,angle,0,0,0,sign,true,false,pitch);
       if (moved) knee = joint(upper, footJoint, bend, thigh, shin);
@@ -121,7 +140,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
       ankle = ski(b, foot, roll, angle, 0, 0, 0, sign, true, true, pitch).ankle;
       if (moved) knee = joint(upper, ankle, bend, thigh, shin);
     }
+    const boot = b.n;
     b.outfit.trousers(b, sign, ankle, knee, upper, v(1, 0, 0));
+    b.limbs?.push({ sign, from, boot, to: b.n });
     // Encoge el hombro del lado del vecino.
     const near = sign === mate ? settle : 0;
     const root = shoulders.clone().addScaledVector(x, sign * (0.179 - 0.014 * near));
@@ -155,7 +176,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
     if (carry) {
       const slide = mix(id % 2 ? 0.055 : -0.055, 0.04, wide),
         splay = 0.024 + 0.006 * wide;
+      const from = b.n;
       b.outfit.carry(b, sign, hand, 0.045 + 0.012 * shift, slide * sit, mix(0.048, splay, sit));
+      b.limbs?.push({ sign, from, to: b.n, grip: hand.y });
     }
     if (hold > 0) {
       hand.y = mix(hand.y, 0.978 - 0.111 * Math.cos(bar) + 0.778 * Math.sin(bar), hold);
@@ -189,11 +212,37 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   b.done();
 }
 
-export function guest(role, id, settled = 1) {
+// Parte y peso de cada vértice de las piernas y los bastones, para `stride`.
+function label(data, limbs) {
+  const along = (k, a, b, side) => {
+    const x = b.x - a.x,
+      y = b.y - a.y,
+      z = b.z - a.z;
+    const t = (data[k] * side - a.x) * x + (data[k + 1] - a.y) * y + (data[k + 2] - a.z) * z;
+    return clamp(t / (x * x + y * y + z * z), 0, 1);
+  };
+  const ankle = { x: SEATED.x, y: SEATED.y + 0.17, z: SEATED.z + 0.02 };
+  for (const { sign, from, boot, to, grip } of limbs)
+    for (let n = from; n < to; n++) {
+      const k = 7 * n;
+      const group = (sign > 0 ? 1 : 0) + (grip ? 2 : 0);
+      const weight = grip
+        ? // Desde el puño. A la altura de la tabla ceden lo mismo que ella.
+          Math.max(0, (grip - data[k + 1]) / (grip - 0.05))
+        : n < boot
+          ? 2
+          : along(k, HIP, KNEE, sign) + along(k, KNEE, ankle, sign);
+      data[k + 6] = LIMB + 4 * group + weight;
+    }
+}
+
+// `jointed` marca las piernas para que las mueva el programa de vértices.
+export function guest(role, id, settled = 1, jointed = role === 'silla' && settled === 1) {
   const b = (actor ??= new Athlete());
   b.reset();
   b.compact = true;
   b.eye.set(0.12, 0.28, -1).normalize();
+  const limbs = (b.limbs = jointed ? [] : null);
   pose(b, role, id, null, false, 2.606, settled);
   const m = new Model();
   // El atleta comparte sus búferes entre posturas. Separar sólo la parte
@@ -201,6 +250,7 @@ export function guest(role, id, settled = 1) {
   m.v = b.data.slice(0, b.n * 7);
   // En las piezas no articuladas el séptimo dato codifica el material.
   for (let j = 6; j < m.v.length; j += 7) m.v[j] = 0;
+  if (limbs) label(m.v, limbs);
   m.i = b.index.slice(0, b.j);
   return m;
 }
@@ -231,7 +281,46 @@ export function chairGuest(w, id, pose = 1) {
   // El lote conserva la geometría. Soltar la referencia y descartar una
   // respuesta tardía si fue necesario prepararla localmente.
   w.passengers?.set(key, null);
-  return model ?? guest('silla', id, pose);
+  return model ?? guest('silla', id, pose, pose === 1 && !w.cpu);
+}
+
+const ride = {},
+  packed = [0, 0, 0, 0],
+  LEVEL = { roll: 0 },
+  plain = {};
+// Los pies de un pasajero instanciado en esa fase del cable, listos para
+// `Group.legs`. Null mientras no se aparten de la postura horneada, y siempre por
+// CPU, que no tiene programa que mueva las piernas.
+export function chairLegs(w, line, phase, i, id) {
+  if (w.cpu) return null;
+  footrest(line, phase, i, ride);
+  const shift = Math.sin(id * 2.7);
+  let moved = false;
+  for (const sign of [-1, 1]) {
+    const delta = sign * shift * 0.018;
+    const feet = footing(ride, id, sign, w.state.seconds, delta, (from, to, pitch) =>
+      soleUnder(plain, sign, from, to, pitch)
+    );
+    moved ||= feet.weight > 0;
+    // Los bastones horneados cuelgan más cerca de la rodilla, que se abre menos.
+    feet.spread *= 0.4;
+    // La tabla sólo se ladea con la pierna mientras cuelga.
+    const { roll } = feet.tilt
+      ? swing(
+          v(sign * HIP.x, HIP.y, HIP.z),
+          v(sign * KNEE.x, KNEE.y, KNEE.z),
+          v(sign * SEATED.x, SEATED.y, SEATED.z + delta),
+          0,
+          feet,
+          sign
+        )
+      : LEVEL;
+    // El programa gira todas las tablas en el mismo punto: la de esta persona
+    // está `delta` más atrás.
+    feet.lift += delta * Math.sin(feet.pitch);
+    packFoot(packed, sign < 0 ? 0 : 2, feet, roll);
+  }
+  return moved ? packed : null;
 }
 
 // En la silla seguida los tres ocupantes conservan normales, texturas
