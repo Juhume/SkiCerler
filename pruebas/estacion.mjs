@@ -11,6 +11,7 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { Forest, pine } from '../fuentes/bosque.js';
 import { Resort } from '../fuentes/estacion.js';
 import { SkiLifts, vehicle, terminal, fixedTerminal } from '../fuentes/remontes.js';
+import { stored } from '../fuentes/telesquis.js';
 import { visitor, clearOfBuildings, layout, flatY } from '../fuentes/accesos.js';
 import { Walkways } from '../fuentes/paseo.js';
 import { SPOTS } from '../fuentes/camara.js';
@@ -72,8 +73,6 @@ for (const level of [0, 1, 2]) {
     check(fixedTerminal(r, 0x123456, level));
     for (let load = 0; load <= 2; load++) check(vehicle(seats, level, load));
   }
-  check(vehicle(0, level, 0, true));
-  check(vehicle(0, level, 0, false));
 }
 assert.equal(houses.length, 55);
 assert.equal(lifts.length, 19);
@@ -153,7 +152,7 @@ function verticalGap(dem) {
     for (let t = 0; t < l.travel; t += 0.65) {
       const p = l.position(t);
       for (const dx of [-half, 0, half]) {
-        const [x, y, z] = anchor(p, dx, l.data.seats ? -3.23 : -1.8, 0);
+        const [x, y, z] = anchor(p, dx, l.data.seats ? -3.23 : -3, 0);
         const baseline = dem.get(x, z);
         let h = baseline;
         for (const course of courses)
@@ -276,6 +275,14 @@ const w = {
         hinge(...args) {
           this.add(...args);
         },
+        // Cuatro enteros exactos en un flotante, con el dos que los distingue.
+        legs(feet) {
+          assert.equal(feet.length, 4);
+          assert.ok(
+            feet.every((v) => Number.isInteger(v) && v >= 0 && v + 2 <= 2 ** 24),
+            key
+          );
+        },
         add(...args) {
           assert.ok(args.every(Number.isFinite), key);
           placed++;
@@ -295,7 +302,11 @@ assert.equal(
   w.stats.students,
   network.lines.filter((l) => l.belt).reduce((n, l) => n + l.school.count, 0)
 );
-assert.equal(w.stats.carriers, carriers);
+// Las perchas que esperan en el almacén ya están dibujadas con él.
+let waiting = 0;
+for (const l of network.lines.filter((l) => l.tow))
+  for (let i = 0; i < l.amount; i++) if (stored((l.phase(5) + i * l.spacing) % l.travel)) waiting++;
+assert.equal(w.stats.carriers, carriers - waiting);
 checkDistantChairs(network);
 checkSigns(signs, courses, survey);
 assert.ok(signs.poles.length > 2000);

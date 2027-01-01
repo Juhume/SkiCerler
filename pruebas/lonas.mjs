@@ -5,6 +5,11 @@ import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { LIGHTS } from '../fuentes/luz.js';
 import { markers, markerShadows } from '../fuentes/esquiador.js';
 import { GateWind } from '../fuentes/lonas.js';
+import { COUNT, RELIEF } from '../fuentes/banderas.js';
+import { NU, NV } from '../fuentes/tela.js';
+
+// Columnas interiores que ganan la lona y su sombra con el viento.
+const INNER = NU - 2;
 
 const read = (name) => JSON.parse(readFileSync(new URL('../datos/' + name + '.json', import.meta.url)));
 const paths = read('referencias').paths,
@@ -15,51 +20,38 @@ let largest = 0,
   triangles = 0,
   bytes = 0;
 
+// Cada nudo se separa de su reposo sólo hacia la cara de la lona, y los cosidos
+// a los palos no se mueven. Las normales siguen a la forma que acaba de tomar.
 function fabric(b, f, base) {
-  const { edges, ink, nx, nz } = f;
+  const { nx, nz } = f,
+    [start, end] = f.edges;
   const a = b.data;
-  const equal = (u, v, other = a) => {
-    for (let c = 0; c < 3; c++) assert.equal(a[u * 7 + c], other[v * 7 + c]);
-  };
-  let mark = 0;
-  for (let j = 0; j < edges.length - 1; j++) {
-    const first = edges[j],
-      end = edges[j + 1];
-    for (let row = 0; row < 3; row++) {
-      const i = first + 4 * row;
-      if (j === 0) {
-        equal(i, i, base);
-        equal(i + 3, i + 3, base);
-      }
-      if (j === edges.length - 2) {
-        equal(i + 1, i + 1, base);
-        equal(i + 2, i + 2, base);
-      } else {
-        equal(i + 1, end + row * 4);
-        equal(i + 2, end + row * 4 + 3);
-      }
-      if (row < 2) {
-        equal(i + 3, i + 4);
-        equal(i + 2, i + 5);
-      }
-    }
-    // Los triángulos blancos se mantienen a 6 mm de su cara, incluso
-    // en coordenadas mundiales alejadas del origen y con cámara rasante.
-    for (let i = first + 12; i < end; i++) {
-      const t = ink[mark++];
-      const error = (c, n) =>
-        a[7 * i + c] - 0.006 * n - ((1 - t) * a[7 * first + c] + t * a[7 * (first + 1) + c]);
-      assert.ok(Math.hypot(error(0, nx), error(2, nz)) < 0.00055);
-    }
-    for (let i = first * 7; i < end * 7; i += 7) {
+  assert.equal(end - start, COUNT);
+  const at = (j, k) => 7 * (start + j * NU + k);
+  for (let j = 0; j < NV; j++)
+    for (let k = 0; k < NU; k++) {
+      const i = at(j, k);
       const dx = a[i] - base[i],
         dz = a[i + 2] - base[i + 2];
+      if (k === 0 || k === NU - 1) assert.ok(dx === 0 && dz === 0);
       assert.equal(a[i + 1], base[i + 1]);
       assert.ok(Math.abs(dx * nz - dz * nx) < 0.0003);
       largest = Math.max(largest, Math.hypot(dx, dz));
+      const [l, r, d, u] = [
+        at(j, Math.max(0, k - 1)),
+        at(j, Math.min(NU - 1, k + 1)),
+        at(Math.max(0, j - 1), k),
+        at(Math.min(NV - 1, j + 1), k),
+      ];
+      const across = [0, 1, 2].map((c) => a[r + c] - a[l + c]),
+        up = [0, 1, 2].map((c) => a[u + c] - a[d + c]);
+      const n = b.relief.subarray((RELIEF * i) / 7, (RELIEF * i) / 7 + 3);
+      const dot = (v) => (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) / Math.hypot(...v);
+      assert.ok(
+        Math.abs(Math.hypot(...n) - 1) < 1e-5 && Math.abs(dot(across)) < 1e-4 && Math.abs(dot(up)) < 1e-4
+      );
+      assert.ok(n[0] * nx + n[2] * nz > 0.5, 'normal hacia quien llega');
     }
-  }
-  assert.equal(mark, ink.length);
   sampled++;
 }
 
@@ -70,22 +62,22 @@ function shade(b, s, terrain) {
     (a[k * 7] - a[i * 7]) * (a[j * 7 + 2] - a[i * 7 + 2]);
   for (let row = 0; row < s.rows; row++) {
     const v = s.start + 2 * row,
-      e = s.extra + 6 * row;
-    for (let j = e * 7; j < (e + 6) * 7; j += 7) {
+      e = s.extra + INNER * row;
+    for (let j = e * 7; j < (e + INNER) * 7; j += 7) {
       assert.ok(Math.abs(a[j + 1] - terrain.height(a[j], a[j + 2]) - 0.022) < 0.0004);
       assert.equal(a[j + 6], a[v * 7 + 6]);
     }
     if (row + 1 === s.rows) continue;
     const k = s.first + 6 * row;
-    assert.deepEqual([...b.index.subarray(k, k + 6)], [v, e, e + 6, v, e + 6, v + 2]);
+    assert.deepEqual([...b.index.subarray(k, k + 6)], [v, e, e + INNER, v, e + INNER, v + 2]);
     // No se admite invertir caras con el sol rasante. Dos caras
     // superpuestas oscurecerían dos veces la misma porción de nieve.
     const sign = Math.sign(area(v, v + 1, v + 3));
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j <= INNER; j++) {
       const x = j === 0 ? v : e + j - 1,
-        y = j === 6 ? v + 1 : e + j;
-      const z = j === 6 ? v + 3 : e + j + 6,
-        w = j === 0 ? v + 2 : e + j + 5;
+        y = j === INNER ? v + 1 : e + j;
+      const z = j === INNER ? v + 3 : e + j + INNER,
+        w = j === 0 ? v + 2 : e + j + INNER - 1;
       assert.ok(sign * area(x, y, z) >= -0.0002);
       assert.ok(sign * area(x, z, w) >= -0.0002);
     }
@@ -98,8 +90,9 @@ for (const def of CIRCUITS) {
     shadows = markerShadows(course);
   const effect = new GateWind(gates, shadows, course.snow);
   const camera = { position: course.gates[0] };
-  const buffers = [gates.stream, shadows.stream, shadows.geo.index];
-  const original = gates.data.slice();
+  const buffers = [gates.stream, gates.reliefStream, shadows.stream, shadows.geo.index];
+  const original = gates.data.slice(),
+    facing = gates.relief.slice();
   const still = shadows.index.slice(0, shadows.j);
   const frame = (seconds, state = {}, limits = {}) => {
     for (const b of buffers) b.clearUpdateRanges();
@@ -126,6 +119,7 @@ for (const def of CIRCUITS) {
     assert.notDeepEqual(gates.data, original);
     frame(1, state, limits);
     assert.deepEqual(gates.data, original);
+    assert.deepEqual(gates.relief, facing);
     assert.deepEqual(shadows.index.subarray(0, shadows.j), still);
     const before = versions();
     frame(2, state, limits);
@@ -140,6 +134,7 @@ for (const def of CIRCUITS) {
   assert.deepEqual(snapshot(), saved);
   frame(5);
   assert.deepEqual(gates.data, original);
+  assert.deepEqual(gates.relief, facing);
   camera.position = course.gates[0];
   frame(2);
   assert.deepEqual(snapshot(), saved);
@@ -200,7 +195,7 @@ console.log(
   (100 * largest).toFixed(2),
   'cm y',
   triangles,
-  'triángulos extra · costuras, tinta, sombras, cámara, ahorro y rebobinado'
+  'triángulos extra · costuras, normales, sombras, cámara, ahorro y rebobinado'
 );
 if (timings.length) {
   timings.sort((x, y) => x - y);

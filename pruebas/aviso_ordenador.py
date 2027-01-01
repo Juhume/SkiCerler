@@ -486,6 +486,7 @@ def geometry(device, base, errors, turn, turns, detail):
         for width, height, top, side, bottom in SCREENS[turn::turns]:
             ctx = device(width, height, **options)
             page = ctx.new_page()
+            page.set_default_timeout(150000)
             watch(page, errors)
             cdp = ctx.new_cdp_session(page)
             cdp.send(

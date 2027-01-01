@@ -1,3 +1,4 @@
+import { COUNT, LONE, RELIEF, dress, gauge } from './banderas.js';
 import { clamp, smooth } from './dem.js';
 import { STEP } from './dinamica.js';
 import { GATE, gatePanels, replayPanel } from './golpes.js';
@@ -104,7 +105,12 @@ export class GateHits {
     this.course = course;
     this.snow = course.snow;
     this.gpu = gpu;
-    this.geo = course.route ? [] : gatePanels(course);
+    // El palo exterior se clava en su propia nieve, rise metros por encima de
+    // la del interior. Sólo es dibujo: los golpes miden los dos desde la misma.
+    this.geo = (course.route ? [] : gatePanels(course)).map((g) => ({
+      ...g,
+      rise: this.snow.height(g.x[1], g.z[1]) - g.y,
+    }));
     this.live = new Map();
     this.veiled = new Set();
     this.reset();
@@ -256,6 +262,10 @@ export class GateHits {
       g.data.set(data, 7 * start);
       upload(g.stream, 7 * start, 7 * start + data.length);
     }
+    for (const [start, data] of saved.facing) {
+      g.relief.set(data, RELIEF * start);
+      upload(g.reliefStream, RELIEF * start, RELIEF * start + data.length);
+    }
     if (saved.shade) {
       const b = this.shadows;
       for (const [start, data] of saved.shade) {
@@ -264,7 +274,10 @@ export class GateHits {
       }
     }
     const f = g.panels[key];
-    if (f) f.struck = false;
+    if (f) {
+      f.struck = false;
+      this.dress(f);
+    }
     this.live.delete(key);
     this.veiled.delete(key);
     this.cloths.delete(key);
@@ -276,9 +289,11 @@ export class GateHits {
       const g = this.gates,
         flag = g.flags[key],
         f = g.panels[key];
-      saved = { rest: [], shade: null };
-      for (const [start, end] of [flag.inner, flag.outer])
+      saved = { rest: [], facing: [], shade: null };
+      for (const [start, end] of [flag.inner, flag.outer]) {
         saved.rest.push([start, g.data.slice(7 * start, 7 * end)]);
+        if (g.relief) saved.facing.push([start, g.relief.slice(RELIEF * start, RELIEF * end)]);
+      }
       // La copia de la lona la comparte el viento. Si aún no existía, se toma
       // ahora, antes de deformarla por primera vez.
       f.rest ??= g.data.slice(7 * f.edges[0], 7 * f.edges.at(-1));
@@ -298,30 +313,17 @@ export class GateHits {
     }
     return saved;
   }
-  // Coordenadas de cada vértice de la lona respecto a los dos palos.
+  // Coordenadas de cada nudo de la lona respecto a los dos palos.
   measure(f, geo) {
-    const start = f.edges[0],
-      n = f.edges.at(-1) - start;
-    f.across = new Float32Array(n);
-    f.height = new Float32Array(n);
-    f.depth = new Float32Array(n);
-    f.column = new Uint8Array(n);
-    f.weight = new Float32Array(n);
-    const m = f.edges.length - 1;
-    let mark = 0;
-    for (let j = 0; j < m; j++)
-      for (let i = f.edges[j]; i < f.edges[j + 1]; i++) {
-        const local = i - f.edges[j],
-          q = 7 * (i - start);
-        const dx = f.rest[q] - geo.x[0],
-          dz = f.rest[q + 2] - geo.z[0];
-        f.across[i - start] = clamp((dx * geo.lx + dz * geo.lz) / GATE.width, 0, 1);
-        f.height[i - start] = f.rest[q + 1] - geo.y;
-        f.depth[i - start] = dx * geo.nx + dz * geo.nz;
-        f.column[i - start] = j;
-        // El mismo peso con el que el viento reparte su onda entre columnas.
-        f.weight[i - start] = local >= 12 ? f.ink[mark++] : +((local & 3) === 1 || (local & 3) === 2);
-      }
+    f.across = new Float32Array(COUNT);
+    f.height = new Float32Array(COUNT);
+    f.depth = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      const q = 7 * i;
+      f.across[i] = (i % NU) / (NU - 1);
+      f.height[i] = f.rest[q + 1] - geo.y;
+      f.depth[i] = (f.rest[q] - geo.x[0]) * geo.nx + (f.rest[q + 2] - geo.z[0]) * geo.nz;
+    }
   }
   draw(key, list, st, clock, torn = null) {
     const saved = this.prepare(key);
@@ -335,8 +337,10 @@ export class GateHits {
     const settled = st.idle && clock - list.at(-1).t > MEMORY;
     if (!(torn && settled && saved.upright)) {
       for (let k = 0; k < 2; k++) {
-        const [start, rest] = saved.rest[k];
-        this.pole(rest, start, geo.x[k], geo.y, geo.z[k], st.poles[k], bend[k], GATE.tops[k]);
+        const [start, rest] = saved.rest[k],
+          foot = k ? geo.rise : 0;
+        const base = [geo.x[k], geo.y + foot, geo.z[k]];
+        this.pole(rest, start, base, st.poles[k], bend[k], GATE.tops[k] - foot, saved.facing[k]?.[1]);
         upload(g.stream, 7 * start, 7 * start + rest.length);
       }
       saved.upright = settled;
@@ -359,7 +363,14 @@ export class GateHits {
       this.cloth(f, geo, st, list, clock, bend);
     }
     upload(g.stream, 7 * f.edges[0], 7 * f.edges.at(-1));
-    if (saved.shade.length) this.shade(saved.shade, geo, st, bend, grid);
+    this.dress(f);
+    if (saved.shade.length) this.shade(saved.shade, this.shadows.flags[key].spans, geo, st, bend, grid);
+  }
+  // La tela ha cambiado de forma: rehacer sus normales o, por CPU, su tinta.
+  dress(f) {
+    const g = this.gates;
+    dress(g, f);
+    if (g.relief) upload(g.reliefStream, RELIEF * f.edges[0], RELIEF * f.edges.at(-1));
   }
   // Latigazo del tubo: tras el impulso la punta se queda atrás y luego
   // adelanta a la base. Se suma por golpes, como cualquier vibración.
@@ -409,8 +420,9 @@ export class GateHits {
     return new LooseCloth(geo, list, hit, this.snow, at(hit.tick), at(hit.tick - 1));
   }
   // Girar el palo alrededor del muelle, a ras de nieve. Lo enterrado no se mueve.
-  pole(rest, start, bx, by, bz, p, bend, top) {
-    const out = this.gates.data;
+  pole(rest, start, [bx, by, bz], p, bend, top, facing) {
+    const out = this.gates.data,
+      relief = this.gates.relief;
     const { ux, uy, uz } = p;
     const t = Math.sqrt(ux * ux + uz * uz);
     // Rodrigues: el eje horizontal k lleva la vertical hasta u.
@@ -438,31 +450,31 @@ export class GateHits {
       out[at] = bx + ux * ry + gx + bend.x * f;
       out[at + 1] = by + uy * ry + gy + bend.y * f;
       out[at + 2] = bz + uz * ry + gz + bend.z * f;
+      if (!facing) continue;
+      const i = (RELIEF * q) / 7,
+        o = RELIEF * start + i;
+      const nx = facing[i],
+        ny = facing[i + 1],
+        nz = facing[i + 2],
+        along = (kx * nx + kz * nz) * (1 - c);
+      relief[o] = nx * c - kz * ny * s + kx * along;
+      relief[o + 1] = ny * c + (kz * nx - kx * nz) * s;
+      relief[o + 2] = nz * c + kx * ny * s + kz * along;
     }
+    if (facing) upload(this.gates.reliefStream, RELIEF * start, RELIEF * start + facing.length);
   }
   // La lona va de un palo a otro. Se pliega si se acercan, envuelve donde
   // entra el cuerpo y sacude con una onda que corre hacia el borde libre.
   cloth(f, geo, st, list, clock, bend) {
     const out = this.gates.data,
-      rest = f.rest,
       snow = this.snow;
-    const start = f.edges[0];
     const frame = this.frame(geo, st, list, clock);
     const delta = f.fade ? f.delta : null;
-    for (let i = 0, n = f.across.length; i < n; i++) {
-      const q = 7 * i,
-        at = 7 * (start + i);
-      let lift = f.depth[i];
-      if (delta) {
-        const j = f.column[i];
-        lift += delta[j] + f.weight[i] * (delta[j + 1] - delta[j]);
-      }
+    for (let i = 0, at = 7 * f.edges[0]; i < COUNT; i++, at += 7) {
+      const lift = f.depth[i] + (delta ? delta[i % NU] : 0);
       this.point(geo, st, bend, frame, f.across[i], f.height[i], lift, out, at);
       // Con los palos tumbados, la tela se apoya en la nieve.
       out[at + 1] = Math.max(out[at + 1], snow.height(out[at], out[at + 2]) + ABOVE);
-      out[at + 3] = rest[q + 3];
-      out[at + 4] = rest[q + 4];
-      out[at + 5] = rest[q + 5];
     }
   }
   // Lo que es común a toda la lona en este instante: dónde estaban los palos
@@ -494,15 +506,17 @@ export class GateHits {
   point(geo, st, bend, frame, u, h, lift, out, at) {
     const [a, b] = st.poles,
       [c, d] = frame.back;
-    const W = GATE.width;
+    const W = GATE.width,
+      foot = geo.rise,
+      g = h - foot;
     const fi = (h / GATE.tops[0]) ** 2,
-      fo = (h / GATE.tops[1]) ** 2;
+      fo = (g / (GATE.tops[1] - foot)) ** 2;
     const px = geo.x[0] + a.ux * h + bend[0].x * fi,
       py = geo.y + a.uy * h + bend[0].y * fi,
       pz = geo.z[0] + a.uz * h + bend[0].z * fi;
-    const qx = geo.x[1] + b.ux * h + bend[1].x * fo,
-      qy = geo.y + b.uy * h + bend[1].y * fo,
-      qz = geo.z[1] + b.uz * h + bend[1].z * fo;
+    const qx = geo.x[1] + b.ux * g + bend[1].x * fo,
+      qy = geo.y + foot + b.uy * g + bend[1].y * fo,
+      qz = geo.z[1] + b.uz * g + bend[1].z * fo;
     const dx = qx - px,
       dy = qy - py,
       dz = qz - pz;
@@ -562,19 +576,19 @@ export class GateHits {
     out[at + 1] = py + dy * u + ny * lift;
     out[at + 2] = pz + dz * u + nz * lift;
   }
-  // La lona suelta: cada vértice se coloca sobre la rejilla de la tela por su
-  // posición a lo ancho y a lo alto. Los pliegues de fábrica se aplanan al
-  // caer, la tinta sigue sobre su cara y nada baja de la nieve. Con time, el
-  // viento levanta y ondea los bordes de la lona tendida.
+  // La lona suelta: cada nudo de la lona es el de la tela que cae. Los
+  // pliegues de reposo se aplanan al caer y nada baja de la nieve. Con time,
+  // el viento levanta y ondea los bordes de la lona tendida.
   lay(f, geo, grid, age, time) {
     const out = this.gates.data,
-      rest = f.rest,
-      snow = this.snow;
-    const start = f.edges[0];
-    const normal = (this.gridNormal ??= new Float64Array(3 * NU * NV));
-    // Normal de la rejilla, con el mismo sentido que la de la lona cosida.
+      snow = this.snow,
+      first = 7 * f.edges[0];
+    const relax = 0.3 + 0.7 * (1 - Math.min(1, age / FLATTEN)) ** 2;
     for (let j = 0; j < NV; j++)
       for (let k = 0; k < NU; k++) {
+        const i = j * NU + k,
+          at = first + 7 * i;
+        // Normal de la tela en este nudo, con el sentido de la lona cosida.
         const r = 3 * (j * NU + Math.min(NU - 1, k + 1)),
           l = 3 * (j * NU + Math.max(0, k - 1)),
           t = 3 * (Math.min(NV - 1, j + 1) * NU + k),
@@ -588,65 +602,24 @@ export class GateHits {
         const nx = ay * bz - az * by,
           ny = az * bx - ax * bz,
           nz = ax * by - ay * bx;
-        const s = geo.side / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-        const i = 3 * (j * NU + k);
-        normal[i] = nx * s;
-        normal[i + 1] = ny * s;
-        normal[i + 2] = nz * s;
+        const lift = (geo.side * f.depth[i] * relax) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        const x = grid[3 * i],
+          z = grid[3 * i + 2];
+        let y = grid[3 * i + 1];
+        if (time !== null) y += ripple(x, z, k / (NU - 1), j / (NV - 1), time);
+        const px = x + nx * lift,
+          pz = z + nz * lift;
+        out[at] = px;
+        out[at + 1] = Math.max(y + ny * lift, snow.height(px, pz) + ABOVE);
+        out[at + 2] = pz;
       }
-    const relax = 0.3 + 0.7 * (1 - Math.min(1, age / FLATTEN)) ** 2;
-    const span = GATE.high - GATE.low;
-    for (let i = 0, n = f.across.length; i < n; i++) {
-      const q = 7 * i,
-        at = 7 * (start + i);
-      const u = f.across[i],
-        v = clamp((f.height[i] - GATE.low) / span, 0, 1);
-      const gu = u * (NU - 1),
-        gv = v * (NV - 1);
-      const k = Math.min(NU - 2, Math.floor(gu)),
-        j = Math.min(NV - 2, Math.floor(gv));
-      const su = gu - k,
-        sv = gv - j;
-      const c00 = 3 * (j * NU + k),
-        c10 = c00 + 3,
-        c01 = c00 + 3 * NU,
-        c11 = c01 + 3;
-      const w00 = (1 - su) * (1 - sv),
-        w10 = su * (1 - sv),
-        w01 = (1 - su) * sv,
-        w11 = su * sv;
-      const mixed = (a, o) => a[c00 + o] * w00 + a[c10 + o] * w10 + a[c01 + o] * w01 + a[c11 + o] * w11;
-      let nx = mixed(normal, 0),
-        ny = mixed(normal, 1),
-        nz = mixed(normal, 2);
-      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-      nx /= nl;
-      ny /= nl;
-      nz /= nl;
-      // Pliegue de fábrica de esta columna, el de sus vértices de tela a cada
-      // lado; lo que sobra es la tinta.
-      const c = f.edges[f.column[i]] - start,
-        fold = f.depth[c] + f.weight[i] * (f.depth[c + 1] - f.depth[c]);
-      let lift = f.depth[i] - fold + fold * relax;
-      const x = mixed(grid, 0),
-        z = mixed(grid, 2);
-      let y = mixed(grid, 1);
-      if (time !== null) y += ripple(x, z, u, v, time);
-      const px = x + nx * lift,
-        pz = z + nz * lift;
-      out[at] = px;
-      out[at + 1] = Math.max(y + ny * lift, snow.height(px, pz) + ABOVE);
-      out[at + 2] = pz;
-      out[at + 3] = rest[q + 3];
-      out[at + 4] = rest[q + 4];
-      out[at + 5] = rest[q + 5];
-    }
   }
   // La sombra acompaña al palo. Cada fila de la franja corresponde a una
   // altura del palo: se desplaza lo que se mueve la proyección de ese punto
   // sobre el plano de la ladera, y vuelve a apoyarse en la nieve.
-  shade(saved, geo, st, bend, grid = null) {
+  shade(saved, spans, geo, st, bend, grid = null) {
     const b = this.shadows,
+      umbra = b.umbra,
       out = b.data,
       sun = b.sun,
       snow = this.snow;
@@ -659,15 +632,21 @@ export class GateHits {
     const shift = (k, h, o) => {
       const p = st.poles[k],
         e = bend[k],
-        f = (h / GATE.tops[k]) ** 2;
-      const x = geo.x[k] + p.ux * h + e.x * f,
-        y = geo.y + p.uy * h + e.y * f,
-        z = geo.z[k] + p.uz * h + e.z * f;
+        foot = k ? geo.rise : 0,
+        g = h - foot,
+        f = (g / (GATE.tops[k] - foot)) ** 2;
+      const x = geo.x[k] + p.ux * g + e.x * f,
+        y = geo.y + foot + p.uy * g + e.y * f,
+        z = geo.z[k] + p.uz * g + e.z * f;
       // Proyección del punto deformado menos la del punto en reposo.
       const t = (y - y0 - gx * (x - bx) - gz * (z - bz)) / down;
       const r = (geo.y + h - y0 - gx * (geo.x[k] - bx) - gz * (geo.z[k] - bz)) / down;
       o.x = x - sun.x * t - (geo.x[k] - sun.x * r);
       o.z = z - sun.z * t - (geo.z[k] - sun.z * r);
+      // Lo que se acorta o se alarga el rayo hasta la nieve.
+      o.far = t - r;
+      o.px = x - sun.x * t;
+      o.pz = z - sun.z * t;
       return o;
     };
     const move = (at, rest, q, d) => {
@@ -676,6 +655,7 @@ export class GateHits {
       out[at] = x;
       out[at + 1] = snow.height(x, z) + 0.022;
       out[at + 2] = z;
+      if (umbra) out[at + 4] = Math.max(0, rest[q + 4] + d.far);
     };
     const d = (this.offset ??= [{}, {}]);
     // La sombra de la lona suelta: cada fila une la proyección de sus dos
@@ -692,32 +672,83 @@ export class GateHits {
       const t = Math.max(0, y - snow.height(x, z)) / Math.max(0.15, sun.y);
       o.x = x - sun.x * t;
       o.z = z - sun.z * t;
+      o.far = t;
       return o;
     };
     const lie = (at, p) => {
       out[at] = p.x;
       out[at + 1] = snow.height(p.x, p.z) + 0.012;
       out[at + 2] = p.z;
+      if (umbra) out[at + 4] = p.far;
+    };
+    // La franja de un palo es perpendicular a su propia sombra, que cambia de
+    // rumbo cuando el palo se tumba, con el lado positivo hacia la lona.
+    const trail = (k, start, rest, rows) => {
+      const [from, to] = spans[k],
+        line = (this.line ??= new Float64Array(96));
+      for (let i = 0; i < rows; i++) {
+        const q = 14 * i;
+        shift(k, from + ((to - from) * i) / (rows - 1), d[0]);
+        line[3 * i] = (rest[q] + rest[q + 7]) / 2 + d[0].x;
+        line[3 * i + 1] = (rest[q + 2] + rest[q + 9]) / 2 + d[0].z;
+        line[3 * i + 2] = d[0].far;
+      }
+      const h = (GATE.low + GATE.high) / 2;
+      const here = shift(k, h, d[0]),
+        there = shift(1 - k, h, d[1]);
+      const lx = there.px - here.px,
+        lz = there.pz - here.pz;
+      let ex = rest[7] - rest[0],
+        ez = rest[9] - rest[2];
+      const l = Math.hypot(ex, ez);
+      ((ex /= l), (ez /= l));
+      // Se recorre desde la punta: es la parte que dice hacia dónde cae.
+      for (let i = rows - 1; i >= 0; i--) {
+        const a = 3 * Math.max(0, i - 1),
+          c = 3 * Math.min(rows - 1, i + 1);
+        const tx = line[c] - line[a],
+          tz = line[c + 1] - line[a + 1],
+          tl = Math.hypot(tx, tz);
+        if (tl > 0.05) {
+          const turn = tz * ex - tx * ez < 0 ? -1 : 1;
+          ex = (turn * tz) / tl;
+          ez = (-turn * tx) / tl;
+        }
+        const flip = umbra && lx * ex + lz * ez < 0 ? -1 : 1;
+        for (let v = 0; v < 2; v++) {
+          const q = 14 * i + 7 * v,
+            at = 7 * start + q;
+          const half =
+            0.5 * Math.hypot(rest[14 * i + 7] - rest[14 * i], rest[14 * i + 9] - rest[14 * i + 2]);
+          const w = flip * (v ? half : -half);
+          const x = line[3 * i] + ex * w,
+            z = line[3 * i + 1] + ez * w;
+          out[at] = x;
+          out[at + 1] = snow.height(x, z) + 0.022;
+          out[at + 2] = z;
+          if (!umbra) continue;
+          out[at + 4] = Math.max(0, rest[q + 4] + line[3 * i + 2]);
+          // Sin lona, el palo da su sombra solo.
+          out[at + 5] = grid ? rest[q + 5] - GATE.tops[k] : rest[q + 5];
+          out[at + 6] = grid ? LONE + gauge(k) : rest[q + 6];
+        }
+      }
     };
     for (let piece = 0; piece < 3; piece++) {
       const [start, rest] = saved[piece];
       const rows = rest.length / 14;
       if (rows < 2) continue;
-      for (let i = 0; i < rows; i++) {
-        const f = i / (rows - 1);
-        if (piece === 2 && grid) {
-          lie(7 * (start + 2 * i), cast(0, f, d[0]));
-          lie(7 * (start + 2 * i + 1), cast(1, f, d[1]));
-        } else if (piece < 2) {
-          shift(piece, (piece ? 2 : 2.25) * f, d[0]);
-          move(7 * (start + 2 * i), rest, 14 * i, d[0]);
-          move(7 * (start + 2 * i + 1), rest, 14 * i + 7, d[0]);
-        } else {
-          const h = GATE.low + (GATE.high - GATE.low) * f;
-          move(7 * (start + 2 * i), rest, 14 * i, shift(0, h, d[0]));
-          move(7 * (start + 2 * i + 1), rest, 14 * i + 7, shift(1, h, d[1]));
+      if (piece < 2) trail(piece, start, rest, rows);
+      else
+        for (let i = 0; i < rows; i++) {
+          const f = i / (rows - 1),
+            h = spans[2][0] + (spans[2][1] - spans[2][0]) * f;
+          for (let k = 0; k < 2; k++) {
+            const at = 7 * (start + 2 * i + k);
+            if (grid) lie(at, cast(k, f, d[k]));
+            else move(at, rest, 14 * i + 7 * k, shift(k, h, d[k]));
+          }
         }
-      }
       upload(b.stream, 7 * start, 7 * start + rest.length);
     }
   }

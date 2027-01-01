@@ -1,19 +1,25 @@
 import { poseShader } from './articulacion.js';
 import { reflection, equipment } from './acabados.js';
+import { casting, fabric, stout } from './banderas.js';
+import { billow, overhead, printing } from './arco.js';
 import {
+  CustomBlending,
   DepthTexture,
   DoubleSide,
   LessEqualCompare,
   LinearFilter,
   Matrix4,
   Mesh,
+  OneFactor,
   OrthographicCamera,
   RedFormat,
   Scene,
   ShaderMaterial,
+  SrcColorFactor,
   Vector3,
   Vector4,
   WebGLRenderTarget,
+  ZeroFactor,
 } from 'three';
 
 // Compartir referencias para que un cambio de hora o de resolución no deje
@@ -237,6 +243,23 @@ vec3 normalMap(vec2 local){
 float directAt(vec2 local){
   return dot(texture2D(solarMap,local/(2049.*4.)+.5).rgb,lightChannel);
 }
+// La luz de la nieve, con el sol y el cielo por separado. La usan el suelo y
+// las sombras de las puertas: al quitar el mismo sol, las dos se oscurecen
+// igual que la del esquiador, también si cambia el tono de la nieve.
+vec3 snowPassing(float lit){
+  return mix(vec3(lit),pow(vec3(clamp(lit,0.,1.)),vec3(1.16,1.,.80)),1.-cloudiness);
+}
+vec3 snowDiffuse(vec3 n,float level){
+  vec3 wrap=vec3(.034,.066,.118);
+  vec3 scatter=pow(clamp((dot(n,sun)+wrap)/(1.+wrap),0.,1.),vec3(1.05));
+  return mix(scatter,vec3(.46+.32*level),cloudiness);
+}
+vec3 snowFill(vec3 n,float level,float ao,float grazing){
+  float open=(.577+.423*n.y)*(.245+.816*ao);
+  vec3 fill=skylight*open+vec3(.079,.074,.061)*(1.-level)*ao;
+  // Luz rebotada de la ladera vecina y ligera transmisión a contraluz.
+  return fill+vec3(.012,.018,.024)*(.5+.5*n.z)+vec3(.013,.025,.041)*grazing;
+}
 // Filtrado por comparación en hardware. Las cuatro posiciones giradas
 // cubren 16 muestras y atenúan el escalón de un solo texel en las diagonales.
 float penumbra(highp sampler2DShadow map,vec3 loc,float pixel){
@@ -284,16 +307,18 @@ float siteLight(vec3 p,vec3 n,float cosine) {
     return directAt(p.xz-.25)*cloudSun(p)*(1.-max(coarse,close));
     #endif
 }
-vec3 daylight(vec3 base,float directional){
+// Sol que llega a este punto, para los brillos que se suman después.
+float sunny;
+// through: parte de la luz que atraviesa la pieza hasta la cara en sombra.
+vec3 daylight(vec3 base,vec3 n,float through,float directional){
     vec3 p=siteWorld+cameraPosition;
-    vec3 n=geometricNormal();
     float d=length(siteWorld);
     float facing=dot(n,sun);
-    float lit=siteLight(p,n,facing);
+    float lit=sunny=siteLight(p,n,facing);
     float ao=normalMap(p.xz-.25).b;
     vec3 indirect=skylight*(.8+.16*n.y)+vec3(.117,.109,.094)*(.95-.64*n.y);
     indirect*=.692+.385*ao;
-    float penumbra=mix(max(.0,facing),.42,cloudiness);
+    float penumbra=mix(max(.0,facing)+through*max(.0,-facing),.42,cloudiness);
     vec3 key=sunlight*lit*(.12+.92*penumbra);
     vec3 gain=(indirect+key)*mix(1.26,1.07,directional);
     vec3 col=expose(base*base*gain);
@@ -301,7 +326,8 @@ vec3 daylight(vec3 base,float directional){
 }
 `;
 
-export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
+// signs: la textura de los rótulos y dónde está en ella el de la meta.
+export function lightSkier(mesh, uniforms, detailed = false, rig = null, signs = null) {
   const mat = mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms));
   if (detailed) {
@@ -348,14 +374,26 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   // pecho y radio del cuerpo. Con el radio a cero no se aparta nada.
   mat.uniforms.subject = { value: new Vector4() };
   mat.uniforms.subjectTop = { value: new Vector3() };
-  mat.vertexShader = `
+  mat.uniforms.screenPixel = uniforms.screenPixel;
+  // El rótulo de la meta y el viento de su pancarta (arco.js).
+  mat.uniforms.signs = signs?.texture ?? { value: null };
+  mat.uniforms.finishTile = { value: new Vector4(...(signs?.tile ?? [0, 0, 0, 0])) };
+  mat.uniforms.billowing = { value: 0 };
+  mat.uniforms.breeze = { value: 0 };
+  mat.vertexShader = stout + billow + `
  varying vec4 tone;
  varying vec3 siteWorld,screen;
+ varying vec3 thread,facing;
  attribute vec4 paint;
+ attribute vec3 relief,weave;
  void main(){
    tone=paint;
-   siteWorld=position-cameraPosition;
-   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+   facing=relief;
+   thread=weave;
+   vec3 p=stout(position,relief,weave);
+   if(weave.z>3.5&&weave.z<4.5)p=blown(p,relief,weave.xy,facing);
+   siteWorld=p-cameraPosition;
+   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    screen=gl_Position.xyw;
  }`;
   // Solo las puertas usan esta rama. Lo que pasa rozando la cámara se
@@ -366,7 +404,17 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
   // para la lona en pie, al viento o doblada por un golpe.
   mat.fragmentShader =
     receiveSun +
+    fabric +
+    printing +
     `
+ // Plástico liso: refleja el cielo de canto y el sol en una raya fina.
+ vec3 gloss(vec3 color,vec3 n,vec3 eye){
+   float grazing=fifth(1.-clamp(dot(n,eye),0.,1.));
+   vec3 ray=reflect(-eye,n);
+   vec3 around=mix(vec3(.74,.81,.9),skySample(ray,4.),smoothstep(-.02,.2,ray.y));
+   float glint=pow(max(0.,dot(ray,sun)),70.)*sunny*(1.-cloudiness);
+   return mix(color,around,.035+.4*grazing)+glow*glint*.3;
+ }
  uniform vec4 subject;
  uniform vec3 subjectTop;
  varying vec4 tone;
@@ -382,13 +430,40 @@ export function lightSkier(mesh, uniforms, detailed = false, rig = null) {
    return 1.-.72*front*inside;
  }
  void main(){
+   vec3 n=geometricNormal(),base=tone.rgb;
+   float through=0.;
+   vec2 alongX=dFdx(thread.xy),alongY=dFdy(thread.xy);
+   if(thread.z>4.5){
+     n=normalize(facing);
+     base=cover(base,thread.xy,abs(alongX)+abs(alongY));
+   }else if(thread.z>3.5){
+     float front=dot(facing,-siteWorld)<0.?-1.:1.;
+     n=normalize(facing)*front;
+     if(detailLevel>.5)n=crease(n,tension(thread.xy,max(length(alongX),length(alongY)))*front);
+     base=banner(base,thread.xy,alongX,alongY,front);
+     through=.2;
+   }else if(thread.z>1.5){
+     // La lona. facing mira a quien llega; por detrás el estampado se
+     // transparenta. La malla deja pasar algo de luz, menos en el dobladillo.
+     float pixel=max(length(dFdx(thread.xy)),length(dFdy(thread.xy)));
+     float front=dot(facing,-siteWorld)<0.?-1.:1.;
+     n=normalize(facing)*front;
+     if(detailLevel>.5)n=crease(n,creases(thread.xy,fract(thread.z),pixel)*front);
+     base=.94*mix(base,vec3(.98,1.,.97),emblem(thread.xy)*(front>0.?1.:.5));
+     through=hemmed(thread.xy)?.14:.34;
+   }else if(thread.z>.5){
+     n=normalize(facing);
+     if(thread.z>.9)base=enamel(base,thread);
+   }
+   vec3 color=daylight(base,n,through,0.);
+   if((thread.z>.5 && thread.z<1.5)||thread.z>4.5)color=gloss(color,n,normalize(-siteWorld));
+   // Descartar al final: las derivadas necesitan a los píxeles vecinos.
    float keep=smoothstep(.34,.8,length(siteWorld))*clearing();
    if(keep<1.){
      float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
      if(dither>keep)discard;
    }
-   vec3 cloth=daylight(tone.rgb,0.);
-   gl_FragColor=vec4(cloth,tone.a);
+   gl_FragColor=vec4(color,tone.a);
  }`;
 }
 
@@ -417,11 +492,35 @@ export function revealSubject(mesh, cam, s, on) {
   return true;
 }
 
+// Cuánto oscurece quitarle a la nieve el sol que tapa una pieza. Si debajo ya
+// está la sombra de otra (hidden.y), sólo lo que quedaba por tapar.
+export const darkened = `
+vec3 darkened(vec3 p,float lit,vec2 hidden){
+  vec3 baked=normalMap(p.xz-.25);
+  vec2 flatly=baked.rg*2.-1.;
+  vec3 n=vec3(flatly.x,sqrt(max(.002,1.-dot(flatly,flatly))),flatly.y);
+  float ao=clamp(.918+(baked.b-.91)*1.47,.31,1.);
+  vec3 fill=snowFill(n,n.y,ao,0.),key=sunlight*snowDiffuse(n,n.y);
+  lit=mix(lit,1.,cloudiness)*(1.-hidden.y);
+  vec3 before=expose(fill+key*snowPassing(lit));
+  vec3 after=expose(fill+key*snowPassing(lit*(1.-hidden.x)))*(1.-.045*hidden.x);
+  return after/max(before,vec3(.001));
+}
+`;
+
 // El polvo, la nieve desplazada por los cantos y las sombras de las puertas
 // son capas translúcidas. Se iluminan en su punto de origen, antes de mezclar.
 export function lightSnow(batch, uniforms) {
   const mat = batch.mesh.material;
   Object.assign(mat.uniforms, lightUniforms(uniforms), { effect: { value: batch.effect } });
+  if (batch.umbra) {
+    // Multiplica lo que ya hay: la nieve conserva su grano dentro de la sombra.
+    mat.blending = CustomBlending;
+    mat.blendSrc = ZeroFactor;
+    mat.blendDst = SrcColorFactor;
+    mat.blendSrcAlpha = ZeroFactor;
+    mat.blendDstAlpha = OneFactor;
+  }
   mat.vertexShader = `
     attribute vec4 paint;
     varying vec4 pigment;
@@ -433,6 +532,9 @@ export function lightSnow(batch, uniforms) {
     }`;
   mat.fragmentShader =
     sunMap +
+    darkened +
+    casting +
+    overhead +
     `
     varying vec4 pigment;
     varying vec3 local;
@@ -441,7 +543,8 @@ export function lightSnow(batch, uniforms) {
       vec3 p=local+cameraPosition;
       float lit=directAt(p.xz-.25)*cloudSun(p)*(1.-max(stationShade(p,.00006),bodyShade(p,.000025)));
       if(effect==3){
-        gl_FragColor=vec4(pigment.rgb,pigment.a*lit);
+        vec2 hidden=overhead(pigment)*(1.-.93*cloudiness);
+        gl_FragColor=vec4(darkened(p,lit,hidden),1.);
         return;
       }
       vec3 tint;

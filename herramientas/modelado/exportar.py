@@ -20,6 +20,7 @@ from taller import BASE, game, pack
 CATALOGUES = {
     "sillas.json",
     "terminales.json",
+    "telesquis.json",
     "accesos.json",
     "canones.json",
     "pinos.json",

@@ -17,6 +17,9 @@ import {
 } from 'three';
 import { clamp, mix, smooth, wrap } from './dem.js';
 import { armKnock } from './palos.js';
+import { GATE } from './golpes.js';
+import { LONE, RELIEF, SHEET, flag, gauge, spread, tube } from './banderas.js';
+import { BANNER, arch, banner, feet, post, rise as lift } from './arco.js';
 
 const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const UP = vec(0, 1, 0),
@@ -78,6 +81,14 @@ class Batch {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.reset();
+  }
+  // Normal suavizada y posición sobre la pieza de cada vértice, para el
+  // sombreador de las puertas. Lo que se deja a cero se ilumina por caras.
+  emboss() {
+    this.relief = new Float32Array((RELIEF * this.data.length) / 7);
+    this.reliefStream = dynamic(new InterleavedBuffer(this.relief, RELIEF));
+    this.geo.setAttribute('relief', new InterleavedBufferAttribute(this.reliefStream, 3, 0));
+    this.geo.setAttribute('weave', new InterleavedBufferAttribute(this.reliefStream, 3, 3));
   }
   reset() {
     this.n = 0;
@@ -193,6 +204,7 @@ class Batch {
     const components = (this.rigging?.upload ?? this.n) * 7;
     updatePrefix(this.stream, components);
     if (this.appearanceStream) updatePrefix(this.appearanceStream, components);
+    if (this.reliefStream) updatePrefix(this.reliefStream, this.n * RELIEF);
     updatePrefix(this.geo.index, this.rigging?.faces ?? this.j);
     this.mesh.visible = true;
   }
@@ -211,13 +223,16 @@ function stakes(course, place) {
 
 // Intersección con el terreno de los rayos procedentes de mástiles y lonas.
 // Se precalcula al elegir una pista. El esquiador utiliza una sombra móvil.
-export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384)) {
+// Con GPU, el sombreador calcula la penumbra y el tono de la nieve; por CPU,
+// cada franja lleva su color.
+export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384), gpu = b.umbra ?? true) {
   b.reset();
   b.panels = [];
   // Franjas de cada bandera, para que palos.js tumbe la sombra con el palo.
   b.flags = [];
   b.sun = light.sun;
   b.effect = 3;
+  b.umbra = gpu;
   if (course.route) {
     b.done();
     return b;
@@ -228,6 +243,8 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
   b.mesh.material.transparent = true;
   b.mesh.material.depthWrite = false;
   const snow = course.snow;
+  // Hasta dónde se sigue el rayo de sol, en metros.
+  let reach = 16;
   const point = (p, h, lateral = 0) => {
     const x = p.x + lateral * Math.cos(p.yaw),
       z = p.z + lateral * Math.sin(p.yaw),
@@ -235,135 +252,110 @@ export function markerShadows(course, light = DEFAULT_LIGHT, b = new Batch(16384
     let lo = 0,
       hi = 0;
     const above = (t) => y - sy * t > snow.height(x - sx * t, z - sz * t);
-    while (hi < 16 && above(hi)) hi += 0.5;
+    while (hi < reach && above(hi)) hi += 0.5;
     lo = Math.max(0, hi - 0.5);
     for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) * 0.5;
       if (above(mid)) lo = mid;
       else hi = mid;
     }
-    return { x: x - sx * hi, z: z - sz * hi };
+    return { x: x - sx * hi, z: z - sz * hi, far: hi };
   };
-  const strip = (a, c, r, t, opacity = 0.235) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(a.x - c.x, a.z - c.z) / 0.55)),
+  const mark = (x, z, w, far, h, kind, opacity) => {
+    const i = b.pt(x, snow.height(x, z) + 0.022, z, 0x243b62, 1, opacity * (1 - 0.89 * light.cloudy));
+    if (gpu) b.data.set([w, far, h, kind], 7 * i + 3);
+  };
+  // Filas de dos vértices entre dos alturas. ends da los de cada una.
+  const strip = (from, to, line, ends) => {
+    const a = line(from),
+      c = line(to),
+      n = Math.max(1, Math.ceil(Math.hypot(a.x - c.x, a.z - c.z) / 0.55)),
       k = b.n;
-    for (let i = 0; i <= n; i++)
-      for (const side of [-1, 1]) {
-        const x = a.x + ((c.x - a.x) * i) / n + r * side,
-          z = a.z + ((c.z - a.z) * i) / n + t * side;
-        b.pt(x, snow.height(x, z) + 0.022, z, 0x243b62, 1, opacity * (1 - 0.89 * light.cloudy));
-      }
+    for (let i = 0; i <= n; i++) ends(from + ((to - from) * i) / n);
     for (let i = 0; i < n; i++) {
       const j = k + 2 * i;
       b.quad(j, j + 1, j + 3, j + 2);
     }
+    return [k, b.n];
   };
-  const pole = (p, h, r, alpha) => strip(p, point(p, h), (sz * r) / across, (-sx * r) / across, alpha);
-  stakes(course, (p) => pole(p, 1.67, 0.047, 0.195));
+  // La sombra de un palo, de la nieve a la punta. El lado positivo es el de
+  // la lona. r es el radio que se dibuja por CPU.
+  const pole = (p, side, lateral, from, to, r, kind, alpha = 0.36) => {
+    const flip = side * (sz * Math.cos(p.yaw) - sx * Math.sin(p.yaw)) < 0 ? -1 : 1;
+    const ex = (flip * sz) / across,
+      ez = (-flip * sx) / across;
+    const line = (h) => point(p, h, lateral);
+    return strip(from, to, line, (h) => {
+      const o = line(h),
+        half = gpu ? spread(kind > LONE ? kind - LONE : gauge(kind - 1), o.far) : r;
+      for (const w of [-half, half])
+        mark(o.x + ex * w, o.z + ez * w, w, o.far, kind > LONE ? h - to : h, kind, alpha);
+    });
+  };
+  stakes(course, (p) => pole(p, 1, 0, 0, 1.67, 0.047, LONE + 0.041, 0.28));
+  // Con GPU las franjas sobresalen por arriba y por abajo lo que la penumbra.
+  const over = gpu ? 0.06 : 0;
   for (const g of course.gates)
     for (const side of [-1, 1]) {
-      const p = course.at(g.d, g.offset + side * g.r);
-      const inner = b.n;
-      pole(p, 2.25, 0.057);
-      const outer = b.n;
-      const o = point(p, 0, side),
-        t = point(p, 2, side);
-      strip(o, t, (0.043 * sz) / across, (-0.043 * sx) / across);
-      const a = point(p, 1.21),
-        c = point(p, 2.1);
-      const x = 0.5 * side * Math.cos(p.yaw),
-        z = 0.5 * side * Math.sin(p.yaw);
-      const start = b.n,
-        first = b.j;
-      strip({ x: a.x + x, z: a.z + z }, { x: c.x + x, z: c.z + z }, x, z, 0.288);
-      b.panels.push({ start, first, rows: (b.n - start) / 2 });
-      // Cada franja va de la base a la punta en filas de dos vértices.
-      b.flags.push({ inner: [inner, outer, 2.25], outer: [outer, start, 2], cloth: [start, b.n] });
+      const p = course.at(g.d, g.offset + side * g.r),
+        w = side * GATE.width;
+      const rise = snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
+      const spans = [
+        [0, GATE.tops[0] + over],
+        [rise, GATE.tops[1] + over],
+        [GATE.low - over, GATE.high + over],
+      ];
+      const inner = pole(p, side, 0, ...spans[0], 0.057, 1),
+        outer = pole(p, -side, w, ...spans[1], 0.043, 2);
+      const first = b.j;
+      const cloth = strip(
+        ...spans[2],
+        (h) => point(p, h),
+        (h) => {
+          for (const lateral of [0, w]) {
+            const o = point(p, h, lateral);
+            mark(o.x, o.z, 0, o.far, h, SHEET, 0.42);
+          }
+        }
+      );
+      b.panels.push({ start: cloth[0], first, rows: (cloth[1] - cloth[0]) / 2 });
+      // Cada franja va de abajo arriba, entre las alturas de spans.
+      b.flags.push({ inner, outer, cloth, spans });
+    }
+  // El arco de meta, tres veces más alto que una puerta.
+  reach = 40;
+  const { finish } = course,
+    { posts, top } = feet(course);
+  for (const p of posts) {
+    pole(p, 1, 0, 0, arch.PADDED, arch.PAD, LONE + arch.PAD);
+    pole(p, 1, 0, arch.PADDED, arch.TALL + top - p.y, arch.POST, LONE + arch.POST);
+  }
+  const p = { x: finish.x, y: top, z: finish.z, yaw: finish.yaw },
+    W = finish.r - arch.GAP + 2 * over,
+    columns = 24;
+  const from = arch.LOW - over,
+    to = arch.HIGH + over,
+    near = point(p, from),
+    far = point(p, to);
+  const rows = Math.max(2, Math.ceil(Math.hypot(near.x - far.x, near.z - far.z) / 0.8));
+  for (let j = 0; j <= rows; j++)
+    for (let k = 0; k <= columns; k++) {
+      const lateral = W * ((2 * k) / columns - 1),
+        h = from + ((to - from) * j) / rows,
+        o = point(p, h + lift(lateral, finish.r), lateral);
+      const i = b.n;
+      mark(o.x, o.z, lateral, o.far, h, BANNER, 0.42);
+      if (j && k) b.quad(i - columns - 2, i - columns - 1, i, i - 1);
     }
   b.done();
   return b;
 }
 
-// Las dos cumbres de la chaqueta, estampadas sobre la lona. Recortar el
-// dibujo por pliegue mantiene la tinta sobre el tejido al mirarlo de canto.
-function gateFabric(b, p, side, shade, phase) {
-  const clip = (poly, x, dir) => {
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i],
-        q = poly[(i + 1) % poly.length];
-      const inA = (a[0] - x) * dir >= 0,
-        inQ = (q[0] - x) * dir >= 0;
-      if (inA) out.push(a);
-      if (inA !== inQ) out.push([x, mix(a[1], q[1], (x - a[0]) / (q[0] - a[0]))]);
-    }
-    return out;
-  };
-  const peaks = [
-    [
-      [-0.51, -0.244],
-      [-0.05, 0.31],
-      [0.049, 0.113],
-      [-0.074, 0.005],
-    ],
-    [
-      [-0.51, -0.244],
-      [-0.071, 0.014],
-      [-0.279, -0.244],
-    ],
-    [
-      [-0.17, -0.244],
-      [0.23, 0.243],
-      [0.48, -0.244],
-    ],
-  ].map((poly) => poly.map(([x, y]) => [0.5 + 0.69 * x, 1.633 + 0.69 * y]));
-  const fold = (u) => Math.sin(Math.PI * u) * (-0.068 + 0.029 * Math.sin(13 * u + phase));
-  const origin = side < 0 ? -0.99 : 0;
-  const m = 7;
-  const edges = [],
-    ink = [],
-    folds = [];
-  for (let j = 0; j < m; j++) {
-    const l = j / m,
-      r = (j + 1) / m,
-      z = fold(l),
-      zz = fold(r);
-    edges.push(b.n);
-    folds.push(z);
-    const light = 1 + 0.39 * (zz - z) * m;
-    for (const [lo, hi, k] of [
-      [1.21, 1.243, 0.72],
-      [1.243, 2.063, 1],
-      [2.063, 2.1, 0.84],
-    ]) {
-      b.panel(
-        vec(origin + l * 0.99, lo, z),
-        vec(origin + r * 0.99, lo, zz),
-        vec(origin + r * 0.99, hi, zz),
-        vec(origin + l * 0.99, hi, z),
-        shade,
-        k * light
-      );
-    }
-    for (const peak of peaks) {
-      const polygon = clip(clip(peak, l, 1), r, -1);
-      const start = b.n;
-      if (polygon.length < 3) continue;
-      for (const [x, y] of polygon) {
-        const w = (x - l) * m;
-        ink.push(w);
-        b.pt(origin + x * 0.99, y, mix(z, zz, w) + 0.006, white, light);
-      }
-      for (let t = 2; t < polygon.length; t++) b.tri(start, start + t - 1, start + t);
-    }
-  }
-  edges.push(b.n);
-  folds.push(0);
-  b.panels.push({ p, side, edges, ink, folds });
-}
-
-export function markers(course) {
+// gpu: el sombreador pone la luz, el estampado y las normales suaves. Sin él,
+// la luz va cocida en el color de cada vértice.
+export function markers(course, gpu = true) {
   const b = new Batch(14200);
+  if (gpu) b.emboss();
   b.panels = [];
   // Vértices de cada palo, por bandera: 2 · puerta + (lado derecho).
   b.flags = [];
@@ -389,100 +381,32 @@ export function markers(course) {
       5
     );
   });
-  for (const gate of [...course.gates, course.finish]) {
-    const finish = gate === course.finish;
-    const shade = finish ? ink : gate.i % 2 ? blue : red;
-    let top = -Infinity;
+  for (const gate of course.gates) {
+    const shade = gate.i % 2 ? blue : red;
     for (let side of [-1, 1]) {
-      const p = course.at(gate.d, (gate.offset || 0) + gate.r * side);
-      top = Math.max(top, p.y);
+      const p = course.at(gate.d, gate.offset + gate.r * side);
       b.frame(p.x, p.y, p.z, p.yaw);
-      const h = finish ? 5 : 2.25,
-        r = finish ? 0.19 : 0.048;
-      const inner = b.n;
-      // Los palos de las puertas pivotan en el muelle, a ras de nieve, y el
-      // tubo se curva al golpearlo. Los anillos añadidos no cambian el color.
-      b.loft(
-        vec(0, -0.32, 0),
-        vec(0, h, 0),
-        finish
-          ? [
-              [0, r, r, shade],
-              [0.43, r, r, shade],
-              [0.44, r, r, white],
-              [0.5, r, r, white],
-              [0.51, r, r, shade],
-              [1, r, r, shade],
-            ]
-          : [
-              [0, r, r, shade],
-              [0.1245, r, r, shade],
-              [0.3, r, r, shade],
-              [0.43, r, r, shade],
-              [0.44, r, r, white],
-              [0.5, r, r, white],
-              [0.51, r, r, shade],
-              [0.75, r, r, shade],
-              [0.88, r, r, shade],
-              [1, r, r, shade],
-            ],
-        7
-      );
-      if (!finish) {
-        const w = 0.99 * side,
-          outer = b.n;
-        b.loft(
-          vec(w, -0.52, 0),
-          vec(w, h - 0.14, 0),
-          [0, 0.1977, 0.4639, 0.73, 1].map((t) => [t, 0.035, 0.035, shade]),
-          6
-        );
-        b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = { inner: [inner, outer], outer: [outer, b.n] };
-        gateFabric(b, p, side, shade, gate.i * 2.39 + side);
-      } else {
-        b.loft(
-          vec(0, -0.45, 0),
-          vec(0, 2.15, 0),
-          [
-            [0, 0.33, 0.33, orange],
-            [0.36, 0.33, 0.33, orange],
-            [0.37, 0.337, 0.337, ink],
-            [0.39, 0.337, 0.337, ink],
-            [0.4, 0.33, 0.33, orange],
-            [0.84, 0.33, 0.33, orange],
-            [0.85, 0.337, 0.337, ink],
-            [0.87, 0.337, 0.337, ink],
-            [0.88, 0.33, 0.33, orange],
-            [0.975, 0.33, 0.33, orange],
-            [1, 0.293, 0.293, orange],
-          ],
-          10
-        );
-      }
-    }
-    if (finish) {
-      b.frame(gate.x, top, gate.z, gate.yaw);
-      for (const side of [-1, 1]) {
-        b.limb(vec(side * gate.r, -2, 0), vec(side * gate.r, 5.1, 0), 0.18, 0.18, orange);
-      }
-      b.panel(vec(-15, 3.8, 0), vec(15, 3.8, 0), vec(15, 5.2, 0), vec(-15, 5.2, 0), ink);
-      // El damero por las dos caras: la cámara de la llegada mira la meta desde abajo.
-      for (const z of [0.032, -0.032])
-        for (let m = -30; m < 30; m++)
-          for (let r = 0; r < 2; r++)
-            if ((m < -9 || m >= 9) && (m + r) & 1) {
-              const x = m * 0.5,
-                y = 3.98 + r * 0.5;
-              b.panel(
-                vec(x, y, z),
-                vec(x + 0.5, y, z),
-                vec(x + 0.5, y + 0.5, z),
-                vec(x, y + 0.5, z),
-                white
-              );
-            }
+      // El exterior se clava en su propia nieve, más alta o más baja.
+      const w = GATE.width * side,
+        rise = course.snow.height(p.x + w * Math.cos(p.yaw), p.z + w * Math.sin(p.yaw)) - p.y;
+      const inner = tube(b, 0, 0, 0, GATE.tops[0], shade),
+        outer = tube(b, 1, w, rise, GATE.tops[1], shade);
+      b.flags[2 * gate.i + (side > 0 ? 1 : 0)] = {
+        inner: inner.range,
+        outer: outer.range,
+        sides: [inner.sides, outer.sides],
+      };
+      flag(b, p, side, shade);
     }
   }
+  const { finish } = course,
+    { posts, top } = feet(course);
+  posts.forEach((p, i) => {
+    b.frame(p.x, p.y, p.z, p.yaw);
+    post(b, 2 * i - 1, top - p.y);
+  });
+  b.frame(finish.x, top, finish.z, finish.yaw);
+  banner(b, finish.r);
   b.done();
   return b;
 }

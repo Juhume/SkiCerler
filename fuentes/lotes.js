@@ -35,7 +35,25 @@ export class TerrainBatches {
     this.pages = [];
     this.slots = [];
     this.pending = [];
+    // Nieve añadida, con su variante del programa del suelo (taludes.js).
+    this.banks = [];
     this.frame = 0;
+  }
+  adopt(mesh) {
+    mesh.matrixAutoUpdate = false;
+    this.scene.add(mesh);
+    this.banks.push(mesh);
+    return mesh;
+  }
+  release(mesh) {
+    this.scene.remove(mesh);
+    this.banks.splice(this.banks.indexOf(mesh), 1);
+    mesh.geometry.dispose();
+  }
+  // El programa del suelo cambia con la calidad y con el modo.
+  dress(material) {
+    this.material = material;
+    for (const { mesh } of this.pages) mesh.material = material;
   }
   allocate() {
     const stream = new InterleavedBuffer(new Float32Array(vertices * stride), stride);

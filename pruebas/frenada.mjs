@@ -17,6 +17,7 @@ import { Survey } from '../fuentes/dem.js';
 import { Course, PreparedSnow } from '../fuentes/pista.js';
 import { CIRCUITS } from '../fuentes/circuitos.js';
 import { Arrival } from '../fuentes/frenada.js';
+import { bannerGap } from '../fuentes/arco.js';
 import { snapshot } from '../fuentes/dinamica.js';
 import { Athlete } from '../fuentes/esquiador.js';
 import { shins } from './bota.mjs';
@@ -170,6 +171,11 @@ function watch(run, label, finish) {
         assert.ok(
           nearestFlag(course, rig.p.x, rig.p.z, course.gates) > 0.5,
           `${label} ${screen.name}: cámara dentro de una lona a ${(i * dt).toFixed(2)} s`
+        );
+      if (finish)
+        assert.ok(
+          bannerGap(course, rig.p) > 0.5,
+          `${label} ${screen.name}: la cámara roza la pancarta a ${(i * dt).toFixed(2)} s`
         );
       step = Math.max(step, rig.p.distanceTo(last.p));
       turn = Math.max(turn, turnOf(rig.yaw, last.yaw));

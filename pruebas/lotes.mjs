@@ -123,7 +123,7 @@ far.finish();
 const printed = new Mesh(far.mesh.geometry, station.print);
 station.scene.add(printed, new Mesh(far.mesh.geometry, new ShaderMaterial()));
 const prepare = (pixels) => {
-  depth.update(ground.pages, resort, pixels);
+  depth.update(ground, resort, pixels);
   assert.equal(depth.visible, depth.children.length > 0);
   return depth.children.length;
 };

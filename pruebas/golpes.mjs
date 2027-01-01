@@ -548,14 +548,15 @@ const turns = [];
     }
     const f = gates.panels[key];
     if (f.struck) {
-      // Eje del palo dibujado: centro de cada anillo de siete vértices.
+      // Eje del palo dibujado: centro de cada anillo.
+      const sides = flag.sides[0];
       const ring = (data, j) => {
         const c = [0, 0, 0];
-        for (let v = 0; v < 7; v++)
-          for (let a = 0; a < 3; a++) c[a] += data[7 * (flag.inner[0] + 7 * j + v) + a] / 7;
+        for (let v = 0; v < sides; v++)
+          for (let a = 0; a < 3; a++) c[a] += data[7 * (flag.inner[0] + sides * j + v) + a] / sides;
         return c;
       };
-      const rings = (flag.inner[1] - flag.inner[0]) / 7;
+      const rings = Math.floor((flag.inner[1] - flag.inner[0]) / sides);
       for (let i = 0; i < f.across.length; i++) {
         if (f.across[i] > 0.001) continue;
         const h = f.height[i] + g.y;
