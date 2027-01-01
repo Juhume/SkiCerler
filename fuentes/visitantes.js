@@ -94,7 +94,9 @@ function pose(b, role, id, clock = null, eyes = false, bar = 2.606, settled = 1,
   const shoulders = hip
     .clone()
     .addScaledVector(vertical, 0.505 + breath * 0.004 + (chair ? 0.037 * Math.sin(id * 4.697) : 0));
-  const head = shoulders.clone().add(v(0, 0.204, -0.079));
+  // Las gafas de colección sobresalen más que las sencillas. Sentados, la cabeza
+  // va un poco más atrás para que la barra pase por delante sin rozarlas.
+  const head = shoulders.clone().add(v(0, 0.204, -0.079 + (b.outfit.style ? 0.014 * sit : 0)));
   for (const sign of [-1, 1]) {
     const upper = hip.clone().add(v(0.098 * sign, 0, 0));
     const delta = sign * shift * mix(0.034, 0.018, sit);
