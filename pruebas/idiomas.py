@@ -14,7 +14,7 @@
   portada, las pistas y la meta sin una sola cifra en km/h, km ni m. El
   idioma sólo se elige en la portada: la pausa conserva sólo las unidades.
 
-  npm run build:web
+  npm run build:negocio
   uv run --no-project --with playwright==1.66.0 python pruebas/idiomas.py
   uv run --no-project --with playwright==1.66.0 python pruebas/idiomas.py --guardar
 """
@@ -558,12 +558,18 @@ def act(page, orders):
     page.evaluate("()=>{" + orders + "}")
 
 
-def opened(page, name):
+def opened(page, name, gpu=False):
     """La hoja abierta por su nombre, con todos sus desplegables a la vista."""
     page.evaluate(
-        "name=>{cerler.dialog.show(name);document.querySelectorAll('#dialog details')"
-        ".forEach(d=>{d.removeAttribute('name');d.open=true})}",
-        name,
+        """([name,gpu])=>{
+          const render=cerler.render, real=render.gpu;
+          // Solo la hoja simula que hay tarjeta. Las descargas de terreno
+          // pendientes tienen que encontrar el motor real al reanudarse.
+          if(gpu) render.gpu={info:{}};
+          try { cerler.dialog.show(name); } finally { if(gpu) render.gpu=real; }
+          document.querySelectorAll('#dialog details').forEach(d=>{d.removeAttribute('name');d.open=true});
+        }""",
+        [name, gpu],
     )
     return visible(page, "#dialog")
 
@@ -626,12 +632,12 @@ def sheets(site, browser, locale):
     act(
         page,
         "Object.assign(cerler,{touch:true,freeSki:false,surface:'suelta',mode:'libre',vibration:true});"
-        "cerler.render.gpu={info:{}};navigator.vibrate??=()=>1;0"
+        "navigator.vibrate??=()=>1;0"
     )
-    out["tu bajada en el móvil"] = opened(page, "settings")
+    out["tu bajada en el móvil"] = opened(page, "settings", gpu=True)
     act(page, "cerler.surface='dura'")
-    out["tu bajada en dura"] = opened(page, "settings")
-    act(page, "cerler.render.gpu=null;Object.assign(cerler,{surface:'pista',mode:'guia'})")
+    out["tu bajada en dura"] = opened(page, "settings", gpu=True)
+    act(page, "Object.assign(cerler,{surface:'pista',mode:'guia'})")
     out["controles en el móvil"] = opened(page, "help")
     act(page, "cerler.touch=false")
     out["controles"] = opened(page, "help")

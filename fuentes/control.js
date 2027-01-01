@@ -265,6 +265,7 @@ export function controls(a) {
       v = e.target.checked;
     if (k === 'sound') a.action('audio');
     if (k === 'ghost') a.ghostEnabled = v;
+    if (k === 'rival' && a.run?.competition) a.run.competition.visible = v;
     if (k === 'line') a.guide = v;
     if (k === 'stable') {
       a.stable = v;

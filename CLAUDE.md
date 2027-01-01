@@ -96,6 +96,7 @@
 - La toma y el fantasma no admiten columnas nuevas. El desequilibrio viaja en `spread` de 1 a 2; lo demás de un salto va en `INITIAL` (`dinamica.js`) o en `bodyState` (`cuerpo.js`).
 - Al tocar el salto, la absorción (`reserve`, `spent`) o el roce de `launch` y `land`, pasar `pruebas/saltos.mjs`: vigila que mantener la tecla o bombear no corran más que deslizarse.
 - Cambiar tiempos de la física pide una tabla de marcas nueva (`recordName`, hoy `ski6`) y sumar la anterior a `priors`. También hay que buscar otra vez las semillas de `pruebas/golpes.mjs`.
+- La clasificación repite las órdenes de `registro_carrera.js` en el servidor. Al tocar la física, los golpes, los rescates o los obstáculos, comprobar `npm run test:clasificacion` y las seis pistas con `pruebas/clasificacion_web.py --todas --roces`. Si las marcas dejan de ser comparables o cambia el formato de la grabación, cambiar `RULES` en `reglas_clasificacion.js`.
 - `flight` (`esquiador.js`) y su réplica en `golpes.js` van atados a la altura: junto a la nieve la bota se levanta porque la cola toca antes, no porque se recojan las piernas.
 - La luz de la nieve en el aire sale de `airlight` (`rociada.js`), que `pruebas/rociada.mjs` evalúa como JavaScript: dejarla en aritmética pura y sin pasar del brillo de la nieve al sol.
 - La oclusión de contacto se aplica al acabar lo opaco (`creases`, `contacto.js`) y ahí se resuelve la profundidad. Todo material transparente lleva `depthWrite: false`. Lo vigilan `pruebas/rociada.mjs` y, en el navegador, `pruebas/nieve_web.py`.

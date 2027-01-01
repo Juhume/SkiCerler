@@ -1,0 +1,565 @@
+/* La entrada de la portada comparte la línea de primera bajada y temporada.
+   En las pantallas donde no cabe, se llega por el trofeo de la cabecera. */
+#stage[data-view='home'] #landing #worldRank {
+  font-weight: 680;
+}
+#stage[data-view='home'] #landing #worldRank svg:first-child {
+  color: #ffb393;
+}
+#stage #dialog .rankLink {
+  width: 100%;
+  min-height: 46px;
+  background: #e4f3fc;
+  color: #103551;
+  border-radius: var(--radio);
+  font-weight: 700;
+}
+#stage #dialog .reviewChoices [data-action='ranking'] {
+  color: #ffbe9c;
+}
+#stage #dialog .reviewChoices :is([data-action='ranking'], [data-action='review']) {
+  min-width: 0;
+  white-space: normal;
+}
+#stage #dialog #finishTime .rankGap {
+  color: #b0e1fc;
+  font-weight: 640;
+}
+@container (width < 400px) {
+  #stage[data-view='home'] #landing #homeLinks:has(#worldRank) {
+    gap: 12px;
+  }
+  #stage[data-view='home'] #landing #homeLinks #worldRank svg:last-child,
+  #stage #dialog .reviewChoices:has([data-action='ranking']) .secondary svg {
+    display: none;
+  }
+}
+@container (height <= 515px) and (width < 735px) {
+  #stage #dialog.lateral .reviewChoices:has([data-action='ranking']) .secondary {
+    font-size: 13px;
+  }
+  #stage #dialog.lateral .reviewChoices:has([data-action='ranking']) .secondary svg {
+    display: none;
+  }
+}
+
+/* La pista y sus acciones a la izquierda, el orden de llegada a la derecha.
+   El perfil procede de la misma serie de cotas que la portada. */
+#stage #modal:has(#rankingBody) {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+#stage #dialog:has(#rankingBody) {
+  --pad: clamp(14px, 2.4cqw, 26px);
+  width: min(846px, calc(100% - 24px));
+  padding: 0 var(--pad) 4px;
+  scrollbar-gutter: stable;
+}
+#stage #dialog:has(#rankingBody) header {
+  position: sticky;
+  top: 0;
+  margin: 0 calc(-1 * var(--pad)) 20px;
+  padding: 15px var(--pad);
+  border-bottom: 1px solid var(--linea);
+  background: var(--noche);
+  z-index: 3;
+}
+#stage #rankingBody {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  column-gap: clamp(16px, 3cqw, 32px);
+  row-gap: 18px;
+}
+#stage #rankingBody > * {
+  min-width: 0;
+}
+#stage #rankingBody button:disabled:not(.primary) {
+  opacity: 0.55;
+  cursor: default;
+}
+#stage #rankingBody .rankTabs {
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+  background: #061b2b;
+  border-radius: var(--radio);
+}
+#stage #rankingBody .rankTabs button {
+  min-height: 42px;
+  flex: 1 1 auto;
+  padding: 0 7px;
+  font-weight: 660;
+  font-size: 14px;
+  border-radius: 7px;
+}
+#stage #rankingBody .rankTabs svg {
+  width: 17px;
+  height: 17px;
+}
+#stage #rankingBody .rankTabs [aria-pressed='true'] {
+  background: var(--nieve);
+  color: var(--tinta);
+}
+#stage #rankingBody .rankTabs button:not([aria-pressed='true']):hover {
+  background: var(--velo);
+}
+#stage #rankingBody .rankCourse {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radio);
+  margin: 14px 0 0;
+  padding: 8px 14px 38px;
+  background: linear-gradient(120deg, #1d4867, #10314b 76%);
+  box-shadow: inset 0 0 0 1px #ffffff17;
+}
+#stage #rankingBody .rankCourse label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  min-height: 48px;
+  border: none;
+  margin: 0;
+}
+#stage #rankingBody .rankCourse i {
+  position: absolute;
+  left: 1px;
+  height: 13px;
+  width: 13px;
+  border-radius: 100%;
+  box-shadow: 0 0 0 1px #ffffff80;
+  background: var(--level);
+  pointer-events: none;
+}
+#stage #rankingBody #rankCourse {
+  appearance: none;
+  color: white;
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  padding: 0 22px 0 24px;
+  font: var(--rotulo);
+  font-size: clamp(23px, 3.4cqw, 30px);
+  line-height: 1.18;
+  height: 46px;
+  text-transform: uppercase;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+#stage #rankCourse option {
+  background: var(--noche);
+  font:
+    600 16px Inter,
+    sans-serif;
+  text-transform: none;
+}
+#stage #rankCourse + svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+#stage #rankCourse:disabled + svg {
+  visibility: hidden;
+}
+#stage #rankingBody #rankShape {
+  position: absolute;
+  inset: auto 0 0;
+  height: 34px;
+  z-index: -1;
+  pointer-events: none;
+  color: #8ad2f6;
+  opacity: 0.6;
+}
+#stage #rankingBody #rankShape svg {
+  position: static;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 1;
+}
+#stage #rankFacts {
+  margin-top: 1px;
+  font-size: 13px;
+  color: #f4fbff;
+  text-shadow: 0 1px 5px #051a2b;
+}
+#stage #rankingBody .rankRules,
+#stage #rankingBody #rankWeek {
+  margin: 9px 0;
+  font-size: 13px;
+  color: var(--hielo);
+}
+#stage #rankingBody #rankWeek {
+  font-weight: 660;
+  color: #ffb597;
+}
+#stage #rankingBody .rankMark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-weight: 680;
+}
+#stage #rankingBody .rankMark strong {
+  font: var(--rotulo);
+  font-size: 33px;
+  font-variant-numeric: tabular-nums;
+}
+#stage #rankForm {
+  margin: 12px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--linea);
+}
+#stage #rankingBody .rankFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 13px 0 9px;
+}
+#stage #rankingBody .rankFields label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  border: none;
+  font-size: 13px;
+  font-weight: 630;
+  color: #daedf8;
+}
+#stage #rankingBody :is(input, #rankCountry) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #ffffff35;
+  border-radius: 8px;
+  font:
+    560 16px/1.2 Inter,
+    sans-serif;
+  background: #061c2c;
+  color: #fff;
+  padding: 0 9px;
+  user-select: text;
+}
+#stage #rankingBody #rankCountry {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+#stage #rankingBody #rankForm p {
+  margin: 5px 0 0;
+}
+#stage #rankingBody #rankManual {
+  margin-top: 6px;
+}
+#stage #rankingBody .rankPersonal {
+  padding: 10px 14px;
+  margin: 12px 0 0;
+  background: #1d4555;
+  color: #acffe0;
+  border-radius: var(--radio);
+}
+#stage #rankingBody .rankPersonal p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+#stage #rankingBody .rankPersonal button {
+  min-height: 44px;
+  margin-bottom: -6px;
+  font-size: 14px;
+  font-weight: 680;
+  color: inherit;
+}
+#stage #rankingBody .rankPersonal button:hover {
+  text-decoration: underline;
+}
+#stage #rankingBody .rankLaunch {
+  display: flex;
+  gap: 7px;
+}
+#stage #rankingBody .rankLaunch:has([data-rank='leader']:not([hidden])) button {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  margin-top: 10px;
+  padding-inline: 5px;
+  gap: 6px;
+  font-size: 14px;
+}
+#stage #rankingBody .rankLaunch:has([data-rank='leader']:not([hidden])) .primary {
+  font-size: 21px;
+}
+#stage #rankingBody [data-rank='leader'] svg {
+  color: #a4daf5;
+}
+#stage #rankingBody .rankActions {
+  display: flex;
+  margin-top: 9px;
+  gap: 6px;
+}
+#stage #rankingBody .rankActions button {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--radio);
+  font-weight: 650;
+  font-size: 14px;
+  background: var(--velo);
+}
+#stage #rankingBody .rankActions button:first-child {
+  flex: 1;
+}
+#stage #rankingBody #rankNotice {
+  font-size: 14px;
+  margin: 12px 0 0;
+  scroll-margin: 80px 0 16px;
+}
+#stage #rankingBody #rankNotice:empty {
+  display: none;
+}
+
+/* Cada fila es un único objetivo táctil para retar al corredor. */
+#stage #rankingBody .rankResults {
+  align-self: stretch;
+  min-width: 0;
+}
+#stage #rankingBody .rankTop,
+#stage #rankingBody .rankPager {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--hielo);
+}
+#stage #rankingBody .rankTop {
+  border-bottom: 1px solid var(--linea);
+}
+#stage #rankingBody .rankTop h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  color: #fff;
+}
+#stage #rankingBody :is(.rankPager, .rankTop) button {
+  height: 44px;
+  width: 44px;
+  border-radius: var(--radio);
+}
+#stage #rankingBody .rankPager {
+  justify-content: center;
+  margin-top: 10px;
+}
+#stage #rankList ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#stage #rankList li {
+  margin: 0;
+  border-bottom: 1px solid #ffffff14;
+}
+#stage #rankList .rankLine {
+  display: grid;
+  width: 100%;
+  min-height: 46px;
+  grid-template-columns: minmax(32px, auto) minmax(0, 1fr) max-content 19px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 8px 4px 3px;
+  text-align: left;
+  border-radius: 7px;
+  color: #f7fbff;
+  scroll-margin-top: 82px;
+}
+#stage #rankList .rankLine.isMe {
+  color: #abffdd;
+  background: #5fe3b01c;
+}
+#stage #rankingBody :is(.rankLine, .rankActions button, .rankTop button, .rankPager button):enabled:hover {
+  background: #ffffff20;
+}
+#stage #rankList .rankPlace {
+  display: grid;
+  place-content: center;
+  font: var(--rotulo);
+  font-size: 21px;
+  min-width: 30px;
+  height: 28px;
+  border-radius: 4px;
+}
+#stage #rankList .rankPlace[data-place='1'] {
+  background: #ffce68;
+  color: var(--tinta);
+}
+#stage #rankList .rankPlace[data-place='2'] {
+  background: #d6e5ec;
+  color: var(--tinta);
+}
+#stage #rankList .rankPlace[data-place='3'] {
+  background: #eda97b;
+  color: var(--tinta);
+}
+#stage #rankList .rankName {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 680;
+  font-size: 15px;
+  min-width: 0;
+}
+#stage #rankList .rankName bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+#stage #rankList .rankTime {
+  text-align: right;
+  font:
+    500 15px/1.1 Mono,
+    monospace;
+}
+#stage #rankList .rankTime small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #ffa88b;
+}
+#stage #rankList .rankLine svg {
+  color: #a7d6f1;
+}
+#stage #rankingBody .rankEmpty {
+  text-align: center;
+  padding: 33px 16px;
+}
+#stage #rankingBody .rankEmpty svg {
+  width: 50px;
+  height: 50px;
+  margin: 0 auto;
+  color: #87c4ed;
+  stroke-width: 1.45;
+}
+#stage #rankingBody .rankEmpty h3 {
+  font: var(--rotulo);
+  font-size: 26px;
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+#stage #rankingBody .rankEmpty p {
+  margin: 5px auto;
+  color: var(--hielo);
+  max-width: 30ch;
+}
+#stage #rankPrivacy {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--linea);
+}
+#stage #rankPrivacy summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--hielo);
+  font-size: 13px;
+  font-weight: 650;
+}
+#stage #rankPrivacy summary::-webkit-details-marker {
+  display: none;
+}
+#stage #rankPrivacy summary::before {
+  content: '';
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  width: 6px;
+  height: 6px;
+  rotate: -45deg;
+}
+#stage #rankPrivacy details[open] > summary::before {
+  rotate: 45deg;
+}
+#stage #rankPrivacy .rankDelete {
+  margin-bottom: 10px;
+}
+#stage #rankPrivacy .rankDelete :is(summary, button) {
+  color: #ffb79d;
+}
+@container (width < 690px) {
+  #stage #dialog:has(#rankingBody) {
+    width: min(460px, calc(100% - 12px));
+  }
+  #stage #rankingBody {
+    grid-template-columns: 100%;
+    row-gap: 10px;
+  }
+  #stage #dialog:has(#rankingBody) header {
+    margin-bottom: 11px;
+    padding-block: 9px;
+  }
+  #stage #rankingBody .rankCourse {
+    margin-top: 9px;
+  }
+  #stage #rankingBody .rankEmpty {
+    padding: 18px;
+  }
+}
+@container (width < 760px) {
+  #stage #rankingBody .rankTabs button {
+    font-size: 13px;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  #stage #rankingBody .rankFields {
+    gap: 7px;
+  }
+  #stage #rankingBody :is(.rankTop h3, .rankName, .rankTime) {
+    font-size: 14px;
+  }
+}
+@container (height <= 515px) {
+  #stage #dialog:has(#rankingBody) header {
+    position: static;
+    margin-bottom: 10px;
+    padding-block: 6px;
+  }
+  #stage #rankingBody .rankCourse {
+    margin-top: 8px;
+    padding-block: 0 19px;
+  }
+  #stage #rankingBody #rankFacts {
+    margin-top: 2px;
+  }
+  #stage #rankingBody #rankShape {
+    height: 17px;
+  }
+}
+/* Con el teléfono tumbado el perfil pasa detrás de las cifras y deja
+   espacio para los dos botones de salida, también en el reto semanal. */
+@container (height <= 430px) {
+  #stage #rankingBody .rankCourse {
+    padding-bottom: 6px;
+  }
+  #stage #rankingBody .rankCourse label {
+    min-height: 44px;
+  }
+  #stage #rankingBody #rankCourse {
+    height: 44px;
+  }
+  #stage #rankingBody #rankShape {
+    height: 34px;
+    opacity: 0.26;
+  }
+  #stage #rankingBody .rankRules,
+  #stage #rankingBody #rankWeek {
+    margin-block: 5px;
+  }
+  #stage #rankingBody .rankPersonal {
+    margin-top: 7px;
+    padding-block: 5px;
+  }
+  #stage #rankingBody .rankMark strong {
+    font-size: 29px;
+  }
+}

@@ -73,6 +73,7 @@ export class Dialogs {
   back() {
     const parent = this.parents.pop();
     if (!parent) return false;
+    if (this.opened === 'ranking') this.app.ranking.close();
     this.season?.stop();
     this.season=parent.season;
     this.opened = parent.name;
@@ -351,11 +352,13 @@ export class Dialogs {
         setting('sound', t('comun.sonido'), a.audio.enabled) +
         (a.freeSki
           ? ''
-          : setting(
-              'ghost',
-              t(a.run?.drill && name === 'pause' && !a.sectionReference?.personal ? 'opcion.fantasmaPractica' : 'opcion.fantasma'),
-              a.ghostEnabled
-            ) + setting('line', t('opcion.linea'), a.guide)) +
+          : (name === 'pause' && a.run?.competition?.rival
+              ? setting('rival', t('tabla.verRival', { alias: a.run.competition.rival.alias }), a.run.competition.visible)
+              : setting(
+                  'ghost',
+                  t(a.run?.drill && name === 'pause' && !a.sectionReference?.personal ? 'opcion.fantasmaPractica' : 'opcion.fantasma'),
+                  a.ghostEnabled
+                )) + setting('line', t('opcion.linea'), a.guide)) +
         (vibration ? setting('vibration', t('opcion.mando'), a.vibration) : '') +
         (a.touch && navigator.vibrate ? setting('haptic', t('opcion.vibrar'), a.haptic) : '')
       );
@@ -693,10 +696,15 @@ export class Dialogs {
       headerAction='<div class="sTabs" role="group" aria-label="'+title+'"><button data-sview="goals">'+i.Medal+t('temporada.retos')+'</button><button data-sview="map">'+i.Map+t('temporada.mapa')+'</button></div>';
       content='<div id="seasonBody"></div>';
     }
+    if (name === 'ranking') {
+      title = t('tabla.titulo');
+      content = '<div id="rankingBody"></div>';
+    }
     if (name === 'records') {
       title = t('marcas.titulo');
       eyebrow = t('marcas.donde', { pista: course.name });
-      content = enlacesTemporada(a) + difficulty + snow;
+      content = (a.ranking ? btn('ranking', t('tabla.mundial'), 'Trophy', 'rankLink') : '') +
+        enlacesTemporada(a) + difficulty + snow;
       const { record: best, turns, priors, earlier, rolling, legacy: previous } = this.category;
       const series = !a.day.active && a.showTurns && turns >= 2;
       const replay = series && a.freeSki;
@@ -884,7 +892,8 @@ export class Dialogs {
             (a.run.freeSki
               ? ''
               : '<div class="assistAgain" hidden>' +
-                btn('restart', t(a.mode === 'guia' ? 'pausa.reiniciarLibre' : 'pausa.reiniciarGuia'), 'RotateCcw') +
+                btn('restart', t(a.run.recording ? 'tabla.conGuia' :
+                  a.mode === 'guia' ? 'pausa.reiniciarLibre' : 'pausa.reiniciarGuia'), 'RotateCcw') +
                 '</div>')
           : '') +
         setting('camara.titulo', camera) +
@@ -916,7 +925,7 @@ export class Dialogs {
         })+'</p>'+
         '<label class="trialSkis">'+t('practica.esquis')+'<select id="trialPair">'+options+'</select></label>'+
         btn('restart',t('pausa.repetirTramo'),'RotateCcw','primary')+
-        btn('play',t('practica.completaCon',{esquis:skiName(a.kit.skis)}),'Play')+
+        btn('play',a.finishedRun?.competition ? t('tabla.volver') : t('practica.completaCon',{esquis:skiName(a.kit.skis)}),'Play')+
         btn('summary',t('practica.resultado'),'Trophy')+
         '<p class="fine">'+t('practica.conserva')+'</p>';
     } else if (name === 'practiceEnd') {
@@ -943,7 +952,7 @@ export class Dialogs {
         t('practica.intentos', { velocidad: speed(run.drill.motion.speed) }) +
         '</p>' +
         btn('restart', t('pausa.repetirGiro'), 'RotateCcw', 'primary') +
-        btn('play', t('practica.completa'), 'Play') +
+        btn('play', t(a.finishedRun?.competition ? 'tabla.volver' : 'practica.completa'), 'Play') +
         btn('summary', t('practica.resultado'), 'Trophy');
     }
     if (name === 'finish' && a.run.freeSki) {
@@ -991,6 +1000,7 @@ export class Dialogs {
       const res = a.last,
         prev = a.previous,
         report = a.splitReport;
+      const rival = a.run.competition?.rival;
       // La nieve solo se nombra si no es la de siempre.
       eyebrow = [course.name, a.surface !== 'pista' && condition.name, t('ayuda.' + a.mode)]
         .filter(Boolean)
@@ -1025,6 +1035,9 @@ export class Dialogs {
             '</span></small>'
           : '') +
         '</div>' +
+        (rival ? '<p class="rankGap">' + t('tabla.duelo', {
+          alias: rival.alias, tiempo: deltaTime(timeGap(res.time, rival.time)),
+        }) + '</p>' : '') +
         note +
         '</div>' +
         this.gateStrip() +
@@ -1032,7 +1045,10 @@ export class Dialogs {
         i.RotateCcw +
         t('meta.repetir') +
         '</button>' +
-        (a.run.take ? '<div class="reviewChoices">' + btn('review', t('meta.ver'), 'Play') + '</div>' : '') +
+        (a.run.take || a.ranking ? '<div class="reviewChoices">' +
+          (a.run.take ? btn('review', t('meta.ver'), 'Play') : '') +
+          (a.ranking ? btn('ranking', t(a.run.proof && !a.run.published ? 'tabla.subir' : 'tabla.titulo'), 'Trophy') : '') +
+          '</div>' : '') +
         this.advice(report) +
         this.goals(res, prev) +
         noticia(a) +
@@ -1084,6 +1100,7 @@ export class Dialogs {
       '</button></header>' +
       content;
     this.modal.hidden = false;
+    if (name === 'ranking') a.ranking.mount(this.panel, this.parents.at(-1)?.name === 'finish');
     if (name === 'compartir') sharing?.sheet(this.panel, i);
     if (name === 'about') sharing?.setting(this.panel);
     sharing?.schedule();
@@ -1097,7 +1114,9 @@ export class Dialogs {
     this.app.input.reset();
     // Pausar por pérdida de foco debe dejar el teclado en la página activa.
     if (document.hasFocus()) {
-      const first = this.panel.querySelector('#modeChoices [aria-pressed="true"], .primary');
+      // Al abrir la tabla desde la meta, Intro no debe descartar la bajada
+      // mientras se descargan las marcas y aparece el formulario de envío.
+      const first = this.panel.querySelector('#modeChoices [aria-pressed="true"], .rankTabs [aria-pressed="true"], .primary');
       const box = first?.getBoundingClientRect();
       const area = this.panel.getBoundingClientRect();
       const visible = box && box.top >= area.top && box.bottom <= area.bottom;
@@ -1358,12 +1377,13 @@ export class Dialogs {
   }
   hide(restore = false) {
     if (!this.opened) return;
+    if (this.opened === 'ranking') this.app.ranking.close();
     this.season?.stop();
     this.season=null;
     this.releaseWardrobe();
     this.parents.length = 0;
     this.modal.hidden = true;
-    if (['mountain', 'season', 'valleyCard'].includes(this.opened)) this.panel.replaceChildren();
+    if (['mountain', 'season', 'valleyCard', 'ranking'].includes(this.opened)) this.panel.replaceChildren();
     this.opened = null;
     this.app.placeNotice?.();
     if (this.app.view !== 'home') globalThis.cerlerDifusion?.suspend();

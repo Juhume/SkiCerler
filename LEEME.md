@@ -222,7 +222,13 @@ Para afinar la técnica, prueba **Cogulla → Sin ayudas**. Entra en una curva c
 
 **Contrarreloj.** Cruza entre los banderines de cada puerta y termina dentro del arco de meta. Cada puerta perdida cuesta 2 s. Un rescate devuelve al esquiador unos metros atrás y suma 3 s. En la llegada puedes elegir cualquier puerta en **Practicar**. Repetir el giro recupera las condiciones de entrada de la última bajada. El resultado original y los récords se conservan.
 
-El trofeo permite consultar una marca por circuito, modalidad y nieve. La silueta azul reproduce el mejor intento comparable durante una carrera y el intento original durante la práctica. Las marcas antiguas con salida lanzada siguen disponibles en el trofeo, separadas de las nuevas salidas desde parado. El navegador guarda las marcas y preferencias en su almacenamiento local. Si está bloqueado o lleno, las marcas de la sesión pueden perderse al cerrar. Cambiar de archivo, navegador o dirección puede separar los récords. El juego no envía datos de uso.
+El trofeo permite consultar una marca por circuito, modalidad y nieve. La silueta azul reproduce el mejor intento comparable durante una carrera y el intento original durante la práctica. Las marcas antiguas con salida lanzada siguen disponibles en el trofeo, separadas de las nuevas salidas desde parado. El navegador guarda las marcas y preferencias en su almacenamiento local. Si está bloqueado o lleno, las marcas de la sesión pueden perderse al cerrar. Cambiar de archivo, navegador o dirección puede separar los récords. Las copias de disco funcionan sin enviar datos de uso. En la web puedes decidir por separado si quieres publicar una marca o permitir las [estadísticas de audiencia](NEGOCIO.md).
+
+### Clasificación mundial y reto semanal
+
+En la web con clasificación abre **Clasificación** en la portada o pulsa el trofeo y **Clasificación mundial**. Elige la pista y pulsa **Competir** para salir sin ayudas, con nieve Polvo dura y esquís Original. También puedes tocar un tiempo de la lista para seguir su fantasma. La clasificación semanal cambia de pista los lunes a medianoche, hora de Cerler. Una marca publicada en esa pista opta a las dos tablas.
+
+Al llegar, **Publicar marca** permite revisar qué se compartirá. Para enviarla, elige un alias y pulsa **Publicar mi marca**. Una vez verificada, **Copiar mi reto** crea el enlace a tu fantasma. Puedes retirar todas tus marcas públicas en **Reglas y privacidad** desde el mismo navegador. Hazlo antes de borrar los datos del sitio. Consulta las [reglas, la privacidad y la configuración del servicio](CLASIFICACION.md).
 
 ## Explorar
 
@@ -310,6 +316,8 @@ El comando de compilación genera las dos ediciones, la vista incrustada, la bas
 - `Ver-maqueta.html` incluye solo la maqueta de papel y sus controles. Se abre desde disco, funciona sin conexión y usa tiempos de ejemplo. Pulsa **Espacio** para pausar o repetir. Con movimiento reducido avanza por pasos.
 - `dist/` contiene la web para servir mediante HTTP o HTTPS, incluida la cartografía. Conserva juntas las carpetas `recursos/` y `terreno/`. Las imágenes WebP y las fuentes viajan por separado. Los archivos `.bin` contienen JSON comprimido con zlib que descomprime el juego. Sírvelos como archivos binarios, sin añadirles manualmente una cabecera `Content-Encoding`. Para jugar desde disco se mantienen las dos ediciones anteriores.
 
+Para probar el juego con clasificación ejecuta `npm run clasificacion`. Si vas a alojar solo archivos estáticos, compila con `npm run build:web -- --sin-clasificacion`.
+
 Las láminas de la maqueta salen del relieve con `node herramientas/maqueta.mjs`, que escribe `fuentes/laminas.js`. Solo hace falta repetirlo si cambian el MDT, los trazados o las contrarrelojes.
 
 Con Playwright, `python pruebas/inicio_web.py --caso libre` prueba el reto de Ampriu en la web compilada. Admite `--movil`, `--reducir` y `--url https://skicerler.vercel.app` si la versión publicada coincide con la local.
@@ -396,7 +404,7 @@ npm test
 
 ### Pruebas y distribución
 
-Para comparar la entrega web, repetir una sesión de media hora o activar el panel de diagnóstico en un teléfono, consulta [Rendimiento móvil](RENDIMIENTO_MOVIL.md). Para probar en el teléfono la copia que tienes en el ordenador, compila con `npm run build:web` y ejecuta `npm run serve:web -- --lan`. Conecta el móvil a la misma wifi y abre la dirección de la red local que imprime el servidor. Solo se comparte la carpeta de juego compilada. Sin `--lan` escucha solo en la máquina local. Reinícialo después de cada compilación. El diagnóstico solo aparece al pedirlo en la dirección. El enlace de producción apunta a la última versión publicada mediante el despliegue manual.
+Para comparar la entrega web, repetir una sesión de media hora o activar el panel de diagnóstico en un teléfono, consulta [Rendimiento móvil](RENDIMIENTO_MOVIL.md). Para probar en el teléfono la copia que tienes en el ordenador, compila con `npm run build:web` y ejecuta `npm run serve:web -- --lan`. Conecta el móvil a la misma wifi y abre la dirección de la red local que imprime el servidor. Se comparte la carpeta de juego compilada y, si está activada, la API de clasificación local. Sin `--lan` escucha solo en la máquina local. Reinícialo después de cada compilación. El diagnóstico solo aparece al pedirlo en la dirección. El enlace de producción apunta a la última versión publicada mediante el despliegue manual.
 
 Tras compilar con `npm run build:web`, se puede verificar el terreno y el recorrido completo en los tres tipos de nieve con `npm run test:valle`. La prueba usa entradas analógicas simuladas y comprueba los cinco pasos, el tráfico y las colisiones. El piloto de prueba solo existe en [pruebas/valle.mjs](pruebas/valle.mjs).
 

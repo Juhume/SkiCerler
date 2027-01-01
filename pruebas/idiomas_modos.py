@@ -1,6 +1,6 @@
 """Las pantallas de los demás modos que recorre `idiomas.py`.
 
-Montaña libre, Jornada, Explorar, Travesía, Mi temporada, Mis marcas y el
+Montaña libre, Jornada, Explorar, Travesía, Mi temporada, Mis marcas, la clasificación y el
 vestuario, en el modo compatible y con la imagen parada. Cada guion abre sus
 pantallas dentro de la página y devuelve lo que se lee en cada una: `look`
 da los textos y etiquetas visibles de una zona, `said` lo que se dice de
@@ -608,6 +608,68 @@ WARDROBE = """async () => {
   return out;
 }"""
 
+# Datos fijos para que el lunes, un cambio de puesto o la disponibilidad
+# del servicio no alteren las capturas de idioma.
+RANKING = """async () => {
+  const a = cerler, out = {}, original = window.fetch;
+  const week = {course: 'cogulla', start: '2027-01-04', end: '2027-01-10'};
+  const top = {alias: 'Cerler', country: '', cs: 4123, rank: 1, penalty: 2, id: 'a'.repeat(24)};
+  const read = () => look('#dialog', '#rankCountry');
+  window.fetch = async (url, opts) => {
+    if (url !== '/api/clasificacion') return original(url, opts);
+    const { course, weekly, page } = JSON.parse(opts.body);
+    return Response.json({page, week, course: weekly ? week.course : course, weekly,
+        total: weekly ? 1 : 0, leader: weekly ? top.id : null,
+        entries: weekly ? [top] : [], me: weekly ? {...top, page: 0} : null});
+  };
+  try {
+    await a.action('ranking');
+    const sheet = a.ranking.sheet;
+    await until(() => sheet.board, 'la clasificación');
+    document.querySelector('#rankPrivacy details').open = true;
+    out['clasificación vacía'] = read();
+    sheet.run = {course: a.course, proof: {}, time: 42.07};
+    sheet.render(sheet.board);
+    out['publicar una bajada'] = read();
+    document.querySelector('[data-rank="weekly"]').click();
+    await until(() => sheet.board?.weekly, 'el reto semanal');
+    out['reto semanal'] = read();
+    localStorage.setItem('cerler.clasificacion.1', JSON.stringify({
+      key: '0'.repeat(64), alias: 'Cerler', country: '',
+    }));
+    const me = {...top, id: 'b'.repeat(24), rank: 12, cs: 4300, page: 1};
+    const entries = Array.from({length: 10}, (_, i) => ({
+      ...top, id: String(i).repeat(24), rank: i+1, cs: top.cs+i,
+    }));
+    sheet.render({...sheet.board, me, entries, total: 12, leader: entries[0].id});
+    out['puesto fuera de la primera página'] = look('.rankSetup');
+    document.querySelectorAll('#rankPrivacy details').forEach(el => el.open = true);
+    out['retirar marcas públicas'] = look('#rankPrivacy');
+    window.fetch = async () => new Response('{}', {status: 503});
+    await sheet.load();
+    out['clasificación sin conexión'] = look('#rankList');
+    a.dialog.hide();
+    const rival = {alias: 'Cerler', time: 41.23, splits: [12, 24, 41.23], frames: []};
+    a.play(false, null, undefined, {weekly: false, rival, visible: true});
+    a.action('pause');
+    a.dialog.choose('difficulty', 'guia');
+    out['salir de la clasificación con guía'] = look('.assistAgain');
+    a.action('resume');
+    // Sin órdenes también se llega a la meta de Ampriu.
+    a.count = -1;
+    a.run.advance(90);
+    if (a.dialog.opened !== 'finish') throw Error('Sin resultado de la competición');
+    out['diferencia con el rival en meta'] = look('.rankGap');
+    a.action('practice', {dataset: {gate: '0'}});
+    a.run.recover();
+    out['volver a competir tras practicar'] = look('#dialog');
+    return out;
+  } finally {
+    window.fetch = original;
+    a.dialog.hide();
+  }
+}"""
+
 # Cada grupo carga su página: así van a la vez y un fallo no tapa a los demás.
 SCRIPTS = {
     "montana": MOUNTAIN,
@@ -616,4 +678,5 @@ SCRIPTS = {
     "travesia": JOURNEY,
     "temporada": SEASON,
     "vestuario": WARDROBE,
+    "clasificacion": RANKING,
 }

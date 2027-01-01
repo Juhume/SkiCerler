@@ -138,6 +138,7 @@
    "ESQUIAR",
    "Con guía",
    "¿Primera vez? Pista verde",
+   "Clasificación",
    "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
    "Rechazar",
    "Aceptar",
@@ -159,8 +160,8 @@
    "title · Vestuario · U",
    "title · Luz en Cerler · Mediodía · 14:00 · T",
    "aria-label · Luz en Cerler",
-   "aria-label · Mis marcas y temporada",
-   "title · Mis marcas y temporada",
+   "aria-label · Mis marcas, temporada y clasificación",
+   "title · Mis marcas, temporada y clasificación",
    "aria-label · Activar sonido",
    "title · Activar sonido",
    "aria-label · Compartir el juego",
@@ -340,6 +341,7 @@
    "4/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Puerta 4",
    "Pasa 0,8 m más a la derecha.",
    "Practicar",
@@ -426,6 +428,7 @@
    "Con guía",
    "Nieve dura",
    "Mejor marca 01:01.50",
+   "Clasificación",
    "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
    "Rechazar",
    "Aceptar"
@@ -464,6 +467,7 @@
    "Sin ayudas",
    "Nieve polvo",
    "Mi temporada",
+   "Clasificación",
    "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
    "Rechazar",
    "Aceptar"
@@ -501,6 +505,7 @@
    "Esquí libre",
    "Sin ayudas · Polvo",
    "Mejor serie · 5 virajes",
+   "Clasificación",
    "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
    "Rechazar",
    "Aceptar"
@@ -572,6 +577,7 @@
    "Esquí libre",
    "Con guía",
    "Mi temporada",
+   "Clasificación",
    "Recopilamos datos anónimos para ofrecerte una mejor experiencia de juego. Saber más",
    "Rechazar",
    "Aceptar"
@@ -1003,7 +1009,7 @@
   "Explorar la estación · 1",
   "Travesía en cine. Recorre Cerler en automático y toma el control cuando quieras · G",
   "Vestuario · U",
-  "Mis marcas y temporada",
+  "Mis marcas, temporada y clasificación",
   "Silenciar sonido",
   "Compartir el juego",
   "Controles y créditos",
@@ -1193,6 +1199,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Bajar de 00:20.00",
    "Te faltan 1,05 s.",
    "Sin salirte",
@@ -1249,6 +1256,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Giros amplios",
    "Recorta 0,12 s para hacer 00:07.90.",
    "Repetir tramo",
@@ -1302,6 +1310,7 @@
    "4/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Puerta 2",
    "Pasa 1,8 m más a la derecha.",
    "Practicar",
@@ -1353,6 +1362,7 @@
    "4/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Puerta 2",
    "Pasa 1,8 m más a la izquierda.",
    "Practicar",
@@ -1394,6 +1404,56 @@
    "aria-label · Puerta para practicar"
   ]
  },
+ "meta con muchos fallos": {
+  "lines": [
+   "Debutante Ampriu · Sin ayudas",
+   "¡META!",
+   "00:21.04",
+   "3/5 puertas",
+   "REPETIR BAJADA",
+   "Ver bajada",
+   "Clasificación",
+   "¿Pruebas con guía?",
+   "Te ayuda a girar y frenar.",
+   "Probar",
+   "Sin salirte",
+   ", conseguida en esta bajada",
+   "Todas las puertas",
+   ", conseguida en esta bajada",
+   "Bajar de 00:20.00",
+   "Temporada · Debutante Ampriu",
+   "Cambiar pista",
+   "Volver al inicio",
+   "Parciales",
+   "Tramo Tiempo Mejor limpio",
+   "Salida 00:07.00 Igualado",
+   "Repetir",
+   "Giros amplios 00:08.00 Igualado",
+   "Repetir",
+   "Llegada 00:05.00 Igualado",
+   "Repetir",
+   "Puerta 1",
+   "Puerta 2 · Fallo",
+   "Puerta 3 · Fallo",
+   "Puerta 4",
+   "Puerta 5",
+   "Practicar",
+   "70 km/h",
+   "Máxima",
+   "Esquís Arista · para polvo"
+  ],
+  "labels": [
+   "aria-label · Compartir el juego",
+   "title · Compartir el juego",
+   "aria-label · Cerrar",
+   "aria-label · 3 de 5 puertas superadas",
+   "aria-label · Metas de la pista",
+   "aria-label · Repetir Salida",
+   "aria-label · Repetir Giros amplios",
+   "aria-label · Repetir Llegada",
+   "aria-label · Puerta para practicar"
+  ]
+ },
  "meta sin tramo": {
   "lines": [
    "Debutante Ampriu · Con guía",
@@ -1402,6 +1462,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Salida",
    "Termina el tramo sin salirte.",
    "Repetir tramo",
@@ -1450,6 +1511,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Salida",
    "A 0,40 s de tu mejor tramo. Recorta 0,20 s para hacer 00:06.60.",
    "Repetir tramo",
@@ -1499,6 +1561,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "Bajar de 00:20.00",
    "Te faltan 4,01 s.",
    "Sin salirte",
@@ -1547,6 +1610,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "¿Pruebas Sin ayudas?",
    "Todo depende de ti.",
    "Probar",
@@ -1597,6 +1661,7 @@
    "5/5 puertas",
    "REPETIR BAJADA",
    "Ver bajada",
+   "Clasificación",
    "¿Pruebas Labert?",
    "Pista azul · 13 puertas.",
    "Probar",
@@ -2147,6 +2212,7 @@
    "ESQUIAR",
    "Con guía",
    "¿Primera vez? Pista verde",
+   "Clasificación",
    "Salida",
    "Meta",
    "Juego independiente · IGN · Copernicus · © OpenStreetMap · Meta/WRI · ESA",
@@ -2169,8 +2235,8 @@
    "title · Vestuario · U",
    "title · Luz en Cerler · Mediodía · 14:00 · T",
    "aria-label · Luz en Cerler",
-   "aria-label · Mis marcas y temporada",
-   "title · Mis marcas y temporada",
+   "aria-label · Mis marcas, temporada y clasificación",
+   "title · Mis marcas, temporada y clasificación",
    "aria-label · Activar sonido",
    "title · Activar sonido",
    "aria-label · Compartir el juego",
@@ -2317,6 +2383,30 @@
    "aria-label · Cerrar",
    "aria-label · Luz en Cerler"
   ]
+ },
+ "pausa de guia a libre": {
+  "lines": [
+   "Reiniciar sin ayudas"
+  ],
+  "labels": []
+ },
+ "aviso al seguir con guia": {
+  "lines": [
+   "Sigues con guía"
+  ],
+  "labels": []
+ },
+ "pausa de libre a guia": {
+  "lines": [
+   "Reiniciar con guía"
+  ],
+  "labels": []
+ },
+ "aviso al seguir con libre": {
+  "lines": [
+   "Sigues sin ayudas"
+  ],
+  "labels": []
  },
  "mapa preparando": {
   "lines": [
@@ -5313,6 +5403,7 @@
   "lines": [
    "Debutante Ampriu · En este navegador",
    "MIS MARCAS",
+   "Clasificación mundial",
    "Temporada",
    "Mi mapa",
    "Con guía",
@@ -5331,6 +5422,7 @@
   "lines": [
    "Debutante Ampriu · En este navegador",
    "MIS MARCAS",
+   "Clasificación mundial",
    "Temporada",
    "Mi mapa",
    "Con guía",
@@ -5350,6 +5442,7 @@
   "lines": [
    "Debutante Ampriu · En este navegador",
    "MIS MARCAS",
+   "Clasificación mundial",
    "Temporada",
    "Mi mapa",
    "Con guía",
@@ -5372,6 +5465,7 @@
   "lines": [
    "Debutante Ampriu · En este navegador",
    "MIS MARCAS",
+   "Clasificación mundial",
    "Temporada",
    "Mi mapa",
    "Con guía",
@@ -6058,77 +6152,183 @@
  "cartel de la meta": [
   "META"
  ],
- "meta con muchos fallos": {
+ "clasificación vacía": {
   "lines": [
-   "Debutante Ampriu · Sin ayudas",
-   "¡META!",
-   "00:21.04",
-   "3/5 puertas",
-   "REPETIR BAJADA",
-   "Ver bajada",
-   "¿Pruebas con guía?",
-   "Te ayuda a girar y frenar.",
-   "Probar",
-   "Sin salirte",
-   ", conseguida en esta bajada",
-   "Todas las puertas",
-   ", conseguida en esta bajada",
-   "Bajar de 00:20.00",
-   "Temporada · Debutante Ampriu",
-   "Cambiar pista",
-   "Volver al inicio",
-   "Parciales",
-   "Tramo Tiempo Mejor limpio",
-   "Salida 00:07.00 Igualado",
-   "Repetir",
-   "Giros amplios 00:08.00 Igualado",
-   "Repetir",
-   "Llegada 00:05.00 Igualado",
-   "Repetir",
-   "Puerta 1",
-   "Puerta 2 · Fallo",
-   "Puerta 3 · Fallo",
-   "Puerta 4",
-   "Puerta 5",
-   "Practicar",
-   "70 km/h",
-   "Máxima",
-   "Esquís Arista · para polvo"
+   "CLASIFICACIÓN",
+   "Mundial",
+   "Reto semanal",
+   "Ampriu",
+   "Labert",
+   "Cogulla",
+   "Tempestades",
+   "Marmotas",
+   "Quebrantahuesos",
+   "239 m · 37 m de desnivel · 5 puertas",
+   "Sin ayudas · Polvo dura · Esquís Original",
+   "COMPETIR",
+   "Copiar enlace de la pista",
+   "Mejores tiempos",
+   "0 participantes",
+   "LA PISTA ES TUYA",
+   "Completa el descenso y publica el primer tiempo.",
+   "Reglas y privacidad",
+   "Cuenta tu mejor tiempo por pista con las penalizaciones. Los empates comparten puesto. El reto cambia cada lunes y cuenta las marcas publicadas esa semana. Elige un alias sin datos personales. Solo este navegador conserva tu clave para mejorar o retirar tus marcas. Si borras sus datos perderás esa clave."
   ],
   "labels": [
-   "aria-label · Compartir el juego",
-   "title · Compartir el juego",
    "aria-label · Cerrar",
-   "aria-label · 3 de 5 puertas superadas",
-   "aria-label · Metas de la pista",
-   "aria-label · Repetir Salida",
-   "aria-label · Repetir Giros amplios",
-   "aria-label · Repetir Llegada",
-   "aria-label · Puerta para practicar"
+   "aria-label · Clasificación",
+   "aria-label · Elegir pista",
+   "aria-label · Mejores tiempos",
+   "aria-label · Actualizar clasificación",
+   "title · Actualizar clasificación"
   ]
  },
- "pausa de guia a libre": {
+ "publicar una bajada": {
   "lines": [
-   "Reiniciar sin ayudas"
+   "CLASIFICACIÓN",
+   "Mundial",
+   "Reto semanal",
+   "Ampriu",
+   "Labert",
+   "Cogulla",
+   "Tempestades",
+   "Marmotas",
+   "Quebrantahuesos",
+   "239 m · 37 m de desnivel · 5 puertas",
+   "Sin ayudas · Polvo dura · Esquís Original",
+   "Tu bajada",
+   "00:42.07",
+   "Alias",
+   "Bandera opcional",
+   "Se enviarán los controles y puntos de paso para verificar la bajada. Tu alias, bandera, tiempo y fantasma serán públicos.",
+   "PUBLICAR MI MARCA",
+   "Competir",
+   "Copiar enlace de la pista",
+   "Mejores tiempos",
+   "0 participantes",
+   "LA PISTA ES TUYA",
+   "Tu bajada puede abrir la clasificación.",
+   "Reglas y privacidad"
+  ],
+  "labels": [
+   "aria-label · Cerrar",
+   "aria-label · Clasificación",
+   "aria-label · Elegir pista",
+   "aria-label · Mejores tiempos",
+   "aria-label · Actualizar clasificación",
+   "title · Actualizar clasificación"
+  ]
+ },
+ "reto semanal": {
+  "lines": [
+   "CLASIFICACIÓN",
+   "Mundial",
+   "Reto semanal",
+   "Ampriu",
+   "Labert",
+   "Cogulla",
+   "Tempestades",
+   "Marmotas",
+   "Quebrantahuesos",
+   "1,34 km · 372 m de desnivel · 14 puertas",
+   "4 ene – 10 ene · Hora de Cerler",
+   "Sin ayudas · Polvo dura · Esquís Original",
+   "Tu puesto · 1.º",
+   "00:41.23",
+   "COMPETIR",
+   "Copiar mi reto",
+   "Mejores tiempos",
+   "1 participante",
+   "Elige una marca para correr contra su fantasma.",
+   "1",
+   "Cerler",
+   "Tú",
+   "00:41.23",
+   "+2 s",
+   "Reglas y privacidad"
+  ],
+  "labels": [
+   "aria-label · Cerrar",
+   "aria-label · Clasificación",
+   "aria-label · Elegir pista",
+   "aria-label · Mejores tiempos",
+   "aria-label · Actualizar clasificación",
+   "title · Actualizar clasificación",
+   "aria-label · Puesto 1 · Retar a Cerler · 00:41.23 con 2 s de penalización incluidos · Tú",
+   "title · Puesto 1 · Retar a Cerler · 00:41.23 con 2 s de penalización incluidos"
+  ]
+ },
+ "puesto fuera de la primera página": {
+  "lines": [
+   "Mundial",
+   "Reto semanal",
+   "Ampriu",
+   "Labert",
+   "Cogulla",
+   "Tempestades",
+   "Marmotas",
+   "Quebrantahuesos",
+   "1,34 km · 372 m de desnivel · 14 puertas",
+   "4 ene – 10 ene · Hora de Cerler",
+   "Sin ayudas · Polvo dura · Esquís Original",
+   "Tu puesto · 12.º",
+   "00:43.00",
+   "A 1,68 s de entrar en el top 10.",
+   "Ir a mi puesto",
+   "COMPETIR",
+   "Retar al líder",
+   "Copiar mi reto"
+  ],
+  "labels": [
+   "aria-label · Clasificación",
+   "aria-label · Elegir pista"
+  ]
+ },
+ "retirar marcas públicas": {
+  "lines": [
+   "Reglas y privacidad",
+   "Cuenta tu mejor tiempo por pista con las penalizaciones. Los empates comparten puesto. El reto cambia cada lunes y cuenta las marcas publicadas esa semana. Elige un alias sin datos personales. Solo este navegador conserva tu clave para mejorar o retirar tus marcas. Si borras sus datos perderás esa clave.",
+   "Retirar todas mis marcas públicas",
+   "Se borrarán tus tiempos y fantasmas de todas las clasificaciones. Tus marcas personales seguirán en este navegador.",
+   "Sí, retirar mis marcas públicas"
   ],
   "labels": []
  },
- "aviso al seguir con guia": {
+ "clasificación sin conexión": {
   "lines": [
-   "Sigues con guía"
+   "No se ha podido conectar con la clasificación. Vuelve a intentarlo en unos instantes.",
+   "Volver a intentar"
   ],
   "labels": []
  },
- "pausa de libre a guia": {
+ "salir de la clasificación con guía": {
   "lines": [
-   "Reiniciar con guía"
+   "Reiniciar con guía · No puntúa"
   ],
   "labels": []
  },
- "aviso al seguir con libre": {
+ "diferencia con el rival en meta": {
   "lines": [
-   "Sigues sin ayudas"
+   "+9,24 s frente a Cerler"
   ],
   "labels": []
+ },
+ "volver a competir tras practicar": {
+  "lines": [
+   "Práctica · Ampriu · Puerta 1",
+   "PRUEBA OTRA LÍNEA",
+   "Modos",
+   "Vuelve a intentarlo desde la misma entrada.",
+   "La práctica conserva tu marca. Cada intento empieza a 0 km/h desde el mismo punto.",
+   "REPETIR GIRO",
+   "Volver a competir",
+   "Ver resultado original"
+  ],
+  "labels": [
+   "aria-label · Modos de juego",
+   "aria-label · Compartir el juego",
+   "title · Compartir el juego",
+   "aria-label · Cerrar"
+  ]
  }
 }

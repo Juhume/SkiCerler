@@ -19,6 +19,7 @@ const { values } = parseArgs({
     observar: { type: 'boolean' },
     registros: { type: 'boolean' },
     'archivo-negocio': { type: 'string' },
+    'archivo-clasificacion': { type: 'string' },
     'negocio-remoto': { type: 'boolean' },
   },
 });
@@ -41,6 +42,21 @@ const types = {
 const indexFile = resolve(root, 'index.html');
 const indexInfo = await stat(indexFile);
 const index = await readFile(indexFile);
+// Una visita al juego sin consultar la tabla no abre la base de marcas
+// ni necesita cargar la física del servidor. Compartir la primera apertura.
+const scores = index.includes('<script id="clasificacion">');
+let ranking;
+async function openRanking() {
+  const { raceReceiver } = await import('./clasificacion/receptor.mjs');
+  let store;
+  try {
+    const { local } = await import('./clasificacion/local.mjs');
+    store = local(values['archivo-clasificacion']);
+  } catch {
+    console.warn('Clasificación sin almacenamiento. Las marcas personales siguen disponibles.');
+  }
+  return raceReceiver(store);
+}
 let readBusiness, collect;
 if (index.includes('id="difusion" data-negocio="1"')) {
   const { receiver } = await import('./negocio/receptor.mjs');
@@ -90,6 +106,10 @@ const variants = {
   identity: index,
 };
 const server = createServer(async (req, res) => {
+  if (scores && req.url === '/api/clasificacion') {
+    const handler = await (ranking ??= openRanking());
+    return handler(req, res);
+  }
   if (collect && req.url === '/api/negocio') return collect(req, res);
   if (metrics && (await metrics.serve(req, res))) return;
   const mark = metrics?.begin(req, res);

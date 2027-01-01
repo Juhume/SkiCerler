@@ -737,6 +737,16 @@ El trabajo táctil y el salto visual crecieron por separado. Al juntarlos se con
 | La prueba de física choca como el juego | `fisica.mjs` aplica los choques con lo construido de la contrarreloj. Ninguna bajada de prueba lo toca, y la guía sola de cada pista tiene su cifra en `predictable`. | Probar sin choques, que dejaba pasar redes sobre la línea ideal. |
 | Tablas al despegar | Al dejar la nieve, cada tabla conserva la inclinación de su última huella y la suelta en 0,16 s, el tiempo en que el cuerpo se libera en el aire. El cuerpo sigue a la nieve con retraso y en el suelo la suela cubre la diferencia. Soltarla de golpe clavaba las espátulas 7 cm al saltar a 87 km/h a la salida de la compresión del metro 410 de Tempestades. Es solo dibujo: la física, los golpes y los fantasmas no la usan. | Aceptar el hundimiento en Tempestades, suavizar su nieve, que dejaría de ser la de Jornada, o hacer que el cuerpo siga antes a la nieve, que cambiaría la postura en todas las bajadas. |
 
+## Clasificación de contrarrelojes
+
+| Decisión | Motivo | Otras opciones consideradas |
+| --- | --- | --- |
+| Una tabla mundial por pista y una pista semanal en rotación | Los seis trazados tienen longitudes distintas. La rotación concentra las nuevas bajadas en una misma pista y da otra oportunidad los lunes. | Un tiempo total de seis carreras, una tabla por cada par de esquís. |
+| Sin ayudas, Polvo dura y Original | Todos tienen acceso a la misma salida y al mismo material. La competición mantiene la elección del vestuario para la próxima bajada normal. | Mezclar los tiempos de la guía y los de conducción manual. |
+| Repetir los controles en el servidor | El mismo motor decide si se llegó a meta, las penalizaciones, los parciales y el fantasma que se puede retar. La prueba sale del navegador solo al publicar. | Aceptar el tiempo y la trayectoria declarados por cada dispositivo. |
+| Comprobar la posición una vez por segundo y antes y después de cada golpe | El redondeo de las funciones matemáticas varía entre navegadores. Una diferencia diminuta puede decidir qué parte del cuerpo toca la lona y cambiar la bajada entera. El servidor comprueba cada tramo y admite una corrección acumulada de hasta 0,00001 en posición, rumbo o velocidad. | Rechazar carreras legítimas al repetir solo las órdenes o dar por buena una posición enviada sin verificar el recorrido anterior. |
+| Un alias por marca y una clave privada en el navegador | Se puede consultar la tabla sin identificarse y retirar todas las marcas sin crear una cuenta. El identificador de un enlace de reto es público y solo sirve para cargar el fantasma. | Pedir correo, usar el alias como contraseña o enviar automáticamente cada bajada. |
+
 ## Cuando el navegador no deja guardar
 
 | Decisión | Motivo | Alternativas consideradas |

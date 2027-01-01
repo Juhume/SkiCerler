@@ -57,6 +57,8 @@ En **Por hora** se elige el canal y la medida. Con permiso, cada invitación lle
 
 ## Privacidad y coste en el juego
 
+La [clasificación](CLASIFICACION.md) es independiente de la audiencia. Las consultas y las marcas enviadas voluntariamente van a `/api/clasificacion`. La clave del jugador, el alias, la bandera y el fantasma no forman parte de los contadores de audiencia.
+
 `npm run build:web` conserva el control de compartir y elimina el cliente de estadísticas de negocio. Las copias abiertas desde disco tampoco lo activan. En `npm run build:negocio`, ignorar o rechazar la pregunta deja la recogida desactivada. La casilla **Estadísticas anónimas** de **Sobre Cerler** dice qué se cuenta y permite decidir más tarde o retirar el permiso.
 
 Se guarda únicamente `si` o `no` en `cerler.estadisticas.1` para recordar esa elección. Si el almacenamiento está bloqueado, dura hasta la recarga. Al retirar el permiso, se vacía la cola pendiente y se actualizan las otras pestañas del mismo origen. Las cifras ya agregadas no tienen una clave con la que identificar a quien las generó. El navegador puede excluir la recogida con Global Privacy Control o Do Not Track. También se excluyen `?medir`, `?observar=0` y `?negocio=0`. Este último conserva el [diagnóstico técnico local](OBSERVABILIDAD.md).
@@ -98,9 +100,9 @@ Se mantiene la compatibilidad con [Redis REST de Upstash](https://upstash.com/do
 
 ### Publicar
 
-1. Ejecuta `npm run negocio:preparar`. La consola indica un directorio nuevo en `.cache/negocio/vercel-…` con `dist/`, `api/negocio.mjs` y `vercel.json`. Sólo incluye archivos de esa compilación y el receptor. El panel del operador, la base, los informes y las claves quedan fuera. Se conservan las reglas de caché por versión de recurso. La función se ejecuta en Fráncfort junto a la base.
+1. Ejecuta `npm run negocio:preparar`. La consola indica un directorio nuevo en `.cache/negocio/vercel-…` con `dist/`, `api/negocio.mjs`, `api/clasificacion.mjs` y `vercel.json`. Para incluir la competición, configura también [su base y su variable de servidor](CLASIFICACION.md#activar-en-el-servidor). Para preparar solo audiencia, usa `npm run negocio:preparar -- --sin-clasificacion`. El panel del operador, la base, los informes y las claves quedan fuera. Se conservan las reglas de caché por versión de recurso. La función se ejecuta en Fráncfort junto a la base.
 2. Usa únicamente ese directorio como raíz de despliegue. Comprueba en una vista previa que una visita con permiso recibe un `204` en `POST /api/negocio`, que sólo aumenta la serie de pruebas y que `GET /api/negocio` devuelve `405`. Verifica también el rechazo y la retirada del permiso.
-3. Prepara la versión de producción con [`--prod --skip-domain`](https://vercel.com/docs/cli/deploy) y comprueba su contenido antes de promoverla. Para verificar la web pública sin sumar visitas añade `?negocio=0`. La edición estática normal se genera con `npm run build:web`.
+3. Prepara la versión de producción con [`--prod --skip-domain`](https://vercel.com/docs/cli/deploy) y comprueba su contenido antes de promoverla. Para verificar la web pública sin sumar visitas añade `?negocio=0`. La edición estática sin los dos servicios se genera con `npm run build:web -- --sin-clasificacion`.
 
 Para respetar el [límite de subida del plan Hobby](https://vercel.com/docs/limits), la 1.9.0 usa como referencia la revisión pública de la 1.8.3. Desde el repositorio de Git ejecuta
 
@@ -130,7 +132,7 @@ Abre **Audiencia y difusión** en la dirección local indicada en la consola. La
 
 El monitor elige un puerto libre del equipo. Mientras la página está visible actualiza los datos cada minuto. El servidor agrupa las consultas simultáneas y reutiliza el último resultado durante diez segundos. PostgreSQL devuelve los 30 días en una consulta. Redis lee 30 días al abrir y al cambiar de día, y los tres más recientes en cada actualización intermedia. Cierra el panel para interrumpir las consultas. Las claves quedan en el equipo del operador y el monitor sigue limitado a conexiones locales.
 
-Para retirar la recogida de la web, publica la edición normal de `npm run build:web` y desactiva el receptor.
+Para retirar la recogida de audiencia y mantener la clasificación, prepara la web con `npm run clasificacion:preparar` y desactiva el receptor de audiencia.
 
 Las escrituras admiten únicamente peticiones JSON del mismo origen declarado. El receptor aplica un máximo de 1200 lotes por minuto por proceso. Las cabeceras públicas pueden imitarse y el límite no se comparte entre instancias. Para controlar el gasto, configura límites y alertas en el alojamiento y el almacén. Una escritura puede incrementar varios contadores. El recuento sirve para estudiar uso y difusión, con las limitaciones descritas anteriormente.
 

@@ -22,7 +22,7 @@ import { WebScene } from './webgl.js';
 import { touchControls } from './tactil.js';
 import { homeEyebrow, homeIcon, homeSteps, homeTitle, needsHomeScreen } from './pantalla_inicio.js';
 import { t, translate } from './idioma.js';
-import { area, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
+import { area, distance, distanceParts, height, heightParts, length, number, span, speedParts, unitLabels } from './unidades.js';
 import { Software } from './software.js';
 import { PreparedSnow, Course } from './pista.js';
 import { SkiRun, raceTime, deltaTime, ghostAt, referenceTimes, kmh, hundredths, timeGap } from './esqui.js';
@@ -247,6 +247,14 @@ class App {
     run.turns.restart();
     this.challenge.begin(this.bestSeries);
   }
+  // En una contrarreloj el cambio vale para la siguiente salida. Si se eligió
+  // expresamente, conservarlo al restaurar la nieve y la modalidad personales.
+  nextAssist(mode) {
+    if (mode === this.mode) return;
+    if (this.ranking?.defaults) this.ranking.defaults.mode = mode;
+    this.mode = mode;
+    this.saveOptions();
+  }
   // Consultar una categoría no debe cambiar la asistencia de la siguiente
   // bajada. Solo Competir y Superar mi serie aplican esa selección.
   category(mode, surface) {
@@ -284,7 +292,7 @@ class App {
     }
     return this.courses.get(def.id);
   }
-  async selectCourse(id, play = false) {
+  async selectCourse(id, play = false, competition = null) {
     const def = circuitById(id);
     if (!def) return;
     log?.event('pista.solicitud', { course: def.slug, play, cached: !!this.data.ski[id] });
@@ -318,6 +326,13 @@ class App {
       this.selection = null;
       play = request.play;
     }
+    if (competition) {
+      if (!play || document.hidden) return;
+      // Al salir de Jornada se recupera su pista de origen. Hacerlo antes
+      // de fijar la elegida en la clasificación y sólo si llegó la nieve.
+      this.mountain.leave();
+      this.day.leave();
+    }
     this.requestTerrain(false);
     if (this.course.def !== def) {
       this.course = this.getCourse(def);
@@ -327,15 +342,16 @@ class App {
     }
     log?.event('pista.elegida', { course: def.slug, play });
     this.home();
-    if (play && !document.hidden) this.play(false);
+    if (play && !document.hidden) this.play(false, null, undefined, competition);
   }
   // Con la pestaña oculta, la salida espera a que se vuelva a ella.
-  startChallenge() {
-    if (!document.hidden) return this.play(false);
+  startChallenge(competition) {
+    const start = () => this.play(false, null, undefined, competition);
+    if (!document.hidden) return start();
     const back = () => {
       if (document.hidden) return;
       document.removeEventListener('visibilitychange', back);
-      if (this.view === 'home' && !this.dialog.opened) this.play(false);
+      if (this.view === 'home' && !this.dialog.opened) start();
     };
     document.addEventListener('visibilitychange', back);
   }
@@ -369,7 +385,7 @@ class App {
     this.kit = seleccion(choice);
     this.resort.kit = this.kit;
     // En crono el corredor mantiene las tablas de salida hasta cruzar
-    // la meta. La siguiente salida, también en práctica, utiliza la selección.
+    // la meta. La selección se aplica en la siguiente salida personal.
     const paused=this.view==='race' && !this.run?.completed && this.run;
     if(paused?.drill?.sector!=null)this.trialQueued=paused.ski.id!==this.kit.skis;
     if(paused && paused.freeSki)paused.setSkis(this.kit.skis);
@@ -380,6 +396,7 @@ class App {
   }
   saveOptions() {
     const saved = this.day?.saved ?? this.mountain?.saved;
+    const personal = this.ranking?.defaults ?? this;
     const device = {
       fps: this.options.fps,
       wind: this.options.wind,
@@ -392,10 +409,10 @@ class App {
       quality: this.preferredQuality ?? this.quality ?? this.options.quality,
       ...device,
       showMeter: this.showMeter,
-      mode: this.mode,
-      freeSki: saved?.freeSki ?? this.freeSki,
+      mode: personal.mode,
+      freeSki: saved?.freeSki ?? personal.freeSki,
       company: this.company,
-      surface: this.surface,
+      surface: personal.surface,
       light: this.lighting.id,
       stable: this.stable,
       technique: this.technique,
@@ -535,6 +552,7 @@ class App {
     this.sports = new Sports(this.render, $('#efectos'), this.course, this.rig);
     this.sports.audio = this.audio;
     this.sports.player.equip(this.kit);
+    this.ranking = globalThis.cerlerRanking?.(this, { circuits: CIRCUITS, raceTime, hundredths, distance, height, number });
     this.challenge = new TurnChallenge(this, $('#turnSeries'));
     this.day = new DayMode(this, readData('jornada'), (data) => storeData('jornada', data));
     this.resort.skiers.arrivals = new Arrivals(
@@ -606,6 +624,7 @@ class App {
     // Quien llega con un reto va a la salida sin portada ni vuelo, como
     // en la Travesía: la calidad se mide en la propia bajada.
     const challenge = !this.data.frame && !!challengeFrom(location);
+    const invitation = challenge && this.ranking?.invitation(this.course.def.slug);
     if (challenge) this.render.budget?.direct(canvas.width * canvas.height);
     if (direct) {
       this.freeSki = true;
@@ -639,6 +658,7 @@ class App {
     // Sin portada, el reto prepara la salida bajo la maqueta, como haría
     // ella. Así los programas y el suelo no caen en la cuenta atrás.
     if (challenge) await Promise.race([this.warming?.done, new Promise((go) => setTimeout(go, 6000))]);
+    const competition = await invitation;
     log?.mark('primerDibujo');
     const { action, gone } = await playable(
       this.stage,
@@ -655,7 +675,7 @@ class App {
     } else if (action) this.action(action);
     else if (mapEntry) {
       this.mountain.show(undefined, location.search);
-    } else if (challenge) this.startChallenge();
+    } else if (challenge) this.startChallenge(competition);
     requestAnimationFrame(this.nextFrame);
     window.cerler = this;
     log?.attach(this);
@@ -1070,6 +1090,7 @@ class App {
   home() {
     this.mountain.leave();
     if (this.day.active) this.day.leave();
+    this.ranking?.restore();
     this.setView('home');
     sharing?.schedule();
     this.rig.home();
@@ -1320,6 +1341,10 @@ class App {
     }
     const d = this.dialog,
       rig = this.rig;
+    if (name === 'ranking' && this.ranking) {
+      this.hidePop();
+      return d.showChild(name);
+    }
     if (name === 'watch' || name === 'tour') return this.watch.enter(false, name === 'tour');
     if (this.watch.active) return this.watch.action(name);
     if (this.replay.active) return this.replay.action(name);
@@ -1376,6 +1401,7 @@ class App {
     if (name === 'cine') return this.journey.enter();
     if (name.startsWith('mountain')) return this.mountain.action(name);
     if (name === 'day') {
+      this.ranking?.restore();
       this.mountain.leave();
       return this.day.enter();
     }
@@ -1412,16 +1438,16 @@ class App {
       return;
     }
     // La ayuda elegida en la pausa de una contrarreloj vale desde aquí.
-    if ((name === 'restart' || name === 'home') && d.assist) {
-      this.mode = d.assist;
-      this.saveOptions();
-    }
+    if ((name === 'restart' || name === 'home') && d.assist) this.nextAssist(d.assist);
     if (name === 'home') {
       const again = this.view === 'home';
       this.home();
       if (again) this.flight.start();
     }
-    if (name === 'explore' && this.view !== 'explore') this.explore();
+    if (name === 'explore' && this.view !== 'explore') {
+      this.ranking?.restore();
+      this.explore();
+    }
     if (name === 'reset') {
       if (this.view === 'home') this.home();
       else this.goto(0);
@@ -1432,7 +1458,7 @@ class App {
       this.sports.player.equip({...this.kit,skis:this.run.ski.id});
       this.resetCamera = true;
       this.prior = this.previous;
-      this.refTimes = referenceTimes(this.prior, this.course.length);
+      this.syncReference();
       this.count = -1;
       this.feedbackTime = 0;
       this.sports.reset();
@@ -1452,8 +1478,7 @@ class App {
     if (name === 'nextStep' && d.opened === 'finish' && d.step) {
       const { mode, course } = d.step;
       if (course) return this.selectCourse(course.id, true);
-      this.mode = mode;
-      this.saveOptions();
+      this.nextAssist(mode);
       return this.play(false);
     }
     if (d.opened === 'records' && (name === 'compete' || name === 'play')) {
@@ -1467,6 +1492,10 @@ class App {
       this.saveOptions();
       return this.play(false);
     }
+    // La práctica conserva la bajada de la que se abrió. Al volver a
+    // competir desde ella, recuperar también el rival y el reto semanal.
+    if (name === 'play' && d.opened === 'practiceEnd' && this.finishedRun?.competition)
+      return this.play(false, null, undefined, this.finishedRun.competition);
     if (name === 'play' || name === 'restart'){
       const entry=name==='restart'?this.run?.drill:null;
       let skis;
@@ -1654,8 +1683,18 @@ class App {
     this.action(d.opened || overlay ? 'dismiss' : 'pause');
     this.guardHistory();
   }
-  play(restart, entry = null, skis = this.kit.skis) {
+  play(restart, entry = null, skis, competition = null) {
     if (restart && this.mountain.active) this.mountain.account();
+    // Empezar la práctica con las tablas de la competición. En un tramo
+    // se sigue pudiendo probar otro par sin cambiar el de la carrera.
+    skis ??= entry && this.finishedRun?.competition ? this.finishedRun.ski.id : this.kit.skis;
+    // Repetir conserva el rival. Reiniciar con guía abandona el duelo
+    // y usa los esquís del vestuario, como cualquier contrarreloj con guía.
+    if (restart && !entry && this.mode === 'libre') competition ??= this.run?.competition;
+    if (competition) {
+      this.ranking.prepare();
+      skis = '';
+    }
     this.guardHistory();
     this.setView('race');
     this.rig.motion = null;
@@ -1668,6 +1707,7 @@ class App {
         : new SkiRun(this.course, this.mode, emit, this.surface, this.freeSki);
     this.trialQueued=false;
     this.run.setSkis(skis);
+    if (!entry && !open && !this.day.active && !this.freeSki) this.ranking?.begin(this.run, competition);
     log?.beginRun(this, restart, !!entry);
     sharing?.start();
     this.sports.player.equip(skis===this.kit.skis?this.kit:{...this.kit,skis});
@@ -1725,7 +1765,7 @@ class App {
     }
     if (!this.freeSki) this.markGates();
     this.syncLayer();
-    this.refTimes = referenceTimes(this.prior, this.course.length);
+    this.syncReference();
     this.lastFrame = performance.now();
     $('#feedback').hidden = true;
     this.feedbackTime = 0;
@@ -1735,6 +1775,13 @@ class App {
     if (budget?.nextRun(navigator.connection?.saveData || navigator.deviceMemory < 4) && this.render.race)
       this.render.profile(budget.active);
     this.dirty = true;
+  }
+  // Volver de practicar una puerta recupera el mismo duelo y su rótulo.
+  // La marca que se debe superar para un récord personal sigue en prior.
+  syncReference() {
+    const rival = this.run.competition?.rival;
+    this.refTimes = referenceTimes(rival ?? this.prior, this.course.length);
+    showText($('#comparison small'), t(rival ? 'tabla.rival' : 'carrera.record'));
   }
   feedback(text, kind = '', hold = 1.05) {
     const toast = $('#feedback');
@@ -1807,8 +1854,9 @@ class App {
       );
     }
     // Un parcial solo dice algo frente a una bajada anterior.
-    if (type === 'split' && info.n < 2 && this.prior) {
-      const diff = timeGap(info.time, this.prior.splits[info.n]);
+    const reference = s.competition?.rival ?? this.prior;
+    if (type === 'split' && info.n < 2 && reference) {
+      const diff = timeGap(info.time, reference.splits[info.n]);
       this.feedback(t('aviso.parcial', { n: info.n + 1, tiempo: deltaTime(diff) }), diff > 0 ? 'bad' : 'good', 2.2);
     }
     if (type === 'practiceEnd') {
@@ -1823,6 +1871,7 @@ class App {
       this.season.flush();
       if (this.day.active) return;
       this.finishedRun = s;
+      this.ranking?.finish(s);
       this.previous = this.prior;
       this.last = info;
       this.audio.update(null);
@@ -1899,9 +1948,10 @@ class App {
     this.input.glance(this.rig.cam, dt);
     this.resetCamera = false;
     const ref=this.sectionReference;
-    const reference = ref?.record ?? (s.drill ? this.last : this.prior);
+    const reference = ref?.record ?? (s.drill ? this.last : s.competition?.rival ?? this.prior);
+    const visible = s.competition?.rival ? s.competition.visible : this.ghostEnabled;
     const ghost =
-      !s.completed && this.ghostEnabled && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
+      !s.completed && visible && reference ? ghostAt(reference.frames, pose.clock + (ref?.offset??s.drill?.clock??0)) : null;
     this.sports.render(pose, ghost, this.chase || arriving, dt);
     if (arriving && this.arrival.active) this.dirty = true;
     const speed = this.count > 0 ? 0 : pose.speed;
@@ -1920,7 +1970,7 @@ class App {
       dot = $('#rivalDot');
     dot.toggleAttribute('hidden', !ghost);
     if (ghost) dot.style.left = (100 * ghost.d) / this.course.length + '%';
-    comparison.toggleAttribute('hidden', !this.refTimes || s.d < 24 || !this.ghostEnabled);
+    comparison.toggleAttribute('hidden', !this.refTimes || s.d < 24 || !visible);
     if (!comparison.hidden) {
       const idx = Math.floor(s.d),
         time = this.refTimes[idx] + (s.d - idx) * (this.refTimes[idx + 1] - this.refTimes[idx]);
@@ -2025,11 +2075,13 @@ class App {
       s.clock <= (s.drill ? 1.3 : 5.4) &&
       !(s.freeSki && this.showTurns && s.turns.total > 0) &&
       !(race && !s.drill && this.steered);
-    const hide = blocked || !(stopped || first) || this.feedbackTime > 0 || !$('#notice').hidden;
+    const opponent = this.count > 0 && s.opponentHint;
+    const hide = blocked || !(opponent || stopped || first) || this.feedbackTime > 0 || !$('#notice').hidden;
     if (hint.hidden !== hide) hint.hidden = hide;
     if (hide) return;
     let text;
-    if (stopped)
+    if (opponent) text = opponent;
+    else if (stopped)
       text = this.input.active
         ? t('indica.paradoMando')
         : this.touch
@@ -2260,12 +2312,14 @@ async function start() {
   const options = { ...readData('options', {}) };
   const fallback = readData('device', {});
   for (const key of ['fps', 'wind', 'haptic', 'steerRight', 'response']) options[key] ??= fallback[key];
-  // El reto sólo cambia la salida de esta visita. Se guarda como cualquier
-  // elección si después se toca una preferencia. Las puertas se leen desde
-  // atrás: en primera persona sólo se ven los esquís y, en el móvil, ni eso.
+  // En la web con clasificación, la salida de competición pone la nieve y
+  // el modo de carrera y los restaura al volver. También se puede recibir
+  // un enlace de pista en una copia del juego sin el módulo de red.
   const challenge = challengeFrom(location);
-  if (challenge)
-    Object.assign(options, { track: challenge.id, mode: 'libre', surface: 'pista', freeSki: false, chase: true });
+  if (challenge) {
+    Object.assign(options, { track: challenge.id, chase: true });
+    if (!globalThis.cerlerRanking) Object.assign(options, { mode: 'libre', surface: 'pista', freeSki: false });
+  }
   const first = (circuitById(options.track) || DEFAULT).id;
   const pistes = script.dataset.snow && JSON.parse(script.dataset.snow);
   const pending = script.dataset.src

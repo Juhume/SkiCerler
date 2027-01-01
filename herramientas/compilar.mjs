@@ -70,6 +70,8 @@ const glyphs = Object.fromEntries(
     'MountainSnow',
     'Map',
     'Medal',
+    'Ghost',
+    'CalendarDays',
     'Search',
     'MapPin',
     'ArrowDownRight',
@@ -356,23 +358,29 @@ if (args.includes('--web')) {
     '</button>';
   const audience = args.includes('--negocio') ? '1' : '0';
   const diffusion = await bundle('difusion', { CERLER_NEGOCIO: audience }, [sharedTexts]);
-  const before = '<script id="difusion" data-negocio="' + audience + '">' + diffusion + '</script>\n';
+  // La edición de disco y la web estática no incorporan el cliente de red.
+  const ranking = !args.includes('--sin-clasificacion');
+  const before = '<script id="difusion" data-negocio="' + audience + '">' + diffusion + '</script>\n' +
+    (ranking ? '<script id="clasificacion">' + await bundle('clasificacion', {}, [sharedTexts]) + '</script>\n' : '');
   const files = await writeWeb({
     template: base
       .replace('<!--COMPARTIR-->', () => share)
       .replace('<script id="juego">', (tag) => before + tag)
       .replace('/*APP*/', () => js),
     seal,
-    styleTemplate: styleTemplate + '\n' + read('fuentes/difusion.css'),
+    styleTemplate: styleTemplate + '\n' + read('fuentes/difusion.css') +
+      (ranking ? '\n' + read('fuentes/clasificacion.css') : ''),
     fonts,
     startup: payload(false, false),
     terrain: terrain(),
     daySnow,
   });
-  if (args.includes('--preparar-negocio') && audience === '1') {
+  if ((args.includes('--preparar-negocio') && audience === '1') || (args.includes('--preparar-clasificacion') && ranking)) {
     const { prepare } = await import('./negocio/preparar.mjs');
     const version = JSON.parse(read('package.json')).version;
-    const target = await prepare(files, version, root, process.env.CERLER_BASE_PUBLICADA);
+    const target = await prepare(files, version, root, process.env.CERLER_BASE_PUBLICADA, {
+      business: audience === '1', ranking,
+    });
     console.log('Copia local para Vercel sin publicar · ' + target);
   }
 }

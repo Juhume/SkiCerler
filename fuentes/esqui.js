@@ -200,6 +200,8 @@ export class SkiRun {
   }
   step(input = defaultInput) {
     if (this.completed) return;
+    // Antes que la física: la meta puede pedir la grabación en este mismo paso.
+    this.recorder?.step(input);
     if (!this.freeSki && !this.drill) {
       if (!this.ticks) this.saveSector(0);
       this.saveEntry();

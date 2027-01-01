@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { resourceName } from '../../fuentes/recurso.js';
 
-function config(files, version) {
+function config(files, version, functions) {
   const cache = (value) => ({ key: 'Cache-Control', value });
   const headers = [
     {
@@ -21,7 +21,7 @@ function config(files, version) {
       ],
     },
     { source: '/terreno/altura.mp3', headers: [{ key: 'Content-Type', value: 'audio/mpeg' }] },
-    { source: '/api/negocio', headers: [cache('private, no-store')] },
+    ...functions.map((name) => ({ source: '/api/' + name, headers: [cache('private, no-store')] })),
   ];
   // El orden de generación de los recursos no cambia la configuración.
   for (const file of [...files.keys()].sort()) {
@@ -41,6 +41,11 @@ function config(files, version) {
     installCommand: '',
     buildCommand: '',
     outputDirectory: 'dist',
+    // Verificar una bajada larga incluye preparar el terreno y repetir la
+    // física. El cliente espera 45 s para dejar margen a la respuesta.
+    ...(functions.includes('clasificacion') && {
+      functions: { 'api/clasificacion.mjs': { maxDuration: 40 } },
+    }),
     headers,
   };
 }
@@ -61,7 +66,7 @@ function tiles(root, commit) {
   return entries;
 }
 
-export async function prepare(files, version, root = process.cwd(), commit) {
+export async function prepare(files, version, root = process.cwd(), commit, { business = true, ranking = false } = {}) {
   const dir = resolve(root, '.cache/negocio');
   if (!files.has('index.html')) throw Error('Falta la portada de la web');
   for (const file of files.keys()) {
@@ -72,7 +77,10 @@ export async function prepare(files, version, root = process.cwd(), commit) {
       throw Error('Archivo ajeno al juego');
     if (!(await lstat(join(root, 'dist', file))).isFile()) throw Error('Se esperaba un archivo normal');
   }
-  const settings = config(files, version);
+  const functions = [];
+  if (business) functions.push('negocio');
+  if (ranking) functions.push('clasificacion');
+  const settings = config(files, version, functions);
   const published = commit ? tiles(root, commit) : new Map();
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const target = await mkdtemp(join(dir, 'vercel-'));
@@ -99,14 +107,16 @@ export async function prepare(files, version, root = process.cwd(), commit) {
     await copyFile(new URL('terreno.mjs', import.meta.url), join(target, 'terreno.mjs'));
     await writeFile(join(target, 'terreno.json'), JSON.stringify({ commit, recover }) + '\n');
   }
-  await build({
-    entryPoints: [fileURLToPath(new URL('api.mjs', import.meta.url))],
-    outfile: join(target, 'api/negocio.mjs'),
-    bundle: true,
-    format: 'esm',
-    target: 'node22',
-    platform: 'node',
-  });
+  for (const name of functions) {
+    await build({
+      entryPoints: [fileURLToPath(new URL('../' + name + '/api.mjs', import.meta.url))],
+      outfile: join(target, 'api/' + name + '.mjs'),
+      bundle: true,
+      format: 'esm',
+      target: 'node22',
+      platform: 'node',
+    });
+  }
   await writeFile(join(target, 'vercel.json'), JSON.stringify(settings, null, 2) + '\n');
   return target;
 }

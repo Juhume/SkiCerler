@@ -401,6 +401,7 @@ export class Mountain {
       // Hasta confirmar una salida válida el mapa sólo es una vista previa.
       // Cancelarlo conserva tanto la parada como la bajada en pausa.
       a.day.leave();
+      a.ranking?.restore();
       this.saved = { course: a.course, freeSki: a.freeSki };
       this.bestTurns = this.elapsed = this.total = 0;
       this.active = true;
