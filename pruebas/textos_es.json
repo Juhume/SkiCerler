@@ -4815,11 +4815,11 @@
  "travesía cargando": "Preparando Nou Fonts…",
  "travesía sin nieve": {
   "lines": [
-   "No se pudo cargar la nieve de la jornada. Comprueba la carpeta «terreno» o la conexión.Reintentar"
+   "No se ha podido preparar este tramo. Comprueba la conexión.Reintentar"
   ],
   "labels": []
  },
- "travesía sin pista": "La pista no se ha podido preparar. Comprueba la carpeta «terreno» o la conexión.Reintentar",
+ "travesía sin pista": "No se ha podido preparar este tramo. Comprueba la conexión.Reintentar",
  "foto de la travesía": [
   "Cerler-travesia-perdiz.png"
  ],
@@ -5218,7 +5218,7 @@
    "Dura",
    "Polvo",
    "Completa Debutante Ampriu para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.",
-   "Física anterior · 00:24.50. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.",
+   "Física anterior · 00:24.50. Aparte, porque han cambiado los apoyos y el salto.",
    "COMPETIR"
   ],
   "labels": [
@@ -5237,7 +5237,7 @@
    "Dura",
    "Polvo",
    "Completa Debutante Ampriu para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.",
-   "Física anterior · 00:24.50 · 00:25.50. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.",
+   "Física anterior · 00:24.50 · 00:25.50. Aparte, porque han cambiado los apoyos y el salto.",
    "Giros anteriores · 00:26.50",
    "Salida lanzada · 00:27.50. Conservarás este tiempo aparte de los intentos desde parado.",
    "Versión anterior · 00:28.50. Esta marca se conserva aparte por el cambio de física.",
@@ -5278,7 +5278,7 @@
    "00:06.33",
    "63 km/h",
    "Ver mi mejor bajada",
-   "Física anterior · 00:24.50 · 00:25.50. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.",
+   "Física anterior · 00:24.50 · 00:25.50. Aparte, porque han cambiado los apoyos y el salto.",
    "Giros anteriores · 00:26.50",
    "Salida lanzada · 00:27.50. Conservarás este tiempo aparte de los intentos desde parado.",
    "Versión anterior · 00:28.50. Esta marca se conserva aparte por el cambio de física.",

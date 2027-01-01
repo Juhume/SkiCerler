@@ -214,7 +214,7 @@ export class Journey {
       } else {
         await this.prepare(route, fraction, token);
         if (this.pending !== token) return;
-        if (!this.run) throw Error(t('travesia.falloPista'));
+        if (!this.run) throw Error('Pista sin preparar: ' + route.id);
       }
       this.light(this.timeOfDay);
       this.director.start(this.leg, this.run, this.ride);
@@ -248,7 +248,9 @@ export class Journey {
       this.pending = null;
       this.failure = true;
       this.pause(true);
-      this.ui.error(error);
+      // El motivo técnico es para la consola. Quien juega sólo puede reintentar.
+      console.warn(error);
+      this.ui.error();
     }
   }
   event(type, info) {

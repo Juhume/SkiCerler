@@ -150,11 +150,11 @@ export class FilmControls {
       $('Wait').hidden = false;
     }, 340);
   }
-  error(error) {
+  error() {
     clearTimeout(this.waitTimer);
     this.panel.classList.add('failed');
     $('Wait').hidden = $('Wait').querySelector('button').hidden = false;
-    put($('Wait').querySelector('span'), t('travesia.fallo', { motivo: error.message }));
+    put($('Wait').querySelector('span'), t('travesia.fallo'));
   }
   caption() {
     clearTimeout(this.waitTimer);

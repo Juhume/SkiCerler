@@ -1008,8 +1008,7 @@ export default {
     'Relieve IGN/PNOA y Copernicus GLO-30 · © OpenStreetMap · CHMv2 Meta/WRI · ESA WorldCover 2021',
   'travesia.nieve': 'Preparando la nieve…',
   'travesia.preparando': 'Preparando {tramo}…',
-  'travesia.fallo': '{motivo} Comprueba la carpeta «terreno» o la conexión.',
-  'travesia.falloPista': 'La pista no se ha podido preparar.',
+  'travesia.fallo': 'No se ha podido preparar este tramo. Comprueba la conexión.',
   'travesia.cine': 'Cine',
   'travesia.camara': 'Cámara · {camara}',
   'travesia.sinMusica': 'Música desactivada',
@@ -1066,7 +1065,7 @@ export default {
   'marcas.vacia':
     'Completa {pista} para competir contra tu propia bajada. Hay una marca por modo y tipo de nieve.',
   'marcas.fisica':
-    'Física anterior · {tiempos}. Guardamos este tiempo aparte por los cambios en los apoyos y el salto.',
+    'Física anterior · {tiempos}. Aparte, porque han cambiado los apoyos y el salto.',
   'marcas.giros': 'Giros anteriores · {tiempo}',
   'marcas.lanzada': 'Salida lanzada · {tiempo}. Conservarás este tiempo aparte de los intentos desde parado.',
   'marcas.version': 'Versión anterior · {tiempo}. Esta marca se conserva aparte por el cambio de física.',
