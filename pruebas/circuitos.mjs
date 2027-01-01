@@ -29,7 +29,7 @@ const kept = {
   ampriu: ['c419af7cedeb3d4c', 'bdc4e0b735f63fd6'],
   labert: ['19629107f6222c94', '2d73e68dd6a0b921'],
   cogulla: ['93f4db1ba200d623', '4e3335224c8e65ec'],
-  marmotas: ['534b392e4b1617a3', 'ba02356578febd7f'],
+  marmotas: ['534b392e4b1617a3', '3e769904a22958ef'],
 };
 for (const [slug, [def, ground]] of Object.entries(kept)) {
   const c = CIRCUITS.find((c) => c.slug === slug);
