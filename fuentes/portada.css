@@ -172,7 +172,7 @@
 #stage[data-view='home'] #landing .pisteInfo {
   display: grid;
   width: max-content;
-  grid-template-areas: 'rail rail' 'name name' 'stats profile' 'play play';
+  grid-template-areas: 'rail rail' 'name name' 'sense sense' 'stats profile' 'play play';
   grid-template-columns: max-content auto;
   align-items: center;
   justify-items: start;
@@ -244,6 +244,15 @@
   letter-spacing: -0.012em;
   text-transform: uppercase;
   text-shadow: 0 0.04em 0.25em #05182b26;
+}
+/* Qué significa el nombre, sólo en inglés. */
+#stage[data-view='home'] #landing #courseMeaning {
+  grid-area: sense;
+  margin: -0.05em 0 0.95em;
+  font-size: clamp(14px, 1.15cqw, 23px);
+  font-weight: 550;
+  line-height: 1.1;
+  color: var(--mist);
 }
 #stage[data-view='home'] .pisteFacts {
   display: flex;
@@ -751,7 +760,7 @@
   #stage[data-view='home'] #landing .pisteInfo {
     width: min(100%, 635px);
     margin-inline: auto;
-    grid-template-areas: 'rail rail' 'name map' 'stats profile' 'play play';
+    grid-template-areas: 'rail rail' 'name map' 'sense sense' 'stats profile' 'play play';
     grid-template-columns: minmax(0, 1fr) 54px;
   }
   #stage[data-view='home'] #landing .pisteRail {

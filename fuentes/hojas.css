@@ -471,6 +471,9 @@
   #stage #dialog.lateral:has(.modeShortcut):not(:has(.pauseActions)) h2 {
     font-size: clamp(38px, min(7cqh, 7.6cqw - 46px), 62px);
   }
+  #stage #dialog.lateral:has(.pauseActions) h2 {
+    font-size: clamp(38px, min(7cqh, 11cqw - 86px), 62px);
+  }
 }
 
 /* Menú de pausa. Una lista de juego: se recorre con flechas, mando o dedo. */
@@ -542,11 +545,25 @@
   margin-top: 16px;
   border-top: 1px solid var(--linea);
 }
-#stage #dialog .rideOptions h3:first-child {
+/* Cada ajuste en una línea, con el nombre y sus dos opciones. Los dos caben
+   bajo la lista sin desplazarla. */
+#stage #dialog .setting {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+#stage #dialog .rideOptions .setting:first-child {
   margin-top: 16px;
 }
-#stage #dialog .rideOptions .choice {
-  margin-bottom: 8px;
+#stage #dialog .setting :is(h3, .choice) {
+  margin: 0;
+}
+/* Aparece bajo la ayuda recién elegida, donde está la mirada. */
+#stage #dialog .assistAgain button {
+  width: 100%;
+  margin: 0 0 8px;
 }
 
 /* La hoja llega una vez y se queda. Solo se mueven opacidad y posición. */
@@ -615,6 +632,10 @@
   }
   #stage #dialog.lateral h2 {
     font-size: clamp(34px, 11cqw, 50px);
+  }
+  /* «En pausa» comparte fila con tres botones. */
+  #stage #dialog.lateral:has(.pauseActions) h2 {
+    font-size: clamp(24px, min(10cqw, 30cqw - 72px), 46px);
   }
   #stage #dialog.lateral header {
     margin-bottom: 14px;
@@ -758,6 +779,14 @@
   #stage #dialog .choice button {
     padding: 0 3px;
     font-size: 13.5px;
+  }
+  /* «Primera persona» pide más de la mitad. */
+  #stage #dialog .setting {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px;
+  }
+  #stage #dialog .setting .choice button {
+    flex: 1 1 auto;
   }
 }
 @container (height <= 515px) and (width < 440px) {

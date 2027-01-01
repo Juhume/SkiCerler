@@ -515,6 +515,10 @@ FINISHES = """(name) => {
       report.saved = false;
     },
     'meta con fallo a la izquierda': () => { Object.assign(run.outcomes[1], { ok: false, gap: 9 }); },
+    'meta con muchos fallos': () => {
+      a.mode = 'libre';
+      for (const i of [1, 2]) Object.assign(run.outcomes[i], { ok: false, gap: 9 });
+    },
     'meta sin tramo': () => { goal.target = null; last.recovered = 1; },
     'meta con ritmo': () => {
       report.gains = [-40, 0, 0];
@@ -534,6 +538,7 @@ FINISHES = """(name) => {
 }"""
 FINISH_CASES = [
     "meta sin marca", "meta mejorada", "meta con fallo a la derecha", "meta con fallo a la izquierda",
+    "meta con muchos fallos",
     "meta sin tramo", "meta con ritmo", "meta con tiempo pendiente", "meta sin ayudas", "meta otra pista",
 ]
 
@@ -621,7 +626,7 @@ def sheets(site, browser, locale):
     act(
         page,
         "Object.assign(cerler,{touch:true,freeSki:false,surface:'suelta',mode:'libre',vibration:true});"
-        "cerler.render.gpu=true;navigator.vibrate??=()=>1;0"
+        "cerler.render.gpu={info:{}};navigator.vibrate??=()=>1;0"
     )
     out["tu bajada en el móvil"] = opened(page, "settings")
     act(page, "cerler.surface='dura'")
@@ -769,6 +774,14 @@ def phone(site, browser, locale):
     out["marcador en el móvil"] = visible(page, "#ride")
     act(page, "cerler.action('pause')")
     out["pausa en el móvil"] = visible(page, "#dialog")
+    # Marcar la otra ayuda ofrece salir con ella. Continuar lo deja como estaba.
+    for mode, other in (("guia", "libre"), ("libre", "guia")):
+        act(page, f"cerler.mode='{mode}';cerler.dialog.show('pause');cerler.dialog.choose('difficulty','{other}')")
+        out[f"pausa de {mode} a {other}"] = visible(page, ".assistAgain")
+        act(page, "cerler.action('resume')")
+        out[f"aviso al seguir con {mode}"] = visible(page, "#notice")
+        act(page, "cerler.action('pause')")
+    act(page, "cerler.mode='guia'")
     ctx.close()
     return out
 

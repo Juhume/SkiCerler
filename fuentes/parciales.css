@@ -475,7 +475,13 @@
     padding-right: 2px;
     border: 0;
   }
-  #stage #dialog.lateral .rideOptions h3:first-child {
+  /* La columna es estrecha: el nombre va encima de sus opciones. */
+  #stage #dialog.lateral .setting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  #stage #dialog.lateral .rideOptions .setting:first-child {
     margin-top: 0;
   }
   #stage #dialog.lateral .rideOptions .choice button {
@@ -534,8 +540,9 @@
     padding-block: 7px;
   }
 }
-/* Retrato corto: la meta también enseña sus dos acciones de entrada. */
-@container (width <= 760px) and (515px < height <= 660px) {
+/* Un teléfono con las barras del navegador a la vista: en una sola columna, la
+   ayuda y la cámara quedaban fuera. */
+@container (width <= 760px) and (515px < height <= 760px) {
   #stage #dialog .pauseActions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: dense;
@@ -546,7 +553,7 @@
   #stage #dialog.lateral .rideOptions {
     margin-top: 8px;
   }
-  #stage #dialog.lateral .rideOptions h3:first-child {
+  #stage #dialog.lateral .rideOptions .setting:first-child {
     margin-top: 10px;
   }
   #stage #dialog .pauseActions .secondary {
@@ -554,6 +561,9 @@
     gap: 9px;
     font-size: 19px;
   }
+}
+/* Retrato corto: la meta también enseña sus dos acciones de entrada. */
+@container (width <= 760px) and (515px < height <= 660px) {
   #stage #dialog.lateral :is(.figures, .gateStrip) {
     margin-top: 6px;
   }

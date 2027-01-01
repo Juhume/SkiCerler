@@ -229,6 +229,24 @@ class App {
     }
     return this.turnBests.get(key);
   }
+  keepSeries(best) {
+    if (best <= this.bestSeries) return;
+    this.turnBests.set(this.seriesKey, best);
+    storeData(this.seriesKey, best);
+  }
+  // Sin reloj no hay marca que proteger: la ayuda cambia y se sigue bajando. La
+  // serie de virajes se guarda con su ayuda, así que empieza otra. Jornada lleva
+  // una sola para todo el día.
+  switchAssist(mode) {
+    const { run } = this;
+    if (run.mode === mode) return;
+    const own = !this.day.active;
+    if (own) this.keepSeries(run.turns.best);
+    this.mode = run.mode = mode;
+    if (!own) return;
+    run.turns.restart();
+    this.challenge.begin(this.bestSeries);
+  }
   // Consultar una categoría no debe cambiar la asistencia de la siguiente
   // bajada. Solo Competir y Superar mi serie aplican esa selección.
   category(mode, surface) {
@@ -327,6 +345,9 @@ class App {
     const start = prof.points[0] / 10,
       end = prof.points.at(-1) / 10;
     $('#courseTitle').textContent = def.title;
+    const meaning = $('#courseMeaning');
+    meaning.textContent = def.meaning ?? '';
+    meaning.hidden = !def.meaning;
     $('#courseSkill').textContent = def.skill;
     $('#landing').dataset.course = def.slug;
     // El tamaño del título se ajusta a su longitud en portada.css.
@@ -1390,6 +1411,11 @@ class App {
       } else if (this.flight?.mapped) this.flight.routes(false);
       return;
     }
+    // La ayuda elegida en la pausa de una contrarreloj vale desde aquí.
+    if ((name === 'restart' || name === 'home') && d.assist) {
+      this.mode = d.assist;
+      this.saveOptions();
+    }
     if (name === 'home') {
       const again = this.view === 'home';
       this.home();
@@ -1462,6 +1488,9 @@ class App {
       d.show('pause');
     }
     if (name === 'resume' && d.opened === 'pause') {
+      // Quien la dejó marcada sin reiniciar sigue como salió, y conviene decirlo.
+      if (d.assist && d.assist !== this.mode)
+        this.message(t(this.mode === 'guia' ? 'pausa.sigueGuia' : 'pausa.sigueLibre'), 1600);
       this.guardHistory();
       d.hide();
       this.meter.reset();
@@ -1797,10 +1826,7 @@ class App {
       this.previous = this.prior;
       this.last = info;
       this.audio.update(null);
-      if (s.freeSki && s.turns.best > this.bestSeries) {
-        this.turnBests.set(this.seriesKey, s.turns.best);
-        storeData(this.seriesKey, s.turns.best);
-      }
+      if (s.freeSki) this.keepSeries(s.turns.best);
       // La marca se guarda si mejora lo que se lee: una milésima no es récord.
       if (!s.freeSki && (!this.previous || hundredths(info.time) < hundredths(this.previous.time))) {
         this.records[this.recordKey] = info;

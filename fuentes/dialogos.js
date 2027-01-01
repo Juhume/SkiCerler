@@ -136,6 +136,10 @@ export class Dialogs {
               : t('modo.ir', { modo: button.querySelector('b').textContent });
     }
   }
+  // La ayuda marcada en la pausa.
+  get assist() {
+    if (this.opened === 'pause') return this.panel.querySelector('[data-difficulty].chosen')?.dataset.difficulty;
+  }
   choose(kind, value) {
     const a = this.app;
     if (this.opened === 'records') {
@@ -145,7 +149,12 @@ export class Dialogs {
       this.panel.querySelector('[data-' + kind + '="' + value + '"]')?.focus({ preventScroll: true });
       return;
     }
-    if (kind === 'difficulty') a.mode = value;
+    if (kind === 'difficulty') {
+      // La marca de una contrarreloj es de la ayuda con la que se salió. Cambiarla
+      // en la pausa espera a la próxima salida, y Continuar conserva la bajada.
+      if (this.opened !== 'pause') a.mode = value;
+      else if (a.run.freeSki) a.switchAssist(value);
+    }
     if (kind === 'snow') a.surface = value;
     if (kind === 'camera') {
       a.chase = value === 'chase';
@@ -157,6 +166,11 @@ export class Dialogs {
       const selected = button.dataset[kind] === value;
       button.classList.toggle('chosen', selected);
       button.setAttribute('aria-pressed', String(selected));
+    }
+    const again = kind === 'difficulty' && this.panel.querySelector('.assistAgain');
+    if (again) {
+      again.hidden = value === a.mode;
+      again.scrollIntoView({ block: 'nearest' });
     }
     if (this.opened === 'settings') {
       if (kind === 'difficulty') this.panel.querySelector('#guideTip').textContent = tip(a);
@@ -830,6 +844,9 @@ export class Dialogs {
         '<p class="fine">Three.js · fflate · Lucide · Inter Tight · Barlow Condensed · IBM Plex Mono.</p>';
     }
     if (name === 'pause') {
+      // En Montaña no hay guía y una práctica repite la ayuda de su bajada.
+      const assisted = !a.mountain?.active && !a.run.drill;
+      const setting = (name, options) => '<div class="setting"><h3>' + t(name) + '</h3>' + options + '</div>';
       title = t('pausa.titulo');
       eyebrow =
         course.name +
@@ -861,10 +878,16 @@ export class Dialogs {
         (a.day.active
           ? '<p>' + t('pausa.jornada') + '</p>'
           : '') +
-        '</div><div class="rideOptions"><h3>' +
-        t('camara.titulo') +
-        '</h3>' +
-        camera +
+        '</div><div class="rideOptions">' +
+        (assisted
+          ? setting('ayuda.titulo', difficulty) +
+            (a.run.freeSki
+              ? ''
+              : '<div class="assistAgain" hidden>' +
+                btn('restart', t(a.mode === 'guia' ? 'pausa.reiniciarLibre' : 'pausa.reiniciarGuia'), 'RotateCcw') +
+                '</div>')
+          : '') +
+        setting('camara.titulo', camera) +
         preferences() +
         '<p>' +
         t(a.touch ? 'pausa.dedo' : 'pausa.teclas') +
@@ -1238,6 +1261,7 @@ export class Dialogs {
   advice(report) {
     const goal = report?.goal;
     if (!goal) return '';
+    if (this.needsGuide()) return this.tryAssist('guia');
     const { index, gate, gain, target } = goal;
     const run = this.app.finishedRun;
     const outcome = run.outcomes[gate];
@@ -1294,23 +1318,37 @@ export class Dialogs {
     const short = hundredths(last.time) - hundredths(course.def.target) + 1;
     return this.card(pending.text, t('propuesta.faltan', { tiempo: seconds(short) }));
   }
+  // Sin ayudas y con una de cada cinco puertas falladas, corregir una no basta:
+  // se propone la guía. Quien ya bajó limpio esta pista no la necesita.
+  needsGuide() {
+    const { mode, previous, finishedRun } = this.app;
+    if (mode !== 'libre' || previous?.penalty === 0) return false;
+    const { outcomes } = finishedRun;
+    return outcomes.filter((gate) => !gate.ok).length >= Math.max(2, outcomes.length / 5);
+  }
+  // La misma pista, desde la salida, con la otra ayuda.
+  tryAssist(mode) {
+    this.step = { mode };
+    return this.card(
+      t(mode === 'guia' ? 'propuesta.conGuia' : 'propuesta.sinAyudas'),
+      t('ayuda.' + mode + 'Detalle'),
+      this.button('nextStep', t('propuesta.probar'), 'Play')
+    );
+  }
   // Bajada limpia, sin margen y con la meta de tiempo hecha: se propone el
   // escalón siguiente, primero sin la guía y después otra pista sin marca.
   nextStep() {
     const a = this.app;
+    if (a.mode === 'guia') return this.tryAssist('libre');
     const order = CIRCUITS.indexOf(a.course.def);
-    const course =
-      a.mode === 'libre' &&
-      CIRCUITS.map((_, k) => CIRCUITS[(order + 1 + k) % CIRCUITS.length]).find(
-        (c) => c !== a.course.def && !a.records?.[a.recordName?.(c)]
-      );
-    this.step = a.mode === 'guia' ? { mode: 'libre' } : course ? { course } : null;
-    if (!this.step) return '';
+    const course = CIRCUITS.map((_, k) => CIRCUITS[(order + 1 + k) % CIRCUITS.length]).find(
+      (c) => c !== a.course.def && !a.records?.[a.recordName?.(c)]
+    );
+    this.step = course ? { course } : null;
+    if (!course) return '';
     return this.card(
-      course ? t('propuesta.otraPista', { pista: course.name }) : t('propuesta.sinAyudas'),
-      course
-        ? t('propuesta.detallePista', { nivel: course.level.toLowerCase(), n: course.gates.length })
-        : t('ayuda.libreDetalle'),
+      t('propuesta.otraPista', { pista: course.name }),
+      t('propuesta.detallePista', { nivel: course.level.toLowerCase(), n: course.gates.length }),
       this.button('nextStep', t('propuesta.probar'), 'Play')
     );
   }

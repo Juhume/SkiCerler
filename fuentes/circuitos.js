@@ -8,7 +8,11 @@
 // `chair` es la telesilla cuyo paseo termina en la salida de la pista. Se
 // escribe a mano: una pista nueva junto a otra llegada no debe cambiar
 // en silencio el final de ese paseo.
-import { t } from './idioma.js';
+import { language, t } from './idioma.js';
+
+// Las pistas se llaman igual en los dos idiomas, como en sus carteles. En inglés
+// se dice además qué significa el nombre; en español ya se entiende.
+const meaning = (key) => (language() === 'es' ? '' : t(key));
 
 export const CIRCUITS = [
   {
@@ -98,6 +102,7 @@ export const CIRCUITS = [
     slug: 'tempestades',
     title: 'Tempestades',
     name: 'Tempestades',
+    meaning: meaning('pista.tempestades'),
     level: t('nivel.intermediate'),
     color: '#ff5338',
     skill: t('pista.cerrados'),
@@ -124,6 +129,7 @@ export const CIRCUITS = [
     slug: 'marmotas',
     title: 'Marmotas',
     name: 'Marmotas',
+    meaning: meaning('pista.marmotas'),
     level: t('nivel.advanced'),
     color: '#162028',
     skill: t('pista.frenar'),
@@ -158,6 +164,7 @@ export const CIRCUITS = [
     slug: 'quebrantahuesos',
     title: 'Quebrantahuesos',
     name: 'Quebrantahuesos',
+    meaning: meaning('pista.quebrantahuesos'),
     level: t('nivel.advanced'),
     color: '#162028',
     skill: t('pista.ritmo'),

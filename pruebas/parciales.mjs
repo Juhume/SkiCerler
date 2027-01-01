@@ -237,6 +237,22 @@ const correction = summary(skipped, missed);
 assert.match(card(correction), /<b>Puerta 4<\/b><br>Pasa 0,1 m más a la derecha\./);
 assert.match(card(correction), /data-action="practice" data-gate="3"/);
 assert.match(correction, /value="3" selected/);
+// Sin ayudas y con varias puertas falladas, la guía. Una sola se practica, y
+// quien ya bajó limpio o lleva la guía no la necesita.
+{
+  const astray = (missing, mode = 'libre') => {
+    const s = attempt([8, 6, 9], undefined, mode);
+    s.outcomes = s.outcomes.map((gate, i) => (i < missing ? { ...gate, ok: false, gap: -9 } : gate));
+    return s;
+  };
+  const advice = (s, prior = null) => card(summary(s, { ...missed, goal: { index: 0, gate: 0 } }, prior));
+  const guided = advice(astray(2));
+  assert.match(guided, /<b>¿Pruebas con guía\?<\/b><br>Te ayuda a girar y frenar\./);
+  assert.match(guided, /data-action="nextStep"/);
+  assert.match(advice(astray(2), { ...previous, penalty: 4 }), /con guía/);
+  for (const other of [advice(astray(1)), advice(astray(3, 'guia')), advice(astray(3), { ...previous, penalty: 0 })])
+    assert.match(other, /<b>Puerta 1<\/b>/);
+}
 // La penalización va junto al tiempo, sin repetir el tiempo en pista.
 assert.match(correction, /<small class="penalty">\+2 s<span class="oculto"> de penalización<\/span><\/small>/);
 assert.doesNotMatch(correction, /Nueva mejor marca|Has mejorado/);

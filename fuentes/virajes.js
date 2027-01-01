@@ -22,6 +22,11 @@ export class LinkedTurns {
     this.total = this.best = 0;
     this.breakSeries();
   }
+  // Otra cuenta en la misma bajada. El total no retrocede: lo siguen los retos.
+  restart() {
+    this.best = 0;
+    this.breakSeries();
+  }
   breakSeries() {
     this.current = this.next = this.lastTick = 0;
     this.side = 0;

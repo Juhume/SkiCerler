@@ -341,6 +341,10 @@ retry.advance(0.15, { steer: 1 });
 assert.equal(retry.turns.total, 2);
 retry.advance(0.45, { steer: 1 });
 assert.deepEqual(score(retry), [1, 2, 3, -1]);
+// Otra ayuda en la misma bajada: la serie empieza de nuevo y el total sigue.
+retry.turns.restart();
+assert.deepEqual(score(retry), [0, 0, 3, 0]);
+retry.turns.best = 2;
 retry.collision = () => 'person';
 retry.step({ steer: -1 });
 assert.deepEqual(score(retry), [0, 2, 3, 0]);

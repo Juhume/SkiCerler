@@ -47,12 +47,12 @@ MEASURE = """([view,top,side,bottom])=>{
       const r=box(item);
       // Lo que guarda un desplegable cerrado conserva su caja, pero no se ve.
       if(!r.width||item.closest('details:not([open])')) continue;
-      const name=item.classList.contains('close')?'cerrar':item.dataset.action||item.dataset.camera||
+      const name=item.classList.contains('close')?'cerrar':item.dataset.action||item.dataset.camera||item.dataset.difficulty||
         item.querySelector('input')?.dataset.toggle||item.nodeName;
       const visible=safe(r)&&r.top>=rect.top-.5&&r.bottom<=rect.bottom+.5 &&
         [r.top+1,r.bottom-1].every(y=>item.contains(document.elementFromPoint(r.left+r.width/2,y)));
       if(name!=='SELECT')sizes[name]=[Math.round(r.width),Math.round(r.height),visible];
-      const main=view==='pausa'?['cerrar','resume','restart','photo','recover','chase','pov']:
+      const main=view==='pausa'?['cerrar','resume','restart','photo','recover','guia','libre','chase','pov']:
         view==='libre'?['cerrar','restart','review']:['cerrar','restart','review',...card];
       if(main.includes(name)){
         if(!visible) issues.push(name+' oculto');
@@ -61,9 +61,12 @@ MEASURE = """([view,top,side,bottom])=>{
           issues.push(name+' recortado');
       }
     }
-    for(const key of (view==='pausa'?['resume','restart','photo','recover','chase','pov']:
+    for(const key of (view==='pausa'?['resume','restart','photo','recover','guia','libre','chase','pov']:
       view==='libre'?['review','restart']:['review','restart',...card]))
       if(!sizes[key])issues.push(key+' ausente');
+    // «En pausa» comparte fila con tres botones.
+    const title=modal.querySelector('h2');
+    if(view==='pausa'&&box(title).height>1.5*parseFloat(getComputedStyle(title).lineHeight)) issues.push('título partido');
     return {issues,sizes};
 }"""
 

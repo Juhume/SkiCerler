@@ -299,6 +299,9 @@
    "TEMPORADA",
    "CONTROLES",
    "SALIR AL INICIO",
+   "Ayuda",
+   "Con guía",
+   "Sin ayudas",
    "Cámara",
    "Primera persona",
    "Seguimiento",
@@ -1149,6 +1152,9 @@
    "TEMPORADA",
    "CONTROLES",
    "SALIR AL INICIO",
+   "Ayuda",
+   "Con guía",
+   "Sin ayudas",
    "Cámara",
    "Primera persona",
    "Seguimiento",
@@ -2275,6 +2281,9 @@
    "TEMPORADA",
    "CONTROLES",
    "SALIR AL INICIO",
+   "Ayuda",
+   "Con guía",
+   "Sin ayudas",
    "Cámara",
    "Primera persona",
    "Seguimiento",
@@ -3557,6 +3566,9 @@
    "CONTROLES",
    "SALIR AL INICIO",
    "La bajada en curso solo suma al llegar. Volver a la salida conserva los trayectos anteriores.",
+   "Ayuda",
+   "Con guía",
+   "Sin ayudas",
    "Cámara",
    "Primera persona",
    "Seguimiento",
@@ -6045,5 +6057,78 @@
  ],
  "cartel de la meta": [
   "META"
- ]
+ ],
+ "meta con muchos fallos": {
+  "lines": [
+   "Debutante Ampriu · Sin ayudas",
+   "¡META!",
+   "00:21.04",
+   "3/5 puertas",
+   "REPETIR BAJADA",
+   "Ver bajada",
+   "¿Pruebas con guía?",
+   "Te ayuda a girar y frenar.",
+   "Probar",
+   "Sin salirte",
+   ", conseguida en esta bajada",
+   "Todas las puertas",
+   ", conseguida en esta bajada",
+   "Bajar de 00:20.00",
+   "Temporada · Debutante Ampriu",
+   "Cambiar pista",
+   "Volver al inicio",
+   "Parciales",
+   "Tramo Tiempo Mejor limpio",
+   "Salida 00:07.00 Igualado",
+   "Repetir",
+   "Giros amplios 00:08.00 Igualado",
+   "Repetir",
+   "Llegada 00:05.00 Igualado",
+   "Repetir",
+   "Puerta 1",
+   "Puerta 2 · Fallo",
+   "Puerta 3 · Fallo",
+   "Puerta 4",
+   "Puerta 5",
+   "Practicar",
+   "70 km/h",
+   "Máxima",
+   "Esquís Arista · para polvo"
+  ],
+  "labels": [
+   "aria-label · Compartir el juego",
+   "title · Compartir el juego",
+   "aria-label · Cerrar",
+   "aria-label · 3 de 5 puertas superadas",
+   "aria-label · Metas de la pista",
+   "aria-label · Repetir Salida",
+   "aria-label · Repetir Giros amplios",
+   "aria-label · Repetir Llegada",
+   "aria-label · Puerta para practicar"
+  ]
+ },
+ "pausa de guia a libre": {
+  "lines": [
+   "Reiniciar sin ayudas"
+  ],
+  "labels": []
+ },
+ "aviso al seguir con guia": {
+  "lines": [
+   "Sigues con guía"
+  ],
+  "labels": []
+ },
+ "pausa de libre a guia": {
+  "lines": [
+   "Reiniciar con guía"
+  ],
+  "labels": []
+ },
+ "aviso al seguir con libre": {
+  "lines": [
+   "Sigues sin ayudas"
+  ],
+  "labels": []
+ }
 }
