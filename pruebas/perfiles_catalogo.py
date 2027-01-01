@@ -17,7 +17,7 @@ from scipy.ndimage import map_coordinates
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "herramientas"))
 from comun import CORE, DATA, E, N
-from depurar_nieve import preparar_nieve
+from depurar_nieve import MARGEN, preparar_nieve
 from muestreo_perfil import muestrear_perfil
 from perfiles import calcular
 
@@ -43,11 +43,13 @@ def controles():
 
     # Una sola lectura de la ventana local. La celda central queda a
     # 2,5 m del eje del remonte, justo bajo el ramal de subida.
+    c, lado = MARGEN, 2 * MARGEN + 2
+
     class Terreno:
         width, height = 16000, 13000
 
         def read(self, band, *, window):
-            assert band == 1 and window == Window(7993, 6493, 16, 16)
+            assert band == 1 and window == Window(8000 - c, 6500 - c, lado, lado)
             return self.h.copy()
 
     dem = Terreno()
@@ -57,32 +59,32 @@ def controles():
         tramo = dict(kind=tipo, nodes=[[eje, -5], [eje, 5]], radius=2.5)
         return muestrear_perfil(dem, np.array([0.25]), np.array([0.25]), [tramo])[0]
 
-    base = np.full((16, 16), 2000, dtype=np.float32)
+    base = np.full((lado, lado), 2000, dtype=np.float32)
     spike = base.copy()
-    spike[7, 7] += 12
+    spike[c, c] += 12
     assert medir(spike) == 2000
     assert medir(spike, eje=0.25) == 2012
     assert medir(spike, eje=-3.25) == 2012
     assert medir(spike, tipo="magic_carpet") == 2012
     for rise in [-4, 1, 2]:
         mound = base.copy()
-        mound[7, 7] += rise
+        mound[c, c] += rise
         assert medir(mound) == 2000 + rise
     ridge = base.copy()
     np.fill_diagonal(ridge, 2006)
     assert medir(ridge) == 2006
     plateau = base.copy()
-    plateau[5:9, 5:9] += 4
+    plateau[c - 2:c + 2, c - 2:c + 2] += 4
     assert medir(plateau) == 2004
     slope = base + np.indices(base.shape)[0] * 1.5
-    assert medir(slope) == 2010.5
+    assert medir(slope) == 2000 + 1.5 * c
     # Una subida sostenida no se redondea. Eliminar únicamente el artefacto.
-    slope[7, 7] += 9
-    slope[7, 6] += 0.9
-    assert medir(slope) == 2010.5
+    slope[c, c] += 9
+    slope[c, c - 1] += 0.9
+    assert medir(slope) == 2000 + 1.5 * c
     halo = base.copy()
-    halo[7, 7] += 0.6
-    halo[7, 6] += 14
+    halo[c, c] += 0.6
+    halo[c, c - 1] += 14
     assert medir(halo) == 2000
     assert medir(halo, eje=-9) == np.float32(2000.6)
 

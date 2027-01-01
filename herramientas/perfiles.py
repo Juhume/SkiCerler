@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from comun import CORE, DATA, dumps, guardar_referencias
-from depurar_nieve import limpiar
+from depurar_nieve import depurar
 from muestreo_perfil import muestrear_perfil
 from scipy.ndimage import map_coordinates
 
@@ -125,7 +125,7 @@ def main():
         h = d.read(1)
     # Explorar abre también tramos individuales. Usar en ellos el mismo
     # suelo que en la ficha completa, incluso bajo las líneas de sillas.
-    limpiar(h, json.loads((DATA / "estacion.json").read_text())["lifts"])
+    depurar(h, json.loads((DATA / "estacion.json").read_text())["lifts"])
     profiles, export = calcular(h, guardar_referencias())
     (DATA / "perfiles.json").write_text(dumps(profiles))
     with (DATA / "Tramos_3D.csv").open("w", encoding="utf-8-sig", newline="") as f:

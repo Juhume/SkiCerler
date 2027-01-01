@@ -22,11 +22,14 @@ const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex')
 
 // Huella de [id, slug, puertas, parciales] y de la nieve. Si cambia, las
 // marcas de esa pista dejan de ser comparables: hay que crear otra pista.
+// La nieve cambió una vez, al quitar vallas y cables que el láser midió como
+// suelo (datos/instalaciones.json). Fue a 35 m del eje o más, fuera del alcance
+// de quien compite: las bajadas de los pilotos salen idénticas paso a paso.
 const kept = {
   ampriu: ['c419af7cedeb3d4c', 'bdc4e0b735f63fd6'],
-  labert: ['19629107f6222c94', 'dfad74a952c5493a'],
-  cogulla: ['93f4db1ba200d623', '0f0878a53a132bf5'],
-  marmotas: ['534b392e4b1617a3', '2a4f557ab7a2b5e4'],
+  labert: ['19629107f6222c94', '2d73e68dd6a0b921'],
+  cogulla: ['93f4db1ba200d623', '4e3335224c8e65ec'],
+  marmotas: ['534b392e4b1617a3', 'ba02356578febd7f'],
 };
 for (const [slug, [def, ground]] of Object.entries(kept)) {
   const c = CIRCUITS.find((c) => c.slug === slug);

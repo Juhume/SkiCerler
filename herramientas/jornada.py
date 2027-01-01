@@ -6,7 +6,7 @@ from collections import defaultdict
 import numpy as np
 import rasterio
 from comun import CORE, DATA, E, N, dumps
-from depurar_nieve import limpiar, preparar_nieve
+from depurar_nieve import depurar, preparar_nieve
 from preparar import compress
 from rellanos import leer, sumar
 from scipy.ndimage import map_coordinates
@@ -410,7 +410,7 @@ def main(mdt=CORE):
     with rasterio.open(mdt) as d:
         assert d.transform.c == E - 4000 and d.transform.f == N + 3250
         dem = d.read(1)
-    limpiar(dem, json.loads((DATA / "estacion.json").read_text())["lifts"])
+    depurar(dem, json.loads((DATA / "estacion.json").read_text())["lifts"])
     routes = []
     patches = defaultdict(list)
     for origin, target, key, name, ids in ROUTES:

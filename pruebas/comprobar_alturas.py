@@ -11,7 +11,8 @@ import numpy as np
 import rasterio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "herramientas"))
-from comun import CORE, OUT, ROOT
+from comun import CORE, DATA, OUT, ROOT
+from depurar_nieve import depurar
 
 
 def decode(name):
@@ -37,6 +38,9 @@ def main():
         assert src.width == 16000 and src.height == 13000
         assert src.xy(0, 0) == (296500.25, 4718499.75)
         assert src.res == (0.5, 0.5) and src.crs.to_epsg() == 25831
+        # El visor dibuja el MDT sin los retornos de cables e instalaciones.
+        dem = src.read(1)
+        depurar(dem, json.loads((DATA / "estacion.json").read_text())["lifts"], nieve=False)
         for j in range(-7, 7):
             table = np.empty((1025, 16385), np.uint16)
             for i in range(-8, 8):
@@ -54,7 +58,7 @@ def main():
             low = max(0, start)
             high = min(13000, start + 1024)
             physical = table[low - start : high - start, 192:16192].astype("f") / 32 + 1024
-            orig = src.read(1, window=((low, high), (0, 16000)))
+            orig = dem[low:high]
             assert np.array_equal(
                 np.rint((orig - 1024) * 32).astype("u2"),
                 table[low - start : high - start, 192:16192],

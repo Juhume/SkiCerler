@@ -3,13 +3,24 @@
 El raster original se mantiene intacto. Las coordenadas usan los centros de
 las celdas del recorte de 50 cm, X al este y Z al sur. Se buscan picos en
 corredores estrechos, nunca en toda la ladera por razón de su inclinación.
+
+`limpiar` trata lo que cae bajo los telesillas. `retirar` deja liso el suelo
+bajo las vallas, postes, tubos y restos de cable de datos/instalaciones.json,
+revisados uno a uno con la ortofoto, la nube láser y la forma. `depurar` hace
+las dos cosas y es la entrada para todo lo que se dibuja o se esquía.
 """
 
-import numpy as np
-from scipy.ndimage import binary_dilation, gaussian_filter
+import json
+from pathlib import Path
 
-# Cinco celdas para el anillo, dos para la vecindad del pico.
-MARGEN = 7
+import numpy as np
+from scipy.ndimage import binary_dilation, gaussian_filter, grey_opening
+
+# Una instalación es lo que sobresale más de SOBRA metros y ocupa menos de
+# ANCHO celdas (2,5 m) en alguna dirección.
+SOBRA, ANCHO = 0.3, 5
+# Cinco celdas para el anillo y ANCHO para la apertura.
+MARGEN = 5 + ANCHO
 ANILLO = [(5, 0), (5, 1), (4, 3), (3, 4), (1, 5), (0, 5),
           (-1, 5), (-3, 4), (-4, 3), (-5, 1)]
 
@@ -142,3 +153,56 @@ def limpiar(h, remontes, x0=-3999.75, z0=-3249.75):
     for y, x, base in cambios:
         h[y, x] = base
     return sum(len(x) for _, x, _ in cambios)
+
+
+def retirar(h, objetos, x0=-3999.75, z0=-3249.75):
+    """Dejar liso el suelo bajo cada instalación de la lista, sobre una copia.
+
+    Un objeto es una línea de uno o más puntos con su radio. Dentro sólo se
+    quita lo más estrecho que ANCHO celdas, de modo que el borde de una
+    explanada o de una cresta se queda como está. Se repite porque un haz de
+    cables todavía levanta la primera estimación del suelo.
+    """
+    tocadas = 0
+    for objeto in objetos:
+        linea = np.asarray(objeto["linea"], float)
+        radio = objeto["radio"]
+        a, b = linea.min(0) - radio, linea.max(0) + radio
+        j0, i0 = (max(MARGEN, int(np.floor(2 * v))) for v in (a[0] - x0, a[1] - z0))
+        j1 = min(h.shape[1] - MARGEN, int(np.ceil(2 * (b[0] - x0))) + 1)
+        i1 = min(h.shape[0] - MARGEN, int(np.ceil(2 * (b[1] - z0))) + 1)
+        if j1 <= j0 or i1 <= i0:
+            continue
+        i, j = np.ogrid[i0:i1, j0:j1]
+        X, Z = x0 + j * 0.5, z0 + i * 0.5
+        lejos = np.full((i1 - i0, j1 - j0), np.inf)
+        for p, q in zip(linea, linea[1:] if len(linea) > 1 else linea):
+            ux, uz = q - p
+            t = np.clip(((X - p[0]) * ux + (Z - p[1]) * uz) / (ux * ux + uz * uz or 1), 0, 1)
+            lejos = np.minimum(lejos, np.hypot(X - p[0] - t * ux, Z - p[1] - t * uz))
+        cambiadas = np.zeros(lejos.shape, bool)
+        ventana = lambda u, v, m=ANCHO: h[i0 - m + v:i1 + m + v, j0 - m + u:j1 + m + u]
+        dentro = slice(ANCHO, -ANCHO)
+        for _ in range(4):
+            base = np.median([(ventana(u, v) + ventana(-u, -v)) * 0.5 for u, v in ANILLO], axis=0)
+            exceso = ventana(0, 0) - base
+            fino = exceso - grey_opening(exceso, size=(ANCHO, ANCHO))
+            quitar = (fino[dentro, dentro] > SOBRA) & (lejos <= radio)
+            if not np.any(quitar):
+                break
+            h[i0:i1, j0:j1][quitar] = base[dentro, dentro][quitar]
+            cambiadas |= quitar
+        tocadas += np.count_nonzero(cambiadas)
+    return tocadas
+
+
+def depurar(h, remontes, x0=-3999.75, z0=-3249.75, nieve=True):
+    """Quitar de una copia de trabajo todo lo que el láser midió y no es montaña.
+
+    La nieve preparada conserva los objetos marcados con "nieve": false. Están
+    junto al eje de una contrarreloj y quitarlos cambiaría su suelo. Las
+    teselas y las capas de Explorar no tienen tiempos que proteger.
+    """
+    lista = json.loads((Path(__file__).resolve().parents[1] / "datos/instalaciones.json").read_text())
+    objetos = [o for o in lista if not nieve or o.get("nieve", True)]
+    return limpiar(h, remontes, x0, z0) + retirar(h, objetos, x0, z0)

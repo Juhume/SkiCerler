@@ -81,3 +81,4 @@
 - `npm run test:gesto -- [pistas]` salta en las pistas reales y no entra en `npm test`: pasarlo al tocar el salto, la recepción, `boots`, `settle` o los brazos (`esquiador.js`). Sus límites no se suben; el fallo dice dónde ir a mirar.
 - `landing` y `bootRise` (`cuerpo.js`) también colocan el cuerpo de los golpes. Cómo se apoya la tabla se ajusta en `Athlete.settle`, que sólo dibuja.
 - El giro del rumbo al despegar y al caer pasa por `reorient` (`cuerpo.js`), que lo apunta en `veer` para que los brazos no salten.
+- Las vallas, lanzas y cables que el láser midió como suelo se quitan con `datos/instalaciones.json` y `depurar` (`depurar_nieve.py`), nunca en el sombreador. Con `"nieve": false` siguen en la nieve de carrera y de jornada, que protege los tiempos. Al cambiar la lista: `preparar.py`, `circuitos.py`, `jornada.py`, `perfiles.py`, `iluminacion.py --local` y `colocar_balizas.mjs`, y pasar `pruebas/puas.mjs`.
