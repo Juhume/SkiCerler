@@ -15,7 +15,7 @@ El juego se llama **Ski Cerler** y habla español e inglés.
 - **Saltos con control.** En el aire, **↑** y **↓** inclinan el cuerpo. Mantén **Espacio** al pasar una rasante para absorberla. Una mala recepción te descoloca y te hace perder tiempo.
 - **La guía ayuda en las puertas.** Cuando giras hacia una puerta, la guía te acompaña. Si no giras, sigue la pista.
 - **La llegada.** El esquiador frena de lado y la cámara lo rodea. El fantasma de tu mejor bajada se ve siempre, también codo con codo.
-- **El esquiador.** Agachado lleva los bastones bajo el brazo, clava el bastón al cambiar de giro y mantiene la pierna dentro de la bota también en el aire. En la terraza la gente se mueve con más naturalidad.
+- **El esquiador.** Agachado lleva los bastones bajo el brazo, clava el bastón al cambiar de giro y mantiene la pierna dentro de la bota también en el aire. En el ordenador, la gente de la estación viste con el mismo detalle que tú.
 - **Telesilla.** Al bajar la barra, cada uno aparta los esquís y los apoya en el reposapiés.
 - **Montaña.** La roca asoma solo en los cortados, los bloques del canchal están asentados en la ladera y el cielo cubierto deja ver las cumbres. Se han quitado del relieve vallas, cables y vacas que el láser había grabado como suelo.
 - **Inglés y millas.** El idioma sigue al del dispositivo y se cambia en la portada. Las unidades se cambian también en la pausa.
