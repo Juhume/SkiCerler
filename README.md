@@ -40,7 +40,7 @@ También se juega con mando: la palanca izquierda gira, los gatillos frenan e im
 - **Reta a alguien:** el enlace [skicerler.vercel.app/?reto=cogulla](https://skicerler.vercel.app/?reto=cogulla) abre directamente la contrarreloj de Cogulla, sin ayudas. Cambia `cogulla` por `ampriu`, `labert`, `tempestades`, `marmotas` o `quebrantahuesos`.
 - **En el iPhone:** en Safari, toca **Compartir** y luego **Añadir a pantalla de inicio**, y se abrirá como una app, sin las barras del navegador. En Safari 26, Compartir está dentro de **···**.
 - **Si el iPhone se cierra al cargar:** prueba el [modo compatible](https://skicerler.vercel.app/?seguro=1).
-- **Tus marcas son tuyas:** se guardan solo en tu navegador. El juego no envía datos a ningún sitio.
+- **Tus marcas son tuyas:** se guardan solo en tu navegador. Si das permiso en la portada, el juego cuenta visitas y bajadas, [sin nombres ni contactos](NEGOCIO.md#privacidad-y-coste-en-el-juego). Puedes retirarlo en **Compartir**.
 
 ## Por qué se parece tanto a Cerler
 
@@ -81,6 +81,6 @@ Lo hace [Juhume](https://github.com/Juhume). ¿Has encontrado un fallo o se te o
 
 **Ski a real resort in the Spanish Pyrenees, right in your browser.** Cerler is rebuilt at 1:1 scale from laser terrain data, with its 74 runs, its chairlifts and its forests. It’s free and there’s nothing to install: [▶ Play now](https://skicerler.vercel.app/?lang=en).
 
-Race the clock down six runs, roam the whole mountain, ride the lifts for a day, fly over the valley or just watch it go by from morning to dusk. Turn with ← →, brake with ↓, push or tuck with ↑, and hold Space and let go to jump. On a phone, turn it sideways and swipe on the snow. Controllers work too. First time? Pick **Ampriu** and **Guided**.
+Race the clock down six runs, roam the whole mountain, ride the lifts for a day, fly over the valley or just watch it go by from morning to dusk. Turn with ← →, brake with ↓, push or tuck with ↑, and hold Space and let go to jump. On a phone, turn it sideways and swipe on the snow. Controllers work too. First time? Pick **Ampriu** and **Guided**. Your times stay in your browser. If you allow it, the game counts visits and runs, with no names or contacts.
 
 Terrain by IGN-CNIG, Spain’s mapping agency (MDT and LiDAR PNOA, CC BY 4.0 scne.es). Runs and lifts © OpenStreetMap contributors (ODbL). More data from Copernicus, ESA WorldCover and Meta/WRI. Textures by Poly Haven. Music made with Sound by OpenAI. An independent game by [Juhume](https://github.com/Juhume), not affiliated with Aramón or the Cerler resort. The runs and markers are made for the game, so don’t use it to find your way on the mountain.

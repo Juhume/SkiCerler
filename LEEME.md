@@ -15,7 +15,7 @@ Si se interrumpe el arranque en Safari, al abrir de nuevo la pestaña en los dos
 - Prueba **Marmotas** para ver la postura de descenso, los bastones y la nieve que levantan los cantos. En Cota 2000 hay esquiadores que desembarcan y grupos que conversan en la terraza.
 - En el móvil, **Salida rápida** permite entrar directamente en la nieve. Al terminar una de las seis contrarrelojes, **Ver bajada** permite recorrer los últimos tres minutos desde cinco cámaras.
 
-[Plano e informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) · [Qué cambia en la 1.8](VERSIONES.md#v180) · [Decisiones y alternativas](DECISIONES.md#plano-de-montaña-libre)
+[Plano e informe de pendientes](https://skicerler.vercel.app/Pendientes-Cerler.html) · [Qué cambia en la 1.9](VERSIONES.md#v190) · [Decisiones y alternativas](DECISIONES.md#plano-de-montaña-libre)
 
 ## Equipo y temporada
 

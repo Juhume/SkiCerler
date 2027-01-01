@@ -2,6 +2,31 @@
 
 La rama de trabajo es `main`. Cada entrega probada tiene una etiqueta fija. La etiqueta identifica el código del juego y los datos con los que se preparó.
 
+## v1.9.0
+
+1 de enero de 2027
+
+[Jugar](https://skicerler.vercel.app/) · [Reto de Ampriu](https://skicerler.vercel.app/?reto=ampriu)
+
+El juego se llama **Ski Cerler** y habla español e inglés.
+
+- **Seis contrarrelojes.** Se suman **Tempestades** y **Quebrantahuesos**, la pala más dura de las seis.
+- **Puertas que se golpean.** El palo se dobla, la lona ondea y, si el golpe es fuerte, se suelta y cae en la nieve. Chocar con una red o un cañón te devuelve a la pista con 3 s de más.
+- **Saltos con control.** En el aire, **↑** y **↓** inclinan el cuerpo. Mantén **Espacio** al pasar una rasante para absorberla. Una mala recepción te descoloca y te hace perder tiempo.
+- **La guía ayuda en las puertas.** Cuando giras hacia una puerta, la guía te acompaña. Si no giras, sigue la pista.
+- **La llegada.** El esquiador frena de lado y la cámara lo rodea. El fantasma de tu mejor bajada se ve siempre, también codo con codo.
+- **Telesilla.** Al bajar la barra, cada uno aparta los esquís y los apoya en el reposapiés.
+- **Montaña.** La roca asoma solo en los cortados, los bloques del canchal están asentados en la ladera y el cielo cubierto deja ver las cumbres. Se han quitado del relieve vallas, cables y vacas que el láser había grabado como suelo.
+- **Inglés y millas.** El idioma sigue al del dispositivo y se cambia en la portada. Las unidades se cambian también en la pausa.
+- **En el móvil.** La carga recomienda jugar en el ordenador o girar el teléfono, una vez cada consejo. En el iPhone explica cómo abrirlo sin las barras del navegador. El botón atrás pausa la bajada y, desde la pausa o la meta, vuelve a la portada.
+- **Compartir.** La portada, la pausa y la meta permiten enviar el juego por WhatsApp, Telegram o correo. El enlace de un reto abre esa contrarreloj sin ayudas.
+- **Menos texto.** La meta cabe en una tarjeta y los ajustes dicen qué hacen en una frase.
+- **Estadísticas con permiso.** La portada pregunta si puede contar la visita. Sin permiso no se envía nada.
+
+Los saltos cambian los tiempos, así que las marcas empiezan una tabla nueva. Las anteriores se conservan y se ven aparte.
+
+[Decisiones del lanzamiento](DECISIONES.md#entradas-para-el-lanzamiento) · [Saltos](DECISIONES.md#saltos-con-control) · [Golpes](DECISIONES.md#golpes-en-las-puertas) · [Idiomas](DECISIONES.md#idiomas-y-unidades) · [Audiencia](NEGOCIO.md)
+
 ## v1.8.3
 
 30 de diciembre de 2026
