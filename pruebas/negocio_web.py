@@ -159,6 +159,61 @@ def test(browser, base, opts):
         page.wait_for_function("n=>testClip.length>n", arg=n)
         assert page.evaluate("testClip.at(-1)") == expected
 
+    def slow_receiver():
+        # La petición empieza en la portada. El jugador puede arrancar
+        # mientras espera y seguir bajando si el servidor termina fallando.
+        page = profile(f"localStorage.setItem('{PREF}','si');")
+        requests = []
+
+        def hold(route):
+            requests.append(route)
+            if len(requests) > 1:
+                route.fulfill(status=204)
+
+        page.route(endpoint, hold)
+        load(page)
+        page.wait_for_function("testBusiness.length === 1", timeout=20000)
+        page.evaluate("""() => {
+          const a=cerler;
+          window.testTurns=0;
+          function frame(t) {
+            if(a.lastFrame===t && a.run?.clock>0) testTurns++;
+            if(!a.dialog.opened) requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+          a.play(false);
+          a.stage.dispatchEvent(new KeyboardEvent('keydown',
+            {code:'ArrowUp', key:'ArrowUp', bubbles:true}));
+        }""")
+
+        def progress(seconds):
+            page.wait_for_function(
+                "t=>cerler.view==='race' && !cerler.dialog.opened && cerler.run.clock>=t",
+                arg=seconds,
+                timeout=30000,
+            )
+            assert len(requests) == 1
+            return page.evaluate("testTurns")
+
+        before = progress(4)
+        assert before > 5 and page.evaluate("testBusiness[0].status===null")
+        requests[0].fulfill(status=503)
+        page.wait_for_function("testBusiness[0].status===503")
+        after = progress(8)
+        assert after > before + 5
+        page.evaluate("cerler.action('pause')")
+        page.wait_for_function(
+            "testBusiness.length===2 && testBusiness[1].status===204"
+        )
+        posts = page.evaluate("testBusiness")
+        assert len(requests) == 2 and not any(p["early"] or p["during"] for p in posts)
+        assert [row[1] for row in entries(page)] == ["visita", "inicio"]
+        page.context.close()
+        print(
+            f"Receptor lento · {before} turnos antes del 503 y {after - before} después. "
+            "Sin reintentos ni envíos en carrera. Inicio anotado al pausar."
+        )
+
     def slow_start():
         # El juego tarda más que la espera de la visita y el usuario pide salir
         # directamente a pista. El permiso estaba guardado antes de navegar.
@@ -194,6 +249,11 @@ def test(browser, base, opts):
         assert slow.evaluate("testBusiness.length") == 1
         slow.context.close()
         print("Arranque lento y salida directa sin peticiones hasta la pausa.")
+
+    if opts.solo_red:
+        slow_receiver()
+        assert not errors, errors[:5]
+        return
 
     if opts.solo_arranque:
         slow_start()
@@ -503,6 +563,11 @@ if __name__ == "__main__":
         "--solo-arranque",
         action="store_true",
         help="Comprobar sólo la espera de la primera escena y la salida directa.",
+    )
+    mode.add_argument(
+        "--solo-red",
+        action="store_true",
+        help="Retener la primera visita y simular un fallo del receptor durante la bajada.",
     )
     args = parser.parse_args()
     args.software = True

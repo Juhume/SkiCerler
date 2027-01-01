@@ -146,11 +146,10 @@ const observer = await transform(read('fuentes/diagnostico.js') + '\n' + read('f
   minify: true,
   target: 'es2020',
 });
-const measure = (
-  "if(new URLSearchParams(location.search).has('medir')){" +
-  observer.code +
-  '}'
-).replaceAll('</script', '<\\/script');
+const measure = ("if(new URLSearchParams(location.search).has('medir')){" + observer.code + '}').replaceAll(
+  '</script',
+  '<\\/script'
+);
 const js = out.outputFiles.find((f) => f.path.endsWith('.js')).text.replaceAll('</script', '<\\/script');
 // El mapa y las posiciones pertenecen a la compilación local. Nunca se
 // publican en dist ni se incluye una ruta local en el informe de un jugador.
@@ -239,7 +238,11 @@ const common = {
   paths,
   profiles,
   icons: glyphs,
-  wardrobe: Object.fromEntries(['all',...Object.keys(piezas),'glasses'].filter(p => fs.existsSync('datos/equipo-'+p+'.webp')).map(p=>[p,img('equipo-'+p)])),
+  wardrobe: Object.fromEntries(
+    ['all', ...Object.keys(piezas), 'glasses']
+      .filter((p) => fs.existsSync('datos/equipo-' + p + '.webp'))
+      .map((p) => [p, img('equipo-' + p)])
+  ),
   layers: data('ligero'),
   forest: data('copas'),
   visitors: trajectories(paths, data('circuitos')),
@@ -342,7 +345,9 @@ if (args.includes('--web')) {
     t('compartir.titulo') +
     '" data-t-title="compartir.titulo" title="' +
     t('compartir.titulo') +
-    '" aria-haspopup="dialog">' + glyphs.Share2 + '</button>';
+    '" aria-haspopup="dialog">' +
+    glyphs.Share2 +
+    '</button>';
   const audience = args.includes('--negocio') ? '1' : '0';
   const diffusion = await bundle('difusion', { CERLER_NEGOCIO: audience }, [sharedTexts]);
   const before = '<script id="difusion" data-negocio="' + audience + '">' + diffusion + '</script>\n';

@@ -152,7 +152,10 @@ npm run build:negocio
 python pruebas/negocio_web.py
 python pruebas/negocio_web.py --motor webkit
 python pruebas/negocio_web.py --motor firefox
+python pruebas/negocio_web.py --solo-red
 ```
+
+La opción `--solo-red` deja la primera petición de la portada pendiente mientras el jugador sale a pista. Tras cuatro segundos de carrera simula un error 503, comprueba que la simulación y el dibujo siguen avanzando otros cuatro segundos y pausa la bajada. Debe haber un único intento de enviar la visita. El inicio de la bajada se envía en la pausa.
 
 La prueba funcional guarda en `bajada.json` los datos de red y las llamadas a la capa de difusión al arrancar y terminar. Mide los métodos síncronos con el reloj del navegador, cuya resolución puede redondear una llamada corta a cero. La prueba de cadencia se ejecuta por separado sin envolver esos métodos. Para repetir sólo la comprobación de arranque, `python pruebas/negocio_web.py --solo-arranque` simula una espera adicional de ocho segundos con el permiso guardado y una salida directa a pista. El primer envío debe esperar hasta la pausa.
 
